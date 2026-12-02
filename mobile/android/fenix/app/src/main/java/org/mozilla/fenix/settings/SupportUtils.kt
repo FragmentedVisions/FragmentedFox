@@ -21,14 +21,14 @@ import java.util.Locale
 import com.google.android.material.R as materialR
 
 object SupportUtils {
-    const val RATE_APP_URL = "market://details?id=" + BuildConfig.APPLICATION_ID
-    const val FENIX_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
     const val GOOGLE_URL = "https://www.google.com/"
-    const val GOOGLE_US_URL = "https://www.google.com/webhp?client=firefox-b-1-m&channel=ts"
-    const val GOOGLE_XX_URL = "https://www.google.com/webhp?client=firefox-b-m&channel=ts"
     const val WHATS_NEW_URL = "https://www.mozilla.org/firefox/android/notes"
+    const val FRAGMENTEDFOX_REPO_URL = "https://github.com/FragmentedVisions/FragmentedFox"
+    const val FRAGMENTEDFOX_CHANGES_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/fragmentedfox-docs/changes.md"
+    const val FRAGMENTEDFOX_SUPPORT_URL = "$FRAGMENTEDFOX_REPO_URL/issues"
+    const val FRAGMENTEDFOX_PRIVACY_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/PRIVACY.md"
+    const val FRAGMENTEDFOX_LICENSING_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/fragmentedfox-docs/licensing.md"
     const val FXACCOUNT_SUMO_URL = "https://support.mozilla.org/kb/access-mozilla-services-firefox-account"
-    const val ANDROID_SUPPORT_SUMO_URL = "mzl.la/AndroidSupport"
     const val RELAY_MANAGE_URL = "https://relay.firefox.com"
 
     // This is locale-less on purpose so that the content negotiation happens on the AMO side because the current
@@ -42,8 +42,6 @@ object SupportUtils {
         YOUR_RIGHTS("your-rights"),
         TRACKING_PROTECTION("tracking-protection-firefox-android"),
         TOTAL_COOKIE_PROTECTION("enhanced-tracking-protection-android"),
-        OPT_OUT_STUDIES("how-opt-out-studies-firefox-android"),
-        REMOTE_IMPROVEMENTS("remote-improvements"),
         SEND_TABS("send-tab-preview"),
         SET_AS_DEFAULT_BROWSER("make-firefox-default-browser-android"),
         SEARCH_SUGGESTION("how-search-firefox-preview"),
@@ -64,9 +62,6 @@ object SupportUtils {
         MANAGE_OPTIONAL_EXTENSION_PERMISSIONS("manage-optional-permissions-android-extensions"),
         EXTENSION_PERMISSIONS("extension-permissions"),
         CRASH_REPORTS("mobile-crash-reports"),
-        TECHNICAL_AND_INTERACTION_DATA("mobile-technical-and-interaction-data"),
-        USAGE_PING_SETTINGS("usage-ping-settings-mobile"),
-        MARKETING_DATA("mobile-marketing-data"),
         REQUESTED_CRASH_MINIDUMP("unsent-crash-reports-in-firefox-android"),
         TERMS_OF_USE("firefox-terms-of-use-faq"),
         RELAY("relay-masks-android"),
@@ -76,7 +71,6 @@ object SupportUtils {
          * SUMO page for Local Network Access & Local Device Access permissions
          */
         LOCAL_NETWORK_AND_DEVICE_ACCESS("control-personal-device-local-network-permissions-firefox-android"),
-        PAGE_SUMMARIZATION("summarize-pages-android"),
     }
 
     enum class MozillaPage(internal val path: String) {

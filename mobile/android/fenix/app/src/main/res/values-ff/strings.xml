@@ -174,7 +174,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Yiylo</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Ɓetto to Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -252,7 +251,6 @@
   -->
   <string name="customize_toggle_recently_visited">Jillaaɗe sakket</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">Daarti barjinaaɗe</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Ɗeeri ɓalal</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
@@ -428,8 +426,6 @@
   <string name="close_tabs_after_one_week">Caggal yontere wootere</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">Caggal lewru wooturu</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Uddu tabbe udditiiɗe e jaajol</string>
   <!--
     Opening screen
 
@@ -465,7 +461,6 @@
   <!-- Title of inactive tabs preference -->
   <string name="preferences_inactive_tabs_title">Tabbe ɗe a yillaaki e nder jonte ɗiɗi maa ndirtine to lowre dooyorde toh.</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">Ena hurmi</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Ɓeydu tabbere</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -488,8 +483,6 @@
   <string name="close_tab_title">Uddu tabbe %s</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">Uddit dosol tabbe</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">Danndu tabbe to leemannde</string>
   <!-- Text for the button to open tabs of the selected collection -->
   <string name="collection_open_tabs">Uddit tabbe</string>
   <!-- Text for the menu button to remove a top site -->
@@ -951,10 +944,6 @@
   <string name="phone_feature_blocked_step_settings">1. Yah to teelte Android</string>
   <!-- Confirmation message for a dialog confirming if the user wants to set default value a permission for a site -->
   <string name="confirm_clear_permission_site">Aɗa yananaa yiɗde momtude ɗee jamirooje e ɗee lowe?</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Momtu</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">Innde lowre ena waɗɗii</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">Njiilaw sawto</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -983,16 +972,7 @@
   <string name="top_sites_menu_settings">Teelte</string>
   <!-- Label text displayed for a sponsored top site. -->
   <string name="top_sites_sponsored_label">Barjinaaɗi</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">Uddu e jaajol caggal lewru?</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">Firefox ena waawi uddude tabbe ɗe a yillaaki e lewru ɓennundu nduu.</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">Barjinaaɗi</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

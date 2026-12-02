@@ -27,8 +27,6 @@ import mozilla.components.feature.prompts.facts.LoginAutofillDialogFacts
 import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.facts.ProtectionDashboardFacts
 import mozilla.components.feature.pwa.ProgressiveWebAppFacts
-import mozilla.components.feature.search.telemetry.ads.AdsTelemetry
-import mozilla.components.feature.search.telemetry.incontent.InContentTelemetry
 import mozilla.components.feature.sitepermissions.SitePermissionsFacts
 import mozilla.components.feature.syncedtabs.facts.SyncedTabsFacts
 import mozilla.components.feature.top.sites.facts.TopSitesFacts
@@ -46,7 +44,6 @@ import org.mozilla.fenix.GleanMetrics.Addons
 import org.mozilla.fenix.GleanMetrics.Addresses
 import org.mozilla.fenix.GleanMetrics.AndroidAutofill
 import org.mozilla.fenix.GleanMetrics.Awesomebar
-import org.mozilla.fenix.GleanMetrics.BrowserSearch
 import org.mozilla.fenix.GleanMetrics.ContextMenu
 import org.mozilla.fenix.GleanMetrics.ContextualMenu
 import org.mozilla.fenix.GleanMetrics.CreditCards
@@ -75,7 +72,6 @@ import mozilla.components.compose.browser.awesomebar.AwesomeBarFacts as ComposeA
 interface MetricController {
     fun start(type: MetricServiceType)
     fun stop(type: MetricServiceType)
-    fun track(event: Event)
 
     companion object {
         /**
@@ -83,14 +79,12 @@ interface MetricController {
          * The debug version writes logs rather than sending real telemetry.
          * @param services the list of available services to start
          * @param isDataTelemetryEnabled has data telemetry been enabled?
-         * @param isMarketingDataTelemetryEnabled has marketing telemetry been enabled?
          * @param isUsageTelemetryEnabled has usage telemetry been enabled?
          * @param settings the user's preferences are held in the settings object
          */
         fun create(
             services: List<MetricsService>,
             isDataTelemetryEnabled: () -> Boolean,
-            isMarketingDataTelemetryEnabled: () -> Boolean,
             isUsageTelemetryEnabled: () -> Boolean,
             settings: Settings,
         ): MetricController {
@@ -98,7 +92,6 @@ interface MetricController {
                 ReleaseMetricController(
                     services,
                     isDataTelemetryEnabled,
-                    isMarketingDataTelemetryEnabled,
                     isUsageTelemetryEnabled,
                     settings,
                 )
@@ -121,10 +114,6 @@ internal class DebugMetricController(
     override fun stop(type: MetricServiceType) {
         logger.debug("DebugMetricController: stop")
     }
-
-    override fun track(event: Event) {
-        logger.debug("DebugMetricController: track event: $event")
-    }
 }
 
 @VisibleForTesting
@@ -132,7 +121,6 @@ internal class DebugMetricController(
 internal class ReleaseMetricController(
     private val services: List<MetricsService>,
     private val isDataTelemetryEnabled: () -> Boolean,
-    private val isMarketingDataTelemetryEnabled: () -> Boolean,
     private val isUsageTelemetryEnabled: () -> Boolean,
     private val settings: Settings,
 ) : MetricController {
@@ -440,17 +428,6 @@ internal class ReleaseMetricController(
             ProgressiveWebApp.installTap.record(NoExtras())
         }
 
-        Component.FEATURE_SEARCH to AdsTelemetry.SERP_ADD_CLICKED -> {
-            BrowserSearch.adClicks[value!!].add()
-            track(Event.GrowthData.ConversionEvent5)
-        }
-        Component.FEATURE_SEARCH to AdsTelemetry.SERP_SHOWN_WITH_ADDS -> {
-            BrowserSearch.withAds[value!!].add()
-        }
-        Component.FEATURE_SEARCH to InContentTelemetry.IN_CONTENT_SEARCH -> {
-            BrowserSearch.inContent[value!!].add()
-            track(Event.GrowthData.ConversionEvent7(fromSearch = true))
-        }
         Component.SUPPORT_WEBEXTENSIONS to WebExtensionFacts.Items.WEB_EXTENSIONS_INITIALIZED -> {
             metadata?.get("installed")?.let { installedAddons ->
                 if (installedAddons is List<*>) {
@@ -557,20 +534,6 @@ internal class ReleaseMetricController(
         initialized.remove(type)
     }
 
-    override fun track(event: Event) {
-        services
-            .filter { it.shouldTrack(event) }
-            .forEach {
-                val isEnabled = isTelemetryEnabled(it.type)
-                val isInitialized = isInitialized(it.type)
-                if (!isEnabled || !isInitialized) {
-                    return@forEach
-                }
-
-                it.track(event)
-            }
-    }
-
     private fun recordFxSuggestImpression(metadata: Map<String, Any>?) {
         val impressionInfo = metadata?.get(FxSuggestFacts.MetadataKeys.INTERACTION_INFO)
         val engagementAbandoned = metadata?.get(FxSuggestFacts.MetadataKeys.ENGAGEMENT_ABANDONED) as? Boolean
@@ -629,7 +592,6 @@ internal class ReleaseMetricController(
 
     private fun isTelemetryEnabled(type: MetricServiceType): Boolean = when (type) {
         MetricServiceType.Data -> isDataTelemetryEnabled()
-        MetricServiceType.Marketing -> isMarketingDataTelemetryEnabled()
         MetricServiceType.UsageReporting -> isUsageTelemetryEnabled()
     }
 

@@ -21,7 +21,6 @@
 #include "absl/strings/string_view.h"
 #include "api/field_trials.h"
 #include "api/make_ref_counted.h"
-#include "api/rtp_header_extension_id.h"
 #include "api/transport/ecn_marking.h"
 #include "api/units/timestamp.h"
 #include "call/rtp_demuxer.h"
@@ -47,6 +46,8 @@ namespace webrtc {
 namespace {
 
 constexpr int kRtpAuthTagLen = 10;
+// kRtcpReport also exists as an enum value. Disambiguate.
+const auto& kRtcpReportForTest = ::kRtcpReport;
 
 class DtlsSrtpTransportTest : public ::testing::Test {
  protected:
@@ -163,15 +164,17 @@ class DtlsSrtpTransportTest : public ::testing::Test {
   }
 
   void SendRecvRtcpPackets() {
-    size_t rtcp_len = sizeof(kFakeRtcpReport);
+    size_t rtcp_len = sizeof(kRtcpReportForTest);
     size_t packet_size = rtcp_len + 4 + kRtpAuthTagLen;
     Buffer rtcp_packet_buffer =
         Buffer::CreateUninitializedWithSize(packet_size);
 
     // TODO(zhihuang): Remove the extra copy when the SendRtpPacket method
     // doesn't take the CopyOnWriteBuffer by pointer.
-    CopyOnWriteBuffer rtcp_packet1to2(kFakeRtcpReport, rtcp_len, packet_size);
-    CopyOnWriteBuffer rtcp_packet2to1(kFakeRtcpReport, rtcp_len, packet_size);
+    CopyOnWriteBuffer rtcp_packet1to2(kRtcpReportForTest, rtcp_len,
+                                      packet_size);
+    CopyOnWriteBuffer rtcp_packet2to1(kRtcpReportForTest, rtcp_len,
+                                      packet_size);
 
     AsyncSocketPacketOptions options;
     // Send a packet from `srtp_transport1_` to `srtp_transport2_` and verify
@@ -181,7 +184,7 @@ class DtlsSrtpTransportTest : public ::testing::Test {
                                                       PF_SRTP_BYPASS));
     ASSERT_TRUE(transport_observer2_.last_recv_rtcp_packet().data());
     EXPECT_EQ(0, memcmp(transport_observer2_.last_recv_rtcp_packet().data(),
-                        kFakeRtcpReport, rtcp_len));
+                        kRtcpReportForTest, rtcp_len));
     EXPECT_EQ(prev_received_packets + 1, transport_observer2_.rtcp_count());
 
     // Do the same thing in the opposite direction;
@@ -190,12 +193,12 @@ class DtlsSrtpTransportTest : public ::testing::Test {
                                                       PF_SRTP_BYPASS));
     ASSERT_TRUE(transport_observer1_.last_recv_rtcp_packet().data());
     EXPECT_EQ(0, memcmp(transport_observer1_.last_recv_rtcp_packet().data(),
-                        kFakeRtcpReport, rtcp_len));
+                        kRtcpReportForTest, rtcp_len));
     EXPECT_EQ(prev_received_packets + 1, transport_observer1_.rtcp_count());
   }
 
   void SendRecvRtpPacketsWithHeaderExtension(
-      const std::vector<RtpHeaderExtensionId>& encrypted_header_ids) {
+      const std::vector<int>& encrypted_header_ids) {
     ASSERT_TRUE(dtls_srtp_transport1_);
     ASSERT_TRUE(dtls_srtp_transport2_);
     ASSERT_TRUE(dtls_srtp_transport1_->IsSrtpActive());
@@ -460,7 +463,7 @@ TEST_F(DtlsSrtpTransportTest, EncryptedHeaderExtensionIdUpdated) {
                          /*rtcp_mux_enabled=*/true);
   CompleteDtlsHandshake(rtp_dtls1.get(), rtp_dtls2.get());
 
-  std::vector<RtpHeaderExtensionId> encrypted_headers;
+  std::vector<int> encrypted_headers;
   encrypted_headers.push_back(kHeaderExtensionIDs[0]);
   encrypted_headers.push_back(kHeaderExtensionIDs[1]);
 

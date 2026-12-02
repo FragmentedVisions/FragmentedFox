@@ -240,8 +240,6 @@
   <string name="browser_menu_sign_back_in_to_sync">ለማመሳሰል ተመልሰው ይግቡ</string>
   <!-- Browser menu caption label for the "Sign back in to sync" browser menu item described in `browser_menu_sign_back_in_to_sync` when there is an error in syncing -->
   <string name="browser_menu_syncing_paused_caption">ማመሳሰል ባለበት ቆሟል</string>
-  <!-- Browser menu label that creates a private tab -->
-  <string name="browser_menu_new_private_tab">አዲስ የግል ትር</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">የይለፍ ቃሎች</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
@@ -338,41 +336,17 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">ዝጋ</string>
   <!-- Title for the privacy preferences dialog shown during onboarding. Note: The word "Firefox" should NOT be translated. -->
-  <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">Firefoxን የተሻለ እንድናደርግ ያግዙን</string>
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_title">የብልሽት ሪፖርቶችን በራስ-ሰር ይላኩ</string>
   <!-- Description for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_description">የብልሽት ሪፖርቶች በአሳሹ ላይ ችግሮችን እንድንመረምር እና እንድናስተካክል ያስችሉናል። ሪፖርቶች ግላዊ ወይም ሚስጥራዊ መረጃዎችን ሊያካትቱ ይችላሉ።</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">ተጨማሪ ይወቁ</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
-  <string name="onboarding_preferences_dialog_usage_data_title" tools:ignore="BrandUsage">ቴክኒካዊ እና መስተጋብር ውሂብ ወደ Mozilla ይላኩ</string>
-  <string name="onboarding_preferences_dialog_usage_data_description_2" tools:ignore="BrandUsage">ስለ መሳሪያዎ፣ የቁሳዊ ውቅር እና ፋየርፎክስን እንዴት እንደሚጠቀሙ መረጃ ለሁሉም ሰው ባህሪያትን፣ አፈጻጸምን እና መረጋጋትን ለማሻሻል ይረዳል።</string>
-  <string name="onboarding_preferences_dialog_usage_data_learn_more_2">ተጨማሪ ይወቁ</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_positive_button">ተከናውኗል</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
   <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">ወደ Firefox እንኳን በደህና መጡ</string>
-  <!-- Line one of the terms of service onboarding page. %1$s is replaced by an active link, using onboarding_term_of_service_line_one_link_text_2 as text (“Firefox Terms of Use”). -->
-  <string name="onboarding_term_of_service_line_one_2">በመቀጠል፣ በ%1$s ተስማምተዋል።</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_one_2. -->
-  <string name="onboarding_term_of_service_line_one_link_text_2" tools:ignore="BrandUsage">የፋየርፎክስ የአጠቃቀም ውል</string>
-  <!-- Line two of the terms of service onboarding page. 'Firefox' is intentionally hardcoded. %1$s is replaced by an active link, using onboarding_term_of_service_line_two_link_text as text (“Privacy Notice”). -->
-  <string name="onboarding_term_of_service_line_two_2" tools:ignore="BrandUsage">ፋየርፎክስ የእርስዎን ግላዊነት ያስባል። በእኛ %1$s ውስጥ የበለጠ ይወቁ።</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_two. -->
-  <string name="onboarding_term_of_service_line_two_link_text">የግላዊነት ማስታወቂያ</string>
-  <!-- Line three of the terms of service onboarding page. 'Firefox' and 'Mozilla' are intentionally hardcoded. %1$s is replaced by an active link using onboarding_term_of_service_line_three_link_text as text (“Manage”). -->
-  <string name="onboarding_term_of_service_line_three" tools:ignore="BrandUsage">አሳሹን ለማሻሻል እንዲረዳ Firefox የምርመራ እና የመስተጋብር ውሂብ ወደ ሞዚላ ይልካል። %1$s</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_three. -->
-  <string name="onboarding_term_of_service_line_three_link_text">አስተዳድር</string>
   <!-- Marketing onboarding page title variant. “One last thing” refers to the final step or action in the onboarding process that we’re asking users to take before they can start using the browser. -->
-  <string name="onboarding_marketing_title_1" tools:ignore="UnusedResources">አንድ የመጨረሻ ነገር</string>
   <!-- Marketing onboarding page body variant. 'Firefox' is intentionally hardcoded. -->
-  <string name="onboarding_marketing_body_1" tools:ignore="BrandUsage,UnusedResources">Firfoxን እንዴት እንዳገኙት እና እንደሚጠቀሙበት ከMozilla የግብይት አጋሮች ጋር ያጋሩ። ይህ ውሂብ በጭራሽ አይሸጥም።</string>
   <!-- Marketing onboarding page button label variant. Button to confirm choice and start browsing. -->
-  <string name="onboarding_marketing_positive_button_1" tools:ignore="UnusedResources">ይስማሙ እና ማሰስ ይጀምሩ</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -426,7 +400,6 @@
   <!-- Preference link to Learn more about Firefox Suggest -->
   <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">ስለFirefox Suggest የበለጠ ይወቁ</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play ላይ ደረጃ ይስጡ</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -658,9 +631,7 @@
   -->
   <string name="customize_toggle_recently_visited">በቅርብ ጊዜ የተጎበኙ</string>
   <!-- Title for the customize home screen section with Pocket. -->
-  <string name="customize_toggle_pocket_3">ትርክቶች</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">ስፖንሰር የተደረጉ ታሪኮች</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">ልጣፎች</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
@@ -738,21 +709,10 @@
   <!-- Title for the "Momo" themed alternative app icon variant in the icon picker screen. The app icon was created by artist @heyheymomodraws and features a unique hand-drawn style with a friendly fox. -->
   <string name="alternative_app_icon_option_momo">ሞሞ</string>
   <!-- Subtitle for the "Momo" themed alternative app icon variant in the icon picker screen. The app icon was created by artist @heyheymomodraws and features a unique hand-drawn style with a friendly fox. -->
-  <string name="alternative_app_icon_option_momo_subtitle">በ @heyheymomodraws የተፈጠረ</string>
   <!-- Title for the "Solid colors" group of alternative app icon variants in the icon picker screen. This group contains icons with flat, uniform color backgrounds. -->
   <string name="alternative_app_icon_group_solid_colors">ድፍን ቀለሞች</string>
   <!-- Title for the "Gradients" group of alternative app icon variants in the icon picker screen. This group contains icons with gradient backgrounds inspired by natural light conditions. -->
   <string name="alternative_app_icon_group_gradients">ቅልቅል ቀለሞች</string>
-  <!--
-    Add-ons general availability nimbus message
-
-    Title of the Nimbus message for extension general availability
-  -->
-  <string name="addon_ga_message_title_2" tools:ignore="UnusedResources">አዲስ ቅጥያዎች አሁን ይገኛሉ</string>
-  <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
-  <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">Firefoxን የራስዎ ለማድረግ የሚያስችሉዎትን 100+ አዲስ ቅጥያዎችን ይመልከቱ።</string>
-  <!-- Button text of the Nimbus message for extensions general availability. -->
-  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">ቅጥያዎችን ያስሱ</string>
   <!--
     Extension process crash dialog to user
 
@@ -850,38 +810,23 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">ተጨማሪ ይወቁ</string>
   <!-- Preference switch for usage and technical data collection -->
-  <string name="preference_usage_data_2">ቴክኒካዊ እና መስተጋብር ውሂብ ላክ</string>
   <!-- Preference switch for usage and technical learn more link in new compose -->
-  <string name="preference_usage_data_learn_more_2">ስለ ቴክኒካዊ ውሂብ የበለጠ ይወቁ</string>
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
-  <string name="preferences_usage_data_description_1" tools:ignore="BrandUsage">ስለ መሳሪያህ፣ የቁሳዊ ውቅር እና አጠቃቀም መረጃ የፋየርፎክስ ባህሪያትን፣ አፈጻጸምን እና መረጋጋትን እንድናሻሽል ይረዳናል።</string>
   <!-- Preference switch for daily usage ping data collection -->
-  <string name="preferences_daily_usage_ping_title">ዕለታዊ አጠቃቀም ደወል</string>
-  <string name="preferences_daily_usage_ping_description" tools:ignore="BrandUsage">ይህ ሞዚላ ንቁ ተጠቃሚዎችን ለመገመት ይረዳል።</string>
-  <string name="preferences_daily_usage_ping_learn_more">ስለ ዕለታዊ አጠቃቀም ደወል የበለጠ ይረዱ</string>
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
   <string name="preferences_crashes_learn_more">ስለብልሽት ሪፖርቶች የበለጠ ይረዱ</string>
   <!-- Title Headers for data collection settings screen -->
   <string name="crash_reports_data_category">የብልሽት ሪፖርቶች</string>
-  <string name="usage_data_category">የአጠቃቀም ውሂብ</string>
-  <string name="studies_data_category">ጥናቶች</string>
-  <string name="technical_data_category">የቴክኒክ ውሂብ</string>
   <string name="crash_reporting_description">የብልሽት ሪፖርቶች በአሳሹ ላይ ችግሮችን እንድንመረምር እና እንድናስተካክል ያስችሉናል። ሪፖርቶች ግላዊ ወይም ሚስጥራዊ መረጃዎችን ሊያካትቱ ይችላሉ።</string>
   <!-- Section title for campaign measurement in data collections screen -->
-  <string name="preferences_marketing_data_title">የዘመቻ መለኪያ</string>
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
-  <string name="preferences_marketing_data_2">የዘመቻ መለኪያ ውሂብ</string>
   <!--
     Preference description for marketing data collection.
     Note: The words "Firefox" and "Mozilla" should NOT be translated. “That you use it” is to mean that the user is opting in to sharing that they are continuing to use Firefox after installing it; not that Firefox is tracking their “usage” or what they’re using it for.
   -->
-  <string name="preferences_marketing_data_description_4" tools:ignore="BrandUsage">ፋየርፎክስን እንዴት እንዳገኘህ እና ከሞዚላ የግብይት ቴክኖሎጂ አጋሮች ጋር እንደምትጠቀምበት አጋራ።</string>
   <!-- Learn more link for marketing data preference -->
-  <string name="preferences_marketing_data_learn_more">ስለ ግብይት ውሂብ የበለጠ ይወቁ</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">ጥናቶች</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">ሞዚላ ጥናቶችን እንዲጭን እና እንዲያሄድ ይፈቅዳል</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">ዳግም ለመገናኘት ይግቡ</string>
   <!-- Preference for removing FxA account -->
@@ -1010,8 +955,6 @@
   <string name="close_tabs_after_one_week">ከአንድ ሳምንት በኋላ</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">ከአንድ ወር በኋላ</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">ክፍት ትሮችን በራስ-ሰር ዝጋ</string>
   <!--
     Opening screen
 
@@ -1051,11 +994,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">አስወግድ</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">ንቁ</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">ተጨማሪ ይወቁ</string>
   <!--
     Title for the list of tabs in the current private session used by a11y services
     The %1$s will be replaced by the number of opened private tabs
@@ -1092,8 +1032,6 @@
   <string name="close_tab_title">%s ትርን ዝጋ</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">የትሮች ምናሌን ይክፈቱ</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">ትሮችን ወደ ስብስብ አስቀምጥ</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">ስብስብን ሰርዝ</string>
   <!-- Text for the menu button to rename a collection -->
@@ -1299,7 +1237,6 @@
   <!-- The error message of the dropdown, prompting the user to select a high-level reason why the site is broken. -->
   <string name="webcompat_reporter_choose_reason_error">እባክዎ ምክንያት ይምረጡ</string>
   <!-- The label/title of an optional field in the Web Compat Reporter feature for adding additional information. -->
-  <string name="webcompat_reporter_label_description">ችግሩን ይግለጹ (አማራጭ)</string>
   <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
   <string name="webcompat_reporter_cancel">ሰርዝ</string>
   <!-- The button text for the send button to submit the provided form data. -->
@@ -1639,8 +1576,6 @@
   <string name="sync_add_new_device_connect_button">ሌላ መሳሪያ ያገናኙ…</string>
   <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
   <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nከ%2$s የተላከ 🦊 የሞባይል አሳሹን ይሞክሩ፡- %3$s</string>
-  <!-- A short message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template_short" tools:ignore="UnusedResources">%1$s\n\nከ%2$s 🦊 %3$s የተላከ</string>
   <!--
     Notifications
 
@@ -1650,29 +1585,6 @@
   <!-- Text shown in the notification that pops up to remind the user that a private browsing session is active for Android 14+ -->
   <string name="notification_erase_title_android_14">የግል ትሮች ይዘጉ?</string>
   <string name="notification_erase_text_android_14">የግል ትሮችን ለመዝጋት ይህን ማሳወቂያ ነካ ያድርጉ ወይም ያንሸራትቱ።</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">ግብይት</string>
-  <!--
-    Title shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">Firefox ፈጣን እና ግላዊ ነው</string>
-  <!--
-    Text shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">Firefoxን ነባሪ አሳሽዎ ያድርጉ</string>
-  <!--
-    Survey
-
-    Text shown in the fullscreen message that pops up to ask user to take a short survey.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_survey_message_text" tools:ignore="BrandUsage">እባኮትን አጭር ዳሰሳ በማድረግ ፋየርፎክስን የተሻለ ለማድረግ ያግዙ።</string>
-  <!-- Preference for taking the short survey. -->
-  <string name="preferences_take_survey">በዳሰሳ ጥናት ይሳተፉ</string>
-  <!-- Preference for not taking the short survey. -->
-  <string name="preferences_not_take_survey">አይ አመሰግናለሁ</string>
   <!--
     Snackbar
 
@@ -2021,8 +1933,6 @@
   <string name="about_privacy_notice">የግላዊነት ማሳወቂያ</string>
   <!-- About page link text to open know your rights link -->
   <string name="about_know_your_rights">መብቶትን ይወቁ</string>
-  <!-- About page link text to open terms of use link -->
-  <string name="about_terms_of_use" tools:ignore="UnusedResources">የአጠቃቀም መመሪያ</string>
   <!-- About page link text to open licensing information link -->
   <string name="about_licensing_information">የፈቃድ መረጃ</string>
   <!-- About page link text to open a screen with libraries that are used -->
@@ -2266,7 +2176,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">ተወው</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">አድራሻ ሰርዝ</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">ይህ አድራሻ ይጥፋ?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
@@ -2350,10 +2259,6 @@
   <string name="certificate_info_verified_by">አረጋጋጭ:- %1$s</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">እርግጠኛ ነዎት ይህን የይለፍ ቃል መሰረዝ ይፈልጋሉ?</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">ሰርዝ</string>
-  <!-- Negative action of a dialog asking to delete login -->
-  <string name="dialog_delete_negative">ተወው</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">የይለፍ ቃል አርትዕ</string>
   <!-- The page title for adding new password. -->
@@ -2362,10 +2267,6 @@
   <string name="saved_login_password_required_2">የይለፍ ቃል ያስገቡ</string>
   <!-- The error message in add login view when username field is blank. -->
   <string name="saved_login_username_required_2">የተጠቃሚ ስም ያስገቡ</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">የአስተናጋጅ ስም ያስፈልጋል</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required_2" tools:ignore="UnusedResources">የድር አድራሻ ያስገቡ</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">የድምጽ ፍለጋ</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -2444,16 +2345,6 @@
   <string name="inactive_tabs_expand_content_description">የቦዘኑ ትሮችን ዘርጋ</string>
   <!-- Content description for collapsing the inactive tabs section. -->
   <string name="inactive_tabs_collapse_content_description">የቦዘኑ ትሮችን ሰብስብ</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">ከአንድ ወር በኋላ በራስ-ሰር ይዘጋ?</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">Firefox ባለፈው ወር ውስጥ ያላዩዋቸውን ትሮች ሊዘጋ ይችላል።</string>
-  <!-- A call to action below the description to allow the user to turn on the auto closing of inactive tabs. -->
-  <string name="inactive_tabs_auto_close_message_action" tools:ignore="UnusedResources">ራስ-ሰር ዝጋን ያብሩ</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">በራስ-ሰር መዝጋት ነቅቷል</string>
   <!--
@@ -2473,14 +2364,6 @@
   <string name="other_default_search_engine_suggestion_header">%s ፍለጋ</string>
   <!-- Title for recent search suggestions. -->
   <string name="recent_searches_header">የቅርብ ጊዜ ፍለጋዎች</string>
-  <!--
-    Default browser experiment
-
-    Default browser card title
-  -->
-  <string name="default_browser_experiment_card_title">ነባሪ አሳሽዎን ይቀይሩ</string>
-  <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">በፋየርፎክስ ውስጥ በራስ-ሰር የሚከፈቱ ከድረ-ገፆች፣ ኢሜይሎች እና መልዕክቶች አገናኞችን ያዘጋጁ።</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">ለተጨማሪ ዝርዝሮች ጠቅ ያድርጉ</string>
   <!-- Content description for the action bar "up" button -->
@@ -2490,9 +2373,7 @@
 
     Header text for a section on the home screen.
   -->
-  <string name="pocket_stories_header_2">ታሪኮች</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">ስፖንሰር የተደረገ</string>
   <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
   <string name="experiments_snackbar">ውሂብ ለመላክ ቴሌሜትሪ ያንቁ።</string>
   <!-- Snackbar button text to navigate to telemetry settings. -->
@@ -2766,7 +2647,6 @@
   -->
   <string name="protection_panel_banner_protected_title">%s ጥበቃ ላይ ነው</string>
   <!-- Description text for the protection panel banner when tracking protection is enabled. -->
-  <string name="protection_panel_banner_protected_description">እርስዎ ጥበቃ ይደረግልዎታል። የሆነ ነገር ካየን፣ እናሳውቅዎታለን።</string>
   <!-- Label text for the Enhanced Tracking Protection toggle. -->
   <string name="protection_panel_etp_toggle_label">የተሻሻለ የክትትል ጥበቃ</string>
   <!--
@@ -2775,20 +2655,17 @@
   -->
   <string name="protection_panel_num_trackers_blocked">መከታተያዎች ታግደዋል፡ %d</string>
   <!-- Text for when no trackers have been blocked. -->
-  <string name="protection_panel_no_trackers_blocked">ምንም መከታተያዎች አልተገኙም</string>
   <!-- Title text for the protection panel permissions section. -->
   <string name="protection_panel_permissions_title">ፈቃዶች</string>
   <!--
     Text for displaying the total number of trackers blocked in the trackers blocked panel.
     %d is a placeholder for the number of trackers blocked.
   -->
-  <string name="trackers_blocked_panel_total_num_trackers_blocked">መከታተያዎች ታግደዋል፡ %d</string>
   <!--
     Text for displaying the number of trackers blocked for a specific tracker category in the trackers blocked panel.
     %s is a placeholder for the name of the tracker category.
     %d is a placeholder for the number of trackers blocked.
   -->
-  <string name="trackers_blocked_panel_categorical_num_trackers_blocked">%s፡ %d</string>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -2855,74 +2732,6 @@
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_inactive">ወደ ቦዘኑ ትሮች ያክሉ</string>
   <!-- The button text to add tabs to the private tab group in the tab creation tool. -->
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_private">ወደ የግል ትሮች ያክሉ</string>
-  <!--
-    Microsurvey
-    Note: Some strings are marked as unused as they are referenced via the Nimbus experimentation
-    platform and have no persistent reference in code
-
-    Prompt view
-
-    The microsurvey prompt title. Note: The word "Firefox" should NOT be translated
-  -->
-  <string name="micro_survey_prompt_title" tools:ignore="BrandUsage,UnusedResources">Firefoxን የተሻለ እንድናደርግ ይርዱን። አንድ ደቂቃ ብቻ ነው የሚወስደው።</string>
-  <!-- The continue button label -->
-  <string name="micro_survey_continue_button_label" tools:ignore="UnusedResources">ቀጥል</string>
-  <!--
-    Survey view
-
-    The survey header
-  -->
-  <string name="micro_survey_survey_header_2">እባክዎ የዳሰሳ ጥናት ያጠናቅቁ</string>
-  <!-- The privacy notice link -->
-  <string name="micro_survey_privacy_notice_2">የግላዊነት ማስታወቂያ</string>
-  <!-- The submit button label text -->
-  <string name="micro_survey_submit_button_label">አስገባ</string>
-  <!-- The survey completion header -->
-  <string name="micro_survey_survey_header_confirmation" tools:ignore="UnusedResources">የዳሰሳ ጥናት ተጠናቅቋል</string>
-  <!-- The survey completion confirmation text -->
-  <string name="micro_survey_feedback_confirmation">ለአስተያየትዎ እናመሰግናለን!</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_1" tools:ignore="UnusedResources">በጣም ረክቻለሁ</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_2" tools:ignore="UnusedResources">ረክቻለሁ</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_3" tools:ignore="UnusedResources">ገለልተኛ</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_4" tools:ignore="UnusedResources">አልረካም</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_5" tools:ignore="UnusedResources">በጣም አልረካም</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_6" tools:ignore="UnusedResources">እኔ አልጠቀምበትም</string>
-  <!-- Option for likert scale. Note: The word "Firefox" should NOT be translated. -->
-  <string name="likert_scale_option_7" tools:ignore="BrandUsage,UnusedResources">ፍለጋን በFirefox አልጠቀምም</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_8" tools:ignore="UnusedResources">ማመሳሰልን አልጠቀምም</string>
-  <!-- Text shown in prompt for printing microsurvey. "sec" It's an abbreviation for "second". Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_prompt_printing_title" tools:ignore="BrandUsage,UnusedResources">በFirefox ማተምን የተሻለ ለማድረግ ያግዙ። አንድ ሰከንድ ብቻ ነው የሚወስደው</string>
-  <!-- Text shown in prompt for search microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_prompt_search_title" tools:ignore="BrandUsage,UnusedResources">በFirefox ውስጥ ፍለጋን የተሻለ ለማድረግ ያግዙ። አንድ ደቂቃ ብቻ ነው የሚወስደው</string>
-  <!-- Text shown in prompt for sync microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_prompt_sync_title" tools:ignore="BrandUsage,UnusedResources">በFirefox ውስጥ ማመሳሰልን የተሻለ ለማድረግ ያግዙ። አንድ ደቂቃ ብቻ ነው የሚወስደው</string>
-  <!-- Text shown in the survey title for printing microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_survey_printing_title" tools:ignore="BrandUsage,UnusedResources">በFirefox ውስጥ በማተም ምን ያህል ረክተዋል?</string>
-  <!-- Text shown in the survey title for homepage microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_homepage_title" tools:ignore="BrandUsage,UnusedResources">በFirefox መነሻ ገጽዎ ምን ያህል ረክተዋል?</string>
-  <!-- Text shown in the survey title for search experience microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_search_title" tools:ignore="BrandUsage,UnusedResources">በFirefox ውስጥ ባለው የፍለጋ ልምድ ምን ያህል ረክተዋል?</string>
-  <!-- Text shown in the survey title for sync experience microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_sync_title" tools:ignore="BrandUsage,UnusedResources">በFirefox ውስጥ ባለው የማመሳሰል ልምድ ምን ያህል ረክተዋል?</string>
-  <!--
-    Accessibility
-
-    Content description for the survey application icon. Note: The word "Firefox" should NOT be translated.
-  -->
-  <string name="microsurvey_app_icon_content_description" tools:ignore="BrandUsage">የFirefox አርማ</string>
-  <!-- Content description for the survey feature icon. -->
-  <string name="microsurvey_feature_icon_content_description">የዳሰሳ ባህሪ አዶ</string>
-  <!-- Content description (not visible, for screen readers etc.) for closing microsurvey bottom sheet. -->
-  <string name="microsurvey_close_handle_content_description">ዳሰሳ ጥናት ዝጋ</string>
-  <!-- Content description for "X" button that is closing microsurvey. -->
-  <string name="microsurvey_close_button_content_description">ዝጋ</string>
   <!--
     Debug drawer logins
 
@@ -2993,26 +2802,6 @@
     Text shown as a label or tag to indicate a feature or area is still undergoing active development. Note that here "Beta" should not be translated, as it is used as an icon styled element.
   -->
   <string name="beta_feature">BETA</string>
-  <!--
-    Root certificate expiration warnings
-
-    These strings for homepage cards and push notifications to be pushed to users running outdated versions of Firefox. We want to encourage these users to update to the latest version so their extensions and other features don't stop working when Firefox's old root certificate expires on 2025-03-14. For more information, see this SUMO article: https://support.mozilla.org/kb/root-certificate-expiration !
-
-    Homepage card button to open Google Play Store. "Update" is a verb.
-  -->
-  <string name="certificate_warning_homepage_card_update_now_button" tools:ignore="UnusedResources">አሁን አዘምን</string>
-  <!-- Homepage card title about old Firefox version. "Update" is a verb. Note: The word "Firefox" should NOT be translated. -->
-  <string name="certificate_warning_homepage_card_hca1_title" tools:ignore="BrandUsage,UnusedResources">የFኢረፎሽ ማሰሻዎን ያዘምኑ</string>
-  <!-- Homepage card message about old Firefox version -->
-  <string name="certificate_warning_homepage_card_hca1_message" tools:ignore="UnusedResources">የዋና ሰርተፍኬት ጊዜው ያበቃል፣ ይህም አንዳንድ ባህሪያት ማርች 14 ላይ መስራት እንዲያቆሙ ያደርጋል።</string>
-  <!-- Homepage card title about old Firefox version. "Update" is a verb. -->
-  <string name="certificate_warning_homepage_card_hcr1_title" tools:ignore="UnusedResources">ከማርች 14 በፊት ያዘምኑ</string>
-  <!-- Homepage card title about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
-  <string name="certificate_warning_homepage_card_hcw3_title" tools:ignore="BrandUsage,UnusedResources">የእርስዎን Firefox ለማቆየት የመጨረሻው ዕድል</string>
-  <!-- Push notification title about old Firefox version. "Update" is a noun. -->
-  <string name="certificate_warning_push_notification_update_recommended_title" tools:ignore="UnusedResources">ማዘመን ይመከራል</string>
-  <!-- Push notification title about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
-  <string name="certificate_warning_push_notification_pnw2_title" tools:ignore="BrandUsage,UnusedResources">የቆየ የFirefox ስሪት ላይ ነዎት</string>
   <!-- TextField Design System Component -->
 
   <!--
@@ -3118,13 +2907,9 @@
 
     Title for a prompt asking the user about their experience using the app. %1$s is the name of the app (for example "Firefox").
   -->
-  <string name="review_prompt_pre_prompt_header">ስለ%1$s ምን ያስባሉ?</string>
   <!-- Label for a button negatively rating the user's experience with the app -->
-  <string name="review_prompt_negative_button">ችግሮች እያጋጠሙኝ ነው</string>
   <!-- Label for a button positively rating the user's experience with the app -->
-  <string name="review_prompt_positive_button">በጣም ጥሩ ነው!</string>
   <!-- Label for a button opening a feedback forum -->
-  <string name="review_prompt_feedback_button">አስተያየት ይተው</string>
   <!-- ==== Terms of use pop up prompt ==== -->
 
   <!-- ==== Experiment strings. ==== -->

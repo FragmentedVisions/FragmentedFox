@@ -8,12 +8,8 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import mozilla.components.browser.domains.autocomplete.BaseDomainAutocompleteProvider
 import mozilla.components.browser.domains.autocomplete.ShippedDomainsProvider
 import mozilla.components.browser.engine.gecko.GeckoEngine
@@ -65,19 +61,14 @@ import mozilla.components.feature.recentlyclosed.RecentlyClosedTabsStorage
 import mozilla.components.feature.search.SearchApplicationName
 import mozilla.components.feature.search.SearchDeviceType
 import mozilla.components.feature.search.SearchUpdateChannel
-import mozilla.components.feature.search.middleware.AdsTelemetryMiddleware
 import mozilla.components.feature.search.middleware.SearchExtraParams
 import mozilla.components.feature.search.middleware.SearchMiddleware
 import mozilla.components.feature.search.region.RegionMiddleware
 import mozilla.components.feature.search.storage.SearchEngineSelectorConfig
-import mozilla.components.feature.search.telemetry.SerpTelemetryRepository
-import mozilla.components.feature.search.telemetry.ads.AdsTelemetry
-import mozilla.components.feature.search.telemetry.incontent.InContentTelemetry
 import mozilla.components.feature.session.HistoryDelegate
 import mozilla.components.feature.session.middleware.LastAccessMiddleware
 import mozilla.components.feature.session.middleware.undo.UndoMiddleware
 import mozilla.components.feature.sitepermissions.OnDiskSitePermissionsStorage
-import mozilla.components.feature.summarize.settings.SummarizationSettings
 import mozilla.components.feature.top.sites.DefaultTopSitesStorage
 import mozilla.components.feature.top.sites.PinnedSiteStorage
 import mozilla.components.feature.webcompat.WebCompatFeature
@@ -97,17 +88,10 @@ import mozilla.components.service.mars.NEW_TAB_TILE_2_PLACEMENT_KEY
 import mozilla.components.service.mars.Placement
 import mozilla.components.service.mars.contile.ContileTopSitesUpdater
 import mozilla.components.service.merino.manifest.MerinoManifestProvider
-import mozilla.components.service.pocket.ContentRecommendationsRequestConfig
-import mozilla.components.service.pocket.PocketStoriesConfig
-import mozilla.components.service.pocket.PocketStoriesService
-import mozilla.components.service.pocket.mars.api.MarsSpocsRequestConfig
-import mozilla.components.service.pocket.mars.api.NEW_TAB_SPOCS_PLACEMENT_KEY
 import mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStorage
 import mozilla.components.service.sync.logins.SyncableLoginsStorage
 import mozilla.components.support.base.worker.Frequency
 import mozilla.components.support.ktx.android.content.appVersionName
-import mozilla.components.support.ktx.android.content.res.readJSONObject
-import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.utils.DateTimeProvider
 import mozilla.components.support.utils.DefaultDateTimeProvider
 import mozilla.components.support.utils.DefaultDownloadFileUtils
@@ -129,21 +113,14 @@ import org.mozilla.fenix.gecko.GeckoProvider
 import org.mozilla.fenix.historymetadata.DefaultHistoryMetadataService
 import org.mozilla.fenix.historymetadata.HistoryMetadataMiddleware
 import org.mozilla.fenix.historymetadata.HistoryMetadataService
-import org.mozilla.fenix.longfox.LongFoxFeature
 import org.mozilla.fenix.media.MediaSessionService
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.perf.StrictModeManager
 import org.mozilla.fenix.perf.lazyMonitored
-import org.mozilla.fenix.settings.advanced.getSelectedLocale
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
 import org.mozilla.fenix.share.DefaultSentFromFirefoxManager
 import org.mozilla.fenix.share.DefaultSentFromStorage
 import org.mozilla.fenix.share.SaveToPDFMiddleware
-import org.mozilla.fenix.summarization.FenixSummarizationSettingsBinding
-import org.mozilla.fenix.summarization.eligibility.DefaultSummarizationEligibilityChecker
-import org.mozilla.fenix.summarization.eligibility.SummarizationEligibilityChecker
-import org.mozilla.fenix.summarization.onboarding.FenixSummarizationFeatureConfiguration
-import org.mozilla.fenix.summarization.onboarding.SummarizationFeatureDiscoveryConfiguration
 import org.mozilla.fenix.tabgroups.storage.redux.middleware.TabGroupMiddleware
 import org.mozilla.fenix.tabgroups.storage.repository.DefaultTabGroupRepository
 import org.mozilla.fenix.telemetry.TelemetryMiddleware
@@ -152,7 +129,6 @@ import org.mozilla.fenix.utils.Settings.DeleteDownloadBehavior
 import org.mozilla.fenix.utils.getUndoDelay
 import org.mozilla.geckoview.GeckoRuntime
 import java.util.concurrent.TimeUnit
-import mozilla.components.service.pocket.mars.api.Placement as MarsSpocsPlacement
 
 /**
  * Component group for all core browser functionality.
@@ -225,15 +201,9 @@ class Core(
             useContentBlockingDatabase = true,
         )
 
-        // Apply fingerprinting protection overrides if the feature is enabled in Nimbus
-        if (FxNimbus.features.fingerprintingProtection.value().enabled) {
-            defaultSettings.fingerprintingProtectionOverrides =
-                FxNimbus.features.fingerprintingProtection.value().overrides
-            defaultSettings.fingerprintingProtection =
-                FxNimbus.features.fingerprintingProtection.value().enabledNormal
-            defaultSettings.fingerprintingProtectionPrivateBrowsing =
-                FxNimbus.features.fingerprintingProtection.value().enabledPrivate
-        }
+        defaultSettings.fingerprintingProtection = context.components.settings.fingerprintingProtectionEnabled
+        defaultSettings.fingerprintingProtectionPrivateBrowsing =
+            context.components.settings.fingerprintingProtectionPrivateBrowsingEnabled
 
         if (FxNimbus.features.baselineFpp.value().featEnabled) {
             defaultSettings.baselineFingerprintingProtection =
@@ -381,7 +351,7 @@ class Core(
                     ),
                 ),
                 ReaderViewMiddleware(),
-                TelemetryMiddleware(context, context.components.settings, metrics, crashReporter),
+                TelemetryMiddleware(context, context.components.settings, crashReporter),
                 ThumbnailsMiddleware(thumbnailStorage),
                 UndoMiddleware(context.components.settings.getUndoDelay()),
                 RegionMiddleware(context, locationService),
@@ -391,14 +361,18 @@ class Core(
                     migration = SearchMigration(context),
                     searchExtraParams = searchExtraParams,
                     searchEngineSelectorConfig = getSearchEngineSelectorConfig(),
+                    replaceBingWithEcosia = true,
                 ),
                 RecordingDevicesMiddleware(context, context.components.notificationsDelegate),
                 PromptMiddleware(),
-                AdsTelemetryMiddleware(adsTelemetry),
                 LastMediaAccessMiddleware(),
                 HistoryMetadataMiddleware(historyMetadataService),
                 ProtectionsDashboardMiddleware(protectionsStorage),
                 SessionPrioritizationMiddleware(),
+                BackgroundTabsLimitMiddleware(
+                    isEnabled = { context.components.settings.limitBackgroundTabs },
+                    keepMediaTabsActive = { context.components.settings.keepMediaTabsActive },
+                ),
                 SaveToPDFMiddleware(context),
                 FxSuggestFactsMiddleware(),
                 FileUploadsDirCleanerMiddleware(fileUploadsDirCleaner),
@@ -431,35 +405,10 @@ class Core(
             )
 
         BrowserStore(
-            middleware = middlewareList + EngineMiddleware.create(
-                engine,
-                // We are disabling automatic suspending of engine sessions under memory pressure.
-                // Instead we solely rely on GeckoView and the Android system to reclaim memory
-                // when needed. For details, see:
-                // https://bugzilla.mozilla.org/show_bug.cgi?id=1752594
-                // https://github.com/mozilla-mobile/fenix/issues/12731
-                // https://github.com/mozilla-mobile/android-components/issues/11300
-                // https://github.com/mozilla-mobile/android-components/issues/11653
-                trimMemoryAutomatically = false,
-            ),
+            middleware = middlewareList + EngineMiddleware.create(engine),
         ).apply {
             // Install the "icons" WebExtension to automatically load icons for every visited website.
             icons.install(engine, this)
-
-            CoroutineScope(Dispatchers.Main).launch {
-                val readJson = { context.assets.readJSONObject("search/search_telemetry_v2.json") }
-                val providerList = withContext(Dispatchers.IO) {
-                    SerpTelemetryRepository(
-                        readJson = readJson,
-                        collectionName = COLLECTION_NAME,
-                        remoteSettingsService = context.components.remoteSettingsService.value,
-                    ).updateProviderList()
-                }
-                // Install the "ads" WebExtension to get the links in an partner page.
-                adsTelemetry.install(engine, this@apply, providerList)
-                // Install the "cookies" WebExtension and tracks user interaction with SERPs.
-                searchTelemetry.install(engine, this@apply, providerList)
-            }
 
             WebNotificationFeature(
                 context,
@@ -530,18 +479,6 @@ class Core(
             manifestProvider = merinoManifestProvider,
             useMerinoManifest = context.components.settings.enableMerinoManifest,
         )
-    }
-
-    val metrics by lazyMonitored {
-        context.components.analytics.metrics
-    }
-
-    val adsTelemetry by lazyMonitored {
-        AdsTelemetry()
-    }
-
-    val searchTelemetry by lazyMonitored {
-        InContentTelemetry()
     }
 
     /**
@@ -626,28 +563,6 @@ class Core(
 
     val pinnedSiteStorage by lazyMonitored { PinnedSiteStorage(context) }
 
-    @Suppress("MagicNumber")
-    val pocketStoriesConfig by lazyMonitored {
-        PocketStoriesConfig(
-            client,
-            Frequency(4, TimeUnit.HOURS),
-            contentRecommendationsParams = ContentRecommendationsRequestConfig(
-                locale = LocaleManager.getSelectedLocale(context).toLanguageTag(),
-            ),
-            marsSponsoredContentsParams = MarsSpocsRequestConfig(
-                contextId = context.components.settings.contileContextId,
-                userAgent = engine.settings.userAgentString,
-                placements = listOf(
-                    MarsSpocsPlacement(
-                        placement = NEW_TAB_SPOCS_PLACEMENT_KEY,
-                        count = 10,
-                    ),
-                ),
-            ),
-        )
-    }
-    val pocketStoriesService by lazyMonitored { PocketStoriesService(context, pocketStoriesConfig) }
-
     val marsTopSitesProvider by lazyMonitored {
         MarsTopSitesProvider(
             context = context,
@@ -714,31 +629,8 @@ class Core(
 
     val loginExceptionStorage by lazyMonitored { LoginExceptionStorage(context) }
 
-    val summarizationSettings: FenixSummarizationSettingsBinding by lazyMonitored {
-        FenixSummarizationSettingsBinding(SummarizationSettings.dataStore(context))
-    }
-
-    /**
-     * Fenix implementation of [SummarizationFeatureDiscoveryConfiguration]
-     * backed by [org.mozilla.fenix.utils.Settings]
-     */
-    val summarizeFeatureSettings: FenixSummarizationFeatureConfiguration by lazyMonitored {
-        FenixSummarizationFeatureConfiguration(
-            settings = context.components.settings,
-            summarizationSettingsBinding = summarizationSettings,
-        )
-    }
-
     val tabGroupRepository by lazyMonitored { DefaultTabGroupRepository(context) }
 
-    /**
-     * Summarization eligibility checker
-     */
-    val summarizationEligibilityChecker: SummarizationEligibilityChecker by lazyMonitored {
-        DefaultSummarizationEligibilityChecker()
-    }
-
-    val longFoxFeature by lazyMonitored { LongFoxFeature() }
 
     /**
      * Shared Preferences that encrypt/decrypt using Android KeyStore and lib-dataprotect for 23+
@@ -816,11 +708,5 @@ class Core(
 
         // Maximum number of suggestions returned from shortcut search engine.
         const val METADATA_SHORTCUT_SUGGESTION_LIMIT = 20
-
-        // collection name to fetch from server for SERP telemetry
-        const val COLLECTION_NAME = "search-telemetry-v2"
-        internal const val REMOTE_PROD_ENDPOINT_URL = "https://firefox.settings.services.mozilla.com"
-        internal const val REMOTE_STAGE_ENDPOINT_URL = "https://firefox.settings.services.allizom.org"
-        internal const val REMOTE_DEV_ENDPOINT_URL = "https://remote-settings-dev.allizom.org"
     }
 }

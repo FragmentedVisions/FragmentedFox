@@ -114,7 +114,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Reserca</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Vota su Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -744,8 +743,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">Verificà da: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Rimovi</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

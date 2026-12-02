@@ -224,8 +224,6 @@
   <string name="browser_menu_sign_back_in_to_sync">සමමුහූර්තයට පිවිසෙන්න</string>
   <!-- Browser menu caption label for the "Sign back in to sync" browser menu item described in `browser_menu_sign_back_in_to_sync` when there is an error in syncing -->
   <string name="browser_menu_syncing_paused_caption">සමමුහූර්ත විරාමයකි</string>
-  <!-- Browser menu label that creates a private tab -->
-  <string name="browser_menu_new_private_tab">නව පෞද්. පටිත්ත</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">මුරපද</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
@@ -291,20 +289,11 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">වසන්න</string>
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_title">බිඳවැටුම් වාර්තා ස්වයංක්‍රීයව යවන්න</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">තව දැනගන්න</string>
-  <string name="onboarding_preferences_dialog_usage_data_learn_more_2">තව දැනගන්න</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_positive_button">අහවරයි</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
   <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් වෙත පිළිගනිමු</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_two. -->
-  <string name="onboarding_term_of_service_line_two_link_text">රහස්‍යතා දැන්වීම</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_three. -->
-  <string name="onboarding_term_of_service_line_three_link_text">කළමනාකරණය</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -352,7 +341,6 @@
   <!-- Preference link to Learn more about Firefox Suggest -->
   <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් යෝජනා ගැන තව දැනගන්න</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">ගූගල් ප්ලේ හි අගයන්න</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -548,7 +536,6 @@
   -->
   <string name="customize_toggle_recently_visited">මෑතදී ගොඩවැදුණු</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">අනුග්‍රහය ලද කතා</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">බිතුපත්</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
@@ -581,16 +568,6 @@
   <string name="wallpapers_onboarding_dialog_body_text">ඔබට කතා කරන බිතුපතක් තෝරන්න.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
   <string name="wallpapers_onboarding_dialog_explore_more_button_text">තවත් බිතුපත් ගවේශනය</string>
-  <!--
-    Add-ons general availability nimbus message
-
-    Title of the Nimbus message for extension general availability
-  -->
-  <string name="addon_ga_message_title_2" tools:ignore="UnusedResources">දැන් නව දිගු තිබේ</string>
-  <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
-  <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් අභිරුචිකරණයට උපකාරී වන නව දිගු 100 කට වඩා බලන්න.</string>
-  <!-- Button text of the Nimbus message for extensions general availability. -->
-  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">දිගු ගවේශනය</string>
   <!--
     Extension process crash dialog to user
 
@@ -682,9 +659,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">තව දැනගන්න</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">අධ්‍යන</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">මොස්ල්ලා සඳහා අධ්‍යන ස්ථාපනයට හා ධාවනයට ඉඩ දෙන්න</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">යළි සබැඳීමට පිවිසෙන්න</string>
   <!-- Preference for removing FxA account -->
@@ -807,8 +782,6 @@
   <string name="close_tabs_after_one_week">සතියකට පසු</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">මාසයකට පසු</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">විවෘත පටිති ස්වයං වැසීම</string>
   <!--
     Opening screen
 
@@ -848,11 +821,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">ඉවත් කරන්න</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">සක්‍රිය</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">තව දැනගන්න</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">පටිත්තක් යොදන්න</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -877,8 +847,6 @@
   <string name="close_tab_title">%s පටිත්ත වසන්න</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">පටිති වට්ටෝරුව අරින්න</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">එකතුව වෙත පටිති සුරකින්න</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">එකතුව මකන්න</string>
   <!-- Text for the menu button to rename a collection -->
@@ -940,7 +908,6 @@
   <!-- The error message of the URL text field when an invalid URL has been entered. -->
   <string name="webcompat_reporter_url_error_invalid">වලංගු ඒ.ස.නි. ලියන්න</string>
   <!-- The label/title of an optional field in the Web Compat Reporter feature for adding additional information. -->
-  <string name="webcompat_reporter_label_description">ගැටලුව විස්තර කරන්න (විකල්පයකි)</string>
   <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
   <string name="webcompat_reporter_cancel">අවලංගු</string>
   <!-- The button text for the send button to submit the provided form data. -->
@@ -1241,29 +1208,6 @@
   <!-- Text shown in the notification that pops up to remind the user that a private browsing session is active for Android 14+ -->
   <string name="notification_erase_title_android_14">පෞද්. පටිති වසන්නද?</string>
   <string name="notification_erase_text_android_14">පෞද්. පටිති වැසීමට දැනුම්දීම මත තට්ටු හෝ තල්ලු කරන්න.</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">අළෙවිකරණය</string>
-  <!--
-    Title shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් වේගවත් හා පෞද්ගලිකයි</string>
-  <!--
-    Text shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් පෙරනිමි අතිරික්සුව කරන්න</string>
-  <!--
-    Survey
-
-    Text shown in the fullscreen message that pops up to ask user to take a short survey.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_survey_message_text" tools:ignore="BrandUsage">කෙටි සමීක්‍ෂණයෙන් ෆයර්ෆොක්ස් දියුණු කිරීමට උදව් කරන්න.</string>
-  <!-- Preference for taking the short survey. -->
-  <string name="preferences_take_survey">සමීක්‍ෂණය ගන්න</string>
-  <!-- Preference for not taking the short survey. -->
-  <string name="preferences_not_take_survey">එපා, ස්තුතියි</string>
   <!--
     Snackbar
 
@@ -1733,7 +1677,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">අවලංගු</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">ලිපිනය මකන්න</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">මෙම ලිපිනය මකන්නද?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
@@ -1813,10 +1756,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">සත්‍යාපනය: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">මකන්න</string>
-  <!-- Negative action of a dialog asking to delete login -->
-  <string name="dialog_delete_negative">අවලංගු</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">මුරපදය සංස්කරණය</string>
   <!-- The page title for adding new password. -->
@@ -1825,10 +1764,6 @@
   <string name="saved_login_password_required_2">මුරපදයක් යොදන්න</string>
   <!-- The error message in add login view when username field is blank. -->
   <string name="saved_login_username_required_2">පරිශ්‍රීලක නාමයක් යොදන්න</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">සත්කාරක නාමය අවශ්‍යයි</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required_2" tools:ignore="UnusedResources">වියමන ලිපිනයක් යොදන්න</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">හඬ සෙවුම</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1907,16 +1842,6 @@
   <string name="inactive_tabs_expand_content_description">අක්‍රිය පටිති විහිදන්න</string>
   <!-- Content description for collapsing the inactive tabs section. -->
   <string name="inactive_tabs_collapse_content_description">අක්‍රිය පටිති හකුළන්න</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">මාසයකට පසු ස්වයංක්‍රීයව වසන්නද?</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් සඳහා පසුගිය මාසය තුළ ඔබ නොබැලූ පටිති වසා දැමීමට හැකිය.</string>
-  <!-- A call to action below the description to allow the user to turn on the auto closing of inactive tabs. -->
-  <string name="inactive_tabs_auto_close_message_action" tools:ignore="UnusedResources">ස්වයං වැසීම සක්‍රිය කරන්න</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">ස්වයං වැසීම සබලයි</string>
   <!--
@@ -1929,20 +1854,11 @@
   <string name="google_search_engine_suggestion_header">ගූගල් සෙවුම</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->
   <string name="other_default_search_engine_suggestion_header">%s සෙවුම</string>
-  <!--
-    Default browser experiment
-
-    Default browser card title
-  -->
-  <string name="default_browser_experiment_card_title">පෙරනිමි අතිරික්සුව මාරු කරන්න</string>
-  <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් අතිරික්සුවේ ස්වයංක්‍රීයව විවෘත වීමට පණිවිඩ, වි-තැපැල් සහ අඩවිවල සබැඳි සකසන්න.</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">වැඩි විස්තර සඳහා ඔබන්න</string>
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">ඉහළට යාත්‍රණය</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">අනුග්‍රහය ලද</string>
   <!-- Snackbar button text to navigate to telemetry settings. -->
   <string name="experiments_snackbar_button">සැකසුම් වෙත යන්න</string>
   <!--
@@ -2123,34 +2039,6 @@
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_inactive">අක්‍රිය පටිති වෙත දමන්න</string>
   <!-- The button text to add tabs to the private tab group in the tab creation tool. -->
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_private">පෞද්. පටිති වෙත දමන්න</string>
-  <!-- The continue button label -->
-  <string name="micro_survey_continue_button_label" tools:ignore="UnusedResources">ඉදිරියට</string>
-  <!--
-    Survey view
-
-    The survey header
-  -->
-  <string name="micro_survey_survey_header_2">කරුණාකර සමීක්ෂණය සම්පූර්ණ කරන්න</string>
-  <!-- The privacy notice link -->
-  <string name="micro_survey_privacy_notice_2">රහස්‍යතා දැන්වීම</string>
-  <!-- The submit button label text -->
-  <string name="micro_survey_submit_button_label">යොමන්න</string>
-  <!-- The survey completion header -->
-  <string name="micro_survey_survey_header_confirmation" tools:ignore="UnusedResources">සමීක්ෂණය සම්පූර්ණයි</string>
-  <!-- The survey completion confirmation text -->
-  <string name="micro_survey_feedback_confirmation">ඔබගේ ප්‍රතිපෝෂණයට ස්තූතියි!</string>
-  <!--
-    Accessibility
-
-    Content description for the survey application icon. Note: The word "Firefox" should NOT be translated.
-  -->
-  <string name="microsurvey_app_icon_content_description" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් ලාංඡනය</string>
-  <!-- Content description for the survey feature icon. -->
-  <string name="microsurvey_feature_icon_content_description">සමීක්ෂණ විශේෂාංගයේ නිරූපකය</string>
-  <!-- Content description (not visible, for screen readers etc.) for closing microsurvey bottom sheet. -->
-  <string name="microsurvey_close_handle_content_description">සමීක්ෂණය වසන්න</string>
-  <!-- Content description for "X" button that is closing microsurvey. -->
-  <string name="microsurvey_close_button_content_description">වසන්න</string>
   <!--
     Debug drawer logins
 

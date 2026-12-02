@@ -42,7 +42,6 @@
 #include "api/priority.h"
 #include "api/ref_count.h"
 #include "api/rtc_error.h"
-#include "api/rtp_header_extension_id.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
@@ -75,7 +74,6 @@
 #include "rtc_base/copy_on_write_buffer.h"
 #include "rtc_base/dscp.h"
 #include "rtc_base/numerics/safe_conversions.h"
-#include "test/create_test_environment.h"
 #include "test/create_test_field_trials.h"
 #include "test/gmock.h"
 #include "test/gtest.h"
@@ -210,7 +208,7 @@ std::vector<Codec> ReceiveCodecsWithId(WebRtcVoiceEngine& engine) {
 
 // Tests that our stub library "works".
 TEST(WebRtcVoiceEngineTestStubLibrary, StartupShutdown) {
-  Environment env = CreateTestEnvironment();
+  Environment env = CreateEnvironment();
   for (bool use_null_apm : {false, true}) {
     scoped_refptr<test::MockAudioDeviceModule> adm =
         test::MockAudioDeviceModule::CreateStrict();
@@ -600,7 +598,7 @@ class WebRtcVoiceEngineTestFake : public ::testing::TestWithParam<bool> {
     EXPECT_EQ(0u, GetSendStreamConfig(kSsrcX).rtp.extensions.size());
 
     // Ensure extension is set properly.
-    const RtpHeaderExtensionId id(1);
+    const int id = 1;
     send_parameters_.extensions.push_back(RtpExtension(ext, id));
     SetSenderParameters(send_parameters_);
     EXPECT_EQ(1u, GetSendStreamConfig(kSsrcX).rtp.extensions.size());
@@ -2886,28 +2884,6 @@ TEST_P(WebRtcVoiceEngineTestFake,
   EXPECT_EQ(0u, receivers2.size());
 }
 
-TEST_P(WebRtcVoiceEngineTestFake, GetUnsignaledSsrcs) {
-  ASSERT_TRUE(SetupChannel());
-  // No receive streams to start with.
-  ASSERT_TRUE(call_.GetAudioReceiveStreams().empty());
-  EXPECT_TRUE(receive_channel_->GetUnsignaledSsrcs().empty());
-
-  // Deliver a couple packets with unsignaled SSRCs.
-  uint8_t packet[sizeof(kPcmuFrame)];
-  memcpy(packet, kPcmuFrame, sizeof(kPcmuFrame));
-  SetBE32(std::span<uint8_t>(&packet[8], 4), 0x1234);
-  DeliverPacket(packet);
-  SetBE32(std::span<uint8_t>(&packet[8], 4), 0x5678);
-  DeliverPacket(packet);
-
-  EXPECT_THAT(receive_channel_->GetUnsignaledSsrcs(),
-              testing::ElementsAre(0x1234, 0x5678));
-
-  // Should remove all default streams.
-  receive_channel_->ResetUnsignaledRecvStream();
-  EXPECT_TRUE(receive_channel_->GetUnsignaledSsrcs().empty());
-}
-
 // Test that receiving N unsignaled stream works (streams will be created), and
 // that packets are forwarded to them all.
 TEST_P(WebRtcVoiceEngineTestFake, RecvMultipleUnsignaled) {
@@ -3797,7 +3773,7 @@ TEST(WebRtcVoiceEngineTest, StartupShutdown) {
   for (bool use_null_apm : {false, true}) {
     // If the VoiceEngine wants to gather available codecs early, that's fine
     // but we never want it to create a decoder at this stage.
-    Environment env = CreateTestEnvironment();
+    Environment env = CreateEnvironment();
     scoped_refptr<test::MockAudioDeviceModule> adm =
         test::MockAudioDeviceModule::CreateNice();
     scoped_refptr<AudioProcessing> apm =
@@ -3822,7 +3798,7 @@ TEST(WebRtcVoiceEngineTest, StartupShutdown) {
 TEST(WebRtcVoiceEngineTest, StartupShutdownWithExternalADM) {
   test::RunLoop run_loop;
   for (bool use_null_apm : {false, true}) {
-    Environment env = CreateTestEnvironment();
+    Environment env = CreateEnvironment();
     auto adm =
         make_ref_counted<::testing::NiceMock<test::MockAudioDeviceModule>>();
     {
@@ -3850,7 +3826,7 @@ TEST(WebRtcVoiceEngineTest, StartupShutdownWithExternalADM) {
 
 // Verify the payload id of common audio codecs, including CN and G722.
 TEST(WebRtcVoiceEngineTest, HasCorrectPayloadTypeMapping) {
-  Environment env = CreateTestEnvironment();
+  Environment env = CreateEnvironment();
   for (bool use_null_apm : {false, true}) {
     // TODO(ossu): Why are the payload types of codecs with non-static payload
     // type assignments checked here? It shouldn't really matter.
@@ -3899,7 +3875,7 @@ TEST(WebRtcVoiceEngineTest, HasCorrectPayloadTypeMapping) {
 TEST(WebRtcVoiceEngineTest, Has32Channels) {
   test::RunLoop run_loop;
   for (bool use_null_apm : {false, true}) {
-    Environment env = CreateTestEnvironment();
+    Environment env = CreateEnvironment();
     scoped_refptr<test::MockAudioDeviceModule> adm =
         test::MockAudioDeviceModule::CreateNice();
     scoped_refptr<AudioProcessing> apm =
@@ -3928,7 +3904,7 @@ TEST(WebRtcVoiceEngineTest, Has32Channels) {
 TEST(WebRtcVoiceEngineTest, SetRecvCodecs) {
   test::RunLoop run_loop;
   for (bool use_null_apm : {false, true}) {
-    Environment env = CreateTestEnvironment();
+    Environment env = CreateEnvironment();
     // TODO(ossu): I'm not sure of the intent of this test. It's either:
     // - Check that our builtin codecs are usable by Channel.
     // - The codecs provided by the engine is usable by Channel.
@@ -3956,7 +3932,7 @@ TEST(WebRtcVoiceEngineTest, SetRecvCodecs) {
 
 TEST(WebRtcVoiceEngineTest, SetRtpSendParametersMaxBitrate) {
   test::RunLoop run_loop;
-  Environment env = CreateTestEnvironment();
+  Environment env = CreateEnvironment();
   scoped_refptr<test::MockAudioDeviceModule> adm =
       test::MockAudioDeviceModule::CreateNice();
   FakeAudioSource source;
@@ -3998,7 +3974,7 @@ TEST(WebRtcVoiceEngineTest, SetRtpSendParametersMaxBitrate) {
 }
 
 TEST(WebRtcVoiceEngineTest, CollectRecvCodecs) {
-  Environment env = CreateTestEnvironment();
+  Environment env = CreateEnvironment();
   for (bool use_null_apm : {false, true}) {
     std::vector<AudioCodecSpec> specs;
     AudioCodecSpec spec1 = {

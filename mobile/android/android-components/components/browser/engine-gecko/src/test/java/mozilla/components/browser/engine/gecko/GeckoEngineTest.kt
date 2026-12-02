@@ -332,7 +332,7 @@ class GeckoEngineTest {
         engine.settings.emailTrackerBlockingPrivateBrowsing = true
         assertTrue(engine.settings.emailTrackerBlockingPrivateBrowsing)
 
-        val safeStrictBrowsingCategories = SafeBrowsingPolicy.RECOMMENDED.id
+        val safeStrictBrowsingCategories = SafeBrowsingPolicy.NONE.id
         assertEquals(safeStrictBrowsingCategories, contentBlockingSettings.safeBrowsingCategories)
 
         engine.settings.safeBrowsingPolicy = arrayOf(SafeBrowsingPolicy.PHISHING)
@@ -1036,7 +1036,7 @@ class GeckoEngineTest {
             contentBlockingSettings.antiTrackingCategories,
         )
 
-        assertEquals(SafeBrowsingPolicy.RECOMMENDED.id, contentBlockingSettings.safeBrowsingCategories)
+        assertEquals(SafeBrowsingPolicy.NONE.id, contentBlockingSettings.safeBrowsingCategories)
 
         assertEquals(CookiePolicy.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS.id, contentBlockingSettings.cookieBehavior)
         assertEquals(

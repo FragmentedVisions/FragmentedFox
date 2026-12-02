@@ -5,7 +5,7 @@
 package org.mozilla.fenix.components.metrics
 
 enum class MetricServiceType {
-    Data, Marketing, UsageReporting
+    Data, UsageReporting
 }
 
 interface MetricsService {
@@ -13,6 +13,4 @@ interface MetricsService {
 
     fun start()
     fun stop()
-    fun track(event: Event)
-    fun shouldTrack(event: Event): Boolean
 }

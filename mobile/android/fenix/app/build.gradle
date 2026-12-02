@@ -32,9 +32,10 @@ apply plugin: 'androidx.navigation.safeargs.kotlin'
 apply plugin: 'kotlinx-serialization'
 apply plugin: 'com.google.devtools.ksp'
 
-// The OSS-licenses plugin is only needed for shipping builds, so skip it during
-// `mach lint` (which always passes `-Pandroid-lint`) to avoid unnecessary overhead.
-if (gradle.mozconfig.substs.MOZILLA_OFFICIAL && !project.hasProperty('android-lint')) {
+// The OSS-licenses plugin is skipped during `mach lint` (which always passes
+// `-Pandroid-lint`) to avoid unnecessary overhead. FragmentedFox applies it to every other
+// build, because the libraries screen only lists licences when it has run.
+if (!project.hasProperty('android-lint')) {
     apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 }
 
@@ -52,12 +53,25 @@ android {
 
     compileSdk { version = release(config.compileSdkMajorVersion) { minorApiLevel = config.compileSdkMinorVersion } }
 
+    signingConfigs {
+        debug {
+            def keystorePath = System.getenv("FRAGMENTEDFOX_KEYSTORE")
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storeType "pkcs12"
+                storePassword System.getenv("FRAGMENTEDFOX_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("FRAGMENTEDFOX_KEY_ALIAS")
+                keyPassword System.getenv("FRAGMENTEDFOX_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     defaultConfig {
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas".toString())
         }
 
-        applicationId "org.mozilla"
+        applicationId "com.fragmentedvisions"
         minSdk config.minSdkVersion
         targetSdk config.targetSdkVersion
         versionCode 1
@@ -150,18 +164,10 @@ android {
         }
         release releaseTemplate >> {
             buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
-            applicationIdSuffix ".firefox"
-            def deepLinkSchemeValue = "fenix"
+            applicationIdSuffix ".fragmentedfox"
+            def deepLinkSchemeValue = "fragmentedfox"
             buildConfigField "String", "DEEP_LINK_SCHEME", "\"$deepLinkSchemeValue\""
             manifestPlaceholders.putAll([
-                    // This release type is meant to replace Firefox (Release channel) and therefore needs to inherit
-                    // its sharedUserId for all eternity. See:
-                    // https://searchfox.org/mozilla-esr68/search?q=moz_android_shared_id&case=false&regexp=false&path=
-                    // Shipping an app update without sharedUserId can have
-                    // fatal consequences. For example see:
-                    //  - https://issuetracker.google.com/issues/36924841
-                    //  - https://issuetracker.google.com/issues/36905922
-                    "sharedUserId": "org.mozilla.firefox.sharedID",
                     "deepLinkScheme": deepLinkSchemeValue,
             ])
         }
@@ -191,6 +197,8 @@ android {
         // manifest.template.json is converted to manifest.json at build time.
         // No need to package the template in the APK.
         ignoreAssetsPattern = "manifest.template.json"
+
+        localeFilters.addAll(getFragmentedFoxLocales())
     }
 
     testOptions {
@@ -326,7 +334,7 @@ androidComponents {
 }
 
 // -------------------------------------------------------------------------------------------------
-// BuildConfig: Sentry, Crash Reporting, Telemetry, and various tokens.
+// BuildConfig: Crash Reporting, Telemetry, and various tokens.
 //
 // Non-debug values are set on defaultConfig; the debug build type (the only IS_DEBUG build type)
 // overrides the ones that differ. These were previously set per-variant via the legacy
@@ -334,27 +342,13 @@ androidComponents {
 // -------------------------------------------------------------------------------------------------
 
 android.defaultConfig.with {
-    buildConfigField 'boolean', 'CRASH_REPORTING', 'true'
-    buildConfigField 'boolean', 'TELEMETRY', 'true'
-
-    // Reading the sentry token from a local file (if it exists). In a release task on taskcluster it will be available.
-    buildConfigField 'String', 'SENTRY_TOKEN', 'null'
-    try {
-        def token = new File("${rootDir}/.sentry_token").text.trim()
-        buildConfigField 'String', 'SENTRY_TOKEN', '"' + token + '"'
-    } catch (FileNotFoundException ignored) {}
+    buildConfigField 'boolean', 'CRASH_REPORTING', 'false'
+    buildConfigField 'boolean', 'TELEMETRY', 'false'
 
     // Setting buildDate with every build ID changes the generated BuildConfig and slows down the
     // build, so debug builds (overridden below) use a fixed string instead.
     def buildDate = LocalDateTime.parse(getBuildId(gradle.mozconfig.topobjdir), DateTimeFormatter.ofPattern("yyyyMMddHHmmss")).toString()
     buildConfigField 'String', 'BUILD_DATE', '"' + buildDate + '"'
-
-    try {
-        def token = new File("${rootDir}/.adjust_token").text.trim()
-        buildConfigField 'String', 'ADJUST_TOKEN', '"' + token + '"'
-    } catch (FileNotFoundException ignored) {
-        buildConfigField 'String', 'ADJUST_TOKEN', 'null'
-    }
 
     try {
         def url = new File("${rootDir}/.nimbus").text.trim()
@@ -371,13 +365,6 @@ android.defaultConfig.with {
         buildConfigField 'String', 'MLS_TOKEN', '"' + token + '"'
     } catch (FileNotFoundException ignored) {
         buildConfigField 'String', 'MLS_TOKEN', '""'
-    }
-
-    try {
-        def token = new File("${rootDir}/.gps_integrity_token").text.trim()
-        buildConfigField 'String', 'GPS_INTEGRITY_TOKEN', '"' + token + '"'
-    } catch (FileNotFoundException ignored) {
-        buildConfigField 'String', 'GPS_INTEGRITY_TOKEN', '""'
     }
 
     if (gradle.hasProperty("localProperties.glean.custom.server.url")) {
@@ -405,8 +392,6 @@ android.buildTypes.debug.with {
     buildConfigField 'boolean', 'CRASH_REPORTING', 'false'
     buildConfigField 'boolean', 'TELEMETRY', 'false'
     buildConfigField 'String', 'BUILD_DATE', '"debug build"'
-    buildConfigField 'String', 'SENTRY_TOKEN', 'null'
-    buildConfigField 'String', 'ADJUST_TOKEN', 'null'
 
     if (gradle.hasProperty("localProperties.nimbus.remote-settings.url")) {
         def url = gradle.getProperty("localProperties.nimbus.remote-settings.url")
@@ -454,7 +439,6 @@ nimbus {
 }
 
 dependencies {
-    implementation project('longfox')
     implementation project(':components:browser-engine-gecko')
     implementation project(':components:compose-awesomebar')
     implementation project(':components:compose-base')
@@ -464,7 +448,6 @@ dependencies {
     implementation project(':components:concept-base')
     implementation project(':components:concept-engine')
     implementation project(':components:concept-menu')
-    implementation project(':components:concept-push')
     implementation project(':components:concept-storage')
     implementation project(':components:concept-sync')
     implementation project(':components:concept-tabstray')
@@ -492,13 +475,11 @@ dependencies {
     implementation project(':components:feature-importer')
     implementation project(':components:feature-password-importer')
     implementation project(':components:feature-intent')
-    implementation project(':components:feature-ipprotection')
     implementation project(':components:feature-logins')
     implementation project(':components:feature-media')
     implementation project(':components:feature-privatemode')
     implementation project(':components:feature-prompts')
     implementation project(':components:feature-protection-dashboard')
-    implementation project(':components:feature-push')
     implementation project(':components:feature-pwa')
     implementation project(':components:feature-qr')
     implementation project(':components:feature-readerview')
@@ -507,7 +488,6 @@ dependencies {
     implementation project(':components:feature-session')
     implementation project(':components:feature-share')
     implementation project(':components:feature-sitepermissions')
-    implementation project(':components:feature-summarize')
     implementation project(':components:feature-syncedtabs')
     implementation project(':components:feature-toolbar')
     implementation project(':components:feature-tab-collections')
@@ -525,7 +505,6 @@ dependencies {
     implementation project(':components:service-mars')
     implementation project(':components:service-merino-manifest')
     implementation project(':components:service-nimbus')
-    implementation project(':components:service-pocket')
     implementation project(':components:service-sync-autofill')
     implementation project(':components:service-sync-logins')
     implementation project(':components:support-appservices')
@@ -546,21 +525,14 @@ dependencies {
     implementation project(':components:lib-bookmark-parser-jsoup')
     implementation project(':components:lib-passwords-file')
     implementation project(':components:lib-crash')
-    implementation project(':components:lib-crash-sentry')
     implementation project(':components:lib-dataprotect')
-    implementation project(':components:lib-push-firebase')
     implementation project(':components:lib-state')
-    implementation project(':components:lib-accelerometer-sensormanager')
-    implementation project(':components:lib-integrity-googleplay')
-    implementation project(':components:lib-llm-mlpa')
-    implementation project(':components:lib-shake')
     implementation project(':components:lib-ai-controls')
 
     implementation ComponentsDependencies.mozilla_appservices_syncmanager
     implementation ComponentsDependencies.mozilla_appservices_merino
 
     implementation libs.accompanist.drawablepainter
-    implementation libs.adjust
     implementation libs.androidx.activity
     implementation libs.androidx.annotation
     implementation libs.androidx.appcompat
@@ -608,15 +580,10 @@ dependencies {
     implementation libs.androidx.viewpager2
     implementation libs.androidx.work.runtime
     implementation libs.google.material
-    implementation libs.installreferrer
     implementation libs.kotlinx.coroutines
     implementation libs.kotlinx.serialization.json
     implementation libs.mozilla.glean
-    implementation libs.play.review
-    implementation libs.play.review.ktx
-    implementation libs.play.services.ads.id
     implementation libs.protobuf.javalite
-    implementation libs.sentry
     implementation libs.androidx.documentfile
     implementation libs.zxing
 
@@ -767,6 +734,11 @@ ${f.text}"""
     }
 }
 
+// Languages shipped in the app, as a comma separated list. Override with -Pfragmentedfox.locales=en,de
+def getFragmentedFoxLocales() {
+    return (project.findProperty("fragmentedfox.locales") ?: "en").tokenize(",").collect { it.trim() }
+}
+
 def getSupportedLocales() {
     // This isn't running as a task, instead the array is build when the gradle file is parsed.
     // https://github.com/mozilla-mobile/fenix/issues/14175
@@ -777,6 +749,9 @@ def getSupportedLocales() {
         if (details.file.path.endsWith("${File.separator}strings.xml")) {
             def languageCode = details.file.parent.tokenize(File.separator).last().replaceAll('values-', '').replaceAll('-r', '-')
             languageCode = (languageCode == "values") ? "en-US" : languageCode
+            if (!getFragmentedFoxLocales().contains(languageCode.tokenize('-')[0])) {
+                return
+            }
             foundLocales.append("\"").append(languageCode).append("\"").append(",")
         }
     }

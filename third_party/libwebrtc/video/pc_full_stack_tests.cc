@@ -39,6 +39,7 @@
 namespace webrtc {
 namespace {
 
+using ::testing::TestWithParam;
 using webrtc_pc_e2e::AudioConfig;
 using webrtc_pc_e2e::EmulatedSFUConfig;
 using webrtc_pc_e2e::PeerConfigurer;
@@ -62,8 +63,6 @@ CreateTestFixture(const std::string& test_case_name,
       /*video_quality_analyzer=*/nullptr);
   auto alice = std::make_unique<PeerConfigurer>(*network_links.first);
   auto bob = std::make_unique<PeerConfigurer>(*network_links.second);
-  alice->SetUseNetworkThreadAsWorkerThread();
-  bob->SetUseNetworkThreadAsWorkerThread();
   alice_configurer(alice.get());
   bob_configurer(bob.get());
   fixture->AddPeer(std::move(alice));
@@ -80,6 +79,33 @@ std::string ClipNameToClipPath(const char* clip_name) {
 }
 
 }  // namespace
+
+struct PCFullStackTestParams {
+  bool use_network_thread_as_worker_thread = false;
+  std::string test_case_name_postfix;
+};
+
+std::vector<PCFullStackTestParams> ParameterizedTestParams() {
+  return {// Run with default parameters.
+          {},
+          // Use the network thread as worker thread.
+          // Use the worker thread for sending packets.
+          // https://bugs.chromium.org/p/webrtc/issues/detail?id=14502
+          {.use_network_thread_as_worker_thread = true,
+           .test_case_name_postfix = "_ReducedThreads"}};
+}
+
+using ParameterizedPCFullStackTest = TestWithParam<PCFullStackTestParams>;
+
+INSTANTIATE_TEST_SUITE_P(
+    ParameterizedPCFullStackTest,
+    ParameterizedPCFullStackTest,
+    testing::ValuesIn(ParameterizedTestParams()),
+    [](const testing::TestParamInfo<PCFullStackTestParams>& info) {
+      if (info.param.test_case_name_postfix.empty())
+        return std::string("Default");
+      return info.param.test_case_name_postfix;
+    });
 
 #if defined(RTC_ENABLE_VP9)
 TEST(PCFullStackTest, Pc_Foreman_Cif_Net_Delay_0_0_Plr_0_VP9) {
@@ -658,7 +684,7 @@ TEST(PCFullStackTest, Pc_Foreman_Cif_500kbps) {
   fixture->Run(RunParams(TimeDelta::Seconds(kTestDurationSec)));
 }
 
-TEST(PCFullStackTest, Pc_Foreman_Cif_500kbps_32pkts_Queue) {
+TEST_P(ParameterizedPCFullStackTest, Pc_Foreman_Cif_500kbps_32pkts_Queue) {
   std::unique_ptr<NetworkEmulationManager> network_emulation_manager =
       CreateNetworkEmulationManager();
   BuiltInNetworkBehaviorConfig config;
@@ -666,7 +692,7 @@ TEST(PCFullStackTest, Pc_Foreman_Cif_500kbps_32pkts_Queue) {
   config.queue_delay_ms = 0;
   config.link_capacity = DataRate::KilobitsPerSec(500);
   auto fixture = CreateTestFixture(
-      "pc_foreman_cif_500kbps_32pkts_queue",
+      "pc_foreman_cif_500kbps_32pkts_queue" + GetParam().test_case_name_postfix,
       *network_emulation_manager->time_controller(),
       network_emulation_manager->CreateEndpointPairWithTwoWayRoutes(config),
       [](PeerConfigurer* alice) {
@@ -675,8 +701,15 @@ TEST(PCFullStackTest, Pc_Foreman_Cif_500kbps_32pkts_Queue) {
         auto frame_generator = CreateFromYuvFileFrameGenerator(
             video, ClipNameToClipPath("foreman_cif"));
         alice->AddVideoConfig(std::move(video), std::move(frame_generator));
+        if (GetParam().use_network_thread_as_worker_thread) {
+          alice->SetUseNetworkThreadAsWorkerThread();
+        }
       },
-      [](PeerConfigurer* bob) {});
+      [](PeerConfigurer* bob) {
+        if (GetParam().use_network_thread_as_worker_thread) {
+          bob->SetUseNetworkThreadAsWorkerThread();
+        }
+      });
   fixture->Run(RunParams(TimeDelta::Seconds(kTestDurationSec)));
 }
 
@@ -866,7 +899,8 @@ TEST(PCFullStackTest, ConferenceMotionHd4TLModerateLimits) {
 */
 
 #if defined(RTC_ENABLE_VP9)
-TEST(PCFullStackTest, Pc_Conference_Motion_Hd_2000kbps_100ms_32pkts_Queue_Vp9) {
+TEST_P(ParameterizedPCFullStackTest,
+       Pc_Conference_Motion_Hd_2000kbps_100ms_32pkts_Queue_Vp9) {
   std::unique_ptr<NetworkEmulationManager> network_emulation_manager =
       CreateNetworkEmulationManager();
   BuiltInNetworkBehaviorConfig config;
@@ -874,7 +908,8 @@ TEST(PCFullStackTest, Pc_Conference_Motion_Hd_2000kbps_100ms_32pkts_Queue_Vp9) {
   config.queue_delay_ms = 100;
   config.link_capacity = DataRate::KilobitsPerSec(2000);
   auto fixture = CreateTestFixture(
-      "pc_conference_motion_hd_2000kbps_100ms_32pkts_queue_vp9",
+      "pc_conference_motion_hd_2000kbps_100ms_32pkts_queue_vp9" +
+          GetParam().test_case_name_postfix,
       *network_emulation_manager->time_controller(),
       network_emulation_manager->CreateEndpointPairWithTwoWayRoutes(config),
       [](PeerConfigurer* alice) {
@@ -887,12 +922,18 @@ TEST(PCFullStackTest, Pc_Conference_Motion_Hd_2000kbps_100ms_32pkts_Queue_Vp9) {
             /*name=*/kVp9CodecName, /*required_params=*/{
                 {kVP9FmtpProfileId,
                  VP9ProfileToString(VP9Profile::kProfile0)}})});
+        if (GetParam().use_network_thread_as_worker_thread) {
+          alice->SetUseNetworkThreadAsWorkerThread();
+        }
       },
       [](PeerConfigurer* bob) {
         bob->SetVideoCodecs({VideoCodecConfig(
             /*name=*/kVp9CodecName, /*required_params=*/{
                 {kVP9FmtpProfileId,
                  VP9ProfileToString(VP9Profile::kProfile0)}})});
+        if (GetParam().use_network_thread_as_worker_thread) {
+          bob->SetUseNetworkThreadAsWorkerThread();
+        }
       });
   fixture->Run(RunParams(TimeDelta::Seconds(kTestDurationSec)));
 }
@@ -964,11 +1005,11 @@ TEST(PCFullStackTest, Pc_Screenshare_Slides_Simulcast_No_Conference_Mode) {
   fixture->Run(RunParams(TimeDelta::Seconds(kTestDurationSec)));
 }
 
-TEST(PCFullStackTest, Pc_Screenshare_Slides_Simulcast) {
+TEST_P(ParameterizedPCFullStackTest, Pc_Screenshare_Slides_Simulcast) {
   std::unique_ptr<NetworkEmulationManager> network_emulation_manager =
       CreateNetworkEmulationManager();
   auto fixture = CreateTestFixture(
-      "pc_screenshare_slides_simulcast",
+      "pc_screenshare_slides_simulcast" + GetParam().test_case_name_postfix,
       *network_emulation_manager->time_controller(),
       network_emulation_manager->CreateEndpointPairWithTwoWayRoutes(
           BuiltInNetworkBehaviorConfig()),
@@ -982,8 +1023,15 @@ TEST(PCFullStackTest, Pc_Screenshare_Slides_Simulcast) {
         auto frame_generator = CreateScreenShareFrameGenerator(
             video, ScreenShareConfig(TimeDelta::Seconds(10)));
         alice->AddVideoConfig(std::move(video), std::move(frame_generator));
+        if (GetParam().use_network_thread_as_worker_thread) {
+          alice->SetUseNetworkThreadAsWorkerThread();
+        }
       },
-      [](PeerConfigurer* bob) {});
+      [](PeerConfigurer* bob) {
+        if (GetParam().use_network_thread_as_worker_thread) {
+          bob->SetUseNetworkThreadAsWorkerThread();
+        }
+      });
   RunParams run_params(TimeDelta::Seconds(kTestDurationSec));
   run_params.use_conference_mode = true;
   fixture->Run(std::move(run_params));
@@ -1386,14 +1434,14 @@ TEST(PCFullStackTest, MAYBE_Pc_Simulcast_HD_High) {
   fixture->Run(RunParams(TimeDelta::Seconds(kTestDurationSec)));
 }
 
-TEST(PCFullStackTest, Pc_Simulcast_Vp8_3sl_High) {
+TEST_P(ParameterizedPCFullStackTest, Pc_Simulcast_Vp8_3sl_High) {
   std::unique_ptr<NetworkEmulationManager> network_emulation_manager =
       CreateNetworkEmulationManager();
   BuiltInNetworkBehaviorConfig config;
   config.loss_percent = 0;
   config.queue_delay_ms = 100;
   auto fixture = CreateTestFixture(
-      "pc_simulcast_vp8_3sl_high",
+      "pc_simulcast_vp8_3sl_high" + GetParam().test_case_name_postfix,
       *network_emulation_manager->time_controller(),
       network_emulation_manager->CreateEndpointPairWithTwoWayRoutes(config),
       [](PeerConfigurer* alice) {
@@ -1404,8 +1452,15 @@ TEST(PCFullStackTest, Pc_Simulcast_Vp8_3sl_High) {
         auto frame_generator = CreateFromYuvFileFrameGenerator(
             video, ClipNameToClipPath("ConferenceMotion_1280_720_50"));
         alice->AddVideoConfig(std::move(video), std::move(frame_generator));
+        if (GetParam().use_network_thread_as_worker_thread) {
+          alice->SetUseNetworkThreadAsWorkerThread();
+        }
       },
-      [](PeerConfigurer* bob) {});
+      [](PeerConfigurer* bob) {
+        if (GetParam().use_network_thread_as_worker_thread) {
+          bob->SetUseNetworkThreadAsWorkerThread();
+        }
+      });
   fixture->Run(RunParams(TimeDelta::Seconds(kTestDurationSec)));
 }
 

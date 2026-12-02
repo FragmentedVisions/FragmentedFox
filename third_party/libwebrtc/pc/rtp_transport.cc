@@ -23,7 +23,6 @@
 #include "absl/algorithm/container.h"
 #include "absl/strings/string_view.h"
 #include "api/rtc_error.h"
-#include "api/rtp_header_extension_id.h"
 #include "api/rtp_parameters.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/pending_task_safety_flag.h"
@@ -62,14 +61,18 @@ void RemoveExtensionMapForMid(
 }
 
 RTCError VerifyExtensionIds(const RtpHeaderExtensions& extensions) {
-  using ExtensionsUsed = std::bitset<1 + RtpHeaderExtensionId::kMaxId.value()>;
+  using ExtensionsUsed = std::bitset<1 + RtpExtension::kMaxId>;
   ExtensionsUsed id_used;
   for (const auto& extension : extensions) {
-    if (!extension.id.Valid()) {
+    if (extension.id == 0) {
+      continue;
+    }
+    if (extension.id < RtpExtension::kMinId ||
+        extension.id > RtpExtension::kMaxId) {
       return RTCError::InvalidParameter()
              << "Bad extension ID: " << extension.ToString();
     }
-    ExtensionsUsed::reference entry = id_used[extension.id.value()];
+    ExtensionsUsed::reference entry = id_used[extension.id];
     if (entry) {
       return RTCError::InvalidParameter()
              << "Duplicate extension ID: " << extension.ToString();
@@ -236,6 +239,9 @@ RTCError RtpTransport::VerifyRtpHeaderExtensionMap(
   }
 
   for (const auto& new_extension : extensions) {
+    if (new_extension.id == 0) {
+      continue;
+    }
     // TODO: bugs.webrtc.org/503013383 - Introduce checking against IDs that are
     // currently not present in the SDP, but have been used in previous
     // negotiation rounds. Reusing extensions with a different ID is a protocol
@@ -422,12 +428,6 @@ void RtpTransport::OnRtcpPacketReceived(
 void RtpTransport::OnReadPacket(PacketTransportInternal* transport,
                                 const ReceivedIpPacket& received_packet) {
   TRACE_EVENT0("webrtc", "RtpTransport::OnReadPacket");
-
-  // DTLS-decrypted application data is not RTP/RTCP.
-  // TODO: bugs.webrtc.org/517079993 - follow RFC 7983 design.
-  if (received_packet.decryption_info() == ReceivedIpPacket::kDtlsDecrypted) {
-    return;
-  }
 
   // When using RTCP multiplexing we might get RTCP packets on the RTP
   // transport. We check the RTP payload type to determine if it is RTCP.

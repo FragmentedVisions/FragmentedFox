@@ -20,7 +20,6 @@ import org.mozilla.experiments.nimbus.internal.RecordedContext
 import org.mozilla.experiments.nimbus.internal.getCalculatedAttributes
 import org.mozilla.fenix.GleanMetrics.NimbusSystem
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.home.pocket.ContentRecommendationsFeatureHelper
 import org.mozilla.fenix.perf.runBlockingIncrement
 import org.mozilla.fenix.termsofuse.experimentation.TermsOfUseAdvancedTargetingHelper
 import org.mozilla.fenix.termsofuse.experimentation.utils.DefaultTermsOfUseDataProvider
@@ -52,11 +51,6 @@ class RecordedNimbusContext(
     val isFirstRun: Boolean,
     private val eventQueries: Map<String, String> = mapOf(),
     private var eventQueryValues: Map<String, Double> = mapOf(),
-    val utmSource: String,
-    val utmMedium: String,
-    val utmCampaign: String,
-    val utmTerm: String,
-    val utmContent: String,
     val androidSdkVersion: String = Build.VERSION.SDK_INT.toString(),
     val appVersion: String?,
     val locale: String,
@@ -95,11 +89,6 @@ class RecordedNimbusContext(
             NimbusSystem.RecordedNimbusContextObject(
                 isFirstRun = isFirstRun,
                 eventQueryValues = eventQueryValuesObject,
-                installReferrerResponseUtmSource = utmSource,
-                installReferrerResponseUtmMedium = utmMedium,
-                installReferrerResponseUtmCampaign = utmCampaign,
-                installReferrerResponseUtmTerm = utmTerm,
-                installReferrerResponseUtmContent = utmContent,
                 androidSdkVersion = androidSdkVersion,
                 appVersion = appVersion,
                 locale = locale,
@@ -142,11 +131,6 @@ class RecordedNimbusContext(
             mapOf(
                 "is_first_run" to isFirstRun,
                 "events" to JSONObject(eventQueryValues),
-                "install_referrer_response_utm_source" to utmSource,
-                "install_referrer_response_utm_medium" to utmMedium,
-                "install_referrer_response_utm_campaign" to utmCampaign,
-                "install_referrer_response_utm_term" to utmTerm,
-                "install_referrer_response_utm_content" to utmContent,
                 "android_sdk_version" to androidSdkVersion,
                 "app_version" to appVersion,
                 "locale" to locale,
@@ -204,11 +188,6 @@ class RecordedNimbusContext(
             return RecordedNimbusContext(
                 isFirstRun = isFirstRun,
                 eventQueries = EVENT_QUERIES,
-                utmSource = settings.utmSource,
-                utmMedium = settings.utmMedium,
-                utmCampaign = settings.utmCampaign,
-                utmTerm = settings.utmTerm,
-                utmContent = settings.utmContent,
                 appVersion = packageInfo.versionName,
                 locale = deviceInfo.localeTag,
                 daysSinceInstall = calculatedAttributes.daysSinceInstall,
@@ -216,7 +195,7 @@ class RecordedNimbusContext(
                 language = calculatedAttributes.language,
                 region = calculatedAttributes.region,
                 userAcceptedTou = settings.hasAcceptedTermsOfService,
-                noShortcutsOrStoriesOptOuts = settings.noShortcutsOrStoriesOptOuts(context),
+                noShortcutsOrStoriesOptOuts = settings.noShortcutsOrStoriesOptOuts(),
                 addonIds = getFormattedAddons(settings),
                 touPoints = termsOfUseAdvancedTargetingHelper.getTouPoints(),
                 userDisabledAi = isAiBlocked,
@@ -228,13 +207,12 @@ class RecordedNimbusContext(
             settings.installedAddonsList.split(",").map { it.trim() }
 
         /**
-         * Checks whether an eligible user has opted out of any sponsored top sites or stories.
+         * Checks whether an eligible user has opted out of any sponsored top sites. Stories no longer
+         * exist, so only the sponsored top sites count.
          *
-         *  @return `true` if the user has opted out of any sponsored top sites or stories,
-         * `false` otherwise.
+         *  @return `true` if the user has not opted out of sponsored top sites, `false` otherwise.
          */
-        private fun Settings.noShortcutsOrStoriesOptOuts(context: Context) =
-            !optedOutOfSponsoredTopSites() && !optedOutOfSponsoredStories(context)
+        private fun Settings.noShortcutsOrStoriesOptOuts() = !optedOutOfSponsoredTopSites()
 
         /**
          * Checks whether an eligible user has opted out of the sponsored top sites feature.
@@ -245,12 +223,6 @@ class RecordedNimbusContext(
          */
         private fun Settings.optedOutOfSponsoredTopSites() =
             !showContileFeature || !showTopSitesFeature
-
-        private fun Settings.optedOutOfSponsoredStories(context: Context) =
-            isEligibleForStories(context) && (!showPocketSponsoredStories || !showPocketRecommendationsFeature)
-
-        private fun isEligibleForStories(context: Context): Boolean =
-            ContentRecommendationsFeatureHelper.isContentRecommendationsFeatureEnabled(context)
 
         /**
          * Creates a RecordedNimbusContext instance for test purposes
@@ -268,11 +240,6 @@ class RecordedNimbusContext(
                 isFirstRun = isFirstRun,
                 eventQueries = eventQueries,
                 eventQueryValues = eventQueryValues,
-                utmSource = "",
-                utmMedium = "",
-                utmCampaign = "",
-                utmTerm = "",
-                utmContent = "",
                 appVersion = "",
                 locale = "",
                 daysSinceInstall = 5,

@@ -18,10 +18,10 @@
 #include "api/audio_codecs/audio_decoder.h"
 #include "api/audio_codecs/audio_format.h"
 #include "api/audio_codecs/builtin_audio_decoder_factory.h"
+#include "api/environment/environment_factory.h"
 #include "api/make_ref_counted.h"
 #include "modules/audio_coding/codecs/cng/webrtc_cng.h"
 #include "modules/audio_coding/neteq/packet.h"
-#include "test/create_test_environment.h"
 #include "test/gmock.h"
 #include "test/gtest.h"
 #include "test/mock_audio_decoder.h"
@@ -32,14 +32,14 @@ namespace webrtc {
 using ::testing::WithArg;
 
 TEST(DecoderDatabase, CreateAndDestroy) {
-  DecoderDatabase db(CreateTestEnvironment(),
+  DecoderDatabase db(CreateEnvironment(),
                      make_ref_counted<MockAudioDecoderFactory>());
   EXPECT_EQ(0, db.Size());
   EXPECT_TRUE(db.Empty());
 }
 
 TEST(DecoderDatabase, InsertAndRemove) {
-  DecoderDatabase db(CreateTestEnvironment(),
+  DecoderDatabase db(CreateEnvironment(),
                      make_ref_counted<MockAudioDecoderFactory>());
   const uint8_t kPayloadType = 0;
   const std::string kCodecName = "Robert\'); DROP TABLE Students;";
@@ -54,7 +54,7 @@ TEST(DecoderDatabase, InsertAndRemove) {
 }
 
 TEST(DecoderDatabase, InsertAndRemoveAll) {
-  DecoderDatabase db(CreateTestEnvironment(),
+  DecoderDatabase db(CreateEnvironment(),
                      make_ref_counted<MockAudioDecoderFactory>());
   const std::string kCodecName1 = "Robert\'); DROP TABLE Students;";
   const std::string kCodecName2 = "https://xkcd.com/327/";
@@ -77,7 +77,7 @@ TEST(DecoderDatabase, GetDecoderInfo) {
         EXPECT_EQ("pcmu", format.name);
         return absl::WrapUnique(decoder);
       }));
-  DecoderDatabase db(CreateTestEnvironment(), std::move(factory));
+  DecoderDatabase db(CreateEnvironment(), std::move(factory));
   const uint8_t kPayloadType = 0;
   const std::string kCodecName = "pcmu";
   EXPECT_EQ(
@@ -94,8 +94,7 @@ TEST(DecoderDatabase, GetDecoderInfo) {
 }
 
 TEST(DecoderDatabase, GetDecoder) {
-  DecoderDatabase db(CreateTestEnvironment(),
-                     CreateBuiltinAudioDecoderFactory());
+  DecoderDatabase db(CreateEnvironment(), CreateBuiltinAudioDecoderFactory());
   const uint8_t kPayloadType = 0;
   EXPECT_EQ(DecoderDatabase::kOK,
             db.RegisterPayload(kPayloadType, SdpAudioFormat("l16", 8000, 1)));
@@ -104,7 +103,7 @@ TEST(DecoderDatabase, GetDecoder) {
 }
 
 TEST(DecoderDatabase, TypeTests) {
-  DecoderDatabase db(CreateTestEnvironment(),
+  DecoderDatabase db(CreateEnvironment(),
                      make_ref_counted<MockAudioDecoderFactory>());
   const uint8_t kPayloadTypePcmU = 0;
   const uint8_t kPayloadTypeCng = 13;
@@ -138,7 +137,7 @@ TEST(DecoderDatabase, TypeTests) {
 
 TEST(DecoderDatabase, CheckPayloadTypes) {
   constexpr int kNumPayloads = 10;
-  DecoderDatabase db(CreateTestEnvironment(),
+  DecoderDatabase db(CreateEnvironment(),
                      make_ref_counted<MockAudioDecoderFactory>());
   // Load a number of payloads into the database. Payload types are 0, 1, ...,
   // while the decoder type is the same for all payload types (this does not
@@ -180,8 +179,7 @@ TEST(DecoderDatabase, CheckPayloadTypes) {
 
 // Test the methods for setting and getting active speech and CNG decoders.
 TEST(DecoderDatabase, IF_ISAC(ActiveDecoders)) {
-  DecoderDatabase db(CreateTestEnvironment(),
-                     CreateBuiltinAudioDecoderFactory());
+  DecoderDatabase db(CreateEnvironment(), CreateBuiltinAudioDecoderFactory());
   // Load payload types.
   ASSERT_EQ(DecoderDatabase::kOK,
             db.RegisterPayload(0, SdpAudioFormat("pcmu", 8000, 1)));

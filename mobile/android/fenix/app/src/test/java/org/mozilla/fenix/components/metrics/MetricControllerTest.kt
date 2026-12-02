@@ -26,8 +26,6 @@ import mozilla.components.feature.prompts.facts.CreditCardAutofillDialogFacts
 import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.facts.ProtectionDashboardFacts
 import mozilla.components.feature.pwa.ProgressiveWebAppFacts
-import mozilla.components.feature.search.telemetry.ads.AdsTelemetry
-import mozilla.components.feature.search.telemetry.incontent.InContentTelemetry
 import mozilla.components.feature.sitepermissions.SitePermissionsFacts
 import mozilla.components.feature.syncedtabs.facts.SyncedTabsFacts
 import mozilla.components.feature.top.sites.facts.TopSitesFacts
@@ -45,7 +43,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.GleanMetrics.AndroidAutofill
 import org.mozilla.fenix.GleanMetrics.Awesomebar
-import org.mozilla.fenix.GleanMetrics.BrowserSearch
 import org.mozilla.fenix.GleanMetrics.ContextualMenu
 import org.mozilla.fenix.GleanMetrics.CreditCards
 import org.mozilla.fenix.GleanMetrics.GeneratedPasswordDialog
@@ -76,12 +73,6 @@ class MetricControllerTest {
     private lateinit var dataService2: MetricsService
 
     @MockK(relaxUnitFun = true)
-    private lateinit var marketingService1: MetricsService
-
-    @MockK(relaxUnitFun = true)
-    private lateinit var marketingService2: MetricsService
-
-    @MockK(relaxUnitFun = true)
     private lateinit var usageReportingService: MetricsService
 
     @Before
@@ -90,8 +81,6 @@ class MetricControllerTest {
 
         every { dataService1.type } returns MetricServiceType.Data
         every { dataService2.type } returns MetricServiceType.Data
-        every { marketingService1.type } returns MetricServiceType.Marketing
-        every { marketingService2.type } returns MetricServiceType.Marketing
         every { usageReportingService.type } returns MetricServiceType.UsageReporting
     }
 
@@ -111,9 +100,8 @@ class MetricControllerTest {
     fun `release metric controller starts and stops all data services`() {
         var enabled = true
         val controller = createReleaseMetricController(
-            services = listOf(dataService1, marketingService1, dataService2, marketingService2, usageReportingService),
+            services = listOf(dataService1, dataService2, usageReportingService),
             isDataTelemetryEnabled = { enabled },
-            isMarketingDataTelemetryEnabled = { enabled },
             isUsageTelemetryEnabled = { enabled },
         )
 
@@ -128,10 +116,6 @@ class MetricControllerTest {
         verify { dataService2.stop() }
 
         verifyAll(inverse = true) {
-            marketingService1.start()
-            marketingService1.stop()
-            marketingService2.start()
-            marketingService2.stop()
             usageReportingService.start()
             usageReportingService.stop()
         }
@@ -314,41 +298,12 @@ class MetricControllerTest {
     }
 
     @Test
-    fun `release metric controller starts and stops all marketing services`() {
-        var enabled = true
-        val controller = createReleaseMetricController(
-            services = listOf(dataService1, marketingService1, dataService2, marketingService2),
-            isDataTelemetryEnabled = { enabled },
-            isMarketingDataTelemetryEnabled = { enabled },
-            isUsageTelemetryEnabled = { enabled },
-        )
-
-        controller.start(MetricServiceType.Marketing)
-        verify { marketingService1.start() }
-        verify { marketingService2.start() }
-
-        enabled = false
-
-        controller.stop(MetricServiceType.Marketing)
-        verify { marketingService1.stop() }
-        verify { marketingService2.stop() }
-
-        verifyAll(inverse = true) {
-            dataService1.start()
-            dataService1.stop()
-            dataService2.start()
-            dataService2.stop()
-        }
-    }
-
-    @Test
     fun `topsites fact should set value in SharedPreference`() {
         val enabled = true
         val settings: Settings = mockk(relaxed = true)
         val controller = createReleaseMetricController(
             services = listOf(dataService1),
             isDataTelemetryEnabled = { enabled },
-            isMarketingDataTelemetryEnabled = { enabled },
             isUsageTelemetryEnabled = { enabled },
             settings = settings,
         )
@@ -374,7 +329,6 @@ class MetricControllerTest {
         val controller = createReleaseMetricController(
             services = listOf(dataService1),
             isDataTelemetryEnabled = { enabled },
-            isMarketingDataTelemetryEnabled = { enabled },
             isUsageTelemetryEnabled = { enabled },
             settings = settings,
         )
@@ -934,70 +888,6 @@ class MetricControllerTest {
     }
 
     @Test
-    fun `GIVEN advertising search facts WHEN the list is processed THEN the right metric is recorded`() {
-        val controller = createReleaseMetricController(
-            isMarketingDataTelemetryEnabled = { false },
-        )
-        val action = mockk<Action>()
-
-        // an ad was clicked in a Search Engine Result Page
-        val addClickedInSearchFact = Fact(
-            Component.FEATURE_SEARCH,
-            action,
-            AdsTelemetry.SERP_ADD_CLICKED,
-            "provider",
-        )
-
-        assertNull(BrowserSearch.adClicks["provider"].testGetValue())
-        controller.run {
-            addClickedInSearchFact.process()
-        }
-        assertNotNull(BrowserSearch.adClicks["provider"].testGetValue())
-        assertEquals(1, BrowserSearch.adClicks["provider"].testGetValue())
-
-        // the user opened a Search Engine Result Page of one of our search providers which contains ads
-        val searchWithAdsOpenedFact = Fact(
-            Component.FEATURE_SEARCH,
-            action,
-            AdsTelemetry.SERP_SHOWN_WITH_ADDS,
-            "provider",
-        )
-
-        assertNull(BrowserSearch.withAds["provider"].testGetValue())
-
-        controller.run {
-            searchWithAdsOpenedFact.process()
-        }
-
-        assertNotNull(BrowserSearch.withAds["provider"].testGetValue())
-        assertEquals(1, BrowserSearch.withAds["provider"].testGetValue())
-
-        // the user performed a search
-        val inContentSearchFact = Fact(
-            Component.FEATURE_SEARCH,
-            action,
-            InContentTelemetry.IN_CONTENT_SEARCH,
-            "provider",
-        )
-
-        assertNull(BrowserSearch.inContent["provider"].testGetValue())
-
-        controller.run {
-            inContentSearchFact.process()
-        }
-
-        assertNotNull(BrowserSearch.inContent["provider"].testGetValue())
-        assertEquals(1, BrowserSearch.inContent["provider"].testGetValue())
-
-        // the user performed another search
-        controller.run {
-            inContentSearchFact.process()
-        }
-
-        assertEquals(2, BrowserSearch.inContent["provider"].testGetValue())
-    }
-
-    @Test
     fun `GIVEN a site permissions prompt is shown WHEN processing the fact THEN the right metric is recorded`() {
         val controller = createReleaseMetricController()
         val fact = Fact(
@@ -1063,14 +953,12 @@ class MetricControllerTest {
     private fun createReleaseMetricController(
         services: List<MetricsService> = emptyList(),
         isDataTelemetryEnabled: () -> Boolean = { true },
-        isMarketingDataTelemetryEnabled: () -> Boolean = { true },
         isUsageTelemetryEnabled: () -> Boolean = { true },
         settings: Settings = mockk(),
     ) =
         ReleaseMetricController(
             services = services,
             isDataTelemetryEnabled = isDataTelemetryEnabled,
-            isMarketingDataTelemetryEnabled = isMarketingDataTelemetryEnabled,
             isUsageTelemetryEnabled = isUsageTelemetryEnabled,
             settings = settings,
         )

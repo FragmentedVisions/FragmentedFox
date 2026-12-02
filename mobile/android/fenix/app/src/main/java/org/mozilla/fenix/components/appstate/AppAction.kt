@@ -15,30 +15,19 @@ import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.lib.crash.Crash.NativeCodeCrash
 import mozilla.components.lib.crash.store.CrashAction
 import mozilla.components.lib.state.Action
-import mozilla.components.service.nimbus.messaging.Message
-import mozilla.components.service.nimbus.messaging.MessageSurfaceId
-import mozilla.components.service.pocket.PocketStory.ContentRecommendation
-import mozilla.components.service.pocket.PocketStory.SponsoredContent
 import org.mozilla.fenix.bookmarks.BookmarksGlobalResultReport
 import org.mozilla.fenix.browser.StandardSnackbarError
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
-import org.mozilla.fenix.components.appstate.sports.SportsWidgetState
 import org.mozilla.fenix.components.appstate.webcompat.WebCompatState
 import org.mozilla.fenix.components.metrics.MetricsUtils
 import org.mozilla.fenix.home.bookmarks.Bookmark
-import org.mozilla.fenix.home.pocket.PocketImpression
-import org.mozilla.fenix.home.pocket.PocketRecommendedStoriesCategory
-import org.mozilla.fenix.home.pocket.PocketRecommendedStoriesSelectedCategory
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
 import org.mozilla.fenix.home.recenttabs.RecentTab
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
-import org.mozilla.fenix.home.sports.MatchCard
-import org.mozilla.fenix.home.sports.SportCardErrorState
 import org.mozilla.fenix.library.history.PendingDeletionHistory
-import org.mozilla.fenix.messaging.MessagingState
 import org.mozilla.fenix.wallpapers.Wallpaper
 
 /**
@@ -65,10 +54,6 @@ sealed class AppAction : Action {
      */
     data class UpdateFirstFrameDrawn(val drawn: Boolean) : AppAction()
 
-    /**
-     * Updates whether the fox peek animation should play on the next homepage view.
-     */
-    data class UpdateShowFoxPeekAnimation(val ready: Boolean) : AppAction()
     data class AddNonFatalCrash(val crash: NativeCodeCrash) : AppAction()
     data class RemoveNonFatalCrash(val crash: NativeCodeCrash) : AppAction()
     object RemoveAllNonFatalCrashes : AppAction()
@@ -176,94 +161,6 @@ sealed class AppAction : Action {
      * @property isDefault The updated boolean to [AppState.isDefaultBrowser]
      */
     data class UpdateDefaultBrowserStatus(val isDefault: Boolean) : AppAction()
-
-    /**
-     * [Action]s related to interactions with the Messaging Framework.
-     */
-    sealed class MessagingAction : AppAction() {
-        /**
-         * Restores the [Message] state from the storage.
-         */
-        object Restore : MessagingAction()
-
-        /**
-         * Evaluates if a new messages should be shown to users.
-         */
-        data class Evaluate(val surface: MessageSurfaceId) : MessagingAction()
-
-        /**
-         * Updates [MessagingState.messageToShow] with the given [message].
-         */
-        data class UpdateMessageToShow(val message: Message) : MessagingAction()
-
-        /**
-         * Updates [MessagingState.messageToShow] with the given [message].
-         */
-        data class ConsumeMessageToShow(val surface: MessageSurfaceId) : MessagingAction()
-
-        /**
-         * Updates [MessagingState.messages] with the given [messages].
-         */
-        data class UpdateMessages(val messages: List<Message>) : MessagingAction()
-
-        /**
-         * Indicates the given [message] was clicked.
-         */
-        data class MessageClicked(val message: Message) : MessagingAction()
-
-        /**
-         * Indicates the given [message] was dismissed.
-         */
-        data class MessageDismissed(val message: Message) : MessagingAction()
-
-        /**
-         * Sealed class representing actions related to microsurveys within messaging functionality.
-         */
-        sealed class MicrosurveyAction : MessagingAction() {
-            /**
-             * Indicates that the microsurvey associated with the [id] has been completed.
-             *
-             * @property id The id message associated with the completed microsurvey.
-             * @property answer The answer provided for the microsurvey.
-             */
-            data class Completed(val id: String, val answer: String) : MicrosurveyAction()
-
-            /**
-             * Indicates the microsurvey associated with this [id] has been started.
-             *
-             * @property id The id of the message associated with the started microsurvey.
-             */
-            data class Started(val id: String) : MicrosurveyAction()
-
-            /**
-             * Indicates the microsurvey associated with the [id] has been shown.
-             *
-             * @property id The id of the message associated with the shown microsurvey.
-             */
-            data class Shown(val id: String) : MicrosurveyAction()
-
-            /**
-             * Indicates the microsurvey associated with the [id] has been dismissed.
-             *
-             * @property id The id of the message associated with the microsurvey.
-             */
-            data class Dismissed(val id: String) : MicrosurveyAction()
-
-            /**
-             * Indicates the sent confirmation message for this microsurvey [id] has been shown.
-             *
-             * @property id The id of the message associated with the microsurvey.
-             */
-            data class SentConfirmationShown(val id: String) : MicrosurveyAction()
-
-            /**
-             * Indicates the privacy notice of microsurveys has been tapped.
-             *
-             * @property id The id of the message associated with the microsurvey.
-             */
-            data class OnPrivacyNoticeTapped(val id: String) : MicrosurveyAction()
-        }
-    }
 
     /**
      * [Action]s related to interactions with the wallpapers feature.
@@ -382,29 +279,6 @@ sealed class AppAction : Action {
         data class BookmarkOperationResultReported(
             val globalResultReport: BookmarksGlobalResultReport,
         ) : BookmarkAction()
-    }
-
-    /**
-     * [AppAction]s related to Google Lens image search.
-     */
-    sealed class LensAction : AppAction() {
-        /** The user has requested a Lens image search. */
-        data object LensRequested : LensAction()
-
-        /** The user has requested a Lens image search for an already-known image URL. */
-        data class LensRequestedWithImageUrl(val imageUrl: String) : LensAction()
-
-        /** The Lens request has been consumed and the image chooser launched. */
-        data object LensRequestConsumed : LensAction()
-
-        /** The Lens flow was dismissed or failed. */
-        data object LensDismissed : LensAction()
-
-        /** The Lens image upload completed and a results URL is available. */
-        data class LensResultAvailable(val url: String) : LensAction()
-
-        /** The Lens result URL has been consumed and navigation triggered. */
-        data object LensResultConsumed : LensAction()
     }
 
     /**
@@ -580,81 +454,6 @@ sealed class AppAction : Action {
     }
 
     /**
-     * [AppAction]s related to the content recommendations feature.
-     */
-    sealed class ContentRecommendationsAction : AppAction() {
-        /**
-         * [ContentRecommendationsAction] dispatched when content recommendations were fetched.
-         *
-         * @property recommendations The new list of [ContentRecommendation] that was fetched.
-         */
-        data class ContentRecommendationsFetched(
-            val recommendations: List<ContentRecommendation>,
-        ) : ContentRecommendationsAction()
-
-        /**
-         * [ContentRecommendationsAction] dispatched when an user clicks on a content
-         * recommendation.
-         *
-         * @property recommendation The [ContentRecommendation] that was clicked.
-         * @property position The position (0-index) of the [ContentRecommendation].
-         */
-        data class ContentRecommendationClicked(
-            val recommendation: ContentRecommendation,
-            val position: Int,
-        ) : ContentRecommendationsAction()
-
-        /**
-         * Indicates the given [categoryName] was selected by the user.
-         */
-        data class SelectPocketStoriesCategory(val categoryName: String) :
-            ContentRecommendationsAction()
-
-        /**
-         * Indicates the given [categoryName] was deselected by the user.
-         */
-        data class DeselectPocketStoriesCategory(val categoryName: String) :
-            ContentRecommendationsAction()
-
-        /**
-         * Indicates the given story [impressions] were seen by the user.
-         *
-         * @property impressions A list of [PocketImpression]s detailing the story shown and
-         * their respective position.
-         */
-        data class PocketStoriesShown(val impressions: List<PocketImpression>) :
-            ContentRecommendationsAction()
-
-        /**
-         * Cleans all in-memory data about Pocket stories and categories.
-         */
-        data object PocketStoriesClean : ContentRecommendationsAction()
-
-        /**
-         * Replaces the current list of [SponsoredContent]s.
-         *
-         * @property sponsoredContents THe new list of [SponsoredContent] that was fetched.
-         */
-        data class SponsoredContentsChange(
-            val sponsoredContents: List<SponsoredContent>,
-        ) : ContentRecommendationsAction()
-
-        /**
-         * Replaces the list of available Pocket recommended stories categories.
-         */
-        data class PocketStoriesCategoriesChange(val storiesCategories: List<PocketRecommendedStoriesCategory>) :
-            ContentRecommendationsAction()
-
-        /**
-         * Restores the list of Pocket recommended stories categories selections.
-         */
-        data class PocketStoriesCategoriesSelectionsChange(
-            val storiesCategories: List<PocketRecommendedStoriesCategory>,
-            val categoriesSelected: List<PocketRecommendedStoriesSelectedCategory>,
-        ) : ContentRecommendationsAction()
-    }
-
-    /**
      * [AppAction]s related to the Web Compat feature.
      */
     sealed class WebCompatAction : AppAction() {
@@ -739,36 +538,6 @@ sealed class AppAction : Action {
     }
 
     /**
-     * [AppAction]s related to prompting the user for a store review/rating.
-     */
-    sealed class ReviewPromptAction : AppAction() {
-        /**
-         * Dispatched to trigger review prompt eligibility checks.
-         */
-        data object CheckIfEligibleForReviewPrompt : ReviewPromptAction()
-
-        /**
-         * Dispatched when no triggers for showing the prompt are satisfied.
-         */
-        data object DoNotShowReviewPrompt : ReviewPromptAction()
-
-        /**
-         * Dispatched when a trigger to show the Play Store prompt is satisfied.
-         */
-        data object ShowPlayStorePrompt : ReviewPromptAction()
-
-        /**
-         * Dispatched when a trigger to show our custom review prompt is satisfied.
-         */
-        data object ShowCustomReviewPrompt : ReviewPromptAction()
-
-        /**
-         * Dispatched after a review prompt was shown.
-         */
-        data object ReviewPromptShown : ReviewPromptAction()
-    }
-
-    /**
      * [AppAction]s related to the search feature.
      */
     sealed class SearchAction : AppAction() {
@@ -848,125 +617,5 @@ sealed class AppAction : Action {
          * May be `null` if this information is not available.
          */
         data class UpdateEarliestTrackingDate(val date: Long?) : BlockedTrackersAction()
-    }
-
-    /**
-     * [AppAction]s related to the sports widget.
-     */
-    sealed class SportsWidgetAction : AppAction() {
-        /**
-         * Dispatched when countries were selected in the sports widget country selector.
-         *
-         * @property countryCodes Set of ISO codes of the selected countries.
-         */
-        data class CountriesSelected(val countryCodes: Set<String>) : SportsWidgetAction()
-
-        /**
-         * Dispatched when the user skips the "Follow your team" card.
-         */
-        data object FollowTeamSkipped : SportsWidgetAction()
-
-        /**
-         * Dispatched when the sports widget's visibility changes.
-         *
-         * @property isVisible The new visibility state of the sports widget.
-         */
-        data class VisibilityChanged(val isVisible: Boolean) : SportsWidgetAction()
-
-        /**
-         * Dispatched when the countdown widget's visibility changes.
-         *
-         * @property isCountdownVisible The new visibility state of the countdown widget.
-         */
-        data class CountdownVisibilityChanged(val isCountdownVisible: Boolean) : SportsWidgetAction()
-
-        /**
-         * Dispatched when new match card data is available for the homepage sports widget.
-         *
-         * @property matchCardStates The new [MatchCard]s to display, or empty if no match
-         * should be shown.
-         */
-        data class MatchCardStateUpdated(val matchCardStates: List<MatchCard>) : SportsWidgetAction()
-
-        /**
-         * Dispatched when the set of teams eliminated from the tournament changes,
-         * derived from the latest fetched match data. Drives the eliminated-team
-         * styling in the country selector bottom sheet.
-         *
-         * @property countryCodes ISO codes of teams flagged eliminated in the last response.
-         */
-        data class EliminatedCountriesUpdated(val countryCodes: Set<String>) : SportsWidgetAction()
-
-        /**
-         * Dispatched when the sport widget's debug tool visibility changes.
-         *
-         * @property visible Whether the debug tool should be displayed.
-         */
-        data class DebugToolVisibilityChanged(val visible: Boolean) : SportsWidgetAction()
-
-        /**
-         * Dispatched when the user toggles the world cup started override setting in the sport widget's debug tool.
-         * This overrides [SportsWidgetState.hasWorldCupStarted] and should be used for debug only.
-         *
-         * @property hasWorldCupStartedOverride Whether the world cup has started.
-         */
-        data class WorldCupStartedOverrideUpdated(val hasWorldCupStartedOverride: Boolean) : SportsWidgetAction()
-
-        /**
-         * Dispatched when the user toggles the skip follow team setting in the sport widget's debug tool.
-         * This should be used for debug only.
-         *
-         * @property hasSkippedFollowTeam Whether the user skipped the "Follow your team" card.
-         */
-        data class SkipFollowTeamUpdated(val hasSkippedFollowTeam: Boolean) : SportsWidgetAction()
-
-        /**
-         * Dispatched to request a fetch of the latest match data from the sports API.
-         * Triggered by manual user refresh or when the selected countries change.
-         */
-        data object FetchMatches : SportsWidgetAction()
-
-        /**
-         * Dispatched when a match data fetch fails.
-         *
-         * @property error The [SportCardErrorState] describing the failure.
-         */
-        data class FetchFailed(val error: SportCardErrorState) : SportsWidgetAction()
-
-        /**
-         * Dispatched to clear any active [SportsWidgetState.errorState] without otherwise
-         * touching widget data. Used on resume to retire a stale ConnectionInterrupted
-         * banner once the device is back online and there's no fetch to schedule (e.g.
-         * during the pre-7-day countdown phase).
-         */
-        data object ErrorStateCleared : SportsWidgetAction()
-
-        /**
-         * Dispatched when the user toggles the one week to the world cup override setting
-         * in the sport widget's debug tool. This overrides [SportsWidgetState.isOneWeekToWorldCup] and should
-         * be used for debug only.
-         *
-         * @property isOneWeekToWorldCupOverride Whether it's one week to the World Cup.
-         */
-        data class OneWeekToWorldCupOverrideUpdated(val isOneWeekToWorldCupOverride: Boolean) : SportsWidgetAction()
-    }
-
-    /**
-     * [SnackbarAction]s related to the IP Protection feature.
-     */
-    sealed class IPProtectionSnackbarAction : SnackbarAction() {
-        /**
-         * Dispatched when IP Protection feature experienced a connection error.
-         *
-         * @property title The title to display in the snackbar.
-         */
-        data class ConnectionError(val title: String) : IPProtectionSnackbarAction()
-
-        /**
-         * Dispatched when IP Protection feature experienced a connection error.
-         *
-         * @property title The title to display in the snackbar.
-         */
-        data class DataLimitReached(val title: String) : IPProtectionSnackbarAction()
     }
 }

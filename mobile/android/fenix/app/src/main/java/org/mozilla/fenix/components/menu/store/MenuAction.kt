@@ -192,25 +192,6 @@ sealed class MenuAction : Action {
     data object OnMoreMenuClicked : MenuAction()
 
     /**
-     * [MenuAction] dispatched to record that the summarize page menu has been exposed to the user
-     */
-    data object OnSummarizationMenuExposed : MenuAction()
-
-    /**
-     * [MenuAction] dispatched to initialize the state of the summarize page menu.
-     *
-     * @property state The [SummarizationMenuState] to set up
-     */
-    data class InitializeSummarizationMenuState(val state: SummarizationMenuState) : MenuAction()
-
-    /**
-     * [MenuAction] dispatched to update the IP protection menu item state.
-     *
-     * @property state The new [IPProtectionMenuState].
-     */
-    data class UpdateIPProtectionMenuState(val state: IPProtectionMenuState) : MenuAction()
-
-    /**
      * [MenuAction] dispatched when a navigation event occurs for a specific destination.
      */
     sealed class Navigate : MenuAction() {
@@ -319,11 +300,6 @@ sealed class MenuAction : Action {
         data object WebCompatReporter : Navigate()
 
         /**
-         * [Navigate] action dispatched when the user clicks to summarize the current page.
-         */
-        data object Summarizer : Navigate()
-
-        /**
          * [Navigate] action dispatched when navigating back from the current page.
          *
          * @property viewHistory Whether the tab history menu should be displayed.
@@ -354,10 +330,5 @@ sealed class MenuAction : Action {
          * [Navigate] action dispatched when stopping the current page from loading.
          */
         data object Stop : Navigate()
-
-        /**
-         * [Navigate] action dispatched when navigating to the IP Protection settings screen.
-         */
-        data object IPProtectionSettings : Navigate()
     }
 }

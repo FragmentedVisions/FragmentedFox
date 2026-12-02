@@ -56,7 +56,6 @@
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">បញ្ជាប់ចូល</string>
   <!-- Text for the button used to show all stories -->
-  <string name="homepage_all_stories">រឿងរ៉ាវទាំងអស់</string>
   <!--
     Home - Bookmarks
 
@@ -265,8 +264,6 @@
   <string name="browser_menu_syncing_paused_caption">ការធ្វើសមកាលកម្មត្រូវបានផ្អាក</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">គ្រប់គ្រងអ្វីដែលអ្នកបម្រុងទុក និងធ្វើសមកាលកម្ម</string>
-  <!-- Browser menu label that creates a private tab -->
-  <string name="browser_menu_new_private_tab">ផ្ទាំង​ឯកជន​ថ្មី</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">ពាក្យ​សម្ងាត់</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -284,9 +281,7 @@
   <!-- Browser menu label for navigating to the translation feature, which provides language translation options the current visited page -->
   <string name="browser_menu_translate_page_2">បកប្រែទំព័រ</string>
   <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
-  <string name="browser_menu_summarize_page">សង្ខេបទំព័រ</string>
   <!-- Browser menu badge text for summarization feature -->
-  <string name="browser_menu_summarize_page_badge">ថ្មី</string>
   <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
   <string name="browser_menu_webcompat_reporter_2">រាយការណ៍គេហទំព័រដែលខូច</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
@@ -395,13 +390,9 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">បិទ</string>
   <!-- Title for the privacy preferences dialog shown during onboarding. Note: The word "Firefox" should NOT be translated. -->
-  <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">ជួយយើងធ្វើឱ្យ Firefox កាន់តែប្រសើរឡើង</string>
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_title">ផ្ញើរបាយការណ៍គាំងដោយស្វ័យប្រវត្តិ</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">ស្វែងយល់​បន្ថែម</string>
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s ត្រូវការ ចាប់ផ្តើមឡើងវិញ</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
@@ -413,67 +404,29 @@
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">បើក %s ឡើងវិញ</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
-  <string name="onboarding_preferences_dialog_usage_data_title" tools:ignore="BrandUsage">ផ្ញើទិន្នន័យបច្ចេកទេស និងអន្តរកម្មទៅ Mozilla</string>
-  <string name="onboarding_preferences_dialog_usage_data_learn_more_2">ស្វែងយល់​បន្ថែម</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_positive_button">ធ្វើ​រួច</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
   <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">សូមស្វាគមន៍មកកាន់ Firefox</string>
-  <!-- Line one of the terms of service onboarding page. %1$s is replaced by an active link, using onboarding_term_of_service_line_one_link_text_2 as text (“Firefox Terms of Use”). -->
-  <string name="onboarding_term_of_service_line_one_2">ដោយការបន្ត អ្នកយល់ព្រមតាម %1$s។</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_one_2. -->
-  <string name="onboarding_term_of_service_line_one_link_text_2" tools:ignore="BrandUsage">លក្ខខណ្ឌប្រើប្រាស់ Firefox</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_two. -->
-  <string name="onboarding_term_of_service_line_two_link_text">ការជូនដំណឹង​អំពី​ឯកជនភាព</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_three. -->
-  <string name="onboarding_term_of_service_line_three_link_text">គ្រប់គ្រង</string>
-  <!-- Terms of use (ToU) second subheader. -->
-  <string name="onboarding_redesign_tou_subheader_two" tools:ignore="UnusedResources">ការការពារការតាមដានដោយស្វ័យប្រវត្តិ</string>
   <!--
     Terms of use (ToU) first body text. %1$s is replaced by an active link,
     using onboarding_redesign_tou_body_one_link_text as text (“Firefox Terms of Use”).
   -->
-  <string name="onboarding_redesign_tou_body_one" tools:ignore="UnusedResources">ដោយការបន្ត អ្នកយល់ព្រមតាម %1$s។</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_one. -->
-  <string name="onboarding_redesign_tou_body_one_link_text" tools:ignore="BrandUsage,UnusedResources">លក្ខខណ្ឌនៃការប្រើប្រាស់ Firefox</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_two. -->
-  <string name="onboarding_redesign_tou_body_two_link_text" tools:ignore="UnusedResources">ការជូនដំណឹង​អំពី​ឯកជនភាព</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_three. -->
-  <string name="onboarding_redesign_tou_body_three_link_text" tools:ignore="UnusedResources">គ្រប់គ្រងការកំណត់</string>
-  <!-- Terms of use (ToU) onboarding page continue button label. -->
-  <string name="onboarding_redesign_tou_agree_and_continue_button_label" tools:ignore="UnusedResources">បន្ត</string>
-  <!-- Onboarding label for 'Continue' button. -->
-  <string name="onboarding_redesign_continue_button" tools:ignore="UnusedResources">បន្ត</string>
   <!-- Marketing onboarding page title. 'Firefox' is intentionally hardcoded. -->
-  <string name="onboarding_marketing_redesign_title" tools:ignore="BrandUsage">ជួយយើងធ្វើឱ្យ Firefox រីកចម្រើន</string>
   <!-- Marketing onboarding page opt-out checkbox. Unchecking the box does not increase data collection. Our data practices remain the same. 'Mozilla' is intentionally hardcoded. -->
-  <string name="onboarding_marketing_redesign_opt_out_checkbox" tools:ignore="BrandUsage,UnusedResources">ចែករំលែកពីរបៀបដែលអ្នកបានស្គាល់ Firefox និងការប្រើប្រាស់វា ជាមួយដៃគូទីផ្សាររបស់ Mozilla។ ទិន្នន័យនេះមិនត្រូវបានលក់ឡើយ។</string>
   <!-- Marketing onboarding page clickable link text to "learn more" on how data is used. -->
-  <string name="onboarding_marketing_redesign_learn_more" tools:ignore="UnusedResources">របៀបដែលយើងប្រើប្រាស់ទិន្នន័យ</string>
   <!-- Marketing onboarding page button label. Button to confirm choice and start browsing. -->
-  <string name="onboarding_marketing_redesign_positive_button" tools:ignore="UnusedResources">អះអាង</string>
-  <!-- Sync onboarding redesign title. 'Firefox' is intentionally hardcoded. -->
-  <string name="onboarding_redesign_sync_title" tools:ignore="BrandUsage,UnusedResources">ធ្វើសមកាលកម្មគ្រប់ទីកន្លែងដែលអ្នកប្រើ Firefox</string>
-  <!-- Sync onboarding redesign body. -->
-  <string name="onboarding_redesign_sync_body" tools:ignore="UnusedResources">ទទួលបានចំណាំ ផ្ទាំង និងពាក្យសម្ងាត់នៅលើឧបករណ៍ណាមួយ។ ទាំងអស់ត្រូវបានការពារដោយការអ៊ិនគ្រីប។</string>
-  <!-- Sync onboarding redesign positive button text. -->
-  <string name="onboarding_redesign_sync_positive_button" tools:ignore="UnusedResources">ចាប់ផ្តើមធ្វើសមកាលកម្ម</string>
-  <!-- Sync onboarding redesign negative button text. -->
-  <string name="onboarding_redesign_sync_negative_button" tools:ignore="UnusedResources">មិន​មែន​ឥឡូវ</string>
   <!-- Marketing onboarding page title variant. “One last thing” refers to the final step or action in the onboarding process that we’re asking users to take before they can start using the browser. -->
-  <string name="onboarding_marketing_title_1" tools:ignore="UnusedResources">រឿងចុងក្រោយមួយទៀត</string>
   <!-- Marketing onboarding page body variant. 'Firefox' is intentionally hardcoded. -->
-  <string name="onboarding_marketing_body_1" tools:ignore="BrandUsage,UnusedResources">ចែករំលែកពីរបៀបដែលអ្នកបានរកឃើញ Firefox និងរបៀបដែលអ្នកប្រើប្រាស់វា ជាមួយដៃគូទីផ្សាររបស់ Mozilla។ ទិន្នន័យនេះមិនដែលត្រូវបានលក់ឡើយ។</string>
   <!-- Marketing onboarding page button label variant. Button to confirm choice and start browsing. -->
-  <string name="onboarding_marketing_positive_button_1" tools:ignore="UnusedResources">យល់ព្រម ហើយចាប់ផ្តើមរុករក</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- "Continue" onboarding button. -->
   <string name="nova_onboarding_continue_button">បន្ត</string>
   <!-- "Not now" onboarding button. -->
   <string name="nova_onboarding_negative_button">មិន​មែន​ឥឡូវ</string>
-  <!-- Terms of use (ToU) onboarding title. -->
-  <string name="nova_onboarding_tou_title" tools:ignore="UnusedResources">ត្រៀមខ្លួនរុករកដោយសេរី</string>
   <!--
     Terms of use (ToU) onboarding body line one.
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_1_link_text as text (“Firefox Terms of Use”).
@@ -484,37 +437,18 @@
   <!-- Terms of use (ToU) onboarding body line two link text for nova_onboarding_tou_body_line_2. -->
   <string name="nova_onboarding_tou_body_line_2_link_text">ការជូនដំណឹង​អំពី​ឯកជនភាព</string>
   <!-- Terms of use (ToU) onboarding body line three link text for nova_onboarding_tou_body_line_3. -->
-  <string name="nova_onboarding_tou_body_line_3_link_text">គ្រប់គ្រងការកំណត់</string>
   <!-- "Set to default" onboarding button. -->
   <string name="nova_onboarding_set_to_default_button">កំណត់ជាកម្មវិធីច្បោលបុរេជម្រើស</string>
   <!-- Toolbar selection onboarding title. -->
-  <string name="nova_onboarding_toolbar_selection_title">ជ្រើសរបារអាសយដ្ឋានរបស់អ្នក</string>
   <!-- Toolbar selection onboarding "top" option label. -->
-  <string name="nova_onboarding_toolbar_selection_top_label">ឯលើ</string>
   <!-- Toolbar selection onboarding "bottom" option label. -->
-  <string name="nova_onboarding_toolbar_selection_bottom_label">ឯបាត</string>
-  <!-- Theme selection onboarding title. -->
-  <string name="nova_onboarding_theme_selection_title" tools:ignore="UnusedResources">រើសផ្ទៃស្បែករបស់អ្នក</string>
-  <!-- Theme selection onboarding "automatic" option label. -->
-  <string name="nova_onboarding_theme_selection_automatic_label" tools:ignore="UnusedResources">ស្វ័យប្រវត្តិ</string>
-  <!-- Theme selection onboarding "light" option label. -->
-  <string name="nova_onboarding_theme_selection_light_label" tools:ignore="UnusedResources">ភ្លឺ</string>
-  <!-- Theme selection onboarding "dark" option label. -->
-  <string name="nova_onboarding_theme_selection_dark_label" tools:ignore="UnusedResources">ងងឹត</string>
   <!-- Sync onboarding subtitle. -->
-  <string name="nova_onboarding_sync_subtitle">ចាប់យកចំណាំ ពាក្យសម្ងាត់ និងច្រើនទៀតនៅលើឧបករណ៍ណាមួយបានភ្លាមៗ។ ទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកនៅតែមានសុវត្ថិភាព និងមានសុវត្ថិភាពជាមួយនឹងការអ៊ិនគ្រីប។</string>
   <!-- Sync onboarding button. -->
-  <string name="nova_onboarding_sync_button">ចាប់ផ្តើមធ្វើសមកាលកម្ម</string>
   <!-- Marketing onboarding body link text. -->
-  <string name="nova_onboarding_marketing_body_link_text">របៀបដែលយើងប្រើប្រាស់ទិន្នន័យ</string>
   <!-- Notifications onboarding title. 'Firefox' is intentionally hardcoded. -->
-  <string name="nova_onboarding_notifications_title" tools:ignore="BrandUsage,UnusedResources">ការជូនដំណឹងជួយអ្នកឱ្យមានសុវត្ថិភាពជាមួយ Firefox</string>
   <!-- Notifications onboarding button. -->
-  <string name="nova_onboarding_notifications_button">បើកការជូនដំណឹង</string>
   <!-- "Add search widget" onboarding title. -->
-  <string name="nova_onboarding_add_search_widget_title">ធ្វើឱ្យការស្វែងរកនីមួយៗកាន់តែឯកជនភាព</string>
   <!-- "Add search widget" onboarding button. 'Firefox' is intentionally hardcoded. -->
-  <string name="nova_onboarding_add_search_widget_button" tools:ignore="BrandUsage">បន្ថែមធាតុក្រាហ្វិក Firefox</string>
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
 
   <!--
@@ -566,7 +500,6 @@
   <!-- Preference link to Learn more about Firefox Suggest -->
   <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">ស្វែងយល់បន្ថែមអំពីការណែនាំរបស់ Firefox</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">វាយតម្លៃនៅលើ Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -714,11 +647,6 @@
   <string name="preferences_category_file_storage">ការផ្ទុកឯកសារ</string>
   <!-- Preference title for downloads default location. -->
   <string name="preferences_downloads_default_location_title">កំណត់ទីតាំងទាញយកតាមលំនាំដើម</string>
-  <!--
-    Message shown as the summary of the download location preference when the
-    app has lost the permission to access a previously selected custom folder.
-  -->
-  <string name="preference_downloads_folder_permission_lost" tools:ignore="UnusedResources">អ្នកមិនមានសិទ្ធិប្រើថតនេះទេ។ សូមសាកល្បងជ្រើសយកថតផ្សេង។</string>
   <!-- Preference for enabling gecko engine logs -->
   <string name="preferences_enable_gecko_logs">ភ្ជាប់កំណត់ត្រា Gecko</string>
   <!-- Preference for extensions -->
@@ -753,9 +681,7 @@
   -->
   <string name="customize_toggle_recently_visited">បាន​ចូលមើល​ថ្មីៗ</string>
   <!-- Title for the customize home screen section with Pocket. -->
-  <string name="customize_toggle_pocket_3">រឿងរ៉ាវ</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">រឿងរ៉ាវដែលបានឧបត្ថម្ភ</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">ផ្ទាំងរូបភាព</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
@@ -808,16 +734,6 @@
   <string name="restart_warning_dialog_button_negative">បោះបង់</string>
   <!-- Error message snackbar shown after the user tried to apply the new icon but the Android OS threw an error while updating existing app shortcuts (e.g. private mode shortcut) -->
   <string name="shortcuts_update_error">បានបរាជ័យអាប់ដេតអាយខនកម្មវិធី។ លុបផ្លូវកាត់ដែលមានស្រាប់ ហើយព្យាយាមម្ដងទៀត។</string>
-  <!--
-    Add-ons general availability nimbus message
-
-    Title of the Nimbus message for extension general availability
-  -->
-  <string name="addon_ga_message_title_2" tools:ignore="UnusedResources">ផ្នែកបន្ថែមថ្មីៗ ឥឡូវមានហើយ</string>
-  <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
-  <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">សូមពិនិត្យមើលផ្នែកបន្ថែមថ្មីជាង 100 ដែលអនុញ្ញាតឱ្យអ្នកបង្កើត Firefox ដោយខ្លួនឯងបាន។</string>
-  <!-- Button text of the Nimbus message for extensions general availability. -->
-  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">រុករកផ្នែកបន្ថែម</string>
   <!--
     Extension process crash dialog to user
 
@@ -887,25 +803,16 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">ស្វែងយល់​បន្ថែម</string>
   <!-- Preference switch for usage and technical data collection -->
-  <string name="preference_usage_data_2">ផ្ញើទិន្នន័យបច្ចេកទេស និងអន្តរកម្ម</string>
   <!-- Preference switch for usage and technical learn more link in new compose -->
-  <string name="preference_usage_data_learn_more_2">សស្វែងយល់បន្ថែមអំពីទិន្នន័យបច្ចេកទេស</string>
-  <string name="preferences_daily_usage_ping_learn_more">ស្វែងយល់បន្ថែមអំពីការប្រើប្រាស់ភីងប្រចាំថ្ងៃ</string>
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
   <string name="crash_reporting_snack_bar_message">ផ្ញើរាយការណ៍</string>
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
   <string name="preferences_crashes_learn_more">ស្វែងយល់បន្ថែមអំពីរបាយការណ៍គាំង</string>
   <!-- Title Headers for data collection settings screen -->
   <string name="crash_reports_data_category">របាយការណ៍​គាំង</string>
-  <string name="usage_data_category">ទិន្នន័យនៃការប្រើប្រាស់</string>
-  <string name="studies_data_category">ការសិក្សា</string>
-  <string name="technical_data_category">ទិន្នន័យបច្ចេកទេស</string>
   <!-- Learn more link for marketing data preference -->
-  <string name="preferences_marketing_data_learn_more">ស្វែងយល់បន្ថែមអំពីទិន្នន័យកិច្ចទីផ្សារ</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">ការសិក្សា</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">អនុញ្ញាតឱ្យ Mozilla ដំឡើងនិងដំណើរការសិក្សា</string>
   <!--
     Turn On Sync Preferences
 
@@ -1037,8 +944,6 @@
   <string name="close_tabs_after_one_week">បន្ទាប់ពីមួយសប្តាហ៍</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">បន្ទាប់ពីមួយខែ</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">បិទស្វ័យប្រវត្តិនូវផ្ទាំងបើក</string>
   <!-- Content description (not visible, for screen readers etc.): Close tab button -->
   <string name="tab_manager_close_tabs">បិទ</string>
   <!-- Option for always opening the homepage when re-opening the app -->
@@ -1072,13 +977,9 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">យកចេញ</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">សកម្ម</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">ស្វែងយល់​បន្ថែម</string>
   <!-- Learn more link for remote improvements, links to an article for more information about rollouts. -->
-  <string name="remote_improvements_learn_more">ស្វែងយល់​បន្ថែម</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">បន្ថែមផ្ទាំង</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -1119,8 +1020,6 @@
   <string name="open_tabs_menu">បើកផ្ទាំងម៉ឺនុយ</string>
   <!-- Content description (not visible, for screen readers etc.): Return to tab manager -->
   <string name="tab_manager_search_bar_back_content_description">ត្រឡប់ទៅកម្មវិធីគ្រប់គ្រងផ្ទាំងវិញ</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">រក្សាទុកផ្ទាំងទៅក្នុងបណ្តុំ</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">លុបបណ្តុំ</string>
   <!-- Text for the button to open tabs of the selected collection -->
@@ -1673,7 +1572,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">បោះបង់</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">លុបអាសយដ្ឋាន</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">លុបអាសយដ្ឋាននេះ?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
@@ -1698,10 +1596,6 @@
   <string name="search_add_custom_engine_error_empty_name">បញ្ចូលឈ្មោះអេនជីនស្វែងរក</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">តើអ្នកពិតជាចង់លុបពាក្យសម្ងាត់នេះមែនទេ?</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">លុប</string>
-  <!-- Negative action of a dialog asking to delete login -->
-  <string name="dialog_delete_negative">បោះបង់</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">កែសម្រួលពាក្យសម្ងាត់</string>
   <!-- The page title for adding new password. -->
@@ -1831,14 +1725,6 @@
   <string name="debug_drawer_delete_all_addresses">លុបអាសយដ្ឋានទាំងអស់</string>
   <!-- The title of the button for deleting in the debug drawer all addresses. -->
   <string name="debug_drawer_delete_all_credit_cards">លុបកាតឥណទានទាំងអស់</string>
-  <!--
-    Root certificate expiration warnings
-
-    These strings for homepage cards and push notifications to be pushed to users running outdated versions of Firefox. We want to encourage these users to update to the latest version so their extensions and other features don't stop working when Firefox's old root certificate expires on 2025-03-14. For more information, see this SUMO article: https://support.mozilla.org/kb/root-certificate-expiration !
-
-    Homepage card button to open Google Play Store. "Update" is a verb.
-  -->
-  <string name="certificate_warning_homepage_card_update_now_button" tools:ignore="UnusedResources">ធ្វើ​បច្ចុប្បន្ន​ភាព​ឥឡូវ​នេះ</string>
   <!-- TextField Design System Component -->
 
   <!-- The title of the sign-in task for the setup checklist -->
@@ -1866,10 +1752,8 @@
   <!-- ==== Terms of use pop up prompt ==== -->
 
   <!-- Terms of use link in the pop up prompt message that links to the terms of use -->
-  <string name="terms_of_use_prompt_link_terms_of_use">លក្ខខណ្ឌនៃការប្រើប្រាស់</string>
   <!-- ==== Experiment strings. ==== -->
 
   <!-- A title for the popup prompt. -->
-  <string name="terms_of_use_prompt_title_option_a" tools:ignore="UnusedResources">លក្ខខណ្ឌនៃការប្រើប្រាស់</string>
   <!-- ==== End of Terms of use popup prompt. ==== -->
 </resources>

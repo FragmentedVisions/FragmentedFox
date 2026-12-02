@@ -882,11 +882,17 @@ class nsHttpChannel final : public HttpBaseChannel,
   // Some(false): classification done
   Maybe<Atomic<bool>> mSuspendAfterExamineResponse;
   // Set while a Suspend() taken by MaybeSuspendAfterExamineResponse() is
+<<<<<<< FragmentedFox
+  // outstanding, so the compensating Resume() fires at most once per Suspend(),
+  // even though CancelSuspendOrResumeAfterExamineResponse() can be reached both
+  // from the classification callback and from CancelInternal.
+=======
   // outstanding, i.e. not yet undone by
   // CancelSuspendOrResumeAfterExamineResponse(). Guards the compensating
   // Resume() so it fires at most once per real Suspend(), even though
   // CancelSuspendOrResumeAfterExamineResponse() can now be reached both from
   // the classification callback and from CancelInternal.
+>>>>>>> Mozilla
   Atomic<bool> mSuspendedForExamineResponse{false};
   bool mWritingToCache = false;
   bool mWaitingForProxy = false;

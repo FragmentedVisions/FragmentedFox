@@ -121,6 +121,10 @@ pref("browser.search.update", false);
 // Session history
 pref("browser.sessionhistory.contentViewerTimeout", 360);
 pref("browser.sessionhistory.max_entries", 50);
+pref("browser.sessionhistory.max_total_viewers", 0);
+
+// Drop decoded images that are off screen after 15 seconds instead of 60
+pref("image.mem.surfacecache.min_expiration_ms", 15000);
 
 // Session store
 pref("browser.sessionstore.interval", 10000); // milliseconds
@@ -289,6 +293,9 @@ pref("media.eme.require-app-approval", true);
 // Enable autoplay permission prompts (bug 1577596)
 pref("media.geckoview.autoplay.request", true);
 
+// Allow autoplay only within a few seconds of a tap, not for the rest of the page's life
+pref("media.autoplay.blocking_policy", 1);
+
 // Enable Widevine MediaKeySystem (bug 1306219)
 pref("media.mediadrm-widevinecdm.visible", true);
 
@@ -328,13 +335,13 @@ pref("network.protocol-handler.warn-external.vnd.youtube", false);
 // Transmit UDP busy-work to the LAN when anticipating low latency
 // network reads and on wifi to mitigate 802.11 Power Save Polling delays
 // (bug 888268)
-pref("network.tickle-wifi.enabled", true);
+pref("network.tickle-wifi.enabled", false);
 
 // Controls OHTTP config URL
-pref("network.ohttp.configURL", "https://prod.ohttp-gateway.prod.webservices.mozgcp.net/ohttp-configs");
+pref("network.ohttp.configURL", "");
 
 // Controls OHTTP relay URL
-pref("network.ohttp.relayURL", "https://mozilla-ohttp.fastly-edge.com/");
+pref("network.ohttp.relayURL", "");
 
 // Nimbus QA prefs. Used for testing pref-setting experiments.
 pref("nimbus.qa.pref-string-default", "default");
@@ -384,7 +391,40 @@ pref("xpinstall.signatures.required", true);
 pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
 pref("xpinstall.whitelist.fileRequest", false);
 
-// Pref to enable the IP protection feature
-pref("browser.ipProtection.enabled", true);
-pref("browser.ipProtection.guardian.endpoint", "https://vpn.mozilla.org/");
-pref("toolkit.ipProtection.android.authProvider", "fxa");
+pref("media.navigator.video.enabled", false);
+pref("media.peerconnection.ice.default_address_only", true);
+pref("media.peerconnection.ice.no_host", true);
+pref("media.peerconnection.enabled", false);
+
+// Send cross-site referrers as the origin only, even when a site asks for more, and none to trackers
+pref("network.http.referer.XOriginTrimmingPolicy", 2);
+pref("network.http.referer.defaultPolicy.trackers", 1);
+pref("network.http.referer.defaultPolicy.trackers.pbmode", 1);
+
+// Turn off TLS 1.2 ciphers without forward secrecy (3DES, static RSA) and the CBC ciphers, leaving AEAD only
+pref("security.ssl3.deprecated.rsa_des_ede3_sha", false);
+pref("security.ssl3.rsa_aes_128_sha", false);
+pref("security.ssl3.rsa_aes_256_sha", false);
+pref("security.ssl3.rsa_aes_128_gcm_sha256", false);
+pref("security.ssl3.rsa_aes_256_gcm_sha384", false);
+pref("security.ssl3.ecdhe_rsa_aes_128_sha", false);
+pref("security.ssl3.ecdhe_rsa_aes_256_sha", false);
+pref("security.ssl3.ecdhe_ecdsa_aes_256_sha", false);
+
+// Turn off TLS 1.3 early data (0-RTT), which a network attacker can replay
+pref("security.tls.enable_0rtt_data", false);
+
+// Refuse servers that do not support secure renegotiation (RFC 5746)
+pref("security.ssl.require_safe_negotiation", true);
+
+// No connections or DNS lookups for links before they are opened
+pref("network.http.speculative-parallel-limit", 0);
+pref("network.dns.disablePrefetch", true);
+pref("network.dns.disablePrefetchFromHTTPS", true);
+
+// Sites cannot read the battery level
+pref("dom.battery.enabled", false);
+
+pref("browser.ipProtection.enabled", false);
+
+pref("security.remote_settings.intermediates.enabled", false);

@@ -7,18 +7,14 @@ package org.mozilla.fenix.components
 import android.content.Context
 import mozilla.appservices.remotesettings.RemoteSettingsService
 import mozilla.components.ExperimentalAndroidComponentsApi
-import mozilla.components.concept.engine.Engine
 import mozilla.components.service.nimbus.NimbusApi
 import mozilla.components.service.nimbus.messaging.FxNimbusMessaging
-import mozilla.components.service.nimbus.messaging.NimbusMessagingController
-import mozilla.components.service.nimbus.messaging.NimbusMessagingControllerInterface
 import mozilla.components.service.nimbus.messaging.NimbusMessagingStorage
 import mozilla.components.service.nimbus.messaging.OnDiskMessageMetadataStorage
 import org.mozilla.experiments.nimbus.NimbusEventStore
 import org.mozilla.experiments.nimbus.NimbusMessagingHelperInterface
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.experiments.createNimbus
-import org.mozilla.fenix.experiments.prefhandling.NimbusGeckoPrefHandler
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.messaging.CustomAttributeProvider
 import org.mozilla.fenix.perf.lazyMonitored
@@ -29,7 +25,6 @@ import org.mozilla.fenix.perf.lazyMonitored
 @OptIn(ExperimentalAndroidComponentsApi::class)
 class NimbusComponents(
     private val context: Context,
-    private val engine: Lazy<Engine>,
     remoteSettingsService: RemoteSettingsService?,
 ) {
 
@@ -43,16 +38,7 @@ class NimbusComponents(
             context.components.settings,
             BuildConfig.NIMBUS_ENDPOINT,
             remoteSettingsService,
-            geckoPrefHandler,
         )
-    }
-
-    /**
-     * Bridge between Nimbus and Gecko to allow enrollment, unenrollment, and observation of
-     * Gecko pref experiments.
-     */
-    val geckoPrefHandler by lazyMonitored {
-        NimbusGeckoPrefHandler(engine = engine, nimbusApi = lazy { sdk })
     }
 
     /**
@@ -98,20 +84,9 @@ class NimbusComponents(
         messagingStorage.createMessagingHelper()
 
     /**
-     * The main entry point for UI surfaces to interact with (get, click, dismiss) messages
-     * from the Nimbus Messaging component.
-     */
-    val messaging: NimbusMessagingControllerInterface by lazyMonitored {
-        NimbusMessagingController(
-            messagingStorage = messagingStorage,
-            deepLinkScheme = BuildConfig.DEEP_LINK_SCHEME,
-        )
-    }
-
-    /**
      * Low level access to the messaging component.
      *
-     * The app should access this through a [mozilla.components.service.nimbus.messaging.NimbusMessagingController].
+     * The app uses it to create the JEXL helper.
      */
     private val messagingStorage by lazyMonitored {
         NimbusMessagingStorage(

@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -42,10 +41,7 @@ import mozilla.components.lib.crash.store.CrashReportOption
 import mozilla.components.lib.state.ext.observeAsComposableState
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.list.RadioButtonListItem
-import org.mozilla.fenix.compose.list.SwitchListItem
-import org.mozilla.fenix.compose.list.TextListItem
 import org.mozilla.fenix.compose.settings.SettingsSectionHeader
-import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.settings.settingssearch.PreferenceFileInformation
 import org.mozilla.fenix.settings.settingssearch.SettingsSearchItem
 import org.mozilla.fenix.settings.settingssearch.SettingsSearchProvider
@@ -54,18 +50,13 @@ import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
 
 private enum class DataChoicesSectionKey {
-    TECHNICAL_DATA,
-    STUDIES,
-    USAGE_DATA,
     CRASH_REPORTS,
-    CAMPAIGN_MEASUREMENT,
 }
 
 /**
  * Composable function that renders the Data Choices settings screen.
  *
- * This screen allows the user to view and modify their preferences related to telemetry,
- * crash reporting, usage data, and participation in studies.
+ * This screen allows the user to view and modify their crash reporting preferences.
  *
  * @param store The [DataChoicesStore] used to manage and access the [DataChoicesState]
  **/
@@ -74,50 +65,28 @@ internal fun DataChoicesScreen(
     store: DataChoicesStore,
 ) {
     val state by store.observeAsComposableState { it }
-    val onTelemetryToggle: () -> Unit = { store.dispatch(ChoiceAction.TelemetryClicked) }
-    val onUsagePingToggle: () -> Unit = { store.dispatch(ChoiceAction.UsagePingClicked) }
-    val onMarketingDataToggled: () -> Unit = { store.dispatch(ChoiceAction.MeasurementDataClicked) }
     val onCrashOptionSelected: (CrashReportOption) -> Unit = { newValue ->
         store.dispatch(ChoiceAction.ReportOptionClicked(newValue))
     }
     val onScrolledToItem = { store.dispatch(ChoiceAction.ScrolledToItem) }
-    val onStudiesClick: () -> Unit = { store.dispatch(ChoiceAction.StudiesClicked) }
-    val learnMoreTechnicalData: () -> Unit = { store.dispatch(LearnMore.TelemetryLearnMoreClicked) }
-    val learnMoreDailyUsage: () -> Unit = { store.dispatch(LearnMore.UsagePingLearnMoreClicked) }
     val learnMoreCrashReport: () -> Unit = { store.dispatch(LearnMore.CrashLearnMoreClicked) }
-    val learnMoreMarketingData: () -> Unit = { store.dispatch(LearnMore.MeasurementDataLearnMoreClicked) }
 
     Surface {
         DataChoicesUi(
             state = state,
-            onStudiesClick = onStudiesClick,
-            onTelemetryToggle = onTelemetryToggle,
-            onUsagePingToggle = onUsagePingToggle,
-            onMeasurementDataToggled = onMarketingDataToggled,
             onCrashOptionSelected = onCrashOptionSelected,
             onScrolledToItem = onScrolledToItem,
-            learnMoreTechnicalData = learnMoreTechnicalData,
-            learnMoreDailyUsage = learnMoreDailyUsage,
             learnMoreCrashReport = learnMoreCrashReport,
-            learnMoreMarketingData = learnMoreMarketingData,
         )
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 internal fun DataChoicesUi(
     state: DataChoicesState,
-    onStudiesClick: () -> Unit,
-    onTelemetryToggle: () -> Unit,
-    onUsagePingToggle: () -> Unit,
-    onMeasurementDataToggled: () -> Unit,
     onCrashOptionSelected: (CrashReportOption) -> Unit,
     onScrolledToItem: () -> Unit,
-    learnMoreTechnicalData: () -> Unit,
-    learnMoreDailyUsage: () -> Unit,
     learnMoreCrashReport: () -> Unit,
-    learnMoreMarketingData: () -> Unit,
 ) {
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -146,43 +115,11 @@ internal fun DataChoicesUi(
             key = { it },
         ) { section ->
             when (section) {
-                DataChoicesSectionKey.TECHNICAL_DATA -> TogglePreferenceSection(
-                    categoryTitle = stringResource(R.string.technical_data_category),
-                    preferenceTitle = stringResource(R.string.preference_usage_data_2),
-                    preferenceSummary = stringResource(R.string.preferences_usage_data_description_1),
-                    learnMoreText = stringResource(R.string.preference_usage_data_learn_more_2),
-                    isToggled = state.telemetryEnabled,
-                    onToggleChanged = onTelemetryToggle,
-                    onLearnMoreClicked = learnMoreTechnicalData,
-                )
-                DataChoicesSectionKey.STUDIES -> StudiesSection(
-                    studiesEnabled = state.studiesEnabled,
-                    sectionEnabled = state.telemetryEnabled,
-                    onClick = onStudiesClick,
-                )
-                DataChoicesSectionKey.USAGE_DATA -> TogglePreferenceSection(
-                    categoryTitle = stringResource(R.string.usage_data_category),
-                    preferenceTitle = stringResource(R.string.preferences_daily_usage_ping_title),
-                    preferenceSummary = stringResource(R.string.preferences_daily_usage_ping_description),
-                    learnMoreText = stringResource(R.string.preferences_daily_usage_ping_learn_more),
-                    isToggled = state.usagePingEnabled,
-                    onToggleChanged = onUsagePingToggle,
-                    onLearnMoreClicked = learnMoreDailyUsage,
-                )
                 DataChoicesSectionKey.CRASH_REPORTS -> CrashReportsSection(
                     learnMoreText = stringResource(R.string.preferences_crashes_learn_more),
                     selectedOption = state.selectedCrashOption,
                     onOptionSelected = onCrashOptionSelected,
                     onLearnMoreClicked = learnMoreCrashReport,
-                )
-                DataChoicesSectionKey.CAMPAIGN_MEASUREMENT -> TogglePreferenceSection(
-                    categoryTitle = stringResource(R.string.preferences_marketing_data_title),
-                    preferenceTitle = stringResource(R.string.preferences_marketing_data_2),
-                    preferenceSummary = stringResource(R.string.preferences_marketing_data_description_4),
-                    learnMoreText = stringResource(R.string.preferences_marketing_data_learn_more),
-                    isToggled = state.measurementDataEnabled,
-                    onToggleChanged = onMeasurementDataToggled,
-                    onLearnMoreClicked = learnMoreMarketingData,
                 )
             }
             if (section != items.last()) {
@@ -194,15 +131,9 @@ internal fun DataChoicesUi(
 
 @Composable
 private fun buildDataChoicesItems(state: DataChoicesState): List<DataChoicesSectionKey> {
-    return remember(state.showMeasurementDataSection) {
+    return remember {
         buildList {
-            add(DataChoicesSectionKey.TECHNICAL_DATA)
-            add(DataChoicesSectionKey.STUDIES)
-            add(DataChoicesSectionKey.USAGE_DATA)
             add(DataChoicesSectionKey.CRASH_REPORTS)
-            if (state.showMeasurementDataSection) {
-                add(DataChoicesSectionKey.CAMPAIGN_MEASUREMENT)
-            }
         }
     }
 }
@@ -264,92 +195,6 @@ private fun CrashReportsSection(
 }
 
 /**
- * Composable section that displays a toggleable user preference with a title, summary,
- * and an optional "Learn More" link.
- *
- * @param categoryTitle The title of the category this preference belongs to (usually shown above the preference).
- * @param preferenceTitle The title of the individual preference.
- * @param preferenceSummary A brief description explaining what the preference does.
- * @param learnMoreText The text shown for the "Learn More" link.
- * @param isToggled Whether the preference toggle is currently enabled (on) or disabled (off).
- * @param onToggleChanged Callback invoked when the toggle state changes.
- * @param onLearnMoreClicked Callback invoked when the "Learn More" link is clicked.
- */
-@Composable
-private fun TogglePreferenceSection(
-    categoryTitle: String,
-    preferenceTitle: String,
-    preferenceSummary: String,
-    learnMoreText: String,
-    isToggled: Boolean,
-    onToggleChanged: () -> Unit,
-    onLearnMoreClicked: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        SettingsSectionHeader(
-            text = categoryTitle,
-            modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SwitchListItem(
-            label = preferenceTitle,
-            checked = isToggled,
-            modifier = Modifier.semantics {
-                testTag = "data.collection.$preferenceTitle.toggle"
-                testTagsAsResourceId = true
-            },
-            maxLabelLines = Int.MAX_VALUE,
-            description = preferenceSummary,
-            maxDescriptionLines = Int.MAX_VALUE,
-            showSwitchAfter = true,
-            onClick = { onToggleChanged() },
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        LearnMoreLink(onLearnMoreClicked, learnMoreText)
-    }
-}
-
-/**
- * Composable section that displays the user's participation status in studies or experiments.
- *
- * @param studiesEnabled Whether the user is currently enrolled in studies.
- *                       Affects the summary text shown in the section.
- * @param sectionEnabled Whether the section is interactive. If false, the section is visually disabled
- *                       and does not respond to clicks.
- * @param onClick Callback invoked when the section is clicked (if enabled).
- */
-@Composable
-@Suppress("CognitiveComplexMethod")
-private fun StudiesSection(
-    studiesEnabled: Boolean = true,
-    sectionEnabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        SettingsSectionHeader(
-            text = stringResource(R.string.studies_data_category),
-            modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
-        )
-
-        TextListItem(
-            label = stringResource(R.string.studies_title_2),
-            description = stringResource(if (studiesEnabled) R.string.studies_on else R.string.studies_off),
-            enabled = sectionEnabled,
-            onClick = onClick,
-        )
-    }
-}
-
-/**
  * Composable that displays a "Learn More" text link.
  *
  * @param onLearnMoreClicked Callback invoked when the user clicks the link.
@@ -393,41 +238,6 @@ private fun DataChoicesPreview(
     }
 }
 
-@Preview
-@Composable
-private fun DataChoicesTelemetryDisabledPreview(
-    @PreviewParameter(PreviewThemeProvider::class) theme: Theme,
-) {
-    FirefoxTheme(theme) {
-        DataChoicesScreen(
-            store = DataChoicesStore(
-                initialState = DataChoicesState(
-                    studiesEnabled = false,
-                    telemetryEnabled = false,
-                ),
-            ),
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun DataChoicesMarketingSectionDisabledPreview(
-    @PreviewParameter(PreviewThemeProvider::class) theme: Theme,
-) {
-    FirefoxTheme(theme) {
-        DataChoicesScreen(
-            store = DataChoicesStore(
-                initialState = DataChoicesState(
-                    studiesEnabled = false,
-                    telemetryEnabled = false,
-                    showMeasurementDataSection = false,
-                ),
-            ),
-        )
-    }
-}
-
 /**
  * Provides [SettingsSearchItem]s for the Data Choices settings screen for use in settings search.
  */
@@ -439,45 +249,11 @@ object DataChoicesSearchProvider : SettingsSearchProvider {
             add(
                 buildSearchItem(
                     context = context,
-                    titleRes = R.string.preference_usage_data_2,
-                    summaryRes = R.string.preferences_usage_data_description_1,
-                    key = DataChoicesSectionKey.TECHNICAL_DATA,
-                ),
-            )
-            add(
-                buildSearchItem(
-                    context = context,
-                    titleRes = R.string.studies_title_2,
-                    summaryRes = null,
-                    key = DataChoicesSectionKey.STUDIES,
-                ),
-            )
-            add(
-                buildSearchItem(
-                    context = context,
-                    titleRes = R.string.preferences_daily_usage_ping_title,
-                    summaryRes = R.string.preferences_daily_usage_ping_description,
-                    key = DataChoicesSectionKey.USAGE_DATA,
-                ),
-            )
-            add(
-                buildSearchItem(
-                    context = context,
                     titleRes = R.string.crash_reports_data_category,
                     summaryRes = R.string.crash_reporting_description,
                     key = DataChoicesSectionKey.CRASH_REPORTS,
                 ),
             )
-            if (context.components.settings.hasMadeMarketingTelemetrySelection) {
-                add(
-                    buildSearchItem(
-                        context = context,
-                        titleRes = R.string.preferences_marketing_data_2,
-                        summaryRes = R.string.preferences_marketing_data_description_4,
-                        key = DataChoicesSectionKey.CAMPAIGN_MEASUREMENT,
-                    ),
-                )
-            }
         }
     }
 

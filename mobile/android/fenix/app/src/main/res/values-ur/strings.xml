@@ -187,7 +187,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">تلاش کریں</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play پر شرح کاری کریں</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -327,9 +326,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">مزید سیکھیں</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">مطالعہ</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Mozilla کو مطالعے انسٹال اور چلانے کی اجازت دیتا ہے</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">دوبارہ جڑنے کے لیئے سائن ان کریں</string>
   <!-- Preference for removing FxA account -->
@@ -459,11 +456,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">ہٹائیں</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">فعال</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">مزید سیکھیں</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">ٹيب کا اضافہ کريں</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -488,8 +482,6 @@
   <string name="close_tab_title">%s ٹیب بند کریں</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">ٹیبز کا مینو کھولیں</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">ٹیبز کو مجموعہ میں محفوظ کریں</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">مجموعہ حذف کریں</string>
   <!-- Text for the menu button to rename a collection -->
@@ -737,8 +729,6 @@
     Text shown in the notification that pops up to remind the user that a private browsing session is active.
   -->
   <string name="notification_pbm_delete_text_2">نجی ٹیب بند کریں</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">مارکیٹنگ</string>
   <!--
     Snackbar
 
@@ -1093,10 +1083,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">توثیق کردہ برائے: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">حذف کریں</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">میزبان نام درکار ہے۔</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">آواز کے ذریعے تلاش کریں</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1139,12 +1125,6 @@
   <string name="inactive_tabs_title">غیر فعال ٹیبز</string>
   <!-- Content description for closing all inactive tabs -->
   <string name="inactive_tabs_delete_all">تمام غیر فعال ٹیبز کو بند کریں۔</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">ایک ماہ کے بعد خودکار بند کریں ؟</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">تفصیلات کے لیے کلک کریں</string>
   <!-- Content description for the action bar "up" button -->

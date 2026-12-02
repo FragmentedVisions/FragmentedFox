@@ -7405,6 +7405,13 @@ nsresult nsHttpChannel::CancelInternal(nsresult status) {
   }
 
   // If we suspended after examining the response to await asynchronous
+<<<<<<< FragmentedFox
+  // tracking-protection annotation, a cancel while suspended would defer the
+  // terminal teardown below (CloseCacheEntry / AsyncAbort) to a Resume() that
+  // may never arrive. For a cache writer that leaves the entry perpetually
+  // "being written" and wedges later same-URL requests (bug 2052908). Undo the
+  // suspension now. Safe if we only primed but never actually suspended.
+=======
   // tracking-protection annotation (bug 2030021), a cancel while suspended
   // would otherwise defer the terminal teardown below (CloseCacheEntry /
   // AsyncAbort) to a Resume() that may never arrive.  For a cache writer that
@@ -7414,6 +7421,7 @@ nsresult nsHttpChannel::CancelInternal(nsresult status) {
   // suspension now so the cancelled pump delivers OnStopRequest and the
   // write-only entry is closed/doomed normally.  Safe if we only primed but
   // never actually suspended.
+>>>>>>> Mozilla
   CancelSuspendOrResumeAfterExamineResponse();
 
   // If suspended waiting for dictionary prefetch, unblock it so the channel

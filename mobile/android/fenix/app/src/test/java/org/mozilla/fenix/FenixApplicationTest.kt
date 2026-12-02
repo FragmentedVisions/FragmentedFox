@@ -27,7 +27,6 @@ import mozilla.components.feature.addons.migration.DefaultSupportedAddonsChecker
 import mozilla.components.support.test.robolectric.DefaultBrowserUtils
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.utils.BrowsersCache
-import mozilla.components.support.utils.ext.packageManagerWrapper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -41,13 +40,7 @@ import org.mozilla.fenix.GleanMetrics.Preferences
 import org.mozilla.fenix.GleanMetrics.SearchDefaultEngine
 import org.mozilla.fenix.GleanMetrics.TabStrip
 import org.mozilla.fenix.GleanMetrics.TopSites
-import org.mozilla.fenix.components.fake.FakeMetricController
-import org.mozilla.fenix.components.metrics.MozillaProductDetector
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
-import org.mozilla.fenix.distributions.DefaultDistributionBrowserStoreProvider
-import org.mozilla.fenix.distributions.DistributionIdManager
-import org.mozilla.fenix.distributions.DistributionProviderChecker
-import org.mozilla.fenix.distributions.DistributionSettings
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.settings.ShortcutType
@@ -66,37 +59,18 @@ class FenixApplicationTest {
 
     private lateinit var application: FenixApplication
     private lateinit var browsersCache: BrowsersCache
-    private lateinit var mozillaProductDetector: MozillaProductDetector
     private lateinit var browserStore: BrowserStore
-
-    private val testDistributionProviderChecker = object : DistributionProviderChecker {
-        override suspend fun queryProvider(): String? = null
-    }
-
-    private val testDistributionSettings = object : DistributionSettings {
-        override fun getDistributionId(): String = ""
-        override fun saveDistributionId(id: String) = Unit
-        override fun setMarketingTelemetryPreferences() = Unit
-    }
 
     @Before
     fun setUp() {
         application = ApplicationProvider.getApplicationContext()
         browsersCache = mockk(relaxed = true)
-        mozillaProductDetector = mockk(relaxed = true)
         browserStore = BrowserStore()
 
         every { testContext.components.core } returns mockk(relaxed = true)
         every { testContext.components.nimbus } returns mockk(relaxed = true)
         every { testContext.components.aiControlsFeatureBlock } returns AIFeatureBlock.inMemory()
         every { testContext.components.aiFeatureRegistry } returns AIFeatureRegistry.inMemory()
-        every { testContext.components.distributionIdManager } returns DistributionIdManager(
-            packageManager = testContext.packageManagerWrapper,
-            browserStoreProvider = DefaultDistributionBrowserStoreProvider(browserStore),
-            distributionProviderChecker = testDistributionProviderChecker,
-            distributionSettings = testDistributionSettings,
-            metricController = FakeMetricController(),
-        )
     }
 
     @Test
@@ -130,7 +104,6 @@ class FenixApplicationTest {
     @Test
     @Config(sdk = [Build.VERSION_CODES.O])
     fun `WHEN setStartupMetrics is called THEN sets some base metrics`() = runBlocking {
-        val expectedAppName = "org.mozilla.fenix"
         val expectedAppInstallSource = "org.mozilla.install.source"
         val settings = spyk(Settings(testContext))
         val dohSettingsProvider = mockk<DohSettingsProvider>()
@@ -141,12 +114,6 @@ class FenixApplicationTest {
         @Suppress("DEPRECATION")
         every { packageManager.getInstallerPackageName(any()) } returns expectedAppInstallSource
         DefaultBrowserUtils.setAsDefaultBrowser(testContext.packageName)
-        every { mozillaProductDetector.getMozillaBrowserDefault(any()) } returns expectedAppName
-        every { mozillaProductDetector.getInstalledMozillaProducts(any()) } returns listOf(expectedAppName)
-        every { settings.adjustCampaignId } returns "ID"
-        every { settings.adjustAdGroup } returns "group"
-        every { settings.adjustCreative } returns "creative"
-        every { settings.adjustNetwork } returns "network"
         // Testing [settings.migrateSearchWidgetInstalledPrefIfNeeded]
         settings.preferences.edit().putInt("pref_key_search_widget_installed", 5).apply()
         settings.preferences.edit().putString("pref_key_current_wallpaper", "default").apply()
@@ -186,7 +153,6 @@ class FenixApplicationTest {
         every { settings.showBookmarksHomeFeature } returns true
         every { settings.showTopSitesFeature } returns true
         every { settings.historyMetadataUIFeature } returns true
-        every { settings.showPocketRecommendationsFeature } returns true
         every { settings.showContileFeature } returns true
         every { application.reportHomeScreenMetrics(settings) } just Runs
         every { application.deviceTotalRAM } returns 7L
@@ -207,18 +173,10 @@ class FenixApplicationTest {
             browserStore = browserStore,
             settings = settings,
             dohSettingsProvider,
-            mozillaProductDetector = mozillaProductDetector,
         )
 
         // Verify that browser defaults metrics are set.
-        assertEquals("Mozilla", Metrics.distributionId.testGetValue())
         assertEquals(true, Metrics.defaultBrowser.testGetValue())
-        assertEquals(expectedAppName, Metrics.defaultMozBrowser.testGetValue())
-        assertEquals(listOf(expectedAppName), Metrics.mozillaProducts.testGetValue())
-        assertEquals("ID", Metrics.adjustCampaign.testGetValue())
-        assertEquals("group", Metrics.adjustAdGroup.testGetValue())
-        assertEquals("creative", Metrics.adjustCreative.testGetValue())
-        assertEquals("network", Metrics.adjustNetwork.testGetValue())
         assertEquals(true, Metrics.searchWidgetInstalled.testGetValue())
         assertEquals(true, Metrics.hasOpenTabs.testGetValue())
         assertEquals(1, Metrics.tabsOpenCount.testGetValue())
@@ -272,7 +230,6 @@ class FenixApplicationTest {
         application.setStartupMetrics(
             browserStore = browserStore,
             settings = settings,
-            mozillaProductDetector = mozillaProductDetector,
         )
 
         assertEquals(contextId, TopSites.contextId.testGetValue())
@@ -292,7 +249,6 @@ class FenixApplicationTest {
             application.setStartupMetrics(
                 browserStore = browserStore,
                 settings = settings,
-                mozillaProductDetector = mozillaProductDetector,
             )
 
             assertEquals("Test", Preferences.etpCustomCookiesSelection.testGetValue())
@@ -314,7 +270,6 @@ class FenixApplicationTest {
             application.setStartupMetrics(
                 browserStore = browserStore,
                 settings = settings,
-                mozillaProductDetector = mozillaProductDetector,
             )
 
             assertEquals("Test", Preferences.etpCustomCookiesSelection.testGetValue())

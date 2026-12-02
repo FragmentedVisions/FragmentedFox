@@ -32,10 +32,11 @@ features:
                   subheader-one-text: nova_onboarding_tou_subtitle
                   line-one-text: nova_onboarding_tou_body_line_1
                   line-one-link-text: nova_onboarding_tou_body_line_1_link_text
+                  line-one-link-url: fragmentedfox_license_url
                   line-two-text: nova_onboarding_tou_body_line_2
                   line-two-link-text: nova_onboarding_tou_body_line_2_link_text
+                  line-two-link-url: fragmentedfox_about_url
                   line-three-text: nova_onboarding_tou_body_line_3
-                  line-three-link-text: nova_onboarding_tou_body_line_3_link_text
 
             default-browser:
               card-type: default-browser
@@ -45,83 +46,6 @@ features:
               image-res: nova_onboarding_set_to_default
               primary-button-label: nova_onboarding_set_to_default_button
               secondary-button-label: nova_onboarding_negative_button
-
-            add-search-widget:
-              card-type: add-search-widget
-              ordering: 20
-              title: nova_onboarding_add_search_widget_title
-              body: nova_onboarding_add_search_widget_subtitle
-              image-res: nova_onboarding_widget
-              primary-button-label: nova_onboarding_add_search_widget_button
-              secondary-button-label: nova_onboarding_negative_button
-
-            sync-sign-in:
-              card-type: sync-sign-in
-              ordering: 30
-              title: nova_onboarding_sync_title
-              body: nova_onboarding_sync_subtitle
-              image-res: nova_onboarding_sync
-              primary-button-label: nova_onboarding_sync_button
-              secondary-button-label: nova_onboarding_negative_button
-
-            notification-permission:
-              card-type: notification-permission
-              ordering: 40
-              title: nova_onboarding_notifications_title
-              body: nova_onboarding_notifications_subtitle
-              image-res: nova_onboarding_notifications
-              primary-button-label: nova_onboarding_notifications_button
-              secondary-button-label: nova_onboarding_negative_button
-
-            toolbar-placement:
-              card-type: toolbar-placement
-              ordering: 50
-              title: nova_onboarding_toolbar_selection_title
-              primary-button-label: nova_onboarding_continue_button
-              extra-data:
-                customization-toolbar-data:
-                  - toolbar-type: toolbar-top
-                    label: nova_onboarding_toolbar_selection_top_label
-                  - toolbar-type: toolbar-bottom
-                    label: nova_onboarding_toolbar_selection_bottom_label
-
-            marketing:
-              card-type: marketing-data
-              ordering: 60
-              title: nova_onboarding_marketing_title
-              image-res: nova_onboarding_marketing
-              primary-button-label: nova_onboarding_continue_button
-              secondary-button-label: nova_onboarding_marketing_secondary_button_text
-              extra-data:
-                marketing-data:
-                  body-line-one-text: nova_onboarding_marketing_body
-                  body-line-one-link-text: nova_onboarding_marketing_body_link_text
-    defaults:
-      - channel: nightly
-        value:
-          cards:
-            add-search-widget:
-              enabled: false
-            sync-sign-in:
-              enabled: false
-            notification-permission:
-              enabled: false
-            toolbar-placement:
-              enabled: false
-
-  continuous-onboarding:
-    description: >
-      Feature to enable the continuous onboarding flow. This feature reduces the number of upfront
-      onboarding cards and distributes the cards and other prompts progressively over a number of days.
-    variables:
-      enabled:
-        description: If true, the feature is enabled.
-        type: Boolean
-        default: false
-    defaults:
-      - channel: nightly
-        value:
-          enabled: true
 
 objects:
 
@@ -186,42 +110,13 @@ objects:
         default: null
 
   ExtraCardData:
-    description: Holds data for cards that require additional data, e.g. toolbar placement cards.
+    description: Holds data for cards that require additional data, e.g. the terms of service card.
     fields:
-      customization-toolbar-data:
-        type: List<CustomizationToolbarData>
-        description: >
-          An optional list of toolbar placements for the toolbar placement card.
-        default: []
       term-of-service-data:
         type: Option<TermsOfServiceData>
         description: >
           An optional terms of service data for the onboarding card.
         default: null
-      marketing-data:
-        type: Option<MarketingData>
-        description: >
-          An optional marketing data for the onboarding card.
-        default: null
-
-  CustomizationToolbarData:
-    description: An object to describe the placement of the toolbar.
-    fields:
-      toolbar-type:
-        type: ToolbarType
-        description: The type of toolbar placement.
-        # This should never be defaulted.
-        default: toolbar-top
-      label:
-        type: Text
-        description: Display text for the toolbar placement option (e.g. "Top placement").
-        # This should never be defaulted.
-        default: ""
-      image-res:
-        type: Image
-        description: The resource id of toolbar placement image.
-        # Not used. This field as the image is defined in the Composable.
-        default: ic_onboarding_customize_toolbar
 
   TermsOfServiceData:
     description: An object to describe the terms of service onboarding card.
@@ -273,31 +168,7 @@ objects:
         description: The text for line three.
         # This should never be defaulted.
         default: ""
-      line-three-link-text:
-        type: Text
-        description: The text for the link of line three.
-        # This should never be defaulted.
-        default: ""
 
-  MarketingData:
-    description: An object to describe the marketing data onboarding card.
-    fields:
-      marketing-card-variant:
-        description: Which marketing card variant to use.
-        type: MarketingCardVariant
-        default: default
-      body-line-one-text:
-        type: Text
-        description: The text for line one of the body.
-        default: ""
-      body-line-one-link-text:
-        type: Text
-        description: The link text from line one of the body.
-        default: ""
-      body-line-two-text:
-        type: Text
-        description: The text for line two of the body.
-        default: ""
 
 enums:
 
@@ -306,35 +177,5 @@ enums:
     variants:
       default-browser:
         description: Allows user to set Firefox as the default browser.
-      sync-sign-in:
-        description: Allows user to sync with a Firefox account.
-      notification-permission:
-        description: Allows user to enable notification permission.
-      add-search-widget:
-        description: Allows user to add search widget to homescreen.
-      toolbar-placement:
-        description: Allows user to choose the toolbar position.
       terms-of-service:
         description: Page to display the terms of services.
-      marketing-data:
-        description: Allows user to opt out of marketing data collection.
-
-  ToolbarType:
-    description: An enum to describe a toolbar placement option.
-    variants:
-      toolbar-top:
-        description: Sets the toolbar placement on the top.
-      toolbar-bottom:
-        description: Sets the toolbar placement on the bottom.
-
-  MarketingCardVariant:
-    description: An enum to describe a marketing card variation.
-    variants:
-      default:
-        description: The default marketing card variation.
-      treatment-a:
-        description: The Treatment A marketing card variation.
-      treatment-b:
-        description: The Treatment B marketing card variation.
-      treatment-c:
-        description: The Treatment C marketing card variation.

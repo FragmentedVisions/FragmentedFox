@@ -40,7 +40,6 @@ import kotlinx.coroutines.withContext
 import mozilla.appservices.autofill.AutofillApiException
 import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.browser.state.action.SearchAction.SearchConfigurationAvailabilityChanged
-import mozilla.components.browser.state.action.SystemAction
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.selectedOrDefaultPrivateSearchEngine
 import mozilla.components.browser.state.store.BrowserStore
@@ -49,7 +48,6 @@ import mozilla.components.concept.ai.controls.isEnabled
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.engine.webextension.WebExtension
 import mozilla.components.concept.engine.webextension.isUnsupported
-import mozilla.components.concept.push.PushProcessor
 import mozilla.components.concept.storage.FrecencyThresholdOption
 import mozilla.components.feature.addons.migration.DefaultSupportedAddonsChecker
 import mozilla.components.feature.addons.update.GlobalAddonDependencyProvider
@@ -57,7 +55,6 @@ import mozilla.components.feature.autofill.AutofillUseCases
 import mozilla.components.feature.fxsuggest.GlobalFxSuggestDependencyProvider
 import mozilla.components.feature.search.ext.buildSearchUrl
 import mozilla.components.feature.search.ext.waitForSelectedOrDefaultSearchEngine
-import mozilla.components.feature.summarize.settings.SummarizationSettings
 import mozilla.components.feature.syncedtabs.commands.GlobalSyncedTabsCommandsProvider
 import mozilla.components.feature.top.sites.TopSitesFrecencyConfig
 import mozilla.components.feature.top.sites.TopSitesProviderConfig
@@ -100,12 +97,9 @@ import org.mozilla.fenix.GleanMetrics.SearchDefaultEngine
 import org.mozilla.fenix.GleanMetrics.SearchDefaultEngineForPrivate
 import org.mozilla.fenix.GleanMetrics.TabStrip
 import org.mozilla.fenix.GleanMetrics.TermsOfUse
-import org.mozilla.fenix.GleanMetrics.UserAiSummarize
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.Core
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.initializeGlean
-import org.mozilla.fenix.components.metrics.MozillaProductDetector
 import org.mozilla.fenix.components.startMetricsIfEnabled
 import org.mozilla.fenix.experiments.maybeFetchExperiments
 import org.mozilla.fenix.ext.application
@@ -125,8 +119,6 @@ import org.mozilla.fenix.perf.ProfilerMarkerFactProcessor
 import org.mozilla.fenix.perf.StartupTimeline
 import org.mozilla.fenix.perf.StorageStatsMetrics
 import org.mozilla.fenix.perf.runBlockingIncrement
-import org.mozilla.fenix.push.PushFxaIntegration
-import org.mozilla.fenix.push.WebPushEngineIntegration
 import org.mozilla.fenix.session.VisibilityLifecycleCallback
 import org.mozilla.fenix.settings.doh.DefaultDohSettingsProvider
 import org.mozilla.fenix.settings.doh.DohSettingsProvider
@@ -346,7 +338,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
 
         restoreBrowserState()
         restoreDownloads()
-        restoreMessaging()
 
         // [IMPORTANT] Don't progress further until application-services is actually ready to go.
         // This makes it easier to reason about behaviour and avoids issues in the Rust code.
@@ -367,19 +358,9 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                 logger = logger,
                 analytics = components.analytics,
                 isTelemetryEnabled = components.settings.isTelemetryEnabled,
-                isMarketingTelemetryEnabled = components.settings.isMarketingTelemetryEnabled &&
-                    components.settings.hasMadeMarketingTelemetrySelection,
                 isDailyUsagePingEnabled = components.settings.isDailyUsagePingEnabled,
             )
-        } else {
-            CoroutineScope(IO).launch {
-                components.distributionIdManager.startAdjustIfSkippingConsentScreen()
-            }
         }
-
-        setupPush()
-
-        maybeSetupIPProtection()
 
         GlobalFxSuggestDependencyProvider.initialize(components.fxSuggest.storage)
 
@@ -400,8 +381,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             ),
             VisibilityLifecycleObserver(),
         )
-
-        components.analytics.metricsStorage.tryRegisterAsUsageRecorder(this)
 
         CoroutineScope(IO).launch {
             components.useCases.wallpaperUseCases.fetchCurrentWallpaperUseCase.invoke()
@@ -438,7 +417,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         queueIncrementNumberOfAppLaunches(queue)
         queueRestoreLocale(queue)
         queueStorageMaintenance(queue)
-        queueIntegrityClientWarmUp(queue)
         queueNimbusFetchInForeground(queue)
         queueDownloadWallpapers(queue)
 
@@ -566,29 +544,13 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         components.core.autofillStorage.registerStorageMaintenanceWorker()
     }
 
-    @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage
-    private fun queueIntegrityClientWarmUp(queue: RunWhenReadyQueue) {
-        // We want to avoid shipping this warmup into UI test builds to reduce quota impact, especially given
-        // that the Integrity verdicts will always fail anyway.
-        if (!BuildConfig.TELEMETRY) {
-            return
-        }
-        runOnVisualCompleteness(queue) {
-            GlobalScope.launch(IO) {
-                components.integrityClient.warmUp()
-            }
-        }
-    }
-
     @OptIn(DelicateCoroutinesApi::class, ExperimentalAndroidComponentsApi::class) // GlobalScope usage
     private fun queueNimbusFetchInForeground(queue: RunWhenReadyQueue) =
         runOnVisualCompleteness(queue) {
-            components.nimbus.geckoPrefHandler.start()
             GlobalScope.launch(IO) {
                 components.nimbus.sdk.maybeFetchExperiments(
                     settings = components.settings,
                 )
-                components.nimbus.geckoPrefHandler.getPreferenceStateFromGecko().await()
             }
         }
 
@@ -631,31 +593,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
     open fun updateLeakCanaryState(isEnabled: Boolean) {
         // The specific LeakCanarySetup implementation used will be determined based on build variant.
         (LeakCanarySetup as LeakCanarySetupInterface).updateState(isEnabled = isEnabled, components = components)
-    }
-
-    private fun setupPush() {
-        // Sets the PushFeature as the singleton instance for push messages to go to.
-        // We need the push feature setup here to deliver messages in the case where the service
-        // starts up the app first.
-        components.push.feature?.let {
-            logger.info("AutoPushFeature is configured, initializing it...")
-
-            // Install the AutoPush singleton to receive messages.
-            PushProcessor.install(it)
-
-            WebPushEngineIntegration(components.core.engine, it).start()
-
-            // Perform a one-time initialization of the account manager if a message is received.
-            PushFxaIntegration(it, lazy { components.backgroundServices.accountManager }).launch()
-
-            // Initialize the service. This could potentially be done in a coroutine in the future.
-            it.initialize()
-        }
-    }
-
-    private fun maybeSetupIPProtection() {
-        components.ipProtection.feature.initialize()
-        components.ipProtection.storageSynchronizer.initialize()
     }
 
     private fun setupCrashReporting(): CrashReporter {
@@ -716,13 +653,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         }
     }
 
-    @VisibleForTesting
-    internal fun restoreMessaging() {
-        if (components.settings.isExperimentationEnabled) {
-            components.appStore.dispatch(AppAction.MessagingAction.Restore)
-        }
-    }
-
     @SuppressLint("NewApi")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
@@ -746,7 +676,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             )
 
             components.core.icons.onTrimMemory(level)
-            components.core.store.dispatch(SystemAction.LowMemoryAction(level))
         }
     }
 
@@ -886,33 +815,14 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             components.core.engine,
             settings,
         ),
-        mozillaProductDetector: MozillaProductDetector = MozillaProductDetector,
     ) {
         setPreferenceMetrics(settings, dohSettingsProvider)
         with(Metrics) {
-            // Set this early to guarantee it's in every ping from here on.
-            distributionId.set(components.distributionIdManager.getDistributionId())
-
             if (settings.hasAcceptedTermsOfService) {
                 setTermsOfUseStartUpMetrics(settings)
             }
 
             defaultBrowser.set(Browsers.isDefaultBrowser(applicationContext))
-            mozillaProductDetector.getMozillaBrowserDefault(applicationContext)?.also {
-                defaultMozBrowser.set(it)
-            }
-
-            mozillaProducts.set(
-                mozillaProductDetector.getInstalledMozillaProducts(
-                    applicationContext,
-                ),
-            )
-
-            adjustCampaign.set(settings.adjustCampaignId)
-            adjustAdGroup.set(settings.adjustAdGroup)
-            adjustCreative.set(settings.adjustCreative)
-            adjustNetwork.set(settings.adjustNetwork)
-
             settings.migrateSearchWidgetInstalledPrefIfNeeded()
             searchWidgetInstalled.set(settings.searchWidgetInstalled)
 
@@ -982,11 +892,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             supported.set(autofillUseCases.isSupported(applicationContext))
             enabled.set(autofillUseCases.isEnabled(applicationContext))
         }
-
-        val summarizeSettings = SummarizationSettings.dataStore(applicationContext)
-        UserAiSummarize.summarizationEnabled.set(summarizeSettings.getFeatureEnabledUserStatus().first() == true)
-        UserAiSummarize.gestureEnabled.set(summarizeSettings.getGestureEnabledUserStatus().first())
-        UserAiSummarize.summarizationConsented.set(summarizeSettings.getHasConsentedToShake().first())
 
         Browser.globalAiControlIsBlocking.set(components.aiControlsFeatureBlock.isBlocked.first())
         components.aiFeatureRegistry.getFeatures().forEach { feature ->
@@ -1199,8 +1104,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         CustomizeHome.bookmarks.set(settings.showBookmarksHomeFeature)
         CustomizeHome.mostVisitedSites.set(settings.showTopSitesFeature)
         CustomizeHome.recentlyVisited.set(settings.historyMetadataUIFeature)
-        CustomizeHome.pocket.set(settings.showPocketRecommendationsFeature)
-        CustomizeHome.sponsoredPocket.set(settings.showPocketSponsoredStories)
         CustomizeHome.contile.set(settings.showContileFeature)
     }
 

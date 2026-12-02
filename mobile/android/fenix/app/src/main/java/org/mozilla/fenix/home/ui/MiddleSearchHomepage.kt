@@ -32,12 +32,10 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import mozilla.components.ui.icons.R
-import org.mozilla.fenix.components.appstate.sports.SportsWidgetState
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.home.interactor.HomepageInteractor
-import org.mozilla.fenix.home.pocket.ui.PocketSection
 import org.mozilla.fenix.home.store.HeaderState
 import org.mozilla.fenix.home.store.HomepageState
 import org.mozilla.fenix.home.toolbar.HomeToolbarComposable
@@ -139,14 +137,6 @@ internal fun MiddleSearchHomepage(
 
                             Spacer(modifier = Modifier.weight(1f))
 
-                            if (showPocketStoriesCarousel) {
-                                PocketSection(
-                                    state = pocketState,
-                                    cardBackgroundColor = cardBackgroundColor,
-                                    interactor = interactor,
-                                )
-                            }
-
                             Spacer(Modifier.height(BOTTOM_PADDING.dp))
                         }
                     }
@@ -186,27 +176,20 @@ private fun MiddleSearchHomepagePreview() {
     FirefoxTheme {
         MiddleSearchHomepage(
             HomepageState.Normal(
-                shouldShowPrivacyNoticeBanner = false,
-                nimbusMessage = null,
                 topSites = FakeHomepagePreview.topSites(),
                 recentTabs = FakeHomepagePreview.recentTabs(),
                 syncedTab = FakeHomepagePreview.recentSyncedTab(),
                 bookmarks = FakeHomepagePreview.bookmarks(),
                 recentlyVisited = FakeHomepagePreview.recentHistory(),
                 collectionsState = FakeHomepagePreview.collectionState(),
-                pocketState = FakeHomepagePreview.pocketState(),
                 showTopSites = true,
                 showRecentTabs = false,
                 showRecentSyncedTab = false,
                 showBookmarks = false,
                 showRecentlyVisited = true,
-                showPocketStoriesCarousel = true,
                 showCollections = true,
                 showPrivacyReport = true,
-                longfoxEnabled = true,
-                showLongfoxAnimation = true,
                 trackersBlockedCount = 754,
-                sportsWidgetState = SportsWidgetState(),
                 headerState = HeaderState.Normal(
                     wordmarkTextColor = null,
                     privateBrowsingButtonColor = colorResource(

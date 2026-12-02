@@ -50,7 +50,6 @@ import mozilla.components.browser.thumbnails.BrowserThumbnails
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
-import mozilla.components.compose.browser.toolbar.concept.Action.AnimatedPillActionRes
 import mozilla.components.compose.browser.toolbar.concept.Action.TabCounterAction
 import mozilla.components.compose.browser.toolbar.concept.PageOrigin
 import mozilla.components.compose.browser.toolbar.concept.PageOrigin.Companion.ContextualMenuOption
@@ -73,16 +72,10 @@ import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
 import mozilla.components.concept.engine.cookiehandling.CookieBannersStorage
-import mozilla.components.concept.engine.ipprotection.IPProtectionHandler.StateInfo
-import mozilla.components.concept.engine.ipprotection.ServiceState
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.engine.prompt.ShareData
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
 import mozilla.components.concept.storage.BookmarksStorage
-import mozilla.components.feature.ipprotection.store.IPProtectionAction
-import mozilla.components.feature.ipprotection.store.IPProtectionStore
-import mozilla.components.feature.ipprotection.store.state.Authorized
-import mozilla.components.feature.ipprotection.store.state.IPProtectionState
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.session.TrackingProtectionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
@@ -168,10 +161,7 @@ import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.tabstray.ui.AccessPoint
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.utils.Stories.markAsOpenedFromHomeScreen
-import org.mozilla.fenix.utils.Stories.markAsOpenedFromStoriesScreen
 import org.robolectric.annotation.Config
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import mozilla.components.browser.toolbar.R as toolbarR
 import mozilla.components.ui.icons.R as iconsR
@@ -214,7 +204,6 @@ class BrowserToolbarMiddlewareTest {
     private val trackingProtectionUseCases: TrackingProtectionUseCases = mockk()
     private val publicSuffixList = PublicSuffixList(testContext)
     private val bookmarksStorage: BookmarksStorage = mockk()
-    private val ipProtectionStore = IPProtectionStore()
     private val shareUseCases: ShareUseCases = mockk(relaxed = true)
     private lateinit var appStore: AppStore
 
@@ -1640,134 +1629,6 @@ class BrowserToolbarMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN a tab with a home screen story URL WHEN the back button is clicked THEN navigate to home`() = runTest(testDispatcher) {
-        every { navController.currentDestination?.id } returns R.id.browserFragment
-        val currentTab = createTab(
-            url = "https://story.test".markAsOpenedFromHomeScreen(),
-            private = false,
-        )
-        val browserStore = BrowserStore(
-            initialState = BrowserState(
-                tabs = listOf(currentTab),
-                selectedTabId = currentTab.id,
-            ),
-        )
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            isWideScreen = { true },
-        )
-        val toolbarStore = buildStore(middleware)
-
-        val backButton = toolbarStore.state.displayState.browserActionsStart[0] as ActionButtonRes
-        toolbarStore.dispatch(backButton.onClick as BrowserToolbarEvent)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        verify {
-            navController.navigate(
-                NavGraphDirections.actionGlobalHome(),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN a tab with a stories screen story URL WHEN the back button is clicked THEN navigate to stories fragment`() = runTest(testDispatcher) {
-        every { navController.currentDestination?.id } returns R.id.browserFragment
-        val currentTab = createTab(
-            url = "https://story.test".markAsOpenedFromStoriesScreen(),
-            private = false,
-        )
-        val browserStore = BrowserStore(
-            initialState = BrowserState(
-                tabs = listOf(currentTab),
-                selectedTabId = currentTab.id,
-            ),
-        )
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            isWideScreen = { true },
-        )
-        val toolbarStore = buildStore(middleware)
-
-        val backButton = toolbarStore.state.displayState.browserActionsStart[0] as ActionButtonRes
-        toolbarStore.dispatch(backButton.onClick as BrowserToolbarEvent)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        verify {
-            navController.navigate(
-                directionsEq(BrowserFragmentDirections.actionBrowserFragmentToStoriesFragment()),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN a tab with a home screen story URL WHEN the back button is clicked AND home is on the back stack THEN pop back to home`() = runTest(testDispatcher) {
-        every { navController.currentDestination?.id } returns R.id.browserFragment
-        every { navController.popBackStack(R.id.homeFragment, false) } returns true
-        val currentTab = createTab(
-            url = "https://story.test".markAsOpenedFromHomeScreen(),
-            private = false,
-        )
-        val browserStore = BrowserStore(
-            initialState = BrowserState(
-                tabs = listOf(currentTab),
-                selectedTabId = currentTab.id,
-            ),
-        )
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            isWideScreen = { true },
-        )
-        val toolbarStore = buildStore(middleware)
-
-        val backButton = toolbarStore.state.displayState.browserActionsStart[0] as ActionButtonRes
-        toolbarStore.dispatch(backButton.onClick as BrowserToolbarEvent)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        verify { navController.popBackStack(R.id.homeFragment, false) }
-        verify(exactly = 0) {
-            navController.navigate(
-                NavGraphDirections.actionGlobalHome(),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN a tab with a stories screen story URL WHEN the back button is clicked AND stories is on the back stack THEN pop back to stories`() = runTest(testDispatcher) {
-        every { navController.currentDestination?.id } returns R.id.browserFragment
-        every { navController.popBackStack(R.id.storiesFragment, false) } returns true
-        val currentTab = createTab(
-            url = "https://story.test".markAsOpenedFromStoriesScreen(),
-            private = false,
-        )
-        val browserStore = BrowserStore(
-            initialState = BrowserState(
-                tabs = listOf(currentTab),
-                selectedTabId = currentTab.id,
-            ),
-        )
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            isWideScreen = { true },
-        )
-        val toolbarStore = buildStore(middleware)
-
-        val backButton = toolbarStore.state.displayState.browserActionsStart[0] as ActionButtonRes
-        toolbarStore.dispatch(backButton.onClick as BrowserToolbarEvent)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        verify { navController.popBackStack(R.id.storiesFragment, false) }
-        verify(exactly = 0) {
-            navController.navigate(
-                directionsEq(BrowserFragmentDirections.actionBrowserFragmentToStoriesFragment()),
-                null,
-            )
-        }
-    }
-
-    @Test
     fun `GIVEN the forward button is shown WHEN interacted with THEN go forward or show history`() = runTest(testDispatcher) {
         settings.shouldUseBottomToolbar = false
         val currentTab = createTab("test.com", private = false)
@@ -2240,246 +2101,6 @@ class BrowserToolbarMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN ip protection is active WHEN initializing the toolbar THEN show animated pill with an overlay icon`() = runTest(testDispatcher) {
-        val ipProtectionStore = IPProtectionStore(
-            initialState = IPProtectionState(proxyStatus = Authorized.Active),
-        )
-        val browserStore = BrowserStore(
-            BrowserState(
-                tabs = listOf(tab),
-                selectedTabId = tab.id,
-            ),
-        )
-        every { tab.content.securityInfo } returns SecurityInfo.Secure()
-        every { tab.trackingProtection.enabled } returns true
-        every { tab.trackingProtection.ignoredOnTrackingProtection } returns false
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            ipProtectionStore = ipProtectionStore,
-            useCases = useCases,
-        )
-
-        val toolbarStore = buildStore(middleware)
-
-        val toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-        assertEquals(1, toolbarPageActions.size)
-        val siteInfo = toolbarPageActions[0] as AnimatedPillActionRes
-        assertEquals(iconsR.drawable.mozac_ic_shield_checkmark_24, siteInfo.iconResId)
-        assertEquals(iconsR.drawable.mozac_ic_globe_24, siteInfo.overlayResId)
-        assertEquals(R.string.ip_protection_toolbar_pill_label, siteInfo.textResId)
-    }
-
-    @Test
-    fun `GIVEN ip protection is active and security is unknown WHEN initializing THEN show animated pill with globe icon`() = runTest(testDispatcher) {
-        val ipProtectionStore = IPProtectionStore(
-            initialState = IPProtectionState(proxyStatus = Authorized.Active),
-        )
-        val browserStore = BrowserStore(
-            BrowserState(
-                tabs = listOf(tab),
-                selectedTabId = tab.id,
-            ),
-        )
-        every { tab.content.securityInfo } returns SecurityInfo.Unknown
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            ipProtectionStore = ipProtectionStore,
-            useCases = useCases,
-        )
-
-        val toolbarStore = buildStore(middleware)
-
-        val toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-        assertEquals(1, toolbarPageActions.size)
-        val siteInfo = toolbarPageActions[0] as AnimatedPillActionRes
-        assertEquals(iconsR.drawable.mozac_ic_globe_24, siteInfo.iconResId)
-    }
-
-    @Test
-    fun `GIVEN ip protection is active and site is insecure WHEN initializing THEN show animated pill with shield slash icon`() = runTest(testDispatcher) {
-        val ipProtectionStore = IPProtectionStore(
-            initialState = IPProtectionState(proxyStatus = Authorized.Active),
-        )
-        val browserStore = BrowserStore(
-            BrowserState(
-                tabs = listOf(tab),
-                selectedTabId = tab.id,
-            ),
-        )
-        every { tab.content.securityInfo } returns SecurityInfo.Insecure()
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            ipProtectionStore = ipProtectionStore,
-            useCases = useCases,
-        )
-
-        val toolbarStore = buildStore(middleware)
-
-        val toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-        assertEquals(1, toolbarPageActions.size)
-        val siteInfo = toolbarPageActions[0] as AnimatedPillActionRes
-        assertEquals(iconsR.drawable.mozac_ic_shield_slash_24, siteInfo.iconResId)
-    }
-
-    @Test
-    fun `GIVEN ip protection is active and url is content WHEN initializing THEN show regular button`() = runTest(testDispatcher) {
-        val ipProtectionStore = IPProtectionStore(
-            initialState = IPProtectionState(proxyStatus = Authorized.Active),
-        )
-        val browserStore = BrowserStore(
-            BrowserState(
-                tabs = listOf(tab),
-                selectedTabId = tab.id,
-            ),
-        )
-        every { tab.content.url } returns "content://test"
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            ipProtectionStore = ipProtectionStore,
-            useCases = useCases,
-        )
-
-        val toolbarStore = buildStore(middleware)
-
-        val toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-        assertEquals(1, toolbarPageActions.size)
-        assertIs<ActionButtonRes>(toolbarPageActions[0])
-    }
-
-    @Test
-    fun `GIVEN ip protection is active WHEN security changes from insecure to secure THEN pill remains with updated icon`() = runTest {
-        val ipProtectionStore = IPProtectionStore(
-            initialState = IPProtectionState(proxyStatus = Authorized.Active),
-        )
-        val tab = createTab(
-            url = "URL",
-            id = tabId,
-            trackingProtection = TrackingProtectionState(
-                enabled = true,
-                ignoredOnTrackingProtection = false,
-            ),
-            securityInfo = SecurityInfo.Insecure(),
-        )
-        val browserStore = BrowserStore(
-            BrowserState(
-                tabs = listOf(tab),
-                selectedTabId = tab.id,
-            ),
-        )
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-            ipProtectionStore = ipProtectionStore,
-            useCases = useCases,
-        )
-        val toolbarStore = buildStore(middleware)
-
-        var toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-        assertEquals(1, toolbarPageActions.size)
-        var siteInfo = toolbarPageActions[0] as AnimatedPillActionRes
-        assertEquals(iconsR.drawable.mozac_ic_shield_slash_24, siteInfo.iconResId)
-
-        browserStore.dispatch(UpdateSecurityInfoAction(tab.id, SecurityInfo.Secure()))
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-        assertEquals(1, toolbarPageActions.size)
-        siteInfo = toolbarPageActions[0] as AnimatedPillActionRes
-        assertEquals(iconsR.drawable.mozac_ic_shield_checkmark_24, siteInfo.iconResId)
-    }
-
-    @OptIn(ExperimentalAndroidComponentsApi::class)
-    @Test
-    fun `GIVEN ip protection is not active WHEN it becomes active THEN update site info to animated pill`() = runTest {
-            val ipProtectionStore = IPProtectionStore()
-            val tab = createTab(
-                url = "URL",
-                id = tabId,
-                trackingProtection = TrackingProtectionState(
-                    enabled = true,
-                    ignoredOnTrackingProtection = false,
-                ),
-                securityInfo = SecurityInfo.Secure(),
-            )
-            val browserStore = BrowserStore(
-                BrowserState(
-                    tabs = listOf(tab),
-                    selectedTabId = tab.id,
-                ),
-            )
-            val middleware = buildMiddleware(
-                browserStore = browserStore,
-                ipProtectionStore = ipProtectionStore,
-                useCases = useCases,
-            )
-            val toolbarStore = buildStore(middleware)
-
-            var toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-            assertEquals(1, toolbarPageActions.size)
-            assertIs<ActionButtonRes>(toolbarPageActions[0])
-
-            ipProtectionStore.dispatch(
-                IPProtectionAction.EngineStateChanged(
-                    StateInfo(
-                        serviceState = ServiceState.Ready,
-                        proxyState = StateInfo.PROXY_STATE_ACTIVE,
-                    ),
-                ),
-            )
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-            assertEquals(1, toolbarPageActions.size)
-            assertIs<AnimatedPillActionRes>(toolbarPageActions[0])
-        }
-
-    @OptIn(ExperimentalAndroidComponentsApi::class)
-    @Test
-    fun `GIVEN ip protection is active WHEN it becomes inactive THEN update site info to regular button`() = runTest {
-            val ipProtectionStore = IPProtectionStore(
-                initialState = IPProtectionState(proxyStatus = Authorized.Active),
-            )
-            val tab = createTab(
-                url = "URL",
-                id = tabId,
-                trackingProtection = TrackingProtectionState(
-                    enabled = true,
-                    ignoredOnTrackingProtection = false,
-                ),
-                securityInfo = SecurityInfo.Secure(),
-            )
-            val browserStore = BrowserStore(
-                BrowserState(
-                    tabs = listOf(tab),
-                    selectedTabId = tab.id,
-                ),
-            )
-            val middleware = buildMiddleware(
-                browserStore = browserStore,
-                ipProtectionStore = ipProtectionStore,
-                useCases = useCases,
-            )
-            val toolbarStore = buildStore(middleware)
-
-            var toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-            assertEquals(1, toolbarPageActions.size)
-            assertIs<AnimatedPillActionRes>(toolbarPageActions[0])
-
-            ipProtectionStore.dispatch(
-                IPProtectionAction.EngineStateChanged(
-                    StateInfo(
-                        serviceState = ServiceState.Ready,
-                        proxyState = StateInfo.PROXY_STATE_READY,
-                    ),
-                ),
-            )
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            toolbarPageActions = toolbarStore.state.displayState.pageActionsStart
-            assertEquals(1, toolbarPageActions.size)
-            assertIs<ActionButtonRes>(toolbarPageActions[0])
-        }
-
-    @Test
     fun `GIVEN reader mode is available WHEN reader mode status updates THEN update appropriate security indicator`() =
         runTest {
             val readerModeStatus: ReaderModeStatus = mockk(relaxed = true) {
@@ -2588,23 +2209,6 @@ class BrowserToolbarMiddlewareTest {
         val result = middleware.buildAction(
             toolbarAction = ToolbarAction.Back,
         ) as ActionButtonRes
-
-        assertEquals(ActionButton.State.DEFAULT, result.state)
-    }
-
-    @Test
-    fun `GIVEN not other websitge in tab history current URL is of an internally opened story WHEN configuring the back action THEN enable it`() {
-        val currentTab = createTab("https://story.test".markAsOpenedFromHomeScreen())
-        val browserState = BrowserState(
-            tabs = listOf(currentTab),
-            selectedTabId = currentTab.id,
-        )
-        val browserStore = BrowserStore(browserState)
-        val middleware = buildMiddleware(
-            browserStore = browserStore,
-        )
-
-        val result = middleware.buildAction(toolbarAction = ToolbarAction.Back) as ActionButtonRes
 
         assertEquals(ActionButton.State.DEFAULT, result.state)
     }
@@ -3699,7 +3303,6 @@ class BrowserToolbarMiddlewareTest {
         appStore: AppStore = this.appStore,
         browserScreenStore: BrowserScreenStore = this.browserScreenStore,
         browserStore: BrowserStore = this.browserStore,
-        ipProtectionStore: IPProtectionStore = this.ipProtectionStore,
         permissionsStorage: SitePermissionsStorage = this.permissionsStorage,
         cookieBannersStorage: CookieBannersStorage = this.cookieBannersStorage,
         trackingProtectionUseCases: TrackingProtectionUseCases = this.trackingProtectionUseCases,
@@ -3723,7 +3326,6 @@ class BrowserToolbarMiddlewareTest {
         appStore = appStore,
         browserScreenStore = browserScreenStore,
         browserStore = browserStore,
-        ipProtectionStore = ipProtectionStore,
         permissionsStorage = permissionsStorage,
         cookieBannersStorage = cookieBannersStorage,
         bookmarksStorage = bookmarksStorage,

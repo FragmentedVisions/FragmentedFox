@@ -222,7 +222,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Wá</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Ṣe òṣùwọ̀n lórí Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -322,7 +321,6 @@
   -->
   <string name="customize_toggle_recently_visited">Ìṣàbẹ̀wò láìpẹ́</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">Àwọn onígbọ̀wọ́ ìtan</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Àwọn ìṣẹ̀ṣọ́ ògiri</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
@@ -392,9 +390,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Kọ́ si</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">Àwọn àyẹ̀wò</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Fàyègba Mozilla láàyè láti wọlé sórí ẹ̀rọ kó sì ṣe àwọn ayẹ̀wò</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">Wọlé láti tún-un sopọ̀</string>
   <!-- Preference for removing FxA account -->
@@ -493,8 +489,6 @@
   <string name="close_tabs_after_one_week">Lẹ́yìn ọ̀sẹ̀ kan</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">Lẹ́yìn oṣù kan</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Pa àwọn táàbù tó wà ní ṣíṣí sílẹ̀ dé láìfọwọ́paádé</string>
   <!--
     Opening screen
 
@@ -528,11 +522,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">Yọ kúrò</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">Tí ó ń ṣiṣẹ́</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">Kọ́ si</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Ṣàfikún táàbù</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -557,8 +548,6 @@
   <string name="close_tab_title">Pa táàbù dé %s</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">Ṣí àwọn àtẹ táàbù</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">Tọ́jú àwọn táàbù sínú àkójọpọ̀</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">Pa àkójọpọ̀ rẹ́</string>
   <!-- Text for the menu button to rename a collection -->
@@ -832,8 +821,6 @@
     Text shown in the notification that pops up to remind the user that a private browsing session is active.
   -->
   <string name="notification_pbm_delete_text_2">Pa àwọn táàbù ìkọ̀kọ̀ dé</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">Ìpolówó ọjà</string>
   <!--
     Snackbar
 
@@ -1236,7 +1223,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">Parẹ́</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">Pa àdìrẹ́sì rẹ́</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Parẹ́</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -1296,12 +1282,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">Jẹ́rìí sí láti ọwọ́: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Parẹ́</string>
-  <!-- Negative action of a dialog asking to delete login -->
-  <string name="dialog_delete_negative">Paárẹ́</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">A nílò orúkọ nẹ́tíwọọ̀kì kọ̀m̀pútà</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">Ìwádìí olóhùn</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1368,16 +1348,6 @@
   <string name="inactive_tabs_expand_content_description">Fẹ àwọn táàbù tí ò ṣiṣẹ́</string>
   <!-- Content description for collapsing the inactive tabs section. -->
   <string name="inactive_tabs_collapse_content_description">Pa àwọn táàbù tí ò ṣiṣẹ́ dé</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">Tì-fúnra-ẹ̀ lẹ́yìn oṣù kan?</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">Firefox lè ti àwọn táàbù tí oò tíì yẹ̀wò ní oṣù tó kọjá.</string>
-  <!-- A call to action below the description to allow the user to turn on the auto closing of inactive tabs. -->
-  <string name="inactive_tabs_auto_close_message_action" tools:ignore="UnusedResources">TAN TÌ-FÚNRA-Ẹ̀</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">Tí-fúnra-ẹ̀ ti di ṣíṣe</string>
   <!--
@@ -1386,14 +1356,11 @@
     Search suggestions title for Firefox Suggest.
   -->
   <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox Dábàá</string>
-  <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Ṣètò àwọn líǹkì láti àwọn wẹ́íbúsaìtì, íméèlì àti àwọn ìfiráńṣẹ láti ṣí fún ra wọn ní Firefox.</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">Tẹ̀ẹ́ fún àlàyé nípa kókó díẹ̀ si</string>
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">Lọ kiri sókẹ̀</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">Onígbọ̀wọ́</string>
   <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
   <string name="experiments_snackbar">Jẹ́ kí tẹlẹmẹ́tìrì fi dátà ráńṣẹ́.</string>
   <!-- Snackbar button text to navigate to telemetry settings. -->

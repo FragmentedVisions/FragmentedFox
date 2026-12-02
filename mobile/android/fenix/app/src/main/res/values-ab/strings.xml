@@ -220,8 +220,6 @@
   <string name="browser_menu_sign_back_in_to_sync">Асинхронизациазы даҽазнык аҭалара</string>
   <!-- Browser menu caption label for the "Sign back in to sync" browser menu item described in `browser_menu_sign_back_in_to_sync` when there is an error in syncing -->
   <string name="browser_menu_syncing_paused_caption">Асинхронизациа аанкылоуп</string>
-  <!-- Browser menu label that creates a private tab -->
-  <string name="browser_menu_new_private_tab">Ахатә абӷьыц ҿыц</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Амаӡажәақәа</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
@@ -295,7 +293,6 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">Аркра</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -343,7 +340,6 @@
   <!-- Preference link to Learn more about Firefox Suggest -->
   <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Еиҳаны еилкаа Firefox Suggest иазкны</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play аҟны ахәшьара</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -543,7 +539,6 @@
   -->
   <string name="customize_toggle_recently_visited">Ааигәа дахьнеиз</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">Испонсортәу астатиақәа</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Аҭӡамц</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
@@ -576,16 +571,6 @@
   <string name="wallpapers_onboarding_dialog_body_text">Иалышәх шәгәаԥхарала аҭӡамц.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
   <string name="wallpapers_onboarding_dialog_explore_more_button_text">Егьырҭ аҭӡамцқәа рбара</string>
-  <!--
-    Add-ons general availability nimbus message
-
-    Title of the Nimbus message for extension general availability
-  -->
-  <string name="addon_ga_message_title_2" tools:ignore="UnusedResources">Анарҭбаара ҿыцқәа ыҟоуп</string>
-  <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
-  <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">Еилышәкаа анарҭбаара ҿыцқәа 100 инареиҳаны, Firefox шәхатәы ҟаҵара алзыршо.</string>
-  <!-- Button text of the Nimbus message for extensions general availability. -->
-  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">Анарҭбаарақәа раартра</string>
   <!--
     Extension process crash dialog to user
 
@@ -683,9 +668,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Еиҳаны аилкаара</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">Аҭҵаара</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Мозилла азин аҭатәуп аԥшаара ашьақәыргылареи амҩаԥгареи</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">Ҿыц аҽаԥшьгаразы аҭалара</string>
   <!-- Preference for removing FxA account -->
@@ -810,8 +793,6 @@
   <string name="close_tabs_after_one_week">Мчыбжьык ашьҭахь</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">Мызкы ашьҭахь</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Иаарту абларҭақәа автоматла аркра</string>
   <!--
     Opening screen
 
@@ -851,11 +832,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">Аныхра</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">Активла</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">Еиҳаны аилкаара</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Агәылаҵа аарттәуп</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -880,8 +858,6 @@
   <string name="close_tab_title">Агәылаҵа арктәуп %s</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">Иаарту абларҭақәа рмениу</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">Агәылаҵақәа аизгаҿы еиқәырхатәуп</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">Ианыхтәуп аизга</string>
   <!-- Text for the menu button to rename a collection -->
@@ -1222,29 +1198,6 @@
   <!-- Text shown in the notification that pops up to remind the user that a private browsing session is active for Android 14+ -->
   <string name="notification_erase_title_android_14">Ахатә абӷьыцқәа арктәума?</string>
   <string name="notification_erase_text_android_14">Ахатә анҵамҭақәа аркразы ари ардырра ақәыӷәӷәара ма ақәыӷәӷәара.</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">Амаркетингтә</string>
-  <!--
-    Title shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">Firefox иццакуеит, иагьыхадоуп</string>
-  <!--
-    Text shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">Firefox браузерс иҟашәҵа</string>
-  <!--
-    Survey
-
-    Text shown in the fullscreen message that pops up to ask user to take a short survey.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_survey_message_text" tools:ignore="BrandUsage">Ҳаҳәоит, абри аҭҵаара кьаҿ амҩаԥгарала Firefox аиӷьтәраҿы шәыцхраа.</string>
-  <!-- Preference for taking the short survey. -->
-  <string name="preferences_take_survey">Аҭҵаара амҩаԥгара</string>
-  <!-- Preference for not taking the short survey. -->
-  <string name="preferences_not_take_survey">Мап иҭабуп</string>
   <!--
     Snackbar
 
@@ -1742,7 +1695,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">Аԥыхра</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">Ианыхтәуп адрес</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Ари адрес аныхтәума?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
@@ -1824,10 +1776,6 @@
   <string name="certificate_info_verified_by">Ишьақәырӷәӷәоуп: %1$s</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Агәра ганы уҟоума ари амаӡажәа аԥыхра?</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Аныхра</string>
-  <!-- Negative action of a dialog asking to delete login -->
-  <string name="dialog_delete_negative">Аԥыхра</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Амаӡажәа ԥсахтәуп</string>
   <!-- The page title for adding new password. -->
@@ -1836,10 +1784,6 @@
   <string name="saved_login_password_required_2">Иҭажәгал шәмаӡажәа</string>
   <!-- The error message in add login view when username field is blank. -->
   <string name="saved_login_username_required_2">Иҭажәгал ухы иаурхәо ахьӡ</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">Иҭажәгал асервер ахьӡ</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required_2" tools:ignore="UnusedResources">Иҭажәгал ауеб адрес</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">Бжьыла аԥшаара</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1918,16 +1862,6 @@
   <string name="inactive_tabs_expand_content_description">Иактивым абларҭақәа рҭбаара</string>
   <!-- Content description for collapsing the inactive tabs section. -->
   <string name="inactive_tabs_collapse_content_description">Иактивым абларҭақәа реидкылара</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">Мызкы ашьҭахь автоматла иаркуама?</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">Firefox иҳаҩсыз амзазы узҭамлаз анҵамҭақәа аркра алшоит.</string>
-  <!-- A call to action below the description to allow the user to turn on the auto closing of inactive tabs. -->
-  <string name="inactive_tabs_auto_close_message_action" tools:ignore="UnusedResources">АВТОМАТИКА ААРКЫРА АУРТ</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">Автоматтә аркра аус ауеит</string>
   <!--
@@ -1940,20 +1874,11 @@
   <string name="google_search_engine_suggestion_header">Google Аԥшаара</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->
   <string name="other_default_search_engine_suggestion_header">Аԥшаара %s аҟны</string>
-  <!--
-    Default browser experiment
-
-    Default browser card title
-  -->
-  <string name="default_browser_experiment_card_title">Убраузер ишыҟоу ԥсахтәуп</string>
-  <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Firefox аҟны асаитқәа, аимеилқәа, адырраҭарақәа рҟынтәи азхьарԥшқәа автоматикала раартра еиқәыршәатәуп.</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">Еиҳаны адырразы шәақәыӷәӷәа</string>
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">Ииастәуп хыхь</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">Аспонсортә</string>
   <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
   <string name="experiments_snackbar">Адыррақәа рышьҭразы ателеметриа аус арутәуп.</string>
   <!-- Snackbar button text to navigate to telemetry settings. -->
@@ -2254,74 +2179,6 @@
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_inactive">Иактивым абларҭақәа рахь иацҵатәуп</string>
   <!-- The button text to add tabs to the private tab group in the tab creation tool. -->
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_private">Ихатәу абларҭақәа рахь иацҵатәуп</string>
-  <!--
-    Microsurvey
-    Note: Some strings are marked as unused as they are referenced via the Nimbus experimentation
-    platform and have no persistent reference in code
-
-    Prompt view
-
-    The microsurvey prompt title. Note: The word "Firefox" should NOT be translated
-  -->
-  <string name="micro_survey_prompt_title" tools:ignore="BrandUsage,UnusedResources">Firefox аиӷьтәра ҳацхраа. Минуҭк ауп иаҭаххо.</string>
-  <!-- The continue button label -->
-  <string name="micro_survey_continue_button_label" tools:ignore="UnusedResources">Ацҵара</string>
-  <!--
-    Survey view
-
-    The survey header
-  -->
-  <string name="micro_survey_survey_header_2">Ҳаҳәоит, аҭҵаара мҩаԥыжәга</string>
-  <!-- The privacy notice link -->
-  <string name="micro_survey_privacy_notice_2">Амаӡаратә рдырраҭара</string>
-  <!-- The submit button label text -->
-  <string name="micro_survey_submit_button_label">Ашьҭра</string>
-  <!-- The survey completion header -->
-  <string name="micro_survey_survey_header_confirmation" tools:ignore="UnusedResources">Аҭҵаара хыркәшоуп</string>
-  <!-- The survey completion confirmation text -->
-  <string name="micro_survey_feedback_confirmation">Иҭабуп шәгәаанагаразы!</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_1" tools:ignore="UnusedResources">Инагӡаны агәахәара узҭо</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_2" tools:ignore="UnusedResources">Ицәгьам</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_3" tools:ignore="UnusedResources">Инеитралтәу</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_4" tools:ignore="UnusedResources">Агәынамӡара</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_5" tools:ignore="UnusedResources">Зынӡакгьы угәы ҟанаҵом</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_6" tools:ignore="UnusedResources">Сара уи схы иасырхәом</string>
-  <!-- Option for likert scale. Note: The word "Firefox" should NOT be translated. -->
-  <string name="likert_scale_option_7" tools:ignore="BrandUsage,UnusedResources">Сара аԥшаара схы иасырхәом Firefox аҟны</string>
-  <!-- Option for likert scale -->
-  <string name="likert_scale_option_8" tools:ignore="UnusedResources">Сара асинхрон схы иасырхәом</string>
-  <!-- Text shown in prompt for printing microsurvey. "sec" It's an abbreviation for "second". Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_prompt_printing_title" tools:ignore="BrandUsage,UnusedResources">Firefox аҟны акьыԥхьра аиӷьтәраҿы ацхыраара. Секундк ауп иаҭаххо</string>
-  <!-- Text shown in prompt for search microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_prompt_search_title" tools:ignore="BrandUsage,UnusedResources">Firefox аԥшаара еиӷьны аҟаҵараҿы ацхыраара. Минуҭк ауп иаҭаххо</string>
-  <!-- Text shown in prompt for sync microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_prompt_sync_title" tools:ignore="BrandUsage,UnusedResources">Firefox аҟны асинхронизациа аиӷьтәразы ацхыраара. Минуҭк ауп иаҭаххо</string>
-  <!-- Text shown in the survey title for printing microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_survey_printing_title" tools:ignore="BrandUsage,UnusedResources">Шаҟа угәы иақәшәозеи Firefox ала акьыԥхьра?</string>
-  <!-- Text shown in the survey title for homepage microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_homepage_title" tools:ignore="BrandUsage,UnusedResources">Шаҟа угәы иақәшәозеи Firefox ахатә даҟьа?</string>
-  <!-- Text shown in the survey title for search experience microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_search_title" tools:ignore="BrandUsage,UnusedResources">Шаҟа угәы иақәшәозеи Firefox аԥшаара?</string>
-  <!-- Text shown in the survey title for sync experience microsurvey. Note: The word "Firefox" should NOT be translated. -->
-  <string name="microsurvey_sync_title" tools:ignore="BrandUsage,UnusedResources">Шаҟа угәы иақәшәозеи Firefox аҟны асинхронизациа?</string>
-  <!--
-    Accessibility
-
-    Content description for the survey application icon. Note: The word "Firefox" should NOT be translated.
-  -->
-  <string name="microsurvey_app_icon_content_description" tools:ignore="BrandUsage">Firefox алоготип</string>
-  <!-- Content description for the survey feature icon. -->
-  <string name="microsurvey_feature_icon_content_description">Абжьаҭара афункциа адыргаҷа</string>
-  <!-- Content description (not visible, for screen readers etc.) for closing microsurvey bottom sheet. -->
-  <string name="microsurvey_close_handle_content_description">Иааигәаны аҭҵаара</string>
-  <!-- Content description for "X" button that is closing microsurvey. -->
-  <string name="microsurvey_close_button_content_description">Аркра</string>
   <!--
     Debug drawer logins
 

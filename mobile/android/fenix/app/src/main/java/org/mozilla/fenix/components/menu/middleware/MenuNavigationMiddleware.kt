@@ -27,11 +27,9 @@ import mozilla.components.service.fxa.manager.AccountState.Authenticating
 import mozilla.components.service.fxa.manager.AccountState.AuthenticationProblem
 import mozilla.components.service.fxa.manager.AccountState.NotAuthenticated
 import mozilla.components.service.fxa.manager.AccountState.Unknown
-import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.BrowserFragmentDirections
 import org.mozilla.fenix.collections.SaveCollectionStep
-import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.menu.BrowserNavigationParams
 import org.mozilla.fenix.components.menu.MenuDialogFragmentDirections
 import org.mozilla.fenix.components.menu.store.MenuAction
@@ -44,8 +42,6 @@ import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.settings.SupportUtils.AMO_HOMEPAGE_FOR_ANDROID
 import org.mozilla.fenix.share.ShareFragment
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.utils.Stories.hasUrlOfAHomeScreenStory
-import org.mozilla.fenix.utils.Stories.hasUrlOfAStoriesScreenStory
 import org.mozilla.fenix.webcompat.WEB_COMPAT_REPORTER_URL
 import org.mozilla.fenix.webcompat.WebCompatReporterMoreInfoSender
 
@@ -300,17 +296,6 @@ class MenuNavigationMiddleware(
                     }
                 }
 
-                is MenuAction.Navigate.Summarizer -> {
-                    navController.nav(
-                        id = R.id.menuDialogFragment,
-                        directions = MenuDialogFragmentDirections
-                            .actionMenuDialogFragmentToSummarizationFragment(),
-                        navOptions = NavOptions.Builder()
-                            .setPopUpTo(R.id.browserFragment, false)
-                            .build(),
-                    )
-                }
-
                 is MenuAction.Navigate.Back -> {
                     if (action.viewHistory) {
                         navController.nav(
@@ -328,31 +313,6 @@ class MenuNavigationMiddleware(
                         when {
                             settings.enableHomepageAsNewTab ->
                                 browserStore.dispatch(EngineAction.GoBackAction(session.id))
-                            customTab == null && session.hasUrlOfAHomeScreenStory() -> {
-                                // First attempting to go back to the existing home fragment
-                                // to preserve its scroll position.
-                                val popToExistingHomeFragment =
-                                    navController.popBackStack(R.id.homeFragment, false)
-                                if (!popToExistingHomeFragment) {
-                                    navController.nav(
-                                        id = R.id.menuDialogFragment,
-                                        directions = NavGraphDirections.actionGlobalHome(),
-                                    )
-                                }
-                            }
-                            customTab == null && session.hasUrlOfAStoriesScreenStory() -> {
-                                // First attempting to go back to the existing stories fragment
-                                // to preserve its scroll position.
-                                val popToExistingStoriesFragment =
-                                    navController.popBackStack(R.id.storiesFragment, false)
-                                if (!popToExistingStoriesFragment) {
-                                    navController.nav(
-                                        id = R.id.menuDialogFragment,
-                                        directions = MenuDialogFragmentDirections
-                                            .actionMenuDialogFragmentToStoriesFragment(),
-                                    )
-                                }
-                            }
                             else -> sessionUseCases.goBack.invoke(session.id)
                         }
 
@@ -404,15 +364,6 @@ class MenuNavigationMiddleware(
                         sessionUseCases.stopLoading.invoke(it.id)
                         onDismiss()
                     }
-                }
-
-                is MenuAction.Navigate.IPProtectionSettings -> {
-                    navController.nav(
-                        id = R.id.menuDialogFragment,
-                        directions = MenuDialogFragmentDirections.actionMenuDialogFragmentToIpProtectionFragment(
-                            entrypoint = FenixFxAEntryPoint.IPProtectionMainMenu,
-                        ),
-                    )
                 }
 
                 else -> Unit

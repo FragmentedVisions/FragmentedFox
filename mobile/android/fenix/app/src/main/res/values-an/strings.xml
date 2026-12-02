@@ -212,7 +212,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Buscar</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Qualificar en Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -352,9 +351,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Saber-ne mas</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">Estudios</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Permite que Mozilla instale y execute estudios</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">Inicia sesión pa reconnectar</string>
   <!-- Preference for removing FxA account -->
@@ -453,8 +450,6 @@
   <string name="close_tabs_after_one_week">Dimpués d\'una semana</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">Dimpués d\'un mes</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Auto-tancar pestanyas ubiertas</string>
   <!-- Option for always opening the homepage when re-opening the app -->
   <string name="opening_screen_homepage">Pachina d’inicio</string>
   <!-- Option for always opening the user's last-open tab when re-opening the app -->
@@ -476,11 +471,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">Eliminar</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">Activo</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">Mas información</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Anyadir pestanya</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -505,8 +497,6 @@
   <string name="close_tab_title">Zarrar pestanya %s</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">Ubrir menú de pestanyas</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">Alzar pestanyas en a colección</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">Borrar colección</string>
   <!-- Text for the menu button to rename a collection -->
@@ -1077,8 +1067,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">Verificau per: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Borrar</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">Busqueda per voz</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->

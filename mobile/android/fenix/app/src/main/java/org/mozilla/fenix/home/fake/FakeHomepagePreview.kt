@@ -5,37 +5,21 @@
 package org.mozilla.fenix.home.fake
 
 import android.content.Context
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import mozilla.components.browser.state.state.ContentState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.recover.RecoverableTab
-import mozilla.components.compose.base.BannerColors
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.sync.DeviceType
 import mozilla.components.feature.tab.collections.Tab
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.top.sites.TopSite
-import mozilla.components.service.nimbus.messaging.Message
-import mozilla.components.service.nimbus.messaging.MessageData
-import mozilla.components.service.nimbus.messaging.StyleData
-import mozilla.components.service.pocket.PocketStory
-import mozilla.components.service.pocket.PocketStory.ContentRecommendation
-import mozilla.components.service.pocket.PocketStory.SponsoredContent
-import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
-import org.mozilla.fenix.compose.MessageCardState
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.bookmarks.interactor.BookmarksInteractor
 import org.mozilla.fenix.home.collections.CollectionsState
 import org.mozilla.fenix.home.interactor.HomepageInteractor
-import org.mozilla.fenix.home.pocket.PocketRecommendedStoriesCategory
-import org.mozilla.fenix.home.pocket.PocketState
-import org.mozilla.fenix.home.pocket.interactor.PocketStoriesInteractor
 import org.mozilla.fenix.home.privatebrowsing.interactor.PrivateBrowsingInteractor
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
 import org.mozilla.fenix.home.recentsyncedtabs.interactor.RecentSyncedTabInteractor
@@ -47,14 +31,6 @@ import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryHigh
 import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.search.HomeSearchInteractor
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
-import org.mozilla.fenix.home.sports.CountrySelectorSource
-import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
-import org.mozilla.fenix.home.sports.SportsCardImpressionSource
-import org.mozilla.fenix.home.sports.SportsCardType
-import org.mozilla.fenix.home.sports.SportsInteractor
-import org.mozilla.fenix.home.store.NimbusMessageState
-import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractor
-import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractorNoOp
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
 import org.mozilla.fenix.wallpapers.WallpaperState
 import java.io.File
@@ -66,7 +42,6 @@ import kotlin.random.Random
  */
 internal object FakeHomepagePreview {
     private val random = Random(seed = 1)
-    private const val DEFAULT_POCKET_STORIES_COUNT = 30
 
     val homepageInteractor: HomepageInteractor
         get() = object :
@@ -78,17 +53,10 @@ internal object FakeHomepagePreview {
             BookmarksInteractor by bookmarksInteractor,
             RecentVisitsInteractor by recentVisitsInteractor,
             HomeSearchInteractor by homeSearchInteractor,
-            CollectionInteractor by collectionInteractor,
-            PocketStoriesInteractor by storiesInteractor,
-            SportsInteractor by sportsInteractor,
-            PrivacyNoticeBannerInteractor by PrivacyNoticeBannerInteractorNoOp {
+            CollectionInteractor by collectionInteractor {
             override fun reportSessionMetrics(state: AppState) { /* no op */ }
 
             override fun onNavigateSearch() { /* no op */ }
-
-            override fun onMessageClicked(message: Message) { /* no op */ }
-
-            override fun onMessageClosedClicked(message: Message) { /* no op */ }
 
             override fun showWallpapersOnboardingDialog(state: WallpaperState): Boolean {
                 return false
@@ -99,58 +67,6 @@ internal object FakeHomepagePreview {
             override fun onRemoveChecklistButtonClicked() { /* no op */ }
 
             override fun onPrivacyReportTapped() { /* no op */ }
-
-            override fun onLongfoxEntryPointClicked() { /* no op */ }
-
-            override fun onLongfoxEntryPointShown() { /* no op */ }
-        }
-
-    internal val sportsInteractor
-        get() = object : SportsInteractor {
-            override fun onCountriesSelected(countryCodes: Set<String>) { /* no op */ }
-
-            override fun onSkippedFollowTeam() { /* no op */ }
-
-            override fun onSportsWidgetDismissed() { /* no op */ }
-
-            override fun onViewScheduleClicked() { /* no op */ }
-
-            override fun onRefreshClicked(source: LiveMatchRefreshSource) { /* no op */ }
-
-            override fun onCountdownWidgetDismissed() { /* no op */ }
-
-            override fun onGetCustomWallpaperClicked() { /* no op */ }
-
-            override fun onSportsWidgetShareClicked() { /* no op */ }
-
-            override fun onMatchClicked(homeTeam: String?, awayTeam: String?, date: String?) { /* no op */ }
-
-            override fun onSportsWidgetCardShown(
-                cardType: SportsCardType,
-                source: SportsCardImpressionSource,
-            ) { /* no op */ }
-
-            override fun onCountrySelectorShown(source: CountrySelectorSource) { /* no op */ }
-        }
-
-    internal val storiesInteractor
-        get() = object : PocketStoriesInteractor {
-            override fun onStoryShown(
-                storyShown: PocketStory,
-                storyPosition: Triple<Int, Int, Int>,
-            ) { /* no op */ }
-
-            override fun onStoriesShown(storiesShown: List<PocketStory>) { /* no op */ }
-
-            override fun onCategoryClicked(categoryClicked: PocketRecommendedStoriesCategory) { /* no op */ }
-
-            override fun onStoryClicked(
-                storyClicked: PocketStory,
-                storyPosition: Triple<Int, Int, Int>,
-            ) { /* no op */ }
-
-            override fun onDiscoverMoreClicked() { /* no op */ }
-            override fun onDiscoverMoreScreenViewed() { /* no op */ }
         }
 
     internal val privateBrowsingInteractor
@@ -255,35 +171,6 @@ internal object FakeHomepagePreview {
         get() = object : HomeSearchInteractor {
             override fun onHomeContentFocusedWhileSearchIsActive() { /* no op */ }
         }
-
-    @Composable
-    internal fun nimbusMessageState() = NimbusMessageState(
-        cardState = messageCardState(),
-        message = message(),
-    )
-
-    @Composable
-    internal fun messageCardState() = MessageCardState(
-        messageText = stringResource(id = R.string.default_browser_experiment_card_text),
-        titleText = stringResource(id = R.string.default_browser_experiment_card_title),
-        buttonText = "",
-        bannerColors = BannerColors.bannerColors(),
-    )
-
-    internal fun message() = Message(
-        id = "id",
-        data = MessageData(),
-        style = StyleData(),
-        action = "action",
-        triggerIfAll = emptyList(),
-        excludeIfAny = emptyList(),
-        metadata = Message.Metadata(
-            id = "id",
-            displayCount = 0,
-            pressed = false,
-            dismissed = false,
-        ),
-    )
 
     internal fun topSites(
         providedCount: Int = 2,
@@ -430,56 +317,6 @@ internal object FakeHomepagePreview {
                 engine: Engine,
                 restoreSessionId: Boolean,
             ): RecoverableTab? = null
-        }
-    }
-
-    @Composable
-    internal fun pocketState(limit: Int = DEFAULT_POCKET_STORIES_COUNT) = PocketState(
-        stories = stories(limit = limit),
-        categories = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor"
-            .split(" ")
-            .map { PocketRecommendedStoriesCategory(it) },
-        categoriesSelections = emptyList(),
-        categoryColors = FilterChipDefaults.filterChipColors(),
-        textColor = MaterialTheme.colorScheme.onSurface,
-        linkTextColor = MaterialTheme.colorScheme.tertiary,
-    )
-
-    internal fun contentRecommendation(index: Int = Random.nextInt(until = 5)): ContentRecommendation =
-        ContentRecommendation(
-            corpusItemId = "corpusItemId$index",
-            scheduledCorpusItemId = "scheduledCorpusItemId$index",
-            url = "https://story$index.com",
-            title = "Recommendation - This is a ${"very ".repeat(index)} long title",
-            excerpt = "Excerpt",
-            topic = null,
-            publisher = "Publisher",
-            isTimeSensitive = false,
-            imageUrl = URL,
-            tileId = index.toLong(),
-            receivedRank = index,
-            recommendedAt = index.toLong(),
-            impressions = index.toLong(),
-        )
-
-    internal fun sponsoredContent(index: Int = Random.nextInt(until = 5)) = SponsoredContent(
-        url = "https://sponsored-story$index.com",
-        title = "This is a ${"very ".repeat(index)}long title",
-        callbacks = PocketStory.SponsoredContentCallbacks(clickUrl = "", impressionUrl = ""),
-        imageUrl = URL,
-        domain = "domain",
-        excerpt = "excerpt",
-        sponsor = "Mozilla",
-        blockKey = "",
-        priority = index,
-        caps = PocketStory.SponsoredContentFrequencyCaps(flightPeriod = 1, flightCount = 0),
-    )
-
-    internal fun stories(limit: Int = 5) = (0 until limit).map { index ->
-        if (index % 2 == 0) {
-            sponsoredContent(index)
-        } else {
-            contentRecommendation(index)
         }
     }
 

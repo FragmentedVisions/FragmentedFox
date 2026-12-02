@@ -144,7 +144,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">অনুসন্ধান</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play তে রেট</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -816,8 +815,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">যাচাই করা হয়েছে : %1$s দিয়ে</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">মুছে ফেলুন</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

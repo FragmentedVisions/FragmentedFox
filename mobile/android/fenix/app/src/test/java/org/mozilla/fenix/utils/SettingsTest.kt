@@ -27,11 +27,11 @@ import org.junit.runner.RunWith
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
-import org.mozilla.fenix.nimbus.FakeNimbusEventStore
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.nimbus.HomescreenEdgeToEdgeBackground
 import org.mozilla.fenix.settings.PhoneFeature
 import org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataOnQuitType
+import org.mozilla.fenix.settings.sitepermissions.AUTOPLAY_BLOCK_ALL
 import org.mozilla.fenix.wallpapers.Wallpaper
 import org.robolectric.RobolectricTestRunner
 import java.util.Calendar
@@ -49,7 +49,7 @@ class SettingsTest {
         microphone = ASK_TO_ALLOW,
         notification = ASK_TO_ALLOW,
         autoplayAudible = AutoplayAction.BLOCKED,
-        autoplayInaudible = AutoplayAction.ALLOWED,
+        autoplayInaudible = AutoplayAction.BLOCKED,
         persistentStorage = ASK_TO_ALLOW,
         mediaKeySystemAccess = ASK_TO_ALLOW,
         crossOriginStorageAccess = ASK_TO_ALLOW,
@@ -193,7 +193,7 @@ class SettingsTest {
     fun isTelemetryEnabled() {
         // When just created
         // Then
-        assertTrue(settings.isTelemetryEnabled)
+        assertFalse(settings.isTelemetryEnabled)
     }
 
     @Test
@@ -650,9 +650,14 @@ class SettingsTest {
         )
 
         assertEquals(
-            AutoplayAction.ALLOWED,
+            AutoplayAction.BLOCKED,
             settings.getSitePermissionsCustomSettingsRules().autoplayInaudible,
         )
+    }
+
+    @Test
+    fun `GIVEN no autoplay choice was made THEN all autoplay is blocked`() {
+        assertEquals(AUTOPLAY_BLOCK_ALL, Settings(testContext).getAutoplayUserSetting())
     }
 
     @Test
@@ -917,8 +922,8 @@ class SettingsTest {
     }
 
     @Test
-    fun `GIVEN unset user preferences THEN https-only is disabled`() {
-        assertFalse(settings.shouldUseHttpsOnly)
+    fun `GIVEN unset user preferences THEN https-only is enabled`() {
+        assertTrue(settings.shouldUseHttpsOnly)
     }
 
     @Test
@@ -1170,57 +1175,6 @@ class SettingsTest {
     }
 
     @Test
-    fun `GIVEN previously stored pref_key_last_review_prompt_shown_time value WHEN calling migrateLastReviewPromptTimePrefIfNeeded THEN migrate the value`() {
-        val oldKey = "pref_key_last_review_prompt_shown_time"
-        val lastReviewPromptTimeInMillis = 300_000L
-        val timeNowInMillis = 500_000L
-        val eventStore = FakeNimbusEventStore()
-
-        val settings = spyk(settings)
-        every { settings.timeNowInMillis() } returns timeNowInMillis
-
-        settings.preferences.edit { putLong(oldKey, lastReviewPromptTimeInMillis) }
-
-        assertEquals(lastReviewPromptTimeInMillis, settings.preferences.getLong(oldKey, 0))
-        eventStore.assertNoPastEvents()
-
-        settings.migrateLastReviewPromptTimePrefIfNeeded(eventStore)
-
-        assertFalse(settings.preferences.contains(oldKey))
-        eventStore.assertSinglePastEventEquals(
-            eventId = "review_prompt_shown",
-            secondsAgo = (timeNowInMillis - lastReviewPromptTimeInMillis) / 1000,
-        )
-    }
-
-    @Test
-    fun `GIVEN none previously stored pref_key_last_review_prompt_shown_time value WHEN calling migrateLastReviewPromptTimePrefIfNeeded THEN migration should not happen`() {
-        val oldKey = "pref_key_last_review_prompt_shown_time"
-        val eventStore = FakeNimbusEventStore()
-
-        assertFalse(settings.preferences.contains(oldKey))
-        eventStore.assertNoPastEvents()
-
-        settings.migrateLastReviewPromptTimePrefIfNeeded(eventStore)
-
-        eventStore.assertNoPastEvents()
-    }
-
-    @Test
-    fun `GIVEN previously stored pref_key_last_review_prompt_shown_time value is a String WHEN calling migrateLastReviewPromptTimePrefIfNeeded THEN crash should not happen`() {
-        val oldKey = "pref_key_last_review_prompt_shown_time"
-        val eventStore = FakeNimbusEventStore()
-
-        settings.preferences.edit { putString(oldKey, "something unexpected") }
-        eventStore.assertNoPastEvents()
-
-        settings.migrateLastReviewPromptTimePrefIfNeeded(eventStore)
-
-        assertFalse(settings.preferences.contains(oldKey))
-        eventStore.assertNoPastEvents()
-    }
-
-    @Test
     fun `WHEN user has accepted the ToU THEN termsOfUseAcceptedTimeInMillis returns the app installed time`() {
         val installTime = 12345L
         val settings = Settings(
@@ -1329,5 +1283,39 @@ class SettingsTest {
 
         val result = settings.deleteDownloadBehavior
         assertEquals(Settings.DeleteDownloadBehavior.REMOVE_FROM_HISTORY, result)
+    }
+
+    @Test
+    fun `GIVEN no tracking protection level was chosen THEN strict is the default`() {
+        assertTrue(settings.useStrictTrackingProtection)
+        assertFalse(settings.useStandardTrackingProtection)
+        assertFalse(settings.useCustomTrackingProtection)
+    }
+
+    @Test
+    fun `GIVEN strict tracking protection WHEN reading fingerprinting protection THEN it is on in all tabs`() {
+        assertTrue(settings.fingerprintingProtectionEnabled)
+        assertTrue(settings.fingerprintingProtectionPrivateBrowsingEnabled)
+    }
+
+    @Test
+    fun `GIVEN standard tracking protection WHEN reading fingerprinting protection THEN it is on in private tabs only`() {
+        val settings = spyk(settings)
+        every { settings.useStrictTrackingProtection } returns false
+        every { settings.useStandardTrackingProtection } returns true
+
+        assertFalse(settings.fingerprintingProtectionEnabled)
+        assertTrue(settings.fingerprintingProtectionPrivateBrowsingEnabled)
+    }
+
+    @Test
+    fun `GIVEN custom tracking protection with suspected fingerprinters off THEN fingerprinting protection is off`() {
+        val settings = spyk(settings)
+        every { settings.useCustomTrackingProtection } returns true
+        every { settings.blockSuspectedFingerprinters } returns false
+        every { settings.blockSuspectedFingerprintersPrivateBrowsing } returns false
+
+        assertFalse(settings.fingerprintingProtectionEnabled)
+        assertFalse(settings.fingerprintingProtectionPrivateBrowsingEnabled)
     }
 }

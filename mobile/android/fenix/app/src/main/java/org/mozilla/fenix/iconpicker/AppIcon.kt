@@ -110,6 +110,7 @@ enum class AppIcon(
     ),
     AppRetro2004(
         aliasSuffix = "AppRetro2004",
+        iconBackground = IconBackground.Color(colorResId = R.color.ic_launcher_background),
         iconForegroundId = R.drawable.ic_retro_2004,
         titleId = R.string.alternative_app_icon_option_retro_2004,
     ),
@@ -137,14 +138,15 @@ enum class AppIcon(
     ),
     AppMinimal(
         aliasSuffix = "AppMinimal",
+        iconBackground = IconBackground.Color(colorResId = R.color.ic_launcher_background),
         iconForegroundId = R.drawable.ic_minimal,
         titleId = R.string.alternative_app_icon_option_minimal,
     ),
     AppMomo(
         aliasSuffix = "AppMomo",
+        iconBackground = IconBackground.Color(colorResId = R.color.ic_launcher_background),
         iconForegroundId = R.drawable.ic_momo,
         titleId = R.string.alternative_app_icon_option_momo,
-        subtitleId = R.string.alternative_app_icon_option_momo_subtitle,
     ),
     AppCool(
         aliasSuffix = "AppCool",

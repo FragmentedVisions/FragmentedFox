@@ -9,24 +9,19 @@ import mozilla.components.lib.crash.store.CrashAction
 import mozilla.components.lib.crash.store.crashReducer
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.blockedtrackers.BlockedTrackersStateReducer
-import org.mozilla.fenix.components.appstate.lens.LensReducer
 import org.mozilla.fenix.components.appstate.privatebrowsinglock.PrivateBrowsingLockReducer
 import org.mozilla.fenix.components.appstate.qrScanner.QrScannerReducer
 import org.mozilla.fenix.components.appstate.readerview.ReaderViewStateReducer
-import org.mozilla.fenix.components.appstate.recommendations.ContentRecommendationsReducer
 import org.mozilla.fenix.components.appstate.reducer.FindInPageStateReducer
 import org.mozilla.fenix.components.appstate.search.SearchStateReducer
 import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistReducer
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarStateReducer
-import org.mozilla.fenix.components.appstate.sports.SportsWidgetReducer
 import org.mozilla.fenix.components.appstate.webcompat.WebCompatReducer
 import org.mozilla.fenix.ext.filterOutTab
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryGroup
-import org.mozilla.fenix.messaging.state.MessagingReducer
-import org.mozilla.fenix.reviewprompt.ReviewPromptReducer
 import org.mozilla.fenix.search.VoiceSearchReducer
 import org.mozilla.fenix.share.ShareActionReducer
 
@@ -41,17 +36,12 @@ internal object AppStoreReducer {
         is AppAction.UpdateFirstFrameDrawn -> {
             state.copy(firstFrameDrawn = action.drawn)
         }
-        is AppAction.UpdateShowFoxPeekAnimation -> {
-            state.copy(longfoxEntryPointReady = action.ready)
-        }
         is AppAction.AddNonFatalCrash ->
             state.copy(nonFatalCrashes = state.nonFatalCrashes + action.crash)
         is AppAction.RemoveNonFatalCrash ->
             state.copy(nonFatalCrashes = state.nonFatalCrashes - action.crash)
         is AppAction.RemoveAllNonFatalCrashes ->
             state.copy(nonFatalCrashes = emptyList())
-
-        is AppAction.MessagingAction -> MessagingReducer.reduce(state, action)
 
         is AppAction.Change -> state.copy(
             collections = action.collections,
@@ -232,11 +222,6 @@ internal object AppStoreReducer {
             state.copy(wasNativeDefaultBrowserPromptShown = action.wasShown)
         }
 
-        is AppAction.ContentRecommendationsAction -> ContentRecommendationsReducer.reduce(
-            state = state,
-            action = action,
-        )
-
         is AppAction.WebCompatAction -> WebCompatReducer.reduce(state = state, action = action)
         is AppAction.SetupChecklistAction -> SetupChecklistReducer.reduce(
             state = state,
@@ -268,11 +253,9 @@ internal object AppStoreReducer {
 
         is AppAction.PrivateBrowsingLockAction -> PrivateBrowsingLockReducer.reduce(state, action)
 
-        is AppAction.LensAction -> LensReducer.reduce(state, action)
 
         is AppAction.QrScannerAction -> QrScannerReducer.reduce(state, action)
 
-        is AppAction.ReviewPromptAction -> ReviewPromptReducer.reduce(state, action)
 
         is AppAction.SearchAction -> SearchStateReducer.reduce(state, action)
 
@@ -285,8 +268,6 @@ internal object AppStoreReducer {
         )
 
         is AppAction.BlockedTrackersAction -> BlockedTrackersStateReducer.reduce(state, action)
-
-        is AppAction.SportsWidgetAction -> SportsWidgetReducer.reduce(state, action)
     }
 }
 

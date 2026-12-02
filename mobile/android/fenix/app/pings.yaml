@@ -33,41 +33,6 @@ first-session:
   notification_emails:
     - android-probes@mozilla.com
 
-play-store-attribution:
-  description: |
-    This ping captures the install referrer attribution data.
-  include_client_id: true
-  send_if_empty: true
-  bugs:
-    - https://bugzilla.mozilla.org/show_bug.cgi?id=1947786
-  data_reviews:
-    - https://phabricator.services.mozilla.com/D238284
-  notification_emails:
-    - android-probes@mozilla.com
-
-adjust-attribution:
-  description: |
-    This ping captures the Adjust attribution data.
-  include_client_id: true
-  send_if_empty: true
-  bugs:
-    - https://bugzilla.mozilla.org/show_bug.cgi?id=1947786
-  data_reviews:
-    - https://phabricator.services.mozilla.com/D238284
-  notification_emails:
-    - android-probes@mozilla.com
-
-home:
-  description: |
-    Homepage new tab related instrumentation.
-  include_client_id: true
-  bugs:
-    - https://bugzilla.mozilla.org/show_bug.cgi?id=1928577
-  data_reviews:
-    - https://phabricator.services.mozilla.com/D233815
-  notification_emails:
-    - android-probes@mozilla.com
-
 topsites-impression:
   description: |
     Recorded when a sponsored top site is rendered and visible on the home
@@ -78,25 +43,6 @@ topsites-impression:
     - https://github.com/mozilla-mobile/fenix/issues/23893
   data_reviews:
     - https://github.com/mozilla-mobile/fenix/pull/23945
-  notification_emails:
-    - android-probes@mozilla.com
-
-spoc:
-  description: |
-    Contains data identifying with which Pocket sponsored story the user
-    interacted with and the type of interaction: story impression or click.
-  include_client_id: false
-  reasons:
-    impression: |
-      A sponsored story had more than 50% of it's content visible
-      on the screen.
-    click: |
-      A sponsored story was clicked by the user.
-  bugs:
-    - https://github.com/mozilla-mobile/fenix/issues/27549
-    - https://mozilla-hub.atlassian.net/browse/FNXV2-21791
-  data_reviews:
-    - https://github.com/mozilla-mobile/fenix/pull/27550#issuecomment-1295027631
   notification_emails:
     - android-probes@mozilla.com
 
@@ -158,18 +104,6 @@ fx-accounts:
   notification_emails:
     - fmasalha@mozilla.com
     - mtighe@mozilla.com
-
-font-list:
-  description: |
-      List of fonts installed on the user's device
-  include_client_id: false
-  bugs:
-   - https://bugzilla.mozilla.org/show_bug.cgi?id=1858193
-  data_reviews:
-    - https://bugzilla.mozilla.org/show_bug.cgi?id=1858193#c2
-  notification_emails:
-    - android-probes@mozilla.com
-    - tom@mozilla.com
 
 onboarding-opt-out:
   description: |

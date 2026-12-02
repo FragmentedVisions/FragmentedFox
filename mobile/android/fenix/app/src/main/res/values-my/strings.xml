@@ -170,7 +170,6 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">ပိတ်ပါ</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -196,7 +195,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">ရှာဖွေပါ</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play တွင်အဆင့်သတ်မှတ်ပါ</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -329,9 +327,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">ပိုမိုလေ့လာရန်</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">လေ့လာရေး</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Mozilla ကို ထည့်သွင်းစေပြီး လေ့လာခွင့်ပြုပါ</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">ပြန်လည်ချိတ်ဆက်ရန်ဝင်ရောက်ပါ</string>
   <!-- Preference for removing FxA account -->
@@ -443,11 +439,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">ဖယ်ရှားပါ</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">လုပ်ဆောင်နေသည်</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">ပိုမို လေ့လာရန်</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">တက်ဗ် ထည့်ပါ</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -472,8 +465,6 @@
   <string name="close_tab_title">%s တပ်ဗ်ကို ပိတ်ရန်</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">တက်ဗ်များ စာရင်းကို ဖွင့်ပါ</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">စုဆောင်းမှု သို့ တက်ဗ်များ သိမ်းရန်</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">စုဆောင်းမှုကိုဖျက်ပါ</string>
   <!-- Text for the menu button to rename a collection -->
@@ -723,8 +714,6 @@
     Text shown in the notification that pops up to remind the user that a private browsing session is active.
   -->
   <string name="notification_pbm_delete_text_2">တစ်ကိုယ်ရေသုံးတပ်ဗ်များအား ပိတ်ပါ</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">စျေးကွက်ရှာဖွေရေး</string>
   <!--
     Snackbar
 
@@ -1088,8 +1077,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">%1$s မှစစ်ဆေးပြီး။</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">ဖျက်ပါ</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">အသံဖြင့် ရှာရန်</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1126,8 +1113,6 @@
     Title text displayed in the tabs tray when a tab has been unused for 14 days.
   -->
   <string name="inactive_tabs_title">လှုပ်ရှားမှုမရှိသော တပ်ဗ်များ</string>
-  <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Firefox တွင် ဝက်ဘ်ဆိုက်များ၊ အီးမေးလ်များ နှင့် မက်ဆေ့ခ်ျများမှ လင့်ခ်များ အလိုအလျောက် ပွင့်ရန် သတ်မှတ်ပါ။</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">အသေးစိတ် သိရန် နှိပ်</string>
   <!-- Content description for the action bar "up" button -->

@@ -49,14 +49,9 @@ import org.mozilla.fenix.GleanMetrics.History
 import org.mozilla.fenix.GleanMetrics.HomeBookmarks
 import org.mozilla.fenix.GleanMetrics.RecentlyVisitedHomepage
 import org.mozilla.fenix.R
-import org.mozilla.fenix.browser.browsingmode.BrowsingMode
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistState
-import org.mozilla.fenix.components.appstate.sports.SportsWidgetState
 import org.mozilla.fenix.components.components
-import org.mozilla.fenix.compose.MessageCard
 import org.mozilla.fenix.compose.home.HomeSectionHeader
-import org.mozilla.fenix.debugsettings.sportswidget.SportsWidgetDebugTool
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.bookmarks.interactor.BookmarksInteractor
 import org.mozilla.fenix.home.bookmarks.view.Bookmarks
@@ -65,7 +60,6 @@ import org.mozilla.fenix.home.collections.Collections
 import org.mozilla.fenix.home.collections.CollectionsState
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.home.interactor.HomepageInteractor
-import org.mozilla.fenix.home.pocket.ui.PocketSection
 import org.mozilla.fenix.home.recentsyncedtabs.view.RecentSyncedTab
 import org.mozilla.fenix.home.recenttabs.RecentTab
 import org.mozilla.fenix.home.recenttabs.interactor.RecentTabInteractor
@@ -78,17 +72,9 @@ import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.recentvisits.view.RecentVisitMenuItem
 import org.mozilla.fenix.home.recentvisits.view.RecentlyVisited
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
-import org.mozilla.fenix.home.sessioncontrol.MessageCardInteractor
 import org.mozilla.fenix.home.setup.ui.SetupChecklist
-import org.mozilla.fenix.home.sports.CountrySelectorSource
-import org.mozilla.fenix.home.sports.hasWorldCupEnded
-import org.mozilla.fenix.home.sports.ui.SportsCountrySelectorBottomSheet
-import org.mozilla.fenix.home.sports.ui.SportsWidget
 import org.mozilla.fenix.home.store.HeaderState
 import org.mozilla.fenix.home.store.HomepageState
-import org.mozilla.fenix.home.store.NimbusMessageState
-import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBanner
-import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractor
 import org.mozilla.fenix.home.topsites.TOP_SITES_TO_SHOW
 import org.mozilla.fenix.home.topsites.TopSiteColors
 import org.mozilla.fenix.home.topsites.TopSites
@@ -125,7 +111,6 @@ internal fun Homepage(
 ) {
     val scrollState = rememberScrollState()
     val browsingModeChanged = interactor::onPrivateModeButtonClicked
-    var showSportsCountrySelector by remember { mutableStateOf(false) }
     var shortcutsDialogState by remember { mutableStateOf<DialogState>(DialogState.Closed) }
 
     BoxWithConstraints(
@@ -150,63 +135,13 @@ internal fun Homepage(
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (state is HomepageState.Normal) {
-                BannerCardSection(
-                    shouldShowPrivacyNoticeBanner = state.shouldShowPrivacyNoticeBanner,
-                    nimbusMessage = state.nimbusMessage,
-                    privacyNoticeBannerInteractor = interactor,
-                    messageCardInteractor = interactor,
-                )
-            }
-
             when (val headerState = state.headerState) {
-                is HeaderState.Experimental.Normal -> {
-                    val settings = components.settings
-                    val shouldDisplaySportsLogo =
-                        settings.enableHomepageSportsWidget && settings.showHomepageSportsWidget &&
-                            !hasWorldCupEnded()
-
-                    ExperimentalHomepageHeader(
-                        wordmarkTextColor = headerState.wordmarkTextColor,
-                        showStoriesButton = headerState.showStoriesButton,
-                        showButtonAnimation = headerState.showButtonAnimation,
-                        isSportsWidgetEnabled = shouldDisplaySportsLogo,
-                        onPrivateModeTapped = { browsingModeChanged(BrowsingMode.Private) },
-                        onStoriesTapped = { interactor.onDiscoverMoreClicked() },
-                        onNewsAnimationShown = { settings.recordNewsButtonAnimationShown() },
-                        onLogoClicked = {
-                            if (settings.showHomepageSportsWidget) {
-                                interactor.onCountrySelectorShown(CountrySelectorSource.SPORTS_LOGO)
-                                showSportsCountrySelector = true
-                            }
-                        },
-                    )
-                }
-
-                is HeaderState.Experimental.Private -> {
-                    ExperimentalPrivateHomepageHeader(
-                        onHomeTapped = { browsingModeChanged(BrowsingMode.Normal) },
-                    )
-                }
-
                 is HeaderState.Normal -> {
-                    val settings = components.settings
-                    val shouldDisplaySportsLogo =
-                        settings.enableHomepageSportsWidget && settings.showHomepageSportsWidget &&
-                            !hasWorldCupEnded()
-
                     HomepageHeader(
                         wordmarkTextColor = headerState.wordmarkTextColor,
                         privateBrowsingButtonColor = headerState.privateBrowsingButtonColor,
                         browsingMode = state.browsingMode,
                         browsingModeChanged = browsingModeChanged,
-                        isSportsWidgetEnabled = shouldDisplaySportsLogo,
-                        onLogoClicked = {
-                            if (settings.showHomepageSportsWidget) {
-                                interactor.onCountrySelectorShown(CountrySelectorSource.SPORTS_LOGO)
-                                showSportsCountrySelector = true
-                            }
-                        },
                     )
                 }
             }
@@ -221,24 +156,6 @@ internal fun Homepage(
                         }
 
                         is HomepageState.Normal -> {
-                            val settings = components.settings
-                            val appStore = components.appStore
-                            LaunchedEffect(showLongfoxAnimation) {
-                                if (showLongfoxAnimation) {
-                                    settings.longfoxPeekAnimationShownCount++
-                                    appStore.dispatch(
-                                        AppAction.UpdateShowFoxPeekAnimation(false),
-                                    )
-                                }
-                            }
-
-                            val longfoxEntryPointShown = longfoxEnabled && showPrivacyReport
-                            LaunchedEffect(longfoxEntryPointShown) {
-                                if (longfoxEntryPointShown) {
-                                    interactor.onLongfoxEntryPointShown()
-                                }
-                            }
-
                             if (showTopSites) {
                                 TopSitesSection(
                                     topSites = topSites,
@@ -258,33 +175,7 @@ internal fun Homepage(
                                 TrackersBlockedCard(
                                     trackersBlockedCount = trackersBlockedCount,
                                     onPrivacyReportTapped = interactor::onPrivacyReportTapped,
-                                    onLongfoxEntryPointClicked = interactor::onLongfoxEntryPointClicked,
                                     modifier = Modifier.padding(top = 16.dp),
-                                    longfoxEnabled = longfoxEnabled,
-                                    showLongfoxAnimation = showLongfoxAnimation,
-                                )
-                            }
-
-                            if (sportsWidgetState.isShown) {
-                                SportsWidget(
-                                    sportsWidgetState = sportsWidgetState,
-                                    onDismiss = interactor::onSportsWidgetDismissed,
-                                    onCountdownWidgetDismiss = interactor::onCountdownWidgetDismissed,
-                                    onViewSchedule = interactor::onViewScheduleClicked,
-                                    onFollowTeam = { source ->
-                                        interactor.onCountrySelectorShown(source)
-                                        showSportsCountrySelector = true
-                                    },
-                                    onSkip = interactor::onSkippedFollowTeam,
-                                    onGetCustomWallpaper = interactor::onGetCustomWallpaperClicked,
-                                    onShare = interactor::onSportsWidgetShareClicked,
-                                    onRefresh = { source ->
-                                        interactor.onRefreshClicked(source)
-                                    },
-                                    onMatchClicked = { homeTeam, awayTeam, date ->
-                                        interactor.onMatchClicked(homeTeam, awayTeam, date)
-                                    },
-                                    onCardShown = interactor::onSportsWidgetCardShown,
                                 )
                             }
 
@@ -295,7 +186,6 @@ internal fun Homepage(
                                     interactor = interactor,
                                     cardBackgroundColor = cardBackgroundColor,
                                     recentTabs = recentTabs,
-                                    reducedTopSpacing = showPrivacyReport && showLongfoxAnimation,
                                 )
 
                                 if (showRecentSyncedTab) {
@@ -346,41 +236,7 @@ internal fun Homepage(
                                 )
                             }
 
-                            if (showPocketStoriesCarousel) {
-                                Spacer(
-                                    modifier = if (isMinimalLayout()) {
-                                        Modifier.weight(1f)
-                                    } else {
-                                        Modifier.padding(top = 72.dp)
-                                    },
-                                )
-
-                                PocketSection(
-                                    state = pocketState,
-                                    cardBackgroundColor = cardBackgroundColor,
-                                    interactor = interactor,
-                                )
-                            }
-
                             Spacer(Modifier.height(bottomPadding.dp))
-
-                            if (showSportsCountrySelector) {
-                                val selectedCountryCode = sportsWidgetState.countriesSelected.firstOrNull()
-                                SportsCountrySelectorBottomSheet(
-                                    selectedCountryCode = selectedCountryCode,
-                                    eliminatedCountryCodes = sportsWidgetState.eliminatedCountries,
-                                    onCountrySelected = { countryCode ->
-                                        val selection = if (countryCode == selectedCountryCode) {
-                                            emptySet()
-                                        } else {
-                                            setOf(countryCode)
-                                        }
-                                        interactor.onCountriesSelected(selection)
-                                        showSportsCountrySelector = false
-                                    },
-                                    onDismiss = { showSportsCountrySelector = false },
-                                )
-                            }
 
                             when (shortcutsDialogState) {
                                 DialogState.AddShortcutBottomSheet -> {
@@ -420,13 +276,6 @@ internal fun Homepage(
 
                                 DialogState.Closed -> Unit
                             }
-
-                            if (sportsWidgetState.isDebugToolVisible) {
-                                SportsWidgetDebugTool(
-                                    state = sportsWidgetState,
-                                    appStore = components.appStore,
-                                )
-                            }
                         }
                     }
                 }
@@ -445,33 +294,6 @@ private fun MaybeAddSetupChecklist(
         SetupChecklist(
             setupChecklistState = setupChecklistState,
             interactor = interactor,
-        )
-    }
-}
-
-@Composable
-private fun BannerCardSection(
-    shouldShowPrivacyNoticeBanner: Boolean,
-    nimbusMessage: NimbusMessageState?,
-    privacyNoticeBannerInteractor: PrivacyNoticeBannerInteractor,
-    messageCardInteractor: MessageCardInteractor,
-) {
-    if (shouldShowPrivacyNoticeBanner) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        PrivacyNoticeBanner(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            interactor = privacyNoticeBannerInteractor,
-        )
-    }
-    nimbusMessage?.apply {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        MessageCard(
-            messageCardState = cardState,
-            modifier = Modifier.padding(horizontal = 16.dp),
-            onClick = { messageCardInteractor.onMessageClicked(message) },
-            onCloseButtonClick = { messageCardInteractor.onMessageClosedClicked(message) },
         )
     }
 }
@@ -666,83 +488,20 @@ private fun HomepagePreview() {
         Surface {
             Homepage(
                 state = HomepageState.Normal(
-                    shouldShowPrivacyNoticeBanner = false,
-                    nimbusMessage = null,
                     topSites = FakeHomepagePreview.topSites(),
                     recentTabs = FakeHomepagePreview.recentTabs(),
                     syncedTab = FakeHomepagePreview.recentSyncedTab(),
                     bookmarks = FakeHomepagePreview.bookmarks(),
                     recentlyVisited = FakeHomepagePreview.recentHistory(),
                     collectionsState = CollectionsState.Gone,
-                    pocketState = FakeHomepagePreview.pocketState(),
                     showTopSites = true,
                     showRecentTabs = true,
                     showRecentSyncedTab = true,
                     showBookmarks = true,
                     showRecentlyVisited = true,
-                    showPocketStoriesCarousel = true,
                     showCollections = true,
                     showPrivacyReport = true,
-                    longfoxEnabled = false,
-                    showLongfoxAnimation = false,
                     trackersBlockedCount = 754,
-                    sportsWidgetState = SportsWidgetState(),
-                    headerState = HeaderState.Normal(
-                        wordmarkTextColor = null,
-                        privateBrowsingButtonColor = colorResource(
-                            getAttr(
-                                iconsR.attr.mozac_ic_private_mode_circle_fill_icon_color,
-                            ),
-                        ),
-                    ),
-                    searchBarVisible = true,
-                    searchBarEnabled = false,
-                    firstFrameDrawn = true,
-                    setupChecklistState = null,
-                    topSiteColors = TopSiteColors.colors(),
-                    cardBackgroundColor = WallpaperState.default.cardBackgroundColor,
-                    buttonTextColor = WallpaperState.default.buttonTextColor,
-                    buttonBackgroundColor = WallpaperState.default.buttonBackgroundColor,
-                    isSearchInProgress = false,
-                    bottomPadding = 68,
-                    showTopSitesHeader = true,
-                ),
-                interactor = FakeHomepagePreview.homepageInteractor,
-                onTopSitesItemBound = {},
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-@Composable
-@PreviewLightDark
-private fun HomepageBannerPreview() {
-    FirefoxTheme {
-        Surface {
-            Homepage(
-                state = HomepageState.Normal(
-                    shouldShowPrivacyNoticeBanner = true,
-                    nimbusMessage = null,
-                    topSites = FakeHomepagePreview.topSites(),
-                    recentTabs = FakeHomepagePreview.recentTabs(),
-                    syncedTab = FakeHomepagePreview.recentSyncedTab(),
-                    bookmarks = FakeHomepagePreview.bookmarks(),
-                    recentlyVisited = FakeHomepagePreview.recentHistory(),
-                    collectionsState = CollectionsState.Gone,
-                    pocketState = FakeHomepagePreview.pocketState(),
-                    showTopSites = true,
-                    showRecentTabs = true,
-                    showRecentSyncedTab = true,
-                    showBookmarks = true,
-                    showRecentlyVisited = true,
-                    showPocketStoriesCarousel = true,
-                    showCollections = true,
-                    showPrivacyReport = true,
-                    longfoxEnabled = false,
-                    showLongfoxAnimation = false,
-                    trackersBlockedCount = 754,
-                    sportsWidgetState = SportsWidgetState(),
                     headerState = HeaderState.Normal(
                         wordmarkTextColor = null,
                         privateBrowsingButtonColor = colorResource(
@@ -778,27 +537,20 @@ private fun HomepagePreviewCollections() {
         Surface {
             Homepage(
                 state = HomepageState.Normal(
-                    shouldShowPrivacyNoticeBanner = false,
-                    nimbusMessage = null,
                     topSites = FakeHomepagePreview.topSites(),
                     recentTabs = FakeHomepagePreview.recentTabs(),
                     syncedTab = FakeHomepagePreview.recentSyncedTab(),
                     bookmarks = FakeHomepagePreview.bookmarks(),
                     recentlyVisited = FakeHomepagePreview.recentHistory(),
                     collectionsState = FakeHomepagePreview.collectionState(),
-                    pocketState = FakeHomepagePreview.pocketState(),
                     showTopSites = false,
                     showRecentTabs = false,
                     showRecentSyncedTab = false,
                     showBookmarks = false,
                     showRecentlyVisited = true,
-                    showPocketStoriesCarousel = true,
                     showCollections = true,
                     showPrivacyReport = true,
-                    longfoxEnabled = false,
-                    showLongfoxAnimation = false,
                     trackersBlockedCount = 754,
-                    sportsWidgetState = SportsWidgetState(),
                     headerState = HeaderState.Normal(
                         wordmarkTextColor = null,
                         privateBrowsingButtonColor = colorResource(
@@ -834,27 +586,20 @@ private fun MinimalHomepagePreview() {
         Surface {
             Homepage(
                 state = HomepageState.Normal(
-                    shouldShowPrivacyNoticeBanner = false,
-                    nimbusMessage = null,
                     topSites = FakeHomepagePreview.topSites(),
                     recentTabs = FakeHomepagePreview.recentTabs(),
                     syncedTab = FakeHomepagePreview.recentSyncedTab(),
                     bookmarks = FakeHomepagePreview.bookmarks(),
                     recentlyVisited = FakeHomepagePreview.recentHistory(),
                     collectionsState = FakeHomepagePreview.collectionState(),
-                    pocketState = FakeHomepagePreview.pocketState(),
                     showTopSites = true,
                     showRecentTabs = false,
                     showRecentSyncedTab = false,
                     showBookmarks = false,
                     showRecentlyVisited = false,
-                    showPocketStoriesCarousel = true,
                     showCollections = false,
                     showPrivacyReport = true,
-                    longfoxEnabled = false,
-                    showLongfoxAnimation = false,
                     trackersBlockedCount = 754,
-                    sportsWidgetState = SportsWidgetState(),
                     headerState = HeaderState.Normal(
                         wordmarkTextColor = null,
                         privateBrowsingButtonColor = colorResource(

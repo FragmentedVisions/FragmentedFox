@@ -41,8 +41,6 @@ import mozilla.components.concept.sync.AuthType
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.concept.sync.Profile
 import mozilla.components.feature.addons.ui.AddonFilePicker
-import mozilla.components.feature.ipprotection.store.IPProtectionStore
-import mozilla.components.feature.ipprotection.store.state.isEligible
 import mozilla.components.service.fxrelay.eligibility.Eligible
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.view.showKeyboard
@@ -60,7 +58,6 @@ import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.SettingsSearch
 import org.mozilla.fenix.GleanMetrics.TrackingProtection
 import org.mozilla.fenix.GleanMetrics.Translations
-import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
@@ -71,7 +68,6 @@ import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.ext.navigateToNotificationsSettings
-import org.mozilla.fenix.ext.openInNewTab
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.ext.showToolbarWithIconButton
@@ -160,8 +156,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 getString(R.string.pref_key_show_search_suggestions),
                 getString(R.string.pref_key_remote_debugging),
                 getString(R.string.pref_key_telemetry),
-                getString(R.string.pref_key_marketing_telemetry),
-                getString(R.string.pref_key_learn_about_marketing_telemetry),
                 getString(R.string.pref_key_tracking_protection),
                 getString(R.string.pref_key_search_bookmarks),
                 getString(R.string.pref_key_search_browsing_history),
@@ -193,10 +187,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             getPreferenceKey(R.string.pref_key_translation),
         )?.isVisible = FxNimbus.features.translations.value().globalSettingsEnabled &&
             components.core.store.state.translationEngine.isEngineSupported == true
-
-        findPreference<Preference>(
-            getPreferenceKey(R.string.pref_key_page_summaries),
-        )?.isVisible = components.settings.shakeToSummarizeFeatureFlagEnabled
 
         findPreference<Preference>(
             getPreferenceKey(R.string.pref_key_ai_controls),
@@ -412,10 +402,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 SettingsFragmentDirections.actionSettingsFragmentToTranslationsSettingsFragment()
             }
 
-            resources.getString(R.string.pref_key_page_summaries) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToPageSummariesSettingsFragment()
-            }
-
             resources.getString(R.string.pref_key_ai_controls) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToAiControlsFragment()
             }
@@ -427,13 +413,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
 
             resources.getString(R.string.pref_key_https_only_settings) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToHttpsOnlyFragment()
-            }
-
-            resources.getString(R.string.pref_key_ip_protection_settings) -> {
-                Vpn.settingsPageTapped.record(Vpn.SettingsPageTappedExtra(entrypoint = "Settings"))
-                SettingsFragmentDirections.actionSettingsFragmentToIpProtectionFragment(
-                    entrypoint = FenixFxAEntryPoint.IPProtectionSettings,
-                )
             }
 
             resources.getString(R.string.pref_key_tracking_protection_settings) -> {
@@ -525,10 +504,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 SettingsFragmentDirections.actionSettingsFragmentToLinkSharingFragment()
             }
 
-            resources.getString(R.string.pref_key_remote_improvements) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToRemoteImprovementsFragment()
-            }
-
             resources.getString(R.string.pref_key_open_links_in_apps) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToOpenLinksInAppsFragment()
             }
@@ -537,21 +512,11 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 SettingsFragmentDirections.actionSettingsFragmentToOpenDownloadsSettingsFragment()
             }
 
-            resources.getString(R.string.pref_key_firefox_labs) -> {
-                SettingsMetrics.firefoxLabs.record()
-                SettingsFragmentDirections.actionSettingsFragmentToFirefoxLabsFragment()
-            }
-
             resources.getString(R.string.pref_key_sync_debug) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToSyncDebugFragment()
             }
 
             // About preferences
-            resources.getString(R.string.pref_key_rate) -> {
-                components.playStoreReviewPromptController.tryLaunchPlayStoreReview(requireActivity(), ::openInNewTab)
-                null
-            }
-
             resources.getString(R.string.pref_key_about) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToAboutFragment()
             }
@@ -623,9 +588,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             findPreference<Preference>(
                 getPreferenceKey(R.string.pref_key_sync_debug),
             )?.isVisible = showSecretDebugMenuThisSession
-            findPreference<Preference>(
-                getPreferenceKey(R.string.pref_key_firefox_labs),
-            )?.isVisible = enableFirefoxLabs
             preferenceStartProfiler?.isVisible = showSecretDebugMenuThisSession &&
                 (components.core.engine.profiler?.isProfilerActive() != null)
         }
@@ -638,7 +600,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
         )
         setupGeckoLogsPreference(settings)
         setupHttpsOnlyPreferences(settings)
-        setupIPProtectionPreferences(components.ipProtection.store)
         setupNotificationPreference(
             NotificationManagerCompat.from(requireContext()).areNotificationsEnabled(),
         )
@@ -865,16 +826,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                     getString(R.string.preferences_https_only_on_private)
                 else -> null
             }
-    }
-
-    @VisibleForTesting
-    internal fun setupIPProtectionPreferences(ipProtectionStore: IPProtectionStore) {
-        findPreference<IPProtectionPreference>(
-            getPreferenceKey(R.string.pref_key_ip_protection_settings),
-        )?.apply {
-            isVisible = ipProtectionStore.state.isEligible
-            showBetaBadge = FxNimbus.features.ipProtection.value().showBetaBadge
-        }
     }
 
     private fun updateProfilerUI(profilerStatus: Boolean) {

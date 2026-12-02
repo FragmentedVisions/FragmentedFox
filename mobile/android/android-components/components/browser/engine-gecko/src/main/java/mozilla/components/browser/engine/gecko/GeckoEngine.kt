@@ -24,8 +24,6 @@ import mozilla.components.browser.engine.gecko.ext.getEtpLevel
 import mozilla.components.browser.engine.gecko.ext.getStrictSocialTrackingProtection
 import mozilla.components.browser.engine.gecko.ext.toTrackingProtectionEvent
 import mozilla.components.browser.engine.gecko.integration.LocaleSettingUpdater
-import mozilla.components.browser.engine.gecko.ipprotection.GeckoIPProtectionDelegate
-import mozilla.components.browser.engine.gecko.ipprotection.GeckoIPProtectionHandler
 import mozilla.components.browser.engine.gecko.mediaquery.from
 import mozilla.components.browser.engine.gecko.mediaquery.toGeckoValue
 import mozilla.components.browser.engine.gecko.preferences.DefaultGeckoPreferenceAccessor
@@ -63,8 +61,6 @@ import mozilla.components.concept.engine.content.blocking.TrackingProtectionEven
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionExceptionStorage
 import mozilla.components.concept.engine.fission.WebContentIsolationStrategy
 import mozilla.components.concept.engine.history.HistoryTrackingDelegate
-import mozilla.components.concept.engine.ipprotection.IPProtectionDelegate
-import mozilla.components.concept.engine.ipprotection.IPProtectionHandler
 import mozilla.components.concept.engine.mediaquery.PreferredColorScheme
 import mozilla.components.concept.engine.preferences.Branch
 import mozilla.components.concept.engine.preferences.BrowserPrefObserverDelegate
@@ -162,9 +158,6 @@ class GeckoEngine(
     }
 
     private var webPushHandler: WebPushHandler? = null
-
-    @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
-    private var ipProtectionHandler: IPProtectionHandler? = null
 
     init {
         runtime.delegate = GeckoRuntime.Delegate {
@@ -883,24 +876,6 @@ class GeckoEngine(
         return requireNotNull(webPushHandler)
     }
 
-    @OptIn(ExperimentalGeckoViewApi::class)
-    @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
-    override fun registerIPProtectionDelegate(delegate: IPProtectionDelegate): IPProtectionHandler {
-        runtime.ipProtectionController.setDelegate(GeckoIPProtectionDelegate(delegate))
-
-        if (ipProtectionHandler == null) {
-            ipProtectionHandler = GeckoIPProtectionHandler(runtime)
-        }
-
-        return requireNotNull(ipProtectionHandler)
-    }
-
-    @OptIn(ExperimentalGeckoViewApi::class)
-    @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
-    override fun unregisterIPProtectionDelegate() {
-        runtime.ipProtectionController.setDelegate(null)
-    }
-
     /**
      * See [Engine.registerActivityDelegate].
      */
@@ -1492,7 +1467,7 @@ class GeckoEngine(
             }
 
         override var safeBrowsingPolicy: Array<SafeBrowsingPolicy> =
-            arrayOf(SafeBrowsingPolicy.RECOMMENDED)
+            arrayOf(SafeBrowsingPolicy.NONE)
             set(value) {
                 val policy = value.sumOf { it.id }
                 runtime.settings.contentBlocking.setSafeBrowsing(policy)
@@ -2016,7 +1991,7 @@ class GeckoEngine(
             this.automaticFontSizeAdjustment = it.automaticFontSizeAdjustment
             this.automaticLanguageAdjustment = it.automaticLanguageAdjustment
             this.trackingProtectionPolicy = it.trackingProtectionPolicy
-            this.safeBrowsingPolicy = arrayOf(SafeBrowsingPolicy.RECOMMENDED)
+            this.safeBrowsingPolicy = arrayOf(SafeBrowsingPolicy.NONE)
             this.remoteDebuggingEnabled = it.remoteDebuggingEnabled
             this.testingModeEnabled = it.testingModeEnabled
             this.userAgentString = it.userAgentString

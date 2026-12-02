@@ -120,9 +120,7 @@ FlexfecReceiveStreamImpl::FlexfecReceiveStreamImpl(
            .receiver_only = true,
            .receive_statistics = rtp_receive_statistics_.get(),
            .outgoing_transport = config.rtcp_send_transport,
-           .rtt_stats = rtt_stats,
-           .rtcp_mode = config.rtcp_mode,
-           .remote_ssrc = config.remote_ssrc},
+           .rtt_stats = rtt_stats},
           [packet_router] {
             // Mozilla: Unreachable as Flexfec is not implemented.
             //          When implementing, wire up signaled recvonly a=ssrc into
@@ -140,6 +138,9 @@ FlexfecReceiveStreamImpl::FlexfecReceiveStreamImpl(
   RTC_DCHECK_GE(payload_type_, -1);
 
   packet_sequence_checker_.Detach();
+
+  // RTCP reporting.
+  rtp_rtcp_->SetRTCPStatus(config.rtcp_mode);
 }
 
 FlexfecReceiveStreamImpl::~FlexfecReceiveStreamImpl() {

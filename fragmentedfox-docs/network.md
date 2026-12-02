@@ -23,6 +23,10 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | Look-ahead connections and DNS lookups | `network.http.speculative-parallel-limit` 0 and `network.dns.disablePrefetch` / `disablePrefetchFromHTTPS` true, in `geckoview-prefs.js`. Pages that ask the browser to preconnect to other sites (`<link rel=preconnect>`) are ignored too |
 | Region lookup (Mozilla Location Service) | no token in this build, so the offline default is used |
 | WebRTC | disabled at build time and by pref |
+| Oblivious HTTP gateway and relay | `network.ohttp.configURL` and `relayURL` are empty in `geckoview-prefs.js`, so the engine cannot reach Mozilla's gateway (`mozgcp.net`) or relay (`fastly-edge.com`) |
+| Mozilla VPN (IP Protection) | engine code is not built for Android, and the `vpn.mozilla.org` endpoint pref is gone |
+| Intermediate certificate preload | `security.remote_settings.intermediates.enabled` is false, so up to 5000 certificates per sync are no longer downloaded. CRLite revocation filters stay on |
+| Wi-Fi tickle | `network.tickle-wifi.enabled` is false, so no empty UDP packets go to the local network |
 
 ## Still contacted, on purpose
 

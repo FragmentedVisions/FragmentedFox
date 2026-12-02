@@ -9,7 +9,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 | `Stable-Main` | The default branch. Only moves forward after a `NonStable--test` build succeeds and the app has been checked on a phone, and only when the owner says so. Currently the state of build 43 (commit `f4eee4d61f`, Android build run 44507615003); later commits on it are documentation only. |
 | `NonStable--test` | Where all work happens and builds are started from. |
 
-The app stays on ESR 153.6.0. An upgrade to 153.7.0 was tried (build 38) and dropped; see [upgrading](./upgrading.md).
+`Stable-Main` and `NonStable--test` are on ESR 153.6.0. An upgrade to 153.7.0 was tried (build 38) and dropped. An upgrade to 153.8.0 is prepared on the branch `upgrade-153-8` and is waiting for a build and the Google Store repro; see [upgrading](./upgrading.md).
 
 ## Builds
 
@@ -30,6 +30,7 @@ Nothing. Build 44 contains every change up to commit `af3589c817`; later commits
 ## Still to do by hand
 
 - Delete the remote branches `upgrade-153-7` and `upgrade-153-7-cachetest` on GitHub.
-- Check the cache backport with the Google Store repro on a phone.
+- Check the cache backport with the Google Store repro on a phone (build 44 is still on 153.6 with our backport).
+- After a build of `upgrade-153-8`, run the same Google Store repro (Pixel 10a product page, Tech specs tab, then a search); it is the check that decides whether 153.8 is kept.
 - Check build 44 on a phone: first run shows only the welcome and default-browser cards with the FragmentedFox fox, the tab tray tracker count matches the privacy report, and JPEG XL images behave as before (the decoder was already off).
 - Move `Stable-Main` to build 44 only after that check and only when asked.

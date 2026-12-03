@@ -315,10 +315,8 @@ for name, folder, w, h in [
     ("kit_head_protection_blocker_banner", "drawable", 78, 78),
     ("protection_panel_not_protected", "drawable", 80, 80),
     ("protection_panel_not_secure", "drawable", 100, 100),
-    ("kit_expressive_full", "drawable", 66, 62),
     ("ic_kit_bookmarks_empty_state", "drawable", 200, 178),
     ("bookmarks_folder_illustration", "drawable", 200, 188),
-    ("kit_sleeping_under_laptop", "drawable", 180, 103),
     ("nova_onboarding_tou", "drawable", 257, 297),
     ("nova_onboarding_tou_2", "drawable", 220, 257),
 ]:

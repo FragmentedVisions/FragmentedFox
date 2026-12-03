@@ -26,7 +26,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 
 ## On `NonStable--test` but not built yet
 
-Nothing. Build 44 contains every change up to commit `af3589c817`; later commits are documentation only.
+- Small leftovers removed (see [maintenance](./maintenance.md)): an unused constant, a Mozilla link, three unused drawables.
 
 ## Still to do by hand
 

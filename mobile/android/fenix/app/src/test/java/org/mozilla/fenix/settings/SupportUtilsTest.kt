@@ -42,10 +42,6 @@ class SupportUtilsTest {
                 useMobilePage = false,
             ),
         )
-        assertEquals(
-            "https://www.mozilla.org/firefox/android/notes",
-            SupportUtils.WHATS_NEW_URL,
-        )
     }
 
     @Test

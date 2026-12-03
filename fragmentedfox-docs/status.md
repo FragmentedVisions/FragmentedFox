@@ -25,7 +25,7 @@ The app stays on ESR 153.6.0. An upgrade to 153.7.0 was tried (build 38) and dro
 
 ## On `NonStable--test` but not built yet
 
-Nothing. Build 44 contains every change up to commit `af3589c817`; later commits are documentation only.
+- Small leftovers removed (see [maintenance](./maintenance.md)): an unused constant, a Mozilla link, three unused drawables.
 
 ## Still to do by hand
 

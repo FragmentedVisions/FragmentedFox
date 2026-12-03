@@ -22,7 +22,6 @@ import com.google.android.material.R as materialR
 
 object SupportUtils {
     const val GOOGLE_URL = "https://www.google.com/"
-    const val WHATS_NEW_URL = "https://www.mozilla.org/firefox/android/notes"
     const val FRAGMENTEDFOX_REPO_URL = "https://github.com/FragmentedVisions/FragmentedFox"
     const val FRAGMENTEDFOX_CHANGES_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/fragmentedfox-docs/changes.md"
     const val FRAGMENTEDFOX_SUPPORT_URL = "$FRAGMENTEDFOX_REPO_URL/issues"

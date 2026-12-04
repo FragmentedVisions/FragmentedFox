@@ -6,7 +6,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 
 | Branch | Purpose |
 | --- | --- |
-| `Stable-Main` | The default branch. Only moves forward after a `NonStable--test` build succeeds and the app has been checked on a phone, and only when the owner says so. Currently the state of build 43 (commit `f4eee4d61f`, Android build run 44507615003); later commits on it are documentation only. |
+| `Stable-Main` | The default branch. Only moves forward after a `NonStable--test` build succeeds and the app has been checked on a phone, and only when the owner says so. Currently the state of build 45 (ESR 153.8.0, commit `5af6a152c5`, Android build run 47100358528); later commits on it are documentation only. The previous Stable-Main (build 43, ESR 153.6) is kept as branch `Stable-153.6-build43`. |
 | `NonStable--test` | Where all work happens and builds are started from. |
 
 `Stable-Main` and `NonStable--test` are on ESR 153.6.0. An upgrade to 153.7.0 was tried (build 38) and dropped. An upgrade to 153.8.0 is prepared on the branch `upgrade-153-8` and is waiting for a build and the Google Store repro; see [upgrading](./upgrading.md).

@@ -22,6 +22,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 | 42 | 44364545520 | `350c23a9bf` | Failed twice (two attempts) in "Build the app" after about 47 minutes: "The hosted runner lost communication with the server", with no logs kept. The engine step passed both times. The commit only deletes code, so it is likely memory starvation on the runner, not a compile error. The workflow now caps Gradle workers and the Kotlin daemon and prints memory every minute. |
 | 43 | 44507615003 | `f4eee4d61f` | Passed, with Gradle capped at 3 workers and the Kotlin daemon at 3 GB. Contains everything listed under builds 40 and 41 plus the Lens and Labs removal, the Actions upgrades, the catalog cleanup, the IP Protection removal, the blank OHTTP URLs, Wi-Fi tickle off and the intermediate certificate preload off. This is `Stable-Main`. |
 | 44 | 46192706217 | `af3589c817` | Passed. Adds the JPEG XL decoder left out of the engine, the tracker count fix, the FragmentedFox fox on the welcome card, and the deleted onboarding cards, toolbar choice store and continuous onboarding. Waiting for a phone check. |
+| 45 | 47100358528 | `5af6a152c5` | ESR 153.8.0 on branch `upgrade-153-8`, with Mozilla's own cache fix instead of our backport. Passed on the second attempt (the first failed resolving a Gradle plugin, a transient fault). The Google Store repro on a phone passed: the hang is gone. |
 
 ## On `NonStable--test` but not built yet
 
@@ -31,6 +32,6 @@ Nothing. Build 44 contains every change up to commit `af3589c817`; later commits
 
 - Delete the remote branches `upgrade-153-7` and `upgrade-153-7-cachetest` on GitHub.
 - Check the cache backport with the Google Store repro on a phone (build 44 is still on 153.6 with our backport).
-- After a build of `upgrade-153-8`, run the same Google Store repro (Pixel 10a product page, Tech specs tab, then a search); it is the check that decides whether 153.8 is kept.
+- Build 45 (153.8) passed the Google Store repro, so 153.8 is kept. Next: make `upgrade-153-8` the new `NonStable--test`, then build and check it before `Stable-Main` moves.
 - Check build 44 on a phone: first run shows only the welcome and default-browser cards with the FragmentedFox fox, the tab tray tracker count matches the privacy report, and JPEG XL images behave as before (the decoder was already off).
 - Move `Stable-Main` to build 44 only after that check and only when asked.

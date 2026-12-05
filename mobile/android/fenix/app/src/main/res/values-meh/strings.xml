@@ -305,8 +305,6 @@
   <string name="preferences_settings_address_bar">Sama barra daa nuu</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Barra daa nuu - Ya\'a vi daa a kachi Firefox</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Ka´vi kue´eka jie´e Firefox Suggest</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -419,8 +417,6 @@
   <string name="preferences_account_settings">Nuu ke\'i cuenta</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Tee URLs</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">Sugerencias de patrocinadores</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Síne enlaces jíí aplicaciones</string>
   <!-- Preference for open links in third party apps always open in apps option -->

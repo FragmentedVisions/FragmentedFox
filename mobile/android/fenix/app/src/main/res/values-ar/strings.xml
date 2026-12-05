@@ -615,8 +615,6 @@
   <string name="preferences_settings_address_bar">تفضيلات شريط العناوين</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">شريط العناوين - اقتراح Firefox</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">تعرف على المزيد حول اقتراحات Firefox</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -765,22 +763,6 @@
   <string name="preferences_account_settings">إعدادات الحساب</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">أكمِل العناوين تلقائيا</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">اقتراحات من الرعاة</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">ادعم %1$s من خلال اقتراحات دعائية عرضية</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">اقتراحات من %1$s</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">احصل على اقتراحات من الويب تتعلق ببحثك</string>
-  <!-- Preference title for switch preference to show search optimization cards -->
-  <string name="preferences_show_search_optimization_cards" tools:ignore="BrandUsage">احصل على اقتراحات من Mozilla أثناء الكتابة</string>
   <!-- Preference for link sharing -->
   <string name="preferences_link_sharing">مشاركة الروابط</string>
   <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->

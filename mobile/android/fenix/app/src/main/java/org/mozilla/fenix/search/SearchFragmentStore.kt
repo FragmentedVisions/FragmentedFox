@@ -138,16 +138,6 @@ sealed class SearchEngineSource {
  * @property showSessionSuggestionsForCurrentEngine Whether or not to show local tabs suggestions for only
  * the current search engine.
  * @property showAllSessionSuggestions Whether or not to show the session suggestion in the AwesomeBar.
- * @property showSponsoredSuggestions Whether or not to show sponsored Firefox Suggest search suggestions in the
- * AwesomeBar. Always `false` in private mode, or when a non-default engine is selected.
- * @property showNonSponsoredSuggestions Whether or not to show Firefox Suggest search suggestions for web content
- * in the AwesomeBar. Always `false` in private mode, or when a non-default engine is selected.
- * @property showStocksSuggestions Whether or not to show the optimized search suggestion stock cards
- * in the AwesomeBar.
- * @property showSportsSuggestions Whether or not to show the optimized search suggestion sports cards
- * in the AwesomeBar.
- * @property showFlightsSuggestions Whether or not to show the optimized search suggestion flight cards
- * in the AwesomeBar.
  * @property showTrendingSearches Whether the setting for showing trending searches is enabled or disabled.
  * @property showRecentSearches Whether the setting for showing recent searches is enabled or disabled.
  * @property showQrButton Whether or not to show the QR button.
@@ -179,11 +169,6 @@ data class SearchFragmentState(
     val showAllSyncedTabsSuggestions: Boolean,
     val showSessionSuggestionsForCurrentEngine: Boolean,
     val showAllSessionSuggestions: Boolean,
-    val showSponsoredSuggestions: Boolean,
-    val showNonSponsoredSuggestions: Boolean,
-    val showStocksSuggestions: Boolean,
-    val showSportsSuggestions: Boolean,
-    val showFlightsSuggestions: Boolean,
     val showTrendingSearches: Boolean,
     val showRecentSearches: Boolean,
     val showQrButton: Boolean,
@@ -222,11 +207,6 @@ data class SearchFragmentState(
             showAllSyncedTabsSuggestions = false,
             showSessionSuggestionsForCurrentEngine = false,
             showAllSessionSuggestions = false,
-            showSponsoredSuggestions = false,
-            showNonSponsoredSuggestions = false,
-            showStocksSuggestions = false,
-            showSportsSuggestions = false,
-            showFlightsSuggestions = false,
             showTrendingSearches = false,
             showRecentSearches = false,
             showQrButton = false,
@@ -287,16 +267,6 @@ fun createInitialSearchFragmentState(
         showAllSyncedTabsSuggestions = settings.shouldShowSyncedTabsSuggestions,
         showSessionSuggestionsForCurrentEngine = false,
         showAllSessionSuggestions = true,
-        showSponsoredSuggestions = browsingMode == BrowsingMode.Normal &&
-            settings.enableFxSuggest && settings.showSponsoredSuggestions,
-        showNonSponsoredSuggestions = browsingMode == BrowsingMode.Normal &&
-            settings.enableFxSuggest && settings.showNonSponsoredSuggestions,
-        showStocksSuggestions = shouldShowCardSuggestions(settings) &&
-                settings.shouldShowSearchOptimizationStockCard,
-        showSportsSuggestions = shouldShowCardSuggestions(settings) &&
-                settings.shouldShowSearchOptimizationSportCard,
-        showFlightsSuggestions = shouldShowCardSuggestions(settings) &&
-                settings.shouldShowSearchOptimizationFlightCard,
         showTrendingSearches = shouldShowTrendingSearchSuggestions(
             browsingMode = browsingMode,
             settings = settings,
@@ -481,16 +451,6 @@ private fun searchStateReducer(state: SearchFragmentState, action: SearchFragmen
                 showSyncedTabsSuggestionsForCurrentEngine = false, // we'll show all synced tabs
                 showAllSyncedTabsSuggestions = action.settings.shouldShowSyncedTabsSuggestions,
                 showSessionSuggestionsForCurrentEngine = false, // we'll show all local tabs
-                showSponsoredSuggestions = action.browsingMode == BrowsingMode.Normal &&
-                    action.settings.enableFxSuggest && action.settings.showSponsoredSuggestions,
-                showNonSponsoredSuggestions = action.browsingMode == BrowsingMode.Normal &&
-                    action.settings.enableFxSuggest && action.settings.showNonSponsoredSuggestions,
-                showStocksSuggestions = shouldShowCardSuggestions(action.settings) &&
-                        action.settings.shouldShowSearchOptimizationStockCard,
-                showSportsSuggestions = shouldShowCardSuggestions(action.settings) &&
-                        action.settings.shouldShowSearchOptimizationSportCard,
-                showFlightsSuggestions = shouldShowCardSuggestions(action.settings) &&
-                        action.settings.shouldShowSearchOptimizationFlightCard,
                 showAllSessionSuggestions = true,
                 showTrendingSearches = shouldShowTrendingSearchSuggestions(
                     browsingMode = action.browsingMode,
@@ -517,11 +477,6 @@ private fun searchStateReducer(state: SearchFragmentState, action: SearchFragmen
                 showAllSyncedTabsSuggestions = false,
                 showSessionSuggestionsForCurrentEngine = !action.engine.isGeneral,
                 showAllSessionSuggestions = false,
-                showSponsoredSuggestions = false,
-                showNonSponsoredSuggestions = false,
-                showStocksSuggestions = false,
-                showSportsSuggestions = false,
-                showFlightsSuggestions = false,
                 showTrendingSearches = shouldShowTrendingSearchSuggestions(
                     browsingMode = action.browsingMode,
                     settings = action.settings,
@@ -543,11 +498,6 @@ private fun searchStateReducer(state: SearchFragmentState, action: SearchFragmen
                 showAllSyncedTabsSuggestions = false,
                 showSessionSuggestionsForCurrentEngine = false,
                 showAllSessionSuggestions = false,
-                showSponsoredSuggestions = false,
-                showNonSponsoredSuggestions = false,
-                showStocksSuggestions = false,
-                showSportsSuggestions = false,
-                showFlightsSuggestions = false,
                 showTrendingSearches = false,
                 showRecentSearches = false,
             )
@@ -565,11 +515,6 @@ private fun searchStateReducer(state: SearchFragmentState, action: SearchFragmen
                 showAllSyncedTabsSuggestions = false,
                 showSessionSuggestionsForCurrentEngine = false,
                 showAllSessionSuggestions = false,
-                showSponsoredSuggestions = false,
-                showNonSponsoredSuggestions = false,
-                showStocksSuggestions = false,
-                showSportsSuggestions = false,
-                showFlightsSuggestions = false,
                 showTrendingSearches = false,
                 showRecentSearches = false,
             )
@@ -587,11 +532,6 @@ private fun searchStateReducer(state: SearchFragmentState, action: SearchFragmen
                 showAllSyncedTabsSuggestions = true,
                 showSessionSuggestionsForCurrentEngine = false,
                 showAllSessionSuggestions = true,
-                showSponsoredSuggestions = false,
-                showNonSponsoredSuggestions = false,
-                showStocksSuggestions = false,
-                showSportsSuggestions = false,
-                showFlightsSuggestions = false,
                 showTrendingSearches = false,
                 showRecentSearches = false,
             )
@@ -689,13 +629,3 @@ internal fun shouldShowTrendingSearchSuggestions(
 ) =
     settings.trendingSearchSuggestionsEnabled &&
         isTrendingSuggestionSupported && shouldShowSearchSuggestions(browsingMode, settings)
-
-/**
- * Check whether search optimization cards should be shown in the AwesomeBar.
- *
- * @param settings Persistence layer containing user option's for showing search suggestions.
- */
-private fun shouldShowCardSuggestions(
-    settings: Settings,
-) = settings.enableFxSuggest && settings.showNonSponsoredSuggestions &&
-        settings.isSearchOptimizationEnabled && settings.shouldShowSearchOptimizationCards

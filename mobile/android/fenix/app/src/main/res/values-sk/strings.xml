@@ -620,8 +620,6 @@
   <string name="preferences_settings_address_bar">Predvoľby panela s adresou</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Panel s adresou – Návrhy Firefoxu</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Ďalšie informácie o Návrhoch Firefoxu</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -770,22 +768,6 @@
   <string name="preferences_account_settings">Nastavenia účtu</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Automaticky dokončovať URL adresy</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">Návrhy od sponzorov</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">Podporte %1$s príležitostnými sponzorovanými návrhmi</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">Návrhy od %1$su</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">Získajte návrhy z webu súvisiace s vaším vyhľadávaním</string>
-  <!-- Preference title for switch preference to show search optimization cards -->
-  <string name="preferences_show_search_optimization_cards" tools:ignore="BrandUsage">Získavať návrhy od Mozilly počas písania</string>
   <!-- Preference for link sharing -->
   <string name="preferences_link_sharing">Zdieľanie odkazov</string>
   <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->

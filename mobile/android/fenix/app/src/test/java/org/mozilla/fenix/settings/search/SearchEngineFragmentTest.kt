@@ -192,19 +192,4 @@ class SearchEngineFragmentTest {
         fragment.onPreferenceTreeClick(manageShortcutsPreference)
         verify { fragment.openSearchShortcutsSettings() }
     }
-
-    @Test
-    fun `GIVEN pref_key_learn_about_fx_suggest preference WHEN clicked THEN navigates to Fx Suggest SUMO page`() {
-        every { fragment.openLearnMoreLink() } just Runs
-
-        val learnAboutFxSuggestKey = testContext.getString(R.string.pref_key_learn_about_fx_suggest)
-        val learnAboutFxSuggestPreference = spyk(Preference(testContext)) {
-            every { key } returns learnAboutFxSuggestKey
-        }
-
-        every { fragment.findPreference<Preference>(learnAboutFxSuggestKey) } returns learnAboutFxSuggestPreference
-
-        fragment.onPreferenceTreeClick(learnAboutFxSuggestPreference)
-        verify { fragment.openLearnMoreLink() }
-    }
 }

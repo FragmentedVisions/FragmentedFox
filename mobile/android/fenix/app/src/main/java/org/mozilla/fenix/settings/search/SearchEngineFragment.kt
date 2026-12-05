@@ -23,11 +23,9 @@ import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.ext.navigateWithBreadcrumb
-import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.settings.SharedPreferenceUpdater
-import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.settings.requirePreference
 import org.mozilla.fenix.utils.canShowAddSearchWidgetPrompt
 import org.mozilla.fenix.utils.maybeShowAddSearchWidgetPrompt
@@ -44,19 +42,6 @@ class SearchEngineFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
             rootKey,
         )
 
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_sponsored_suggestions).apply {
-            isVisible = context.components.settings.enableFxSuggest
-        }
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_nonsponsored_suggestions).apply {
-            isVisible = context.components.settings.enableFxSuggest
-        }
-        requirePreference<CheckBoxPreference>(R.string.pref_key_search_optimization_cards).apply {
-            isVisible = context.components.settings.enableFxSuggest &&
-                    context.components.settings.isSearchOptimizationEnabled
-        }
-        requirePreference<Preference>(R.string.pref_key_learn_about_fx_suggest).apply {
-            isVisible = context.components.settings.enableFxSuggest
-        }
         requirePreference<Preference>(R.string.pref_key_search_widget_installed_2).apply {
             isVisible = canShowAddSearchWidgetPrompt(AppWidgetManager.getInstance(requireContext()))
         }
@@ -131,28 +116,6 @@ class SearchEngineFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
                 isChecked = context.components.settings.shouldShowClipboardSuggestions
             }
 
-        val showSponsoredSuggestionsPreference =
-            requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_sponsored_suggestions).apply {
-                isChecked = context.components.settings.showSponsoredSuggestions
-                summary = getString(
-                    R.string.preferences_show_sponsored_suggestions_summary,
-                    getString(R.string.app_name),
-                )
-            }
-
-        val showNonSponsoredSuggestionsPreference =
-            requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_nonsponsored_suggestions).apply {
-                isChecked = context.components.settings.showNonSponsoredSuggestions
-                title = getString(
-                    R.string.preferences_show_nonsponsored_suggestions,
-                    getString(R.string.app_name),
-                )
-            }
-        val showSuggestionCardsPreference =
-            requirePreference<CheckBoxPreference>(R.string.pref_key_search_optimization_cards).apply {
-                isChecked = context.components.settings.shouldShowSearchOptimizationCards
-            }
-
         searchWidgetPreference.onPreferenceChangeListener = object : SharedPreferenceUpdater() {
             override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
                 // We cannot remove a widget added to device's homescreen so this cannot be toggled by users.
@@ -174,14 +137,6 @@ class SearchEngineFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
             searchSuggestionsInPrivatePreference.isEnabled = searchSuggestionsPreference.isChecked
             trendingSearchSuggestionsPreference.isEnabled =
                 getSelectedSearchEngine(requireContext())?.trendingUrl != null && searchSuggestionsPreference.isChecked
-            true
-        }
-
-        showSponsoredSuggestionsPreference.onPreferenceChangeListener = SharedPreferenceUpdater()
-        showNonSponsoredSuggestionsPreference.onPreferenceChangeListener = SharedPreferenceUpdater()
-        showSuggestionCardsPreference.onPreferenceChangeListener = SharedPreferenceUpdater()
-        showNonSponsoredSuggestionsPreference.setOnPreferenceClickListener {
-            showSuggestionCardsPreference.isEnabled = showNonSponsoredSuggestionsPreference.isChecked
             true
         }
     }
@@ -265,30 +220,9 @@ class SearchEngineFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
             getPreferenceKey(R.string.pref_key_search_widget_installed_2) -> {
                 maybeShowAddSearchWidgetPrompt(requireActivity())
             }
-            getPreferenceKey(R.string.pref_key_learn_about_fx_suggest) -> {
-                openLearnMoreLink()
-            }
         }
 
         return super.onPreferenceTreeClick(preference)
-    }
-
-    /**
-     * Opens the "Learn More" link for Firefox Suggest in a new browser tab.
-     *
-     * This function retrieves the appropriate SUMO (support.mozilla.org) URL
-     * for the Firefox Suggest topic and instructs the HomeActivity to open
-     * this URL in a new browser tab.
-     */
-    @VisibleForTesting
-    internal fun openLearnMoreLink() {
-        findNavController().openToBrowser()
-        requireComponents.useCases.fenixBrowserUseCases.loadUrlOrSearch(
-            searchTermOrURL = SupportUtils.getGenericSumoURLForTopic(
-                SupportUtils.SumoTopic.FX_SUGGEST,
-            ),
-            newTab = true,
-        )
     }
 
     /**

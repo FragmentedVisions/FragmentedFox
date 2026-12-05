@@ -620,8 +620,6 @@
   <string name="preferences_settings_address_bar">მისამართის ველის პარამეტრები</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">მისამართების ველში Firefox-შემოთავაზება</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">ვრცლად Firefox-შემოთავაზების შესახებ</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -770,22 +768,6 @@
   <string name="preferences_account_settings">ანგარიშის პარამეტრები</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ბმულების თვითდასრულება</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">შემოთავაზებები დამკვეთისგან</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">თანადგომისთვის იხილეთ შემოთავაზებები დამკვეთებისგან, %1$s დროდადრო რომ მოგაწვდით</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">შემოგთავაზებთ %1$s</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">შემოთავაზებები ვებსივრციდან თქვენ მიერ მოძიებულის შესაბამისად</string>
-  <!-- Preference title for switch preference to show search optimization cards -->
-  <string name="preferences_show_search_optimization_cards" tools:ignore="BrandUsage">შემოთავაზებებს აკრეფისთანავე მოგაწვდით Mozilla</string>
   <!-- Preference for link sharing -->
   <string name="preferences_link_sharing">ბმულის გაზიარება</string>
   <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->

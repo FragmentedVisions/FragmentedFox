@@ -524,8 +524,6 @@
   <string name="preferences_settings_address_bar">ᱴᱷᱤᱠᱬᱟᱹ ᱵᱟᱨ ᱠᱩᱥᱤᱭᱟᱜ</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">ᱴᱷᱤᱠᱬᱟᱹ ᱵᱟᱨ - Firefox Suggest</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Firefox Suggest ᱵᱟᱵᱚᱛ ᱰᱷᱮᱨ ᱥᱮᱬᱟᱭ ᱢᱮ</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -674,20 +672,6 @@
   <string name="preferences_account_settings">ᱠᱷᱟᱛᱟ ᱨᱮᱭᱟᱜ ᱥᱟᱡᱟᱣ ᱠᱚ</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">URLs ᱟᱡ ᱛᱮ ᱯᱩᱨᱟᱹᱣᱼᱜ ᱢᱟ</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">ᱰᱷᱟᱶᱨᱟ ᱠᱚᱣᱟᱜ ᱵᱟᱛᱟᱣᱠᱚ</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">ᱚᱠᱛᱚ-ᱠᱟᱹᱣᱰᱤ ᱥᱚᱯᱚᱱᱥᱟᱨ ᱥᱟᱠᱟᱢ ᱛᱮ %1$s ᱠᱚ ᱥᱚᱦᱚᱫ ᱢᱮ</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">%1$s ᱠᱷᱚᱱ ᱵᱟᱛᱟᱣᱟᱜ</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">ᱣᱮᱵᱽ ᱠᱷᱚᱱ ᱟᱢᱟᱜ ᱥᱮᱸᱫᱽᱨᱟ ᱵᱟᱵᱚᱛ ᱵᱟᱛᱟᱣᱠᱚ ᱧᱟᱢ ᱢᱮ</string>
   <!-- Preference for link sharing -->
   <string name="preferences_link_sharing">ᱞᱤᱝᱠ ᱦᱟᱹᱴᱤᱧ</string>
   <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->

@@ -12,7 +12,6 @@ import io.mockk.verify
 import io.mockk.verifyAll
 import mozilla.components.feature.autofill.facts.AutofillFacts
 import mozilla.components.feature.awesomebar.facts.AwesomeBarFacts
-import mozilla.components.feature.awesomebar.facts.SuggestionCardType
 import mozilla.components.feature.awesomebar.provider.BookmarksStorageSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.ClipboardSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.HistoryStorageSuggestionProvider
@@ -847,44 +846,6 @@ class MetricControllerTest {
         assertNotNull(Awesomebar.recentSearchSuggestionsDisplayed.testGetValue())
         assertNotNull(Awesomebar.recentSearchSuggestionsDisplayed.testGetValue()!![0].extra)
         assertEquals("4", Awesomebar.recentSearchSuggestionsDisplayed.testGetValue()!![0].extra!!["count"])
-
-        // Verify optimized suggestion cards displayed
-        assertNull(Awesomebar.optimizedSuggestionCardDisplayed.testGetValue())
-        fact = Fact(
-            Component.FEATURE_AWESOMEBAR,
-            Action.DISPLAY,
-            AwesomeBarFacts.Items.OPTIMIZED_SUGGESTION_CARD_DISPLAYED,
-            SuggestionCardType.SPORTS.value,
-            mapOf("extra" to "basketball"),
-        )
-
-        with(controller) {
-            fact.process()
-        }
-
-        assertNotNull(Awesomebar.optimizedSuggestionCardDisplayed.testGetValue())
-        assertNotNull(Awesomebar.optimizedSuggestionCardDisplayed.testGetValue()!![0].extra)
-        assertEquals("sports", Awesomebar.optimizedSuggestionCardDisplayed.testGetValue()!![0].extra!!["card_type"])
-        assertEquals("basketball", Awesomebar.optimizedSuggestionCardDisplayed.testGetValue()!![0].extra!!["extra"])
-
-        // Verify optimized suggestion cards clicked
-        assertNull(Awesomebar.optimizedSuggestionCardClicked.testGetValue())
-        fact = Fact(
-            Component.FEATURE_AWESOMEBAR,
-            Action.CLICK,
-            AwesomeBarFacts.Items.OPTIMIZED_SUGGESTION_CARD_CLICKED,
-            SuggestionCardType.STOCKS.value,
-            mapOf("extra" to "up"),
-        )
-
-        with(controller) {
-            fact.process()
-        }
-
-        assertNotNull(Awesomebar.optimizedSuggestionCardClicked.testGetValue())
-        assertNotNull(Awesomebar.optimizedSuggestionCardClicked.testGetValue()!![0].extra)
-        assertEquals("stocks", Awesomebar.optimizedSuggestionCardClicked.testGetValue()!![0].extra!!["card_type"])
-        assertEquals("up", Awesomebar.optimizedSuggestionCardClicked.testGetValue()!![0].extra!!["extra"])
     }
 
     @Test

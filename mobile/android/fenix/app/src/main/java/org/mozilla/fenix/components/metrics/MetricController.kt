@@ -16,8 +16,6 @@ import mozilla.components.feature.awesomebar.provider.HistoryStorageSuggestionPr
 import mozilla.components.feature.awesomebar.provider.SearchSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.SessionSuggestionProvider
 import mozilla.components.feature.contextmenu.facts.ContextMenuFacts
-import mozilla.components.feature.fxsuggest.FxSuggestInteractionInfo
-import mozilla.components.feature.fxsuggest.facts.FxSuggestFacts
 import mozilla.components.feature.media.facts.MediaFacts
 import mozilla.components.feature.prompts.dialog.GeneratedPasswordFacts
 import mozilla.components.feature.prompts.dialog.LoginDialogFacts
@@ -48,14 +46,12 @@ import org.mozilla.fenix.GleanMetrics.ContextMenu
 import org.mozilla.fenix.GleanMetrics.ContextualMenu
 import org.mozilla.fenix.GleanMetrics.CreditCards
 import org.mozilla.fenix.GleanMetrics.Events
-import org.mozilla.fenix.GleanMetrics.FxSuggest
 import org.mozilla.fenix.GleanMetrics.GeneratedPasswordDialog
 import org.mozilla.fenix.GleanMetrics.LoginDialog
 import org.mozilla.fenix.GleanMetrics.Logins
 import org.mozilla.fenix.GleanMetrics.MediaNotification
 import org.mozilla.fenix.GleanMetrics.MediaState
 import org.mozilla.fenix.GleanMetrics.PerfAwesomebar
-import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.GleanMetrics.ProgressiveWebApp
 import org.mozilla.fenix.GleanMetrics.SitePermissions
 import org.mozilla.fenix.GleanMetrics.Sync
@@ -66,7 +62,6 @@ import org.mozilla.fenix.telemetry.ACTION_TAB_COUNTER_CLICKED
 import org.mozilla.fenix.telemetry.ACTION_TAB_COUNTER_LONG_CLICKED
 import org.mozilla.fenix.telemetry.SOURCE_ADDRESS_BAR
 import org.mozilla.fenix.utils.Settings
-import java.util.UUID
 import mozilla.components.compose.browser.awesomebar.AwesomeBarFacts as ComposeAwesomeBarFacts
 
 interface MetricController {
@@ -333,22 +328,6 @@ internal class ReleaseMetricController(
         Component.FEATURE_AWESOMEBAR to AwesomeBarFacts.Items.SEARCH_TERM_SUGGESTION_CLICKED -> {
             Awesomebar.searchTermSuggestionClicked.record(NoExtras())
         }
-        Component.FEATURE_AWESOMEBAR to AwesomeBarFacts.Items.OPTIMIZED_SUGGESTION_CARD_DISPLAYED -> {
-            Awesomebar.optimizedSuggestionCardDisplayed.record(
-                Awesomebar.OptimizedSuggestionCardDisplayedExtra(
-                    cardType = value,
-                    extra = metadata?.get("extra")?.toString(),
-                ),
-            )
-        }
-        Component.FEATURE_AWESOMEBAR to AwesomeBarFacts.Items.OPTIMIZED_SUGGESTION_CARD_CLICKED -> {
-            Awesomebar.optimizedSuggestionCardClicked.record(
-                Awesomebar.OptimizedSuggestionCardClickedExtra(
-                    cardType = value,
-                    extra = metadata?.get("extra")?.toString(),
-                ),
-            )
-        }
         Component.FEATURE_CONTEXTMENU to ContextMenuFacts.Items.TEXT_SELECTION_OPTION -> {
             when (metadata?.get("textSelectionOption")?.toString()) {
                 CONTEXT_MENU_COPY -> ContextualMenu.copyTapped.record(NoExtras())
@@ -359,66 +338,6 @@ internal class ReleaseMetricController(
                 CONTEXT_MENU_SHARE -> ContextualMenu.shareTapped.record(NoExtras())
                 else -> Unit
             }
-        }
-
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.AMP_SUGGESTION_CLICKED,
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.WIKIPEDIA_SUGGESTION_CLICKED,
-        -> {
-            val clickInfo = metadata?.get(FxSuggestFacts.MetadataKeys.INTERACTION_INFO)
-
-            // Record an event for this click in the `events` ping. These events include the `client_id`.
-            when (clickInfo) {
-                is FxSuggestInteractionInfo.Amp -> {
-                    Awesomebar.sponsoredSuggestionClicked.record(
-                        Awesomebar.SponsoredSuggestionClickedExtra(
-                            provider = "amp",
-                        ),
-                    )
-                }
-                is FxSuggestInteractionInfo.Wikipedia -> {
-                    Awesomebar.nonSponsoredSuggestionClicked.record(
-                        Awesomebar.NonSponsoredSuggestionClickedExtra(
-                            provider = "wikipedia",
-                        ),
-                    )
-                }
-            }
-
-            // Submit a separate `fx-suggest` ping for this click. These pings do not include the `client_id`.
-            FxSuggest.pingType.set("fxsuggest-click")
-            (metadata?.get(FxSuggestFacts.MetadataKeys.CLIENT_COUNTRY) as? String)?.let {
-                FxSuggest.country.set(it)
-            }
-            FxSuggest.isClicked.set(true)
-            (metadata?.get(FxSuggestFacts.MetadataKeys.POSITION) as? Long)?.let {
-                FxSuggest.position.set(it)
-            }
-            when (clickInfo) {
-                is FxSuggestInteractionInfo.Amp -> {
-                    FxSuggest.blockId.set(clickInfo.blockId)
-                    FxSuggest.advertiser.set(clickInfo.advertiser)
-                    FxSuggest.reportingUrl.set(clickInfo.reportingUrl)
-                    FxSuggest.iabCategory.set(clickInfo.iabCategory)
-                    FxSuggest.contextId.set(UUID.fromString(clickInfo.contextId))
-                }
-                is FxSuggestInteractionInfo.Wikipedia -> {
-                    FxSuggest.advertiser.set("wikipedia")
-                    FxSuggest.contextId.set(UUID.fromString(clickInfo.contextId))
-                }
-            }
-            Pings.fxSuggest.submit()
-        }
-
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.AMP_SUGGESTION_IMPRESSED,
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.WIKIPEDIA_SUGGESTION_IMPRESSED,
-        -> recordFxSuggestImpression(metadata)
-
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.SUGGESTION_QUERY_COUNT -> {
-            FxSuggest.pingType.set("fxsuggest-query")
-            (metadata?.get("query_count") as? Long)?.let {
-                FxSuggest.queryCount.set(it)
-            }
-            Pings.fxSuggestApi.submit()
         }
 
         Component.FEATURE_PWA to ProgressiveWebAppFacts.Items.HOMESCREEN_ICON_TAP -> {
@@ -532,60 +451,6 @@ internal class ReleaseMetricController(
             .forEach { it.stop() }
 
         initialized.remove(type)
-    }
-
-    private fun recordFxSuggestImpression(metadata: Map<String, Any>?) {
-        val impressionInfo = metadata?.get(FxSuggestFacts.MetadataKeys.INTERACTION_INFO)
-        val engagementAbandoned = metadata?.get(FxSuggestFacts.MetadataKeys.ENGAGEMENT_ABANDONED) as? Boolean
-            ?: false
-
-        // Record an event for this impression in the `events` ping. These events include the `client_id`, and
-        // we record them for engaged and abandoned search sessions.
-        when (impressionInfo) {
-            is FxSuggestInteractionInfo.Amp -> {
-                Awesomebar.sponsoredSuggestionImpressed.record(
-                    Awesomebar.SponsoredSuggestionImpressedExtra(
-                        provider = "amp",
-                    ),
-                )
-            }
-            is FxSuggestInteractionInfo.Wikipedia -> {
-                Awesomebar.nonSponsoredSuggestionImpressed.record(
-                    Awesomebar.NonSponsoredSuggestionImpressedExtra(
-                        provider = "wikipedia",
-                    ),
-                )
-            }
-        }
-
-        // Submit a separate `fx-suggest` ping for this impression. These pings do not include the `client_id`,
-        // and we submit them for engaged search sessions only.
-        if (engagementAbandoned) return
-
-        FxSuggest.pingType.set("fxsuggest-impression")
-        (metadata?.get(FxSuggestFacts.MetadataKeys.CLIENT_COUNTRY) as? String)?.let {
-            FxSuggest.country.set(it)
-        }
-        (metadata?.get(FxSuggestFacts.MetadataKeys.IS_CLICKED) as? Boolean)?.let {
-            FxSuggest.isClicked.set(it)
-        }
-        (metadata?.get(FxSuggestFacts.MetadataKeys.POSITION) as? Long)?.let {
-            FxSuggest.position.set(it)
-        }
-        when (impressionInfo) {
-            is FxSuggestInteractionInfo.Amp -> {
-                FxSuggest.blockId.set(impressionInfo.blockId)
-                FxSuggest.advertiser.set(impressionInfo.advertiser)
-                FxSuggest.reportingUrl.set(impressionInfo.reportingUrl)
-                FxSuggest.iabCategory.set(impressionInfo.iabCategory)
-                FxSuggest.contextId.set(UUID.fromString(impressionInfo.contextId))
-            }
-            is FxSuggestInteractionInfo.Wikipedia -> {
-                FxSuggest.advertiser.set("wikipedia")
-                FxSuggest.contextId.set(UUID.fromString(impressionInfo.contextId))
-            }
-        }
-        Pings.fxSuggest.submit()
     }
 
     private fun isInitialized(type: MetricServiceType): Boolean = initialized.contains(type)

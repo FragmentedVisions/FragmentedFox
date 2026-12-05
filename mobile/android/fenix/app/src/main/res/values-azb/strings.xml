@@ -315,8 +315,6 @@
   <string name="preferences_settings_address_bar">آدرس چوبوغو ترجیح‌لری</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">آدرس چوبوغو -فایرفاکس تکلیفی</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">فایرفاکس تکلیفی حاقیندا آرتیق بیلگی آلین</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -443,20 +441,6 @@
   <string name="preferences_account_settings">حساب تنظیم‌لری</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">اؤزاؤزونه URL تکمیل‌لشمه‌سی</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">اسپانسرلردن تکلیف‌لر</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">بعضاً اسپانسرلیق تکلیف‌لری ایله %1$s -یی آرخالایین.</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">%1$s تکلیف‌لری</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">وب‌دن آختاریْنیزلا باغلیْ تکلیف‌لری آلیْن.</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">اَپ‌لرده باغلانتی‌ْلاری آچیْن.</string>
   <!-- Preference for open links in third party apps always open in apps option -->

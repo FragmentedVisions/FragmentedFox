@@ -6,7 +6,6 @@ package org.mozilla.fenix.search.awesomebar
 
 import android.net.Uri
 import androidx.annotation.VisibleForTesting
-import kotlinx.coroutines.CoroutineScope
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.state.searchEngines
 import mozilla.components.concept.awesomebar.AwesomeBar
@@ -14,7 +13,6 @@ import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.awesomebar.provider.BookmarksStorageSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.CombinedHistorySuggestionProvider
 import mozilla.components.feature.awesomebar.provider.DEFAULT_RECENT_SEARCH_SUGGESTION_LIMIT
-import mozilla.components.feature.awesomebar.provider.FlightsOnlineSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.HistoryStorageSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.RecentSearchSuggestionsProvider
 import mozilla.components.feature.awesomebar.provider.SearchActionProvider
@@ -22,11 +20,7 @@ import mozilla.components.feature.awesomebar.provider.SearchEngineSuggestionProv
 import mozilla.components.feature.awesomebar.provider.SearchSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.SearchTermSuggestionsProvider
 import mozilla.components.feature.awesomebar.provider.SessionSuggestionProvider
-import mozilla.components.feature.awesomebar.provider.SportsOnlineSuggestionProvider
-import mozilla.components.feature.awesomebar.provider.StocksOnlineSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.TrendingSearchProvider
-import mozilla.components.feature.fxsuggest.FxSuggestSuggestionProvider
-import mozilla.components.feature.fxsuggest.datasource.CombinedOnlineSuggestionDataSource
 import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.session.SessionUseCases.LoadUrlUseCase
 import mozilla.components.feature.syncedtabs.DeviceIndicators
@@ -34,13 +28,11 @@ import mozilla.components.feature.syncedtabs.SyncedTabsStorageSuggestionProvider
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.support.ktx.android.net.sameHostWithoutMobileSubdomainAs
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
-import mozilla.components.support.ktx.kotlin.urlContainsQueryParameters
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.Core.Companion.METADATA_HISTORY_SUGGESTION_LIMIT
 import org.mozilla.fenix.components.Core.Companion.METADATA_SHORTCUT_SUGGESTION_LIMIT
-import org.mozilla.fenix.ext.containsQueryParameters
 import org.mozilla.fenix.search.SearchEngineSource
 
 /**
@@ -49,7 +41,6 @@ import org.mozilla.fenix.search.SearchEngineSource
 @Suppress("LongParameterList")
 class SearchSuggestionsProvidersBuilder(
     private val components: Components,
-    private val scope: CoroutineScope,
     private val browsingModeManager: BrowsingModeManager,
     private val includeSelectedTab: Boolean,
     private val loadUrlUseCase: LoadUrlUseCase,
@@ -67,7 +58,6 @@ class SearchSuggestionsProvidersBuilder(
     val defaultSearchActionProvider: SearchActionProvider
     var searchEngineSuggestionProvider: SearchEngineSuggestionProvider?
     val searchSuggestionProviderMap: MutableMap<SearchEngine, List<AwesomeBar.SuggestionProvider>>
-    val combinedOnlineDataSource: CombinedOnlineSuggestionDataSource = CombinedOnlineSuggestionDataSource(scope = scope)
 
     init {
         engineForSpeculativeConnects = when (browsingModeManager.mode) {
@@ -177,9 +167,7 @@ class SearchSuggestionsProvidersBuilder(
 
         if (state.showAllHistorySuggestions) {
             providersToAdd.add(
-                getHistoryProvider(
-                    filter = getFilterToExcludeSponsoredResults(state),
-                ),
+                getHistoryProvider(),
             )
         }
 
@@ -191,9 +179,7 @@ class SearchSuggestionsProvidersBuilder(
 
         if (state.showAllBookmarkSuggestions) {
             providersToAdd.add(
-                getBookmarksProvider(
-                    filter = getFilterToExcludeSponsoredResults(state),
-                ),
+                getBookmarksProvider(),
             )
         }
 
@@ -209,9 +195,7 @@ class SearchSuggestionsProvidersBuilder(
 
         if (state.showAllSyncedTabsSuggestions) {
             providersToAdd.add(
-                getSyncedTabsProvider(
-                    filter = getFilterToExcludeSponsoredResults(state),
-                ),
+                getSyncedTabsProvider(),
             )
         }
 
@@ -222,7 +206,6 @@ class SearchSuggestionsProvidersBuilder(
         }
 
         if (!browsingModeManager.mode.isPrivate && state.showAllSessionSuggestions) {
-            // Unlike other providers, we don't exclude sponsored suggestions for open tabs.
             providersToAdd.add(getLocalTabsProvider())
         }
 
@@ -230,62 +213,6 @@ class SearchSuggestionsProvidersBuilder(
             getFilterForCurrentEngineResults(state)?.let {
                 providersToAdd.add(getLocalTabsProvider(it))
             }
-        }
-
-        if (state.showSponsoredSuggestions || state.showNonSponsoredSuggestions) {
-            providersToAdd.add(
-                if (components.settings.boostAmpWikiSuggestions) {
-                    FxSuggestSuggestionProvider(
-                        loadUrlUseCase = loadUrlUseCase,
-                        includeSponsoredSuggestions = state.showSponsoredSuggestions,
-                        includeNonSponsoredSuggestions = state.showNonSponsoredSuggestions,
-                        suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
-                        sponsoredSuggestionDescription = suggestionsStringsProvider.getSponsoredSuggestionDescription(),
-                        contextId = components.settings.contileContextId,
-                        scorer = FxSuggestionExperimentScorer(),
-                    )
-                } else {
-                    FxSuggestSuggestionProvider(
-                        loadUrlUseCase = loadUrlUseCase,
-                        includeSponsoredSuggestions = state.showSponsoredSuggestions,
-                        includeNonSponsoredSuggestions = state.showNonSponsoredSuggestions,
-                        suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
-                        sponsoredSuggestionDescription = suggestionsStringsProvider.getSponsoredSuggestionDescription(),
-                        contextId = components.settings.contileContextId,
-                    )
-                },
-            )
-        }
-
-        if (state.showStocksSuggestions) {
-            providersToAdd.add(
-                StocksOnlineSuggestionProvider(
-                    searchUseCase = searchUseCase,
-                    dataSource = combinedOnlineDataSource,
-                    suggestionsHeader = suggestionsStringsProvider.firefoxSuggestOnlineHeader,
-                ),
-            )
-        }
-
-        if (state.showSportsSuggestions) {
-            providersToAdd.add(
-                SportsOnlineSuggestionProvider(
-                    icons = components.core.icons,
-                    searchUseCase = searchUseCase,
-                    dataSource = combinedOnlineDataSource,
-                    suggestionsHeader = suggestionsStringsProvider.firefoxSuggestOnlineHeader,
-                ),
-            )
-        }
-
-        if (state.showFlightsSuggestions) {
-            providersToAdd.add(
-                FlightsOnlineSuggestionProvider(
-                    loadUrlUseCase = loadUrlUseCase,
-                    dataSource = combinedOnlineDataSource,
-                    suggestionsHeader = suggestionsStringsProvider.firefoxSuggestOnlineHeader,
-                ),
-            )
         }
 
         providersToAdd.add(requireNotNull(searchEngineSuggestionProvider))
@@ -514,16 +441,6 @@ class SearchSuggestionsProvidersBuilder(
         }
 
     /**
-     * Returns a [SearchResultFilter] that excludes sponsored results.
-     */
-    internal fun getFilterToExcludeSponsoredResults(state: SearchProviderState): SearchResultFilter? =
-        if (state.showSponsoredSuggestions) {
-            SearchResultFilter.ExcludeSponsored(components.settings.frecencyFilterQuery)
-        } else {
-            null
-        }
-
-    /**
      * Data based on which the search suggestions providers list should be built.
      *
      * @property showSearchTermHistory Whether to show the search term history.
@@ -540,11 +457,6 @@ class SearchSuggestionsProvidersBuilder(
      * @property showSessionSuggestionsForCurrentEngine Whether to show session suggestions
      * for the current search engine.
      * @property showAllSessionSuggestions Whether to show all session suggestions.
-     * @property showSponsoredSuggestions Whether to show sponsored suggestions.
-     * @property showNonSponsoredSuggestions Whether to show non-sponsored suggestions.
-     * @property showStocksSuggestions Whether to show optimized search suggestion stock cards.
-     * @property showSportsSuggestions Whether to show optimized search suggestion sport cards.
-     * @property showFlightsSuggestions Whether to show optimized search suggestion flight cards.
      * @property showTrendingSearches Whether to show trending searches.
      * @property showRecentSearches Whether to show recent searches.
      * @property searchEngineSource Hoe the current search engine was selected.
@@ -560,11 +472,6 @@ class SearchSuggestionsProvidersBuilder(
         val showAllSyncedTabsSuggestions: Boolean,
         val showSessionSuggestionsForCurrentEngine: Boolean,
         val showAllSessionSuggestions: Boolean,
-        val showSponsoredSuggestions: Boolean,
-        val showNonSponsoredSuggestions: Boolean,
-        val showStocksSuggestions: Boolean,
-        val showSportsSuggestions: Boolean,
-        val showFlightsSuggestions: Boolean,
         val showTrendingSearches: Boolean,
         val showRecentSearches: Boolean,
         val searchEngineSource: SearchEngineSource,
@@ -581,18 +488,11 @@ class SearchSuggestionsProvidersBuilder(
         data class CurrentEngine(val resultsUri: Uri) : SearchResultFilter
 
         /**
-         * A filter that excludes sponsored suggestions, whose URLs contain the given
-         * [queryParameter].
-         */
-        data class ExcludeSponsored(val queryParameter: String) : SearchResultFilter
-
-        /**
          * Returns `true` if the suggestion with the given [uri] should be included in the
          * suggestions returned from the provider.
          */
         fun shouldIncludeUri(uri: Uri): Boolean = when (this) {
             is CurrentEngine -> this.resultsUri.sameHostWithoutMobileSubdomainAs(uri)
-            is ExcludeSponsored -> !uri.containsQueryParameters(queryParameter)
         }
 
         /**
@@ -601,7 +501,6 @@ class SearchSuggestionsProvidersBuilder(
          */
         fun shouldIncludeUrl(url: String): Boolean = when (this) {
             is CurrentEngine -> resultsUri.host == url.tryGetHostFromUrl()
-            is ExcludeSponsored -> !url.urlContainsQueryParameters(queryParameter)
         }
     }
 

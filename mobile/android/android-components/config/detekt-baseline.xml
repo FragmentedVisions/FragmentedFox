@@ -151,9 +151,6 @@
     <ID>HardcodedPaddingUsage:EmailMaskPrompt.kt$(horizontal = 12.dp)</ID>
     <ID>HardcodedPaddingUsage:EmailMaskPrompt.kt$(horizontal = 12.dp, vertical = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:EmailMaskPrompt.kt$(horizontal = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:FlightSuggestion.kt$( bottom = 4.dp, top = if (airlineName == null) 8.dp else 4.dp, )</ID>
-    <ID>HardcodedPaddingUsage:FlightSuggestion.kt$(end = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:FlightSuggestion.kt$(horizontal = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:FloatingActionButton.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:FullDisplayToolbar.kt$( horizontal = when (isSmallWidthScreen) { true -&gt; NO_TOOLBAR_PADDING_DP.dp else -&gt; LARGE_TOOLBAR_PADDING_DP.dp }, )</ID>
     <ID>HardcodedPaddingUsage:FullDisplayToolbar.kt$( start = when (browserActionsStart.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, top = TOOLBAR_PADDING_DP.dp, end = when (browserActionsEnd.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, bottom = when (gravity) { Top -&gt; TOOLBAR_PADDING_DP Bottom -&gt; if (browserActionsEnd.isEmpty()) NO_TOOLBAR_PADDING_DP else TOOLBAR_PADDING_DP }.dp, )</ID>
@@ -195,9 +192,6 @@
     <ID>HardcodedPaddingUsage:SelectProviderDialog.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:SelectProviderDialog.kt$(horizontal = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:SnackbarScreen.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:SportSuggestion.kt$(horizontal = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:StockSuggestion.kt$(end = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:StockSuggestion.kt$(start = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:Suggestion.kt$(12.dp)</ID>
     <ID>HardcodedPaddingUsage:Suggestion.kt$(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:Suggestion.kt$(start = 2.dp, end = 8.dp)</ID>

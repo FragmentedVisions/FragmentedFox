@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavDirections
 import androidx.navigation.findNavController
@@ -33,7 +32,6 @@ import kotlinx.coroutines.launch
 import mozilla.components.compose.base.button.FilledButton
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.Config
-import org.mozilla.fenix.FeatureFlags
 import org.mozilla.fenix.R
 import org.mozilla.fenix.debugsettings.data.DefaultDebugSettingsRepository
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
@@ -157,10 +155,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
 
-        requirePreference<Preference>(R.string.pref_key_search_optimization).apply {
-            isVisible = Config.channel.isNightlyOrDebug || Config.channel.isBeta
-        }
-
         requirePreference<SwitchPreferenceCompat>(
             R.string.pref_key_use_minimal_bottom_toolbar_while_entering_text,
         ).apply {
@@ -203,11 +197,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
 
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_merino_client).apply {
-            isChecked = settings.enableMerinoClient
-            onPreferenceChangeListener = SharedPreferenceUpdater()
-        }
-
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_unified_trust_panel).apply {
             isChecked = settings.enableUnifiedTrustPanel
             onPreferenceChangeListener = SharedPreferenceUpdater()
@@ -245,27 +234,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
                     context.components.core.engine.settings.lnaTrackerBlockingEnabled =
                         newValue as Boolean
                     return super.onPreferenceChange(preference, newValue)
-                }
-            }
-        }
-
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_fxsuggest).apply {
-            isVisible = FeatureFlags.FX_SUGGEST
-            isChecked = settings.enableFxSuggest
-            onPreferenceChangeListener = object : Preference.OnPreferenceChangeListener {
-                override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
-                    val newBooleanValue = newValue as? Boolean ?: return false
-                    val ingestionScheduler =
-                        requireContext().components.fxSuggest.ingestionScheduler
-                    if (newBooleanValue) {
-                        ingestionScheduler.startPeriodicIngestion()
-                    } else {
-                        ingestionScheduler.stopPeriodicIngestion()
-                    }
-                    requireComponents.settings.preferences.edit {
-                        putBoolean(preference.key, newBooleanValue)
-                    }
-                    return true
                 }
             }
         }
@@ -433,10 +401,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
         val directions = when (preference.key) {
             resources.getString(R.string.pref_key_remote_settings_server) -> {
                 SecretSettingsFragmentDirections.actionSecretSettingsFragmentToRemoteSettingsServerFragment()
-            }
-
-            resources.getString(R.string.pref_key_search_optimization) -> {
-                SecretSettingsFragmentDirections.actionSecretSettingsFragmentToSearchOptimizationFragment()
             }
 
             else -> return super.onPreferenceTreeClick(preference)

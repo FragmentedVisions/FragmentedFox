@@ -363,8 +363,6 @@
   <string name="preferences_settings_address_bar">Адрес юлына кагылышлы көйләүләр</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Адрес юлы - Firefox Suggest</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Firefox Suggest турында күбрәк белү</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -481,13 +479,6 @@
   <string name="preferences_account_settings">Хисап язмасы көйләүләре</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">URL aдресларын автотәмамлау</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">Иганәчеләрдән тәкъдимнәр</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">%1$s тәкъдимнәре</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Сылтамаларны кушымталарда ачу</string>
   <!-- Preference for open links in third party apps always open in apps option -->

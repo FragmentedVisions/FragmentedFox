@@ -613,15 +613,11 @@ class FenixSearchMiddlewareTest {
         searchEngineSource: SearchEngineSource = SearchEngineSource.Default(searchEngine = mockk()),
         defaultEngine: SearchEngine? = mockk(),
         showHistorySuggestionsForCurrentEngine: Boolean = true,
-        showSponsoredSuggestions: Boolean = true,
-        showNonSponsoredSuggestions: Boolean = true,
     ): SearchFragmentState = EMPTY_SEARCH_FRAGMENT_STATE.copy(
         searchEngineSource = searchEngineSource,
         defaultEngine = defaultEngine,
         showSearchTermHistory = true,
         showHistorySuggestionsForCurrentEngine = showHistorySuggestionsForCurrentEngine,
-        showSponsoredSuggestions = showSponsoredSuggestions,
-        showNonSponsoredSuggestions = showNonSponsoredSuggestions,
         showQrButton = true,
     )
 

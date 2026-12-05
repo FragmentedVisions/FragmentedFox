@@ -338,8 +338,6 @@
   <string name="preferences_settings_address_bar">ලිපින තීරුවේ අභිප්‍රේත</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">ලිපින තීරුව - ෆයර්ෆොක්ස් යෝජනා</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් යෝජනා ගැන තව දැනගන්න</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -468,20 +466,6 @@
   <string name="preferences_account_settings">ගිණුමේ සැකසුම්</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ඒ.ස.නි. ස්වයං පිරවීම</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">අනුග්‍රහකයින්ගෙන් යෝජනා</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">ඉඳහිට අනුග්‍රහක යෝජනා හරහා %1$s සඳහා සහාය වන්න</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">%1$s වෙතින් යෝජනා</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">ඔබගේ සෙවීමට අදාළ යෝජනා අන්තර්ජාලයෙන් ලබා ගන්න</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">යෙදුම්වල සබැඳි අරින්න</string>
   <!-- Preference for open links in third party apps always open in apps option -->

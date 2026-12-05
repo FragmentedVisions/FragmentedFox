@@ -865,33 +865,6 @@ projects:
     - components:support-utils
     - components:tooling-lint
     - components:ui-icons
-  components:feature-fxsuggest:
-    description: A component for accessing Firefox Suggest search suggestions.
-    path: components/feature/fxsuggest
-    publish: true
-    upstream_dependencies:
-    - components:browser-errorpages
-    - components:browser-state
-    - components:concept-awesomebar
-    - components:concept-base
-    - components:concept-engine
-    - components:concept-fetch
-    - components:concept-storage
-    - components:concept-storage-bookmarks
-    - components:concept-toolbar
-    - components:feature-session
-    - components:lib-publicsuffixlist
-    - components:lib-state
-    - components:service-nimbus
-    - components:support-appservices
-    - components:support-base
-    - components:support-ktx
-    - components:support-locale
-    - components:support-remotesettings
-    - components:support-test
-    - components:support-utils
-    - components:tooling-lint
-    - components:ui-icons
   components:feature-importer:
     description: A feature that handles importing bookmarks and passwords.
     path: components/feature/importer

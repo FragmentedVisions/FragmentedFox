@@ -47,7 +47,6 @@ object SupportUtils {
         CUSTOM_SEARCH_ENGINES("custom-search-engines"),
         SYNC_SETUP("how-set-firefox-sync-firefox-android"),
         SMARTBLOCK("smartblock-enhanced-tracking-protection"),
-        SPONSOR_PRIVACY("sponsor-privacy"),
         HTTPS_ONLY_MODE("https-only-mode-firefox-android"),
         DNS_OVER_HTTPS("configure-dns-over-https-protection-levels-firefox-android"),
         DNS_OVER_HTTPS_LOCAL_PROVIDER(
@@ -55,7 +54,6 @@ object SupportUtils {
         ),
         DNS_OVER_HTTPS_NETWORK("configure-dns-over-https-protection-levels-firefox-android"),
         UNSIGNED_ADDONS("unsigned-addons"),
-        FX_SUGGEST("search-suggestions-firefox"),
         TRANSLATIONS("android-translation"),
         AI_CONTROLS("android-ai-controls"),
         MANAGE_OPTIONAL_EXTENSION_PERMISSIONS("manage-optional-permissions-android-extensions"),

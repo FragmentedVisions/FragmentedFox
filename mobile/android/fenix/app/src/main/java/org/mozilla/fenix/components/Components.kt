@@ -318,8 +318,6 @@ class Components(private val context: Context) {
         null
     }
 
-    val fxSuggest by lazyMonitored { FxSuggest(context, remoteSettingsService.value, analytics.crashReporter) }
-
     val settingsIndexer by lazyMonitored {
         DefaultFenixSettingsIndexer(
             context = context,

@@ -26,6 +26,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 
 ## On `NonStable--test` but not built yet
 
+- Sponsored and online suggestion code deleted (Contile, Mozilla Ads Client, Merino manifest and client, Firefox Suggest, stocks, sports and flights cards, the Add shortcut sheet's popular sites list). See [removed](./removed.md). Written without a local compile, so the first build after it may show a compile error.
 - Small leftovers removed (see [maintenance](./maintenance.md)): an unused constant, a Mozilla link, three unused drawables. Mozilla CI and developer files, the benchmark module, the broken-site reporter and the What's new bookkeeping deleted (see [maintenance](./maintenance.md) and [removed](./removed.md)); this changes Gradle project setup, so the next build confirms it.
 
 ## Still to do by hand

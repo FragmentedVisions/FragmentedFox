@@ -335,8 +335,6 @@
   <string name="preferences_settings_address_bar">پتے آلا بار ترجیحاں</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">پتے آلا خانہ - فائر فاکس تجویز</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">فائر فاکس تجویز دے بارے ودھیک ڄاݨو</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -465,20 +463,6 @@
   <string name="preferences_account_settings">کھاتہ ترتیباں</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">خودکار مکمل یوآرایل آں</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">حمایت کرݨ آلیاں دی طرفوں تجویزاں</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">کݙان٘ہیں کݙان٘ہیں سپانسر تھئے ہوئے تجویزاں دے نال %1$s دی حمایت کرو</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">%1$s طرفوں تجویزاں</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">آپݨی ڳویڑ توں متعلق ویب کنوں تجویزاں حاصل کرو</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">لنک ایپاں وچ کھولو</string>
   <!-- Preference for open links in third party apps always open in apps option -->

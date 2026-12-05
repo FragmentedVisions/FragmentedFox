@@ -337,8 +337,6 @@
   <string name="preferences_settings_address_bar">Адресқәа рпанель архиарақәа</string>
   <!-- Preference Category for settings to Firefox Suggest -->
   <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Адресқәа рпанель - Firefox Адгалара</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Еиҳаны еилкаа Firefox Suggest иазкны</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -467,20 +465,6 @@
   <string name="preferences_account_settings">Ахыԥхьаӡара архиарақәа</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Автохарҭәаара URL</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">Аспонсорцәа рҟынтәи ажәалагалақәа</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">Аспонсорцәа рҟынтәи аамҭа-аамҭалатәи ажәалагалақәа рыла %1$s адгылара</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">Аҳәарақәа %1$s инаркны</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">Уԥшаара инақәыршәаны ауеб аҟынтәи аҳәарақәа уоурц</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Апрограммақәа рҿы азхьарԥшқәа аарттәуп</string>
   <!-- Preference for open links in third party apps always open in apps option -->

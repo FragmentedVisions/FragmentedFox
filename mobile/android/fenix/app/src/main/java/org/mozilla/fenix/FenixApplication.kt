@@ -52,7 +52,6 @@ import mozilla.components.concept.storage.FrecencyThresholdOption
 import mozilla.components.feature.addons.migration.DefaultSupportedAddonsChecker
 import mozilla.components.feature.addons.update.GlobalAddonDependencyProvider
 import mozilla.components.feature.autofill.AutofillUseCases
-import mozilla.components.feature.fxsuggest.GlobalFxSuggestDependencyProvider
 import mozilla.components.feature.search.ext.buildSearchUrl
 import mozilla.components.feature.search.ext.waitForSelectedOrDefaultSearchEngine
 import mozilla.components.feature.syncedtabs.commands.GlobalSyncedTabsCommandsProvider
@@ -359,8 +358,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             )
         }
 
-        GlobalFxSuggestDependencyProvider.initialize(components.fxSuggest.storage)
-
         visibilityLifecycleCallback = VisibilityLifecycleCallback(getSystemService())
         registerActivityLifecycleCallbacks(visibilityLifecycleCallback)
         registerActivityLifecycleCallbacks(MarkersActivityLifecycleCallbacks(components.core.engine))
@@ -417,10 +414,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         queueNimbusFetchInForeground(queue)
         queueDownloadWallpapers(queue)
 
-        if (components.settings.enableFxSuggest) {
-            queueSuggestIngest(queue)
-        }
-
         queueCollectProcessExitInfo(queue)
     }
 
@@ -468,16 +461,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                     components.core.historyMetadataService.cleanup(
                         System.currentTimeMillis() - Core.HISTORY_METADATA_MAX_AGE_IN_MS,
                     )
-
-                    // If Firefox Suggest is enabled, register a worker to periodically ingest
-                    // new search suggestions. The worker requires us to have called
-                    // `GlobalFxSuggestDependencyProvider.initialize`, which we did before
-                    // scheduling these tasks. When disabled we stop the periodic work.
-                    if (components.settings.enableFxSuggest) {
-                        components.fxSuggest.ingestionScheduler.startPeriodicIngestion()
-                    } else {
-                        components.fxSuggest.ingestionScheduler.stopPeriodicIngestion()
-                    }
                 }
                 components.core.fileUploadsDirCleaner.cleanUploadsDirectory()
             }
@@ -545,13 +528,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                 )
             }
         }
-
-    @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage
-    private fun queueSuggestIngest(queue: RunWhenReadyQueue) = runOnVisualCompleteness(queue) {
-        GlobalScope.launch(IO) {
-            components.fxSuggest.storage.runStartupIngestion()
-        }
-    }
 
     private fun queueDownloadWallpapers(queue: RunWhenReadyQueue) = runOnVisualCompleteness(queue) {
         downloadWallpapers()
@@ -972,8 +948,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
     ) {
         with(Preferences) {
             searchSuggestionsEnabled.set(settings.shouldShowSearchSuggestions)
-            showSponsorSuggestionsEnabled.set(settings.showSponsoredSuggestions)
-            showNonSponsorSuggestionsEnabled.set(settings.showNonSponsoredSuggestions)
             remoteDebuggingEnabled.set(settings.isRemoteDebuggingEnabled)
             studiesEnabled.set(settings.isExperimentationEnabled)
             telemetryEnabled.set(settings.isTelemetryEnabled)

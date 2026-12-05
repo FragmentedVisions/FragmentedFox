@@ -83,7 +83,6 @@
     <string name="pref_key_nimbus_last_fetch" translatable="false">pref_key_nimbus_last_fetch</string>
     <string name="pref_key_home_blocklist">pref_key_home_blocklist</string>
     <string name="pref_key_hidden_engines_restored" translatable="false">pref_key_hidden_engines_restored</string>
-    <string name="pref_key_enable_fxsuggest" translatable="false">pref_key_fxsuggest_enabled</string>
     <string name="pref_key_enable_debug_drawer" translatable="false">pref_key_enable_debug_drawer</string>
     <string name="pref_key_show_first_time_translation" translatable="false">pref_key_show_first_time_translation</string>
     <string name="pref_key_translations_offer" translatable="false">pref_key_translations_offer</string>
@@ -138,9 +137,6 @@
     <string name="pref_key_show_recent_search_suggestions" translatable="false">pref_key_show_recent_search_suggestions</string>
     <string name="pref_key_show_voice_search" translatable="false">pref_key_show_voice_search</string>
     <string name="pref_key_enable_autocomplete_urls" translatable="false">pref_key_enable_domain_autocomplete</string>
-    <string name="pref_key_show_sponsored_suggestions" translatable="false">pref_key_show_sponsored_suggestions</string>
-    <string name="pref_key_show_nonsponsored_suggestions" translatable="false">pref_key_show_nonsponsored_suggestions</string>
-    <string name="pref_key_learn_about_fx_suggest" translatable="false">pref_key_learn_about_fx_suggest</string>
     <string name="pref_key_use_remote_search_configuration" translatable="false">pref_key_use_remote_search_configuration</string>
 
     <!-- Site Permissions Settings -->
@@ -311,7 +307,6 @@
 
     <!-- Return to AMO - addon to install at the first app launch -->
 
-    <string name="pref_key_contile_context_id" translatable="false">pref_key_contile_context_id</string>
 
     <!-- Wallpaper Settings -->
     <string name="pref_key_wallpapers" translatable="false">pref_key_wallpapers</string>
@@ -331,10 +326,8 @@
     <string name="pref_key_top_sites_max_limit" translatable="false">pref_key_top_sites_max_limit</string>
     <!-- Whether or not the top sites section is shown on the home screen -->
     <string name="pref_key_show_top_sites" translatable="false">pref_key_show_top_sites</string>
-    <!-- Whether or not the sponsored shortcuts are shown along with the top recent sites shortcuts -->
     <!-- Query containing the search parameters to be hidden from the top frecent sites  -->
     <string name="pref_key_frecency_filter_query" translatable="false">pref_key_frecency_filter_query</string>
-    <!-- Whether or not the sponsored tiles should be shown to user. -->
 
     <!-- A value  of `true` means the PWA dialog has been showed or user already has PWAs installed -->
     <string name="pref_key_user_knows_about_pwa" translatable="false">pref_key_user_knows_about_pwa</string>
@@ -418,7 +411,6 @@
     <string name="pref_key_enable_homepage_as_new_tab" translatable="false">pref_key_enable_homepage_as_new_tab</string>
     <string name="pref_key_top_sites_pager" translatable="false">pref_key_top_sites_pager</string>
     <string name="pref_key_enable_add_shortcuts_improvement" translatable="false">pref_key_enable_add_shortcuts_improvement</string>
-    <string name="pref_key_enable_merino_client" translatable="false">pref_key_enable_merino_client</string>
     <string name="pref_key_enable_unified_trust_panel" translatable="false">pref_key_enable_unified_trust_panel</string>
     <string name="pref_key_use_minimal_bottom_toolbar_while_entering_text" translatable="false">pref_key_use_minimal_bottom_toolbar_while_entering_text</string>"
     <string name="pref_key_enable_address_sync" translatable="false">pref_key_enable_address_sync</string>"
@@ -509,12 +501,5 @@
 
     <!-- Voice Search in Display Toolbar -->
     <string name="pref_key_show_voice_search_in_display_toolbar" translatable="false">pref_key_show_voice_search_in_display_toolbar</string>
-    <!--  Search Optimization Cards  -->
-    <string name="pref_key_search_optimization" translatable="false">pref_key_search_optimization</string>
-    <string name="pref_key_search_optimization_feature" translatable="false">pref_key_search_optimization_feature</string>
-    <string name="pref_key_search_optimization_cards" translatable="false">pref_key_search_optimization_cards</string>
-    <string name="pref_key_search_optimization_stocks" translatable="false">pref_key_search_optimization_stocks</string>
-    <string name="pref_key_search_optimization_flights" translatable="false">pref_key_search_optimization_flights</string>
-    <string name="pref_key_search_optimization_sports" translatable="false">pref_key_search_optimization_sports</string>
 
 </resources>

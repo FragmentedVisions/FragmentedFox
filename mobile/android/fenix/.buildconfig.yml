@@ -42,7 +42,6 @@ projects:
     - components:feature-customtabs
     - components:feature-downloads
     - components:feature-findinpage
-    - components:feature-fxsuggest
     - components:feature-importer
     - components:feature-intent
     - components:feature-logins

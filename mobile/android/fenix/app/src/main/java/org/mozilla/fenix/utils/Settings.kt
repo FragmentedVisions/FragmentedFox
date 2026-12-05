@@ -39,13 +39,11 @@ import mozilla.components.support.utils.ext.packageManagerCompatHelper
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.FeatureFlags
-import org.mozilla.fenix.GleanMetrics.TopSites
 import org.mozilla.fenix.R
 import org.mozilla.fenix.autofill.address.RegionAddressFeatureGate
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.settings.counterPreference
 import org.mozilla.fenix.components.settings.featureFlagBooleanPreference
-import org.mozilla.fenix.components.settings.lazyFeatureFlagBooleanPreference
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.debugsettings.addresses.EmptyAddressesDebugRegionRepository
 import org.mozilla.fenix.debugsettings.addresses.SharedPrefsAddressesDebugRegionRepository
@@ -315,12 +313,6 @@ class Settings(
     var nimbusExperimentsFetched by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_nimbus_experiments_fetched),
         default = false,
-    )
-
-    var contileContextId by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_contile_context_id),
-        default = { TopSites.contextId.generateAndSet().toString() },
-        persistDefaultIfNotExists = true,
     )
 
     var currentWallpaperName by stringPreference(
@@ -1803,31 +1795,6 @@ class Settings(
         default = true,
     )
 
-    var isSearchOptimizationEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_feature),
-        default = { FxNimbus.features.searchOptimizationOption.value().enabled },
-    )
-
-    var shouldShowSearchOptimizationCards by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_cards),
-        default = { isSearchOptimizationEnabled },
-    )
-
-    var shouldShowSearchOptimizationStockCard by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_stocks),
-        default = { FxNimbus.features.searchOptimizationOption.value().showStocksCard },
-    )
-
-    var shouldShowSearchOptimizationFlightCard by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_flights),
-        default = { FxNimbus.features.searchOptimizationOption.value().showFlightsCard },
-    )
-
-    var shouldShowSearchOptimizationSportCard by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_sports),
-        default = { FxNimbus.features.searchOptimizationOption.value().showSportsCard },
-    )
-
     var isTabStripEnabled by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tab_strip_show),
         default = FxNimbus.features.tabStrip.value().enabled &&
@@ -2081,14 +2048,6 @@ class Settings(
     )
 
     /**
-     * Indicates if Merino Client is enabled.
-     */
-    var enableMerinoClient by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_merino_client),
-        default = { FxNimbus.features.merinoClient.value().enabled },
-    )
-
-    /**
      * Indicates if the Unified Trust Panel is enabled.
      */
     var enableUnifiedTrustPanel by booleanPreference(
@@ -2107,50 +2066,11 @@ class Settings(
     )
 
     /**
-     * Indicates if Firefox Suggest is enabled.
-     */
-    @Suppress("DEPRECATION")
-    var enableFxSuggest by lazyFeatureFlagBooleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_fxsuggest),
-        defaultValue = { FxNimbus.features.fxSuggest.value().enabled },
-        featureFlag = FeatureFlags.FX_SUGGEST,
-    )
-
-    /**
-     * Indicates if boosting AMP/wiki suggestions is enabled.
-     */
-    val boostAmpWikiSuggestions: Boolean
-        get() = FxNimbus.features.fxSuggest.value().boostAmpWiki
-
-    /**
      * Indicates first time engaging with signup
      */
     var isFirstTimeEngagingWithSignup: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_first_time_engage_with_signup),
         default = true,
-    )
-
-    /**
-     * Indicates if the user has chosen to show sponsored search suggestions in the awesomebar.
-     * The default value is computed lazily, and based on whether Firefox Suggest is enabled.
-     */
-    @Suppress("DEPRECATION")
-    var showSponsoredSuggestions by lazyFeatureFlagBooleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_show_sponsored_suggestions),
-        defaultValue = { enableFxSuggest },
-        featureFlag = FeatureFlags.FX_SUGGEST,
-    )
-
-    /**
-     * Indicates if the user has chosen to show search suggestions for web content in the
-     * awesomebar. The default value is computed lazily, and based on whether Firefox Suggest
-     * is enabled.
-     */
-    @Suppress("DEPRECATION")
-    var showNonSponsoredSuggestions by lazyFeatureFlagBooleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_show_nonsponsored_suggestions),
-        defaultValue = { enableFxSuggest },
-        featureFlag = FeatureFlags.FX_SUGGEST,
     )
 
     /**

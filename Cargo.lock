@@ -4576,7 +4576,6 @@ dependencies = [
 name = "megazord"
 version = "0.1.0"
 dependencies = [
- "ads-client",
  "autofill",
  "crashtest",
  "error-support",
@@ -4584,7 +4583,6 @@ dependencies = [
  "init_rust_components",
  "lazy_static",
  "logins",
- "merino",
  "mozilla-central-workspace-hack",
  "nimbus-sdk",
  "places",
@@ -4593,7 +4591,6 @@ dependencies = [
  "remote_settings",
  "rust-log-forwarder",
  "search",
- "suggest",
  "sync_manager",
  "tabs",
  "tracing-support",

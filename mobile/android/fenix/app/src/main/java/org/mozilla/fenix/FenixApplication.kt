@@ -57,7 +57,6 @@ import mozilla.components.feature.search.ext.buildSearchUrl
 import mozilla.components.feature.search.ext.waitForSelectedOrDefaultSearchEngine
 import mozilla.components.feature.syncedtabs.commands.GlobalSyncedTabsCommandsProvider
 import mozilla.components.feature.top.sites.TopSitesFrecencyConfig
-import mozilla.components.feature.top.sites.TopSitesProviderConfig
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.sync.autofill.GlobalAutofillDependencyProvider
@@ -107,8 +106,6 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.containsQueryParameters
 import org.mozilla.fenix.ext.isCustomEngine
 import org.mozilla.fenix.ext.isKnownSearchDomain
-import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.TOP_SITES_PROVIDER_LIMIT
-import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.TOP_SITES_PROVIDER_MAX_THRESHOLD
 import org.mozilla.fenix.lifecycle.StoreLifecycleObserver
 import org.mozilla.fenix.lifecycle.VisibilityLifecycleObserver
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -462,11 +459,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                                     .containsQueryParameters(components.settings.frecencyFilterQuery)
                             }
                         },
-                        providerConfig = TopSitesProviderConfig(
-                            showProviderTopSites = components.settings.showContileFeature,
-                            limit = TOP_SITES_PROVIDER_LIMIT,
-                            maxThreshold = TOP_SITES_PROVIDER_MAX_THRESHOLD,
-                        ),
                     )
 
                     // This service uses `historyStorage`, and so we can only touch it when we know
@@ -1104,7 +1096,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         CustomizeHome.bookmarks.set(settings.showBookmarksHomeFeature)
         CustomizeHome.mostVisitedSites.set(settings.showTopSitesFeature)
         CustomizeHome.recentlyVisited.set(settings.historyMetadataUIFeature)
-        CustomizeHome.contile.set(settings.showContileFeature)
     }
 
     override fun onConfigurationChanged(config: android.content.res.Configuration) {

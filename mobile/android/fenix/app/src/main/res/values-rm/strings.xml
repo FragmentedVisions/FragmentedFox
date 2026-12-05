@@ -878,8 +878,6 @@
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Maletgs dal fund davos</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Scursanidas sponsuradas</string>
   <!--
     Wallpapers
 
@@ -2785,12 +2783,6 @@
   <string name="shortcut_url_hint">URL da la scursanida</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Interrumper</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Parameters</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Noss sponsurs &amp; tia sfera privata</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Sponsurisà</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Modifitgar</string>
   <!-- Text for the dialog title to edit a top site. -->

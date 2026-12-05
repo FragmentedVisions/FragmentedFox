@@ -892,8 +892,6 @@
   <string name="customize_wallpapers">Шпалери</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">Змінити шпалери</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Спонсоровані ярлики</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
@@ -3029,8 +3027,6 @@
   <string name="homepage_shortcuts_add_website">Додати вебсайт</string>
   <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
   <string name="homepage_shortcuts_add_website_title">Введіть URL-адресу вебсайту</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">Популярні сайти</string>
   <!-- Title text displayed in the dialog when shortcuts limit is reached. -->
   <string name="shortcut_max_limit_title">Досягнуто обмеження кількості ярликів</string>
   <!-- Content description text displayed in the dialog when shortcut limit is reached. -->
@@ -3047,12 +3043,6 @@
   <string name="shortcut_url_hint">URL-адреса ярлика</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Скасувати</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Налаштування</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Наші спонсори і ваша приватність</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Спонсоровано</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Редагувати</string>
   <!-- Text for the dialog title to edit a top site. -->

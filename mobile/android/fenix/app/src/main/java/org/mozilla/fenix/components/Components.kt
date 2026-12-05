@@ -120,7 +120,6 @@ class Components(private val context: Context) {
             historyStorage = lazyMonitored { core.historyStorage },
             lastSavedFolderCache = lazyMonitored { context.components.settings.lastSavedFolderCache },
             syncedTabsCommands = lazyMonitored { backgroundServices.syncedTabsCommands },
-            adsClientProvider = ads.lazyAdsClientProvider,
             appStore = lazyMonitored { appStore },
             client = lazyMonitored { core.client },
             strictMode = lazyMonitored { strictMode },
@@ -329,10 +328,6 @@ class Components(private val context: Context) {
                 AIControlsSearchProvider,
             ),
         )
-    }
-
-    val ads by lazyMonitored {
-        Ads(context = context)
     }
 
     val relayEligibilityStore by lazyMonitored {

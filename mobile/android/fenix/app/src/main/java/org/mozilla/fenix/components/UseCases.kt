@@ -27,8 +27,6 @@ import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.top.sites.TopSitesStorage
 import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.lib.crash.CrashReporter
-import mozilla.components.service.mars.MozAdsClientProvider
-import mozilla.components.service.mars.MozAdsUseCases
 import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.locale.LocaleUseCases
 import mozilla.components.support.utils.DefaultDownloadFileUtils
@@ -41,7 +39,6 @@ import org.mozilla.fenix.components.share.ShareSheetLauncher
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.home.mars.MARSUseCases
 import org.mozilla.fenix.pbmlock.PrivateBrowsingLockUseCases
 import org.mozilla.fenix.perf.StrictModeManager
 import org.mozilla.fenix.perf.lazyMonitored
@@ -64,7 +61,6 @@ class UseCases(
     private val historyStorage: Lazy<HistoryStorage>,
     private val lastSavedFolderCache: Lazy<LastSavedFolderCache>,
     private val syncedTabsCommands: Lazy<SyncedTabsCommands>,
-    adsClientProvider: Lazy<MozAdsClientProvider>,
     appStore: Lazy<AppStore>,
     client: Lazy<Client>,
     strictMode: Lazy<StrictModeManager>,
@@ -160,15 +156,6 @@ class UseCases(
     }
 
     val closeSyncedTabsUseCases by lazyMonitored { CloseTabsUseCases(syncedTabsCommands.value) }
-
-    val marsUseCases by lazyMonitored { MARSUseCases(client.value) }
-
-    val mozAdsUseCases by lazyMonitored {
-        MozAdsUseCases(
-            adsClientProvider = adsClientProvider,
-            crashReporter = crashReporter.value,
-        )
-    }
 
     val fenixBrowserUseCases by lazyMonitored {
         FenixBrowserUseCases(

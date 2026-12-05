@@ -1115,8 +1115,6 @@
   <string name="top_sites_rename_dialog_title">نام</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">منسوخ کریں</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">سیٹنگز</string>
   <!--
     Inactive tabs in the tabs tray
 

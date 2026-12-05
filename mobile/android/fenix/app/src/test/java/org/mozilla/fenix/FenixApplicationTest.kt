@@ -39,7 +39,6 @@ import org.mozilla.fenix.GleanMetrics.Metrics
 import org.mozilla.fenix.GleanMetrics.Preferences
 import org.mozilla.fenix.GleanMetrics.SearchDefaultEngine
 import org.mozilla.fenix.GleanMetrics.TabStrip
-import org.mozilla.fenix.GleanMetrics.TopSites
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.FenixGleanTestRule
@@ -50,7 +49,6 @@ import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
 class FenixApplicationTest {
@@ -153,7 +151,6 @@ class FenixApplicationTest {
         every { settings.showBookmarksHomeFeature } returns true
         every { settings.showTopSitesFeature } returns true
         every { settings.historyMetadataUIFeature } returns true
-        every { settings.showContileFeature } returns true
         every { application.reportHomeScreenMetrics(settings) } just Runs
         every { application.deviceTotalRAM } returns 7L
         every { settings.inactiveTabsAreEnabled } returns true
@@ -164,10 +161,6 @@ class FenixApplicationTest {
         every { settings.getHttpsOnlyMode() } returns HttpsOnlyMode.ENABLED_PRIVATE_ONLY
         every { settings.shouldEnableGlobalPrivacyControl } returns true
         every { settings.isTabStripEnabled } returns true
-
-        assertTrue(settings.contileContextId.isNotEmpty())
-        assertNotNull(TopSites.contextId.testGetValue())
-        assertEquals(TopSites.contextId.testGetValue()!!.toString(), settings.contileContextId)
 
         application.setStartupMetrics(
             browserStore = browserStore,
@@ -216,11 +209,6 @@ class FenixApplicationTest {
         assertEquals(true, Preferences.globalPrivacyControlEnabled.testGetValue())
         assertEquals(true, TabStrip.enabled.testGetValue())
 
-        val contextId = TopSites.contextId.testGetValue()
-
-        assertNotNull(contextId)
-        assertEquals(contextId.toString(), settings.contileContextId)
-
         // Verify that search engine defaults are NOT set. This test does
         // not mock most of the objects telemetry is collected from.
         assertNull(SearchDefaultEngine.code.testGetValue())
@@ -232,8 +220,6 @@ class FenixApplicationTest {
             settings = settings,
         )
 
-        assertEquals(contextId, TopSites.contextId.testGetValue())
-        assertEquals(contextId.toString(), settings.contileContextId)
     }
 
     @Test

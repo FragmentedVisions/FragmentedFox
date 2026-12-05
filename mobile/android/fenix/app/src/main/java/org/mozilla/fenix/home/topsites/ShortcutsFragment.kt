@@ -47,7 +47,6 @@ class ShortcutsFragment : Fragment(), SystemInsetsPaddedFragment {
                 ShortcutsMiddleware(
                     appStore = requireComponents.appStore,
                     topSitesUseCases = requireComponents.useCases.topSitesUseCase,
-                    merinoManifestProvider = requireComponents.core.merinoManifestProvider,
                     settings = requireComponents.settings,
                     scope = viewLifecycleOwner.lifecycleScope,
                 ),
@@ -67,8 +66,6 @@ class ShortcutsFragment : Fragment(), SystemInsetsPaddedFragment {
             selectTabUseCase = requireComponents.useCases.tabsUseCases.selectTab,
             fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
             topSitesUseCases = requireComponents.useCases.topSitesUseCase,
-            marsUseCases = requireComponents.useCases.marsUseCases,
-            mozAdsUseCases = requireComponents.useCases.mozAdsUseCases,
             viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
         )
 
@@ -82,12 +79,10 @@ class ShortcutsFragment : Fragment(), SystemInsetsPaddedFragment {
                 presenter = DefaultTopSitesPresenter(
                     view = DefaultTopSitesView(
                         appStore = requireComponents.appStore,
-                        settings = requireComponents.settings,
                     ),
                     storage = requireComponents.core.topSitesStorage,
                     config = getTopSitesConfig(
                         settings = requireComponents.settings,
-                        store = requireComponents.core.store,
                     ),
                 ),
             ),

@@ -874,8 +874,6 @@
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Sa gīnun riña raga’a</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Aksesô direktô ru’hue nej si du’hue</string>
   <!--
     Wallpapers
 
@@ -2272,12 +2270,6 @@
   <string name="shortcut_name_hint">Si yūgui aksêso dīrêkto</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Dūyichin\'</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Nādūnō’ sa huāa</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Nej duguî\' rugûñu\'unj ni sa tna\'huej rayi\'ît</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Sa rugûñu’ūnj rukû nan</string>
   <!-- Button caption to confirm the edit of the top site. -->
   <string name="top_sites_edit_dialog_save">Nā\'nïnj sà\'</string>
   <!-- Label for the URL edit field in the edit top site dialog. -->

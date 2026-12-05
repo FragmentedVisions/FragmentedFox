@@ -395,8 +395,6 @@
   <string name="customize_toggle_recently_visited">Paskiausiai lankyta</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Fonai</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Rėmėjų leistukai</string>
   <!--
     Wallpapers
 
@@ -1297,12 +1295,6 @@
   <string name="top_sites_rename_dialog_title">Pavadinimas</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Atsisakyti</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Nustatymai</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Mūsų rėmėjai ir jūsų privatumas</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Remiama</string>
   <!--
     Inactive tabs in the tabs tray
 

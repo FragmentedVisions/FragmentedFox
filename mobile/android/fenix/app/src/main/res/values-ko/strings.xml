@@ -892,8 +892,6 @@
   <string name="customize_wallpapers">배경 화면</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">배경 화면 변경</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">스폰서 바로 가기</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
@@ -3014,8 +3012,6 @@
   <string name="homepage_shortcuts_add_website">웹 사이트 추가</string>
   <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
   <string name="homepage_shortcuts_add_website_title">웹 사이트 URL 입력</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">인기 사이트</string>
   <!-- Title text displayed in the dialog when shortcuts limit is reached. -->
   <string name="shortcut_max_limit_title">바로 가기 한도에 도달됨</string>
   <!-- Content description text displayed in the dialog when shortcut limit is reached. -->
@@ -3032,12 +3028,6 @@
   <string name="shortcut_url_hint">바로 가기 URL</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">취소</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">설정</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">스폰서 및 개인 정보 보호</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">스폰서</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">편집</string>
   <!-- Text for the dialog title to edit a top site. -->

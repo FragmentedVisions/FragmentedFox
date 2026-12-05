@@ -218,18 +218,6 @@ class SessionControlInteractor(
         topSiteController.handleSelectTopSite(topSite, position)
     }
 
-    override fun onTopSiteImpression(topSite: TopSite.Provided, position: Int) {
-        topSiteController.handleTopSiteImpression(topSite, position)
-    }
-
-    override fun onSettingsClicked() {
-        topSiteController.handleTopSiteSettingsClicked()
-    }
-
-    override fun onSponsorPrivacyClicked() {
-        topSiteController.handleSponsorPrivacyClicked()
-    }
-
     override fun onTopSiteLongClicked(topSite: TopSite) {
         topSiteController.handleTopSiteLongClicked(topSite)
     }

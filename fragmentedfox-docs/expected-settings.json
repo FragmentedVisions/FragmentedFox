@@ -2,7 +2,6 @@
   "isTelemetryEnabled": "false",
   "shouldUseHttpsOnly": "true",
   "shouldUseHttpsOnlyInAllTabs": "true",
-  "showContileFeature": "false",
   "limitBackgroundTabs": "true",
   "keepMediaTabsActive": "false",
   "trrMode": "DOH_SETTINGS_INCREASED",

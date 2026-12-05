@@ -55,7 +55,6 @@ class DefaultTopSitesPresenter(
             val topSites = storage.getTopSites(
                 totalSites = innerConfig.totalSites,
                 frecencyConfig = innerConfig.frecencyConfig,
-                providerConfig = innerConfig.providerConfig,
             )
 
             withContext(Dispatchers.Main) {

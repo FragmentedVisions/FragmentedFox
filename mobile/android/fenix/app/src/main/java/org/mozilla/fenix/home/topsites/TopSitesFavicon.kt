@@ -13,7 +13,7 @@ import org.mozilla.fenix.R
  */
 sealed class TopSitesFavicon {
     /**
-     * An image URL. Image URL is only available with [TopSite.Provided].
+     * An image URL.
      *
      * @property imageUrl The URL of the image to use. If empty or null, the favicon will be
      * fetched using the top site URL.
@@ -31,10 +31,6 @@ sealed class TopSitesFavicon {
 }
 
 internal fun getTopSitesFavicon(topSite: TopSite): TopSitesFavicon {
-    if (topSite is TopSite.Provided) {
-        return TopSitesFavicon.ImageUrl(imageUrl = topSite.imageUrl)
-    }
-
     return when (topSite.url) {
         "https://tenki.jp/" ->
             TopSitesFavicon.ImageUrl(imageUrl = "https://tenki.jp/favicon.ico")

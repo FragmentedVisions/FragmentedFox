@@ -1929,14 +1929,6 @@ class Settings(
     )
 
     /**
-     * Indicates if the Contile functionality should be visible.
-     */
-    var showContileFeature by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_contile),
-        default = false,
-    )
-
-    /**
      * Blocklist used to filter items from the home screen that have previously been removed.
      */
     var homescreenBlocklist by stringSetPreference(
@@ -2073,14 +2065,6 @@ class Settings(
     )
 
     /**
-     * Indicates if the Mozilla Ads Client is enabled.
-     */
-    var enableMozillaAdsClient by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_mozilla_ads_client),
-        default = { FxNimbus.features.mozillaAdsClient.value().enabled },
-    )
-
-    /**
      * Indicates if the top sites pager layout is enabled.
      */
     var topSitesPager by booleanPreference(
@@ -2102,14 +2086,6 @@ class Settings(
     var enableMerinoClient by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_merino_client),
         default = { FxNimbus.features.merinoClient.value().enabled },
-    )
-
-    /**
-     * Indicates if the Merino Manifest is enabled.
-     */
-    var enableMerinoManifest by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_merino_manifest),
-        default = { FxNimbus.features.merinoManifest.value().enabled },
     )
 
     /**
@@ -2495,14 +2471,6 @@ class Settings(
     var isDefaultBrowser by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_default_browser),
         default = false,
-    )
-
-    /**
-     * Indicates if the sponsored tiles are suppressed.
-     */
-    var suppressSponsoredTopSitesEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_suppress_sponsored_tiles),
-        default = { FxNimbus.features.suppressSponsoredTopSites.value().enabled },
     )
 
     /**

@@ -756,8 +756,6 @@
   <string name="customize_wallpapers">Шпалеры</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">Змяніць шпалеры</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Спонсарскія цэтлікі</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
@@ -2500,12 +2498,6 @@
   <string name="shortcut_name_hint">Назва цэтліка</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Адмена</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Налады</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Нашы спонсары і ваша прыватнасць</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Спонсарскі</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Змяніць</string>
   <!-- Text for the dialog title to edit a top site. -->

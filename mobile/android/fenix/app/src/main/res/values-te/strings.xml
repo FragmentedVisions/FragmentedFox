@@ -1249,8 +1249,6 @@
   <string name="top_sites_rename_dialog_title">పేరు</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">రద్దుచేయి</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">అమరికలు</string>
   <!-- Button caption to confirm the edit of the top site. -->
   <string name="top_sites_edit_dialog_save">భద్రపరుచు</string>
   <!--

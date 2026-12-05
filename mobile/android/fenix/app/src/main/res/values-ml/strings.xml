@@ -775,8 +775,6 @@
   <string name="customize_wallpapers">ചുവർകടലാസുകൾ</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">ചുവൎക്കടലാസു മാറ്റുക</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">പണം കൊണ്ടു് പ്രസരിപ്പിച്ച കുറുക്കുവഴികൾ</string>
   <!--
     Wallpapers
 
@@ -2772,8 +2770,6 @@
   <string name="homepage_shortcuts_add_website">വെബ്ബിടം ചേൎക്കുക</string>
   <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
   <string name="homepage_shortcuts_add_website_title">വെബ്ബിടവിലാസം നല്കുക</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">പ്രിയപ്പെട്ട വെബ്ബിടങ്ങൾ</string>
   <!-- Title text displayed in the dialog when shortcuts limit is reached. -->
   <string name="shortcut_max_limit_title">കുറുക്കുവഴി പരിധി എത്തി</string>
   <!-- Content description text displayed in the dialog when shortcut limit is reached. -->
@@ -2790,12 +2786,6 @@
   <string name="shortcut_url_hint">കുറുക്കുവഴി യൂ.ആർ.എൽ</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">റദ്ദാക്കുക</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">ക്രമീകരണങ്ങള്‍</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">ഞങ്ങളുടെ പരുപാടികൾക്കു് പണം കൊടുക്കുന്നവരും താങ്ങളുടെ സ്വകാര്യതാവും</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">പണം കൊണ്ടു് പ്രചരിപ്പിച്ചതു്</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">തിരുത്തുക</string>
   <!-- Text for the dialog title to edit a top site. -->

@@ -789,8 +789,6 @@
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Sfonde</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Shkurtore të sponsorizuara</string>
   <!--
     Wallpapers
 
@@ -2756,12 +2754,6 @@
   <string name="shortcut_url_hint">URL shkurtoreje</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Anuloje</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Rregullime</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Sponsorët tanë &amp; privatësia jonë</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">I sponsorizuar</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Përpunoni</string>
   <!-- Text for the dialog title to edit a top site. -->

@@ -67,9 +67,7 @@ class RecordedNimbusContextTest {
                 put("device_manufacturer", Build.MANUFACTURER)
                 put("device_model", Build.MODEL)
                 put("user_accepted_tou", true)
-                put("no_shortcuts_or_stories_opt_outs", true)
                 putJsonArray("addon_ids") {}
-                put("tou_points", 3)
                 put("user_disabled_ai", true)
             },
             contextAsJson,
@@ -110,8 +108,6 @@ class RecordedNimbusContextTest {
                 put("locale", "")
                 put("region", "US")
                 put("user_accepted_tou", true)
-                put("no_shortcuts_or_stories_opt_outs", true)
-                put("tou_points", 3)
                 put("user_disabled_ai", true)
             },
             recordedValue?.jsonObject,

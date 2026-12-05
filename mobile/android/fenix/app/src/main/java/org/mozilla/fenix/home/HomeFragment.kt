@@ -737,12 +737,10 @@ class HomeFragment : Fragment() {
                     presenter = DefaultTopSitesPresenter(
                         view = DefaultTopSitesView(
                             appStore = requireComponents.appStore,
-                            settings = requireComponents.settings,
                         ),
                         storage = requireComponents.core.topSitesStorage,
                         config = getTopSitesConfig(
                             settings = requireComponents.settings,
-                            store = requireComponents.core.store,
                         ),
                     ),
                 ),
@@ -943,8 +941,6 @@ class HomeFragment : Fragment() {
         selectTabUseCase = requireComponents.useCases.tabsUseCases.selectTab,
         fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
         topSitesUseCases = requireComponents.useCases.topSitesUseCase,
-        marsUseCases = requireComponents.useCases.marsUseCases,
-        mozAdsUseCases = requireComponents.useCases.mozAdsUseCases,
         viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
     )
 

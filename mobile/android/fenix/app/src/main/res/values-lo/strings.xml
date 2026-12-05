@@ -766,8 +766,6 @@
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">ພາບພື້ນຫຼັງ</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">ທາງລັດສະປອນເຊີ</string>
   <!--
     Wallpapers
 
@@ -2436,12 +2434,6 @@
   <string name="shortcut_name_hint">ຊື່ທາງລັດ</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">ຍົກເລີກ</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">ການຕັ້ງຄ່າ</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">ຜູ້ສະຫນັບສະຫນູນຂອງພວກເຮົາ &amp; ຄວາມເປັນສ່ວນຕົວຂອງທ່ານ</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">ໄດ້ຮັບການສະຫນັບສະຫນູນ</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">ແກ້ໄຂ</string>
   <!-- Text for the dialog title to edit a top site. -->

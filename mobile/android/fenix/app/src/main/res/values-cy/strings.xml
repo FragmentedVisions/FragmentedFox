@@ -892,8 +892,6 @@
   <string name="customize_wallpapers">Papur wal</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">Newid papur wal</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Llwybrau byr wedi’u noddi</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
@@ -3050,8 +3048,6 @@
   <string name="homepage_shortcuts_add_website">Ychwanegu gwefan</string>
   <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
   <string name="homepage_shortcuts_add_website_title">Rhowch URL Gwefan</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">Gwefannau poblogaidd</string>
   <!-- Title text displayed in the dialog when shortcuts limit is reached. -->
   <string name="shortcut_max_limit_title">Cyrhaeddwyd terfyn llwybr byr</string>
   <!-- Content description text displayed in the dialog when shortcut limit is reached. -->
@@ -3068,12 +3064,6 @@
   <string name="shortcut_url_hint">URL llwybr byr</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Na</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Gosodiadau</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Ein noddwyr a’ch preifatrwydd chi</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Noddwyd</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Golygu</string>
   <!-- Text for the dialog title to edit a top site. -->

@@ -818,8 +818,6 @@
     which navigates the user to a screen displaying all the shortcuts.
   -->
   <string name="homepage_shortcuts_show_all_content_description">Taispeáin gach aicearra</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">Suíomhanna ardéilimh</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

@@ -16,7 +16,6 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.top.sites.presenter.DefaultTopSitesPresenter
 import org.junit.Before
 import org.junit.Test
-import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.AMAZON_SEARCH_ENGINE_NAME
 
 class TopSitesBindingTest {
     private val testDispatcher = StandardTestDispatcher()
@@ -44,8 +43,8 @@ class TopSitesBindingTest {
                             type = SearchEngine.Type.BUNDLED,
                         ),
                         SearchEngine(
-                            id = AMAZON_SEARCH_ENGINE_NAME,
-                            name = AMAZON_SEARCH_ENGINE_NAME,
+                            id = "Amazon.com",
+                            name = "Amazon.com",
                             icon = mockk(),
                             type = SearchEngine.Type.BUNDLED,
                         ),
@@ -74,8 +73,8 @@ class TopSitesBindingTest {
 
         browserStore.dispatch(
             SearchAction.SelectSearchEngineAction(
-                searchEngineId = AMAZON_SEARCH_ENGINE_NAME,
-                searchEngineName = AMAZON_SEARCH_ENGINE_NAME,
+                searchEngineId = "Amazon.com",
+                searchEngineName = "Amazon.com",
             ),
         )
         testDispatcher.scheduler.advanceUntilIdle()

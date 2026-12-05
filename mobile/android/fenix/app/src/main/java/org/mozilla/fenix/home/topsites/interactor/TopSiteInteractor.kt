@@ -42,26 +42,6 @@ interface TopSiteInteractor {
     fun onSelectTopSite(topSite: TopSite, position: Int)
 
     /**
-     * Called when a user sees a provided top site.
-     *
-     * @param topSite The provided top site that was seen by the user.
-     * @param position The position of the top site.
-     */
-    fun onTopSiteImpression(topSite: TopSite.Provided, position: Int)
-
-    /**
-     * Navigates to the Homepage Settings. Called when an user clicks on the "Settings" top site
-     * menu item.
-     */
-    fun onSettingsClicked()
-
-    /**
-     * Opens the sponsor privacy support articles. Called when an user clicks on the
-     * "Our sponsors & your privacy" top site menu item.
-     */
-    fun onSponsorPrivacyClicked()
-
-    /**
      * Handles long click event for the given top site. Called when an user long clicks on a top
      * site.
      *
@@ -113,21 +93,6 @@ class DefaultTopSiteInteractor(
         position: Int,
     ) {
         controller.handleSelectTopSite(topSite, position)
-    }
-
-    override fun onTopSiteImpression(
-        topSite: TopSite.Provided,
-        position: Int,
-    ) {
-        controller.handleTopSiteImpression(topSite, position)
-    }
-
-    override fun onSettingsClicked() {
-        controller.handleTopSiteSettingsClicked()
-    }
-
-    override fun onSponsorPrivacyClicked() {
-        controller.handleSponsorPrivacyClicked()
     }
 
     override fun onTopSiteLongClicked(topSite: TopSite) {

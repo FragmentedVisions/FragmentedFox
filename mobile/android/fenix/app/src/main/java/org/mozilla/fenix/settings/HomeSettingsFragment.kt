@@ -10,7 +10,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
-import androidx.preference.CheckBoxPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
@@ -71,11 +70,6 @@ class HomeSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_top_sites).apply {
             isChecked = fenixSettings.showTopSitesFeature
             onPreferenceChangeListener = createMetricPreferenceChangeListener("most_visited_sites")
-        }
-
-        requirePreference<CheckBoxPreference>(R.string.pref_key_enable_contile).apply {
-            isChecked = fenixSettings.showContileFeature
-            onPreferenceChangeListener = createMetricPreferenceChangeListener("contile")
         }
 
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_privacy_report).apply {

@@ -892,8 +892,6 @@
   <string name="customize_wallpapers">Fonds d’écran</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">Changer le fond d’écran</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Raccourcis sponsorisés</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
@@ -3022,8 +3020,6 @@
   <string name="homepage_shortcuts_add_website">Ajouter un site web</string>
   <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
   <string name="homepage_shortcuts_add_website_title">Saisir l’adresse d’un site web</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">Sites populaires</string>
   <!-- Title text displayed in the dialog when shortcuts limit is reached. -->
   <string name="shortcut_max_limit_title">Nombre maximal de raccourcis atteint</string>
   <!-- Content description text displayed in the dialog when shortcut limit is reached. -->
@@ -3040,12 +3036,6 @@
   <string name="shortcut_url_hint">Adresse du raccourci</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Annuler</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Paramètres</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Nos sponsors et votre vie privée</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Sponsorisé</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Modifier</string>
   <!-- Text for the dialog title to edit a top site. -->

@@ -8,8 +8,6 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.flow.first
-import mozilla.components.support.locale.LocaleManager
-import mozilla.components.support.locale.LocaleManager.getSystemDefault
 import mozilla.components.support.utils.ext.packageManagerCompatHelper
 import org.json.JSONArray
 import org.json.JSONObject
@@ -21,8 +19,6 @@ import org.mozilla.experiments.nimbus.internal.getCalculatedAttributes
 import org.mozilla.fenix.GleanMetrics.NimbusSystem
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.perf.runBlockingIncrement
-import org.mozilla.fenix.termsofuse.experimentation.TermsOfUseAdvancedTargetingHelper
-import org.mozilla.fenix.termsofuse.experimentation.utils.DefaultTermsOfUseDataProvider
 import org.mozilla.fenix.utils.Settings
 import java.io.File
 
@@ -61,9 +57,7 @@ class RecordedNimbusContext(
     val deviceManufacturer: String = Build.MANUFACTURER,
     val deviceModel: String = Build.MODEL,
     val userAcceptedTou: Boolean,
-    val noShortcutsOrStoriesOptOuts: Boolean,
     val addonIds: List<String>,
-    val touPoints: Int?,
     val userDisabledAi: Boolean,
 ) : RecordedContext {
     /**
@@ -99,9 +93,7 @@ class RecordedNimbusContext(
                 deviceManufacturer = deviceManufacturer,
                 deviceModel = deviceModel,
                 userAcceptedTou = userAcceptedTou,
-                noShortcutsOrStoriesOptOuts = noShortcutsOrStoriesOptOuts,
                 addonIds = NimbusSystem.RecordedNimbusContextObjectAddonIds(addonIds.toMutableList()),
-                touPoints = touPoints,
                 userDisabledAi = userDisabledAi,
             ),
         )
@@ -141,9 +133,7 @@ class RecordedNimbusContext(
                 "device_manufacturer" to deviceManufacturer,
                 "device_model" to deviceModel,
                 "user_accepted_tou" to userAcceptedTou,
-                "no_shortcuts_or_stories_opt_outs" to noShortcutsOrStoriesOptOuts,
                 "addon_ids" to JSONArray(addonIds),
-                "tou_points" to touPoints,
                 "user_disabled_ai" to userDisabledAi,
             ),
         )
@@ -166,12 +156,6 @@ class RecordedNimbusContext(
             isFirstRun: Boolean,
         ): RecordedNimbusContext {
             val settings = context.components.settings
-            val langTag = LocaleManager.getCurrentLocale(context)
-                ?.toLanguageTag() ?: getSystemDefault().toLanguageTag()
-            val termsOfUseAdvancedTargetingHelper = TermsOfUseAdvancedTargetingHelper(
-                DefaultTermsOfUseDataProvider(settings),
-                langTag,
-            )
 
             val packageInfo =
                 context.packageManagerCompatHelper.getPackageInfoCompat(context.packageName, 0)
@@ -195,9 +179,7 @@ class RecordedNimbusContext(
                 language = calculatedAttributes.language,
                 region = calculatedAttributes.region,
                 userAcceptedTou = settings.hasAcceptedTermsOfService,
-                noShortcutsOrStoriesOptOuts = settings.noShortcutsOrStoriesOptOuts(),
                 addonIds = getFormattedAddons(settings),
-                touPoints = termsOfUseAdvancedTargetingHelper.getTouPoints(),
                 userDisabledAi = isAiBlocked,
             )
         }
@@ -205,24 +187,6 @@ class RecordedNimbusContext(
         @VisibleForTesting
         internal fun getFormattedAddons(settings: Settings): List<String> =
             settings.installedAddonsList.split(",").map { it.trim() }
-
-        /**
-         * Checks whether an eligible user has opted out of any sponsored top sites. Stories no longer
-         * exist, so only the sponsored top sites count.
-         *
-         *  @return `true` if the user has not opted out of sponsored top sites, `false` otherwise.
-         */
-        private fun Settings.noShortcutsOrStoriesOptOuts() = !optedOutOfSponsoredTopSites()
-
-        /**
-         * Checks whether an eligible user has opted out of the sponsored top sites feature.
-         *
-         * This is not entirely self evident from the API descriptions, please note:
-         * [Settings.showContileFeature] indicates whether the sponsored shortcuts are shown.
-         * [Settings.showTopSitesFeature] indicates whether the feature should be shown at all.
-         */
-        private fun Settings.optedOutOfSponsoredTopSites() =
-            !showContileFeature || !showTopSitesFeature
 
         /**
          * Creates a RecordedNimbusContext instance for test purposes
@@ -247,9 +211,7 @@ class RecordedNimbusContext(
                 language = "en",
                 region = "US",
                 userAcceptedTou = true,
-                noShortcutsOrStoriesOptOuts = true,
                 addonIds = addonIds,
-                touPoints = 3,
                 userDisabledAi = true,
             )
         }

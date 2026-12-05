@@ -368,8 +368,6 @@
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Fon súwretleri</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Qáwenderlik operativ buyrıqları</string>
   <!--
     Wallpapers
 
@@ -1443,12 +1441,6 @@
   <string name="shortcut_name_hint">Operativ buyrıq ataması</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Biykarlaw</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Sazlawlar</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Bizlerdiń qáwenderlerimiz hám siziń qupıyalıǵıńız</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Qáwenderlik etken</string>
   <!--
     Inactive tabs in the tabs tray
 

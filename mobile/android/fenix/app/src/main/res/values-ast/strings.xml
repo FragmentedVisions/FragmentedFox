@@ -381,8 +381,6 @@
   <string name="customize_toggle_bookmarks">Marcadores</string>
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">Fondos de pantalla</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Atayos patrocinaos</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Sincronizar agora</string>
   <!-- Preference category for sync -->
@@ -1315,8 +1313,6 @@
   <string name="shortcut_name_hint">Nome del atayu</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Encaboxar</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Configuración</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Editar</string>
   <!-- Text for the dialog title to edit a top site. -->

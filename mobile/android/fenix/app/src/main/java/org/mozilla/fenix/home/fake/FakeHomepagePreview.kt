@@ -86,14 +86,6 @@ internal object FakeHomepagePreview {
 
             override fun onSelectTopSite(topSite: TopSite, position: Int) { /* no op */ }
 
-            override fun onTopSiteImpression(topSite: TopSite.Provided, position: Int) {
-                // no-op
-            }
-
-            override fun onSettingsClicked() { /* no op */ }
-
-            override fun onSponsorPrivacyClicked() { /* no op */ }
-
             override fun onTopSiteLongClicked(topSite: TopSite) { /* no op */ }
 
             override fun onShowAllTopSitesClicked() { /* no op */ }
@@ -173,24 +165,9 @@ internal object FakeHomepagePreview {
         }
 
     internal fun topSites(
-        providedCount: Int = 2,
         pinnedCount: Int = 2,
         defaultCount: Int = 8,
     ) = mutableListOf<TopSite>().apply {
-        repeat(providedCount) {
-            add(
-                TopSite.Provided(
-                    id = randomLong(),
-                    title = "Mozilla",
-                    url = URL,
-                    clickUrl = URL,
-                    imageUrl = URL,
-                    impressionUrl = URL,
-                    createdAt = randomLong(),
-                ),
-            )
-        }
-
         repeat(pinnedCount) {
             add(
                 TopSite.Pinned(

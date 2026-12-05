@@ -892,8 +892,6 @@
   <string name="customize_wallpapers">Mba’erechaha rugua</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">Emoambue mba’erechaha rugua</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Jeike pya’eha jehepyme’ẽpyre</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
@@ -3021,8 +3019,6 @@
   <string name="homepage_shortcuts_add_website">Embojuaju ñanduti rogue</string>
   <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
   <string name="homepage_shortcuts_add_website_title">Ehai URL ñanduti rogue rehegua</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">Tenda ojekuaavéva</string>
   <!-- Title text displayed in the dialog when shortcuts limit is reached. -->
   <string name="shortcut_max_limit_title">Emohu’ãma mbopya’ehápe g̃uarã</string>
   <!-- Content description text displayed in the dialog when shortcut limit is reached. -->
@@ -3039,12 +3035,6 @@
   <string name="shortcut_url_hint">URL jeike pya’eha</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Heja</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Ñemboheko</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Ore pytyvõhára ha nemigua</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Pytyvõpyréva</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Mbosako’i</string>
   <!-- Text for the dialog title to edit a top site. -->

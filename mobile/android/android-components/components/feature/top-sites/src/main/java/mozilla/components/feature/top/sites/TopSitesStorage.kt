@@ -53,13 +53,10 @@ interface TopSitesStorage : Observable<TopSitesStorage.Observer> {
      * @param totalSites A total number of sites that will be retrieve if possible.
      * @param frecencyConfig An instance of [TopSitesFrecencyConfig] that specifies which top
      * frecent sites to be included.
-     * @param providerConfig An instance of [TopSitesProviderConfig] that specifies whether or
-     * not to fetch top sites from the [TopSitesProvider].
      */
     suspend fun getTopSites(
         totalSites: Int,
         frecencyConfig: TopSitesFrecencyConfig? = null,
-        providerConfig: TopSitesProviderConfig? = null,
     ): List<TopSite>
 
     /**

@@ -193,18 +193,6 @@ class SessionControlInteractorTest {
     }
 
     @Test
-    fun `WHEN onSettingsClicked is called THEN handleTopSiteSettingsClicked is called`() {
-        interactor.onSettingsClicked()
-        verify { topSiteController.handleTopSiteSettingsClicked() }
-    }
-
-    @Test
-    fun `WHEN onSponsorPrivacyClicked is called THEN handleSponsorPrivacyClicked is called`() {
-        interactor.onSponsorPrivacyClicked()
-        verify { topSiteController.handleSponsorPrivacyClicked() }
-    }
-
-    @Test
     fun `WHEN a top site is long clicked THEN the click is handled`() {
         val topSite: TopSite = mockk()
         interactor.onTopSiteLongClicked(topSite)

@@ -38,7 +38,7 @@ internal fun Shortcuts(
         horizontalArrangement = Arrangement.Center,
         modifier = Modifier.padding(16.dp),
     ) {
-        topSites.forEachIndexed { position, topSite ->
+        topSites.forEach { topSite ->
             item {
                 TopSiteItem(
                     topSite = topSite,
@@ -47,10 +47,7 @@ internal fun Shortcuts(
                         onOpenInPrivateTabClicked = interactor::onOpenInPrivateTabClicked,
                         onEditTopSiteClicked = interactor::onEditTopSiteClicked,
                         onRemoveTopSiteClicked = interactor::onRemoveTopSiteClicked,
-                        onSettingsClicked = interactor::onSettingsClicked,
-                        onSponsorPrivacyClicked = interactor::onSponsorPrivacyClicked,
                     ),
-                    position = position,
                     topSiteColors = topSiteColors,
                     onTopSiteClick = { topSite ->
                         interactor.onSelectTopSite(
@@ -59,7 +56,6 @@ internal fun Shortcuts(
                         )
                     },
                     onTopSiteLongClick = interactor::onTopSiteLongClicked,
-                    onTopSiteImpression = interactor::onTopSiteImpression,
                     onTopSitesItemBound = {},
                 )
             }

@@ -814,14 +814,6 @@ features:
         value:
           enabled: false
 
-  suppress-sponsored-top-sites:
-    description: Suppress sponsored top sites for new users for 14 days.
-    variables:
-      enabled:
-        description: If true, new users won’t see sponsored tiles for 14 days.
-        type: Boolean
-        default: false
-
   lna-blocking:
     description: Feature that allows blocking local network or device access.
     variables:
@@ -926,22 +918,6 @@ features:
     variables:
       enabled:
         description: If true, Merino Client is enabled.
-        type: Boolean
-        default: false
-
-  merino-manifest:
-    description: Feature to enable the Merino Manifest for users on Firefox on Android.
-    variables:
-      enabled:
-        description: If true, Merino Manifest is enabled.
-        type: Boolean
-        default: false
-
-  mozilla-ads-client:
-    description: Feature to enable the Mozilla Ads Client support for Top Sites for users on Firefox on Android.
-    variables:
-      enabled:
-        description: If true, Mozilla Ads Client support for Top Sites is enabled.
         type: Boolean
         default: false
 

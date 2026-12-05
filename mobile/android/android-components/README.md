@@ -198,7 +198,6 @@ _Components and libraries to interact with backend services._
 
 * 🔵 [**Pocket**](components/service/pocket/README.md) - A library for communicating with the Pocket API.
 
-* 🔵 [**MARS**](components/service/mars/README.md) - A library for communicating with the MARS API.
 
 ## Support
 

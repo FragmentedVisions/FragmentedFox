@@ -130,7 +130,6 @@ import org.mozilla.fenix.ext.recordEventInNimbus
 import org.mozilla.fenix.ext.setNavigationIcon
 import org.mozilla.fenix.extension.WebExtensionPromptFeature
 import org.mozilla.fenix.home.HomeFragment
-import org.mozilla.fenix.home.TopSitesRefresher
 import org.mozilla.fenix.home.intent.AssistIntentProcessor
 import org.mozilla.fenix.home.intent.CrashReporterIntentProcessor
 import org.mozilla.fenix.home.intent.HomeDeepLinkIntentProcessor
@@ -537,16 +536,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             aboutHomeBinding,
             crashReporterBinding,
             defaultTopSitesBinding,
-            TopSitesRefresher(
-                settings = components.settings,
-                topSitesProvider = if (components.settings.enableMozillaAdsClient) {
-                    components.core.macTopSitesProvider
-                } else {
-                    components.core.marsTopSitesProvider
-                },
-                startupPathProvider = startupPathProvider,
-                visualCompletenessQueue = components.performance.visualCompletenessQueue,
-            ),
             downloadSnackbar,
             privateBrowsingLockFeature,
             externalAppLinkStatusBinding,
@@ -576,10 +565,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             StatusBarColorManager(themeManager, this, components.settings.isTabStripEnabled),
             true,
         )
-
-        if (components.settings.showContileFeature) {
-            components.core.contileTopSitesUpdater.startPeriodicWork()
-        }
 
         if (!components.settings.hiddenEnginesRestored) {
             components.settings.hiddenEnginesRestored = true
@@ -825,7 +810,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             ),
         )
 
-        components.core.contileTopSitesUpdater.stopPeriodicWork()
         privateNotificationObserver?.stop()
         components.notificationsDelegate.unBindActivity(this)
 

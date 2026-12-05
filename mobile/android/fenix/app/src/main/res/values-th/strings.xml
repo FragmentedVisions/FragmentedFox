@@ -892,8 +892,6 @@
   <string name="customize_wallpapers">รูปพื้นหลัง</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
   <string name="browser_menu_change_wallpaper">เปลี่ยนรูปพื้นหลัง</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">ทางลัดที่ได้รับการสนับสนุน</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
@@ -3013,8 +3011,6 @@
   <string name="homepage_shortcuts_add_website">เพิ่มเว็บไซต์</string>
   <!-- Title text for the "Enter a Website URL" dialog for adding a shortcut. -->
   <string name="homepage_shortcuts_add_website_title">ป้อน URL ของเว็บไซต์</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">เว็บไซต์ยอดนิยม</string>
   <!-- Title text displayed in the dialog when shortcuts limit is reached. -->
   <string name="shortcut_max_limit_title">ถึงขีดจำกัดของทางลัดแล้ว</string>
   <!-- Content description text displayed in the dialog when shortcut limit is reached. -->
@@ -3031,12 +3027,6 @@
   <string name="shortcut_url_hint">URL ทางลัด</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">ยกเลิก</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">ตั้งค่า</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">สปอนเซอร์ของเราและความเป็นส่วนตัวของคุณ</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">ได้รับการสนับสนุน</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">แก้ไข</string>
   <!-- Text for the dialog title to edit a top site. -->

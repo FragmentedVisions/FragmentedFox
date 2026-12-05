@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import mozilla.components.compose.base.PagerIndicator
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.modifier.rightClickable
@@ -112,12 +111,9 @@ fun TopSites(
             )
         },
         onTopSiteLongClick = interactor::onTopSiteLongClicked,
-        onTopSiteImpression = interactor::onTopSiteImpression,
         onOpenInPrivateTabClicked = interactor::onOpenInPrivateTabClicked,
         onEditTopSiteClicked = interactor::onEditTopSiteClicked,
         onRemoveTopSiteClicked = interactor::onRemoveTopSiteClicked,
-        onSettingsClicked = interactor::onSettingsClicked,
-        onSponsorPrivacyClicked = interactor::onSponsorPrivacyClicked,
         onTopSitesItemBound = onTopSitesItemBound,
         onAddShortcutClicked = onAddShortcutClicked,
         isPager = isPager,
@@ -132,14 +128,10 @@ fun TopSites(
  * @param topSiteColors The color set defined by [TopSiteColors] used to style a top site.
  * @param onTopSiteClick Invoked when the user clicks on a top site.
  * @param onTopSiteLongClick Invoked when the user long clicks on a top site.
- * @param onTopSiteImpression Invoked when the user sees a provided top site.
  * @param onOpenInPrivateTabClicked Invoked when the user clicks on the "Open in private tab"
  * menu item.
  * @param onEditTopSiteClicked Invoked when the user clicks on the "Edit" menu item.
  * @param onRemoveTopSiteClicked Invoked when the user clicks on the "Remove" menu item.
- * @param onSettingsClicked Invoked when the user clicks on the "Settings" menu item.
- * @param onSponsorPrivacyClicked Invoked when the user clicks on the "Our sponsors & your privacy"
- * menu item.
  * @param onTopSitesItemBound Invoked during the composition of a top site item.
  * @param onAddShortcutClicked Invoked when the user clicks on the "Add shortcut" tile.
  * @param isPager Whether the top sites should be rendered as a horizontally pageable pager.
@@ -152,12 +144,9 @@ fun TopSites(
     topSiteColors: TopSiteColors = TopSiteColors.colors(),
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
-    onTopSiteImpression: (TopSite.Provided, Int) -> Unit,
     onOpenInPrivateTabClicked: (topSite: TopSite) -> Unit,
     onEditTopSiteClicked: (topSite: TopSite) -> Unit,
     onRemoveTopSiteClicked: (topSite: TopSite) -> Unit,
-    onSettingsClicked: () -> Unit,
-    onSponsorPrivacyClicked: () -> Unit,
     onTopSitesItemBound: () -> Unit,
     onAddShortcutClicked: () -> Unit,
     isPager: Boolean = false,
@@ -178,12 +167,9 @@ fun TopSites(
                 topSiteColors = topSiteColors,
                 onTopSiteClick = onTopSiteClick,
                 onTopSiteLongClick = onTopSiteLongClick,
-                onTopSiteImpression = onTopSiteImpression,
                 onOpenInPrivateTabClicked = onOpenInPrivateTabClicked,
                 onEditTopSiteClicked = onEditTopSiteClicked,
                 onRemoveTopSiteClicked = onRemoveTopSiteClicked,
-                onSettingsClicked = onSettingsClicked,
-                onSponsorPrivacyClicked = onSponsorPrivacyClicked,
                 onTopSitesItemBound = onTopSitesItemBound,
             )
         } else {
@@ -193,12 +179,9 @@ fun TopSites(
                 showAddShortcut = showAddShortcut,
                 onTopSiteClick = onTopSiteClick,
                 onTopSiteLongClick = onTopSiteLongClick,
-                onTopSiteImpression = onTopSiteImpression,
                 onOpenInPrivateTabClicked = onOpenInPrivateTabClicked,
                 onEditTopSiteClicked = onEditTopSiteClicked,
                 onRemoveTopSiteClicked = onRemoveTopSiteClicked,
-                onSettingsClicked = onSettingsClicked,
-                onSponsorPrivacyClicked = onSponsorPrivacyClicked,
                 onTopSitesItemBound = onTopSitesItemBound,
                 onAddShortcutClicked = onAddShortcutClicked,
             )
@@ -214,12 +197,9 @@ private fun TopSitesGrid(
     showAddShortcut: Boolean,
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
-    onTopSiteImpression: (TopSite.Provided, Int) -> Unit,
     onOpenInPrivateTabClicked: (TopSite) -> Unit,
     onEditTopSiteClicked: (TopSite) -> Unit,
     onRemoveTopSiteClicked: (TopSite) -> Unit,
-    onSettingsClicked: () -> Unit,
-    onSponsorPrivacyClicked: () -> Unit,
     onTopSitesItemBound: () -> Unit,
     onAddShortcutClicked: () -> Unit,
 ) {
@@ -245,12 +225,9 @@ private fun TopSitesGrid(
                     showAddShortcut = isLastRow && addShortcutInCurrentRow,
                     onTopSiteClick = onTopSiteClick,
                     onTopSiteLongClick = onTopSiteLongClick,
-                    onTopSiteImpression = onTopSiteImpression,
                     onOpenInPrivateTabClicked = onOpenInPrivateTabClicked,
                     onEditTopSiteClicked = onEditTopSiteClicked,
                     onRemoveTopSiteClicked = onRemoveTopSiteClicked,
-                    onSettingsClicked = onSettingsClicked,
-                    onSponsorPrivacyClicked = onSponsorPrivacyClicked,
                     onTopSitesItemBound = onTopSitesItemBound,
                     onAddShortcutClicked = onAddShortcutClicked,
                 )
@@ -280,17 +257,14 @@ private fun TopSiteGridRow(
     showAddShortcut: Boolean,
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
-    onTopSiteImpression: (TopSite.Provided, Int) -> Unit,
     onOpenInPrivateTabClicked: (TopSite) -> Unit,
     onEditTopSiteClicked: (TopSite) -> Unit,
     onRemoveTopSiteClicked: (TopSite) -> Unit,
-    onSettingsClicked: () -> Unit,
-    onSponsorPrivacyClicked: () -> Unit,
     onTopSitesItemBound: () -> Unit,
     onAddShortcutClicked: () -> Unit,
 ) {
     Row(modifier = Modifier.defaultMinSize(minWidth = TOP_SITES_ROW_WIDTH.dp)) {
-        items.forEachIndexed { position, topSite ->
+        items.forEach { topSite ->
             TopSiteItem(
                 topSite = topSite,
                 menuItems = getMenuItems(
@@ -298,14 +272,10 @@ private fun TopSiteGridRow(
                     onOpenInPrivateTabClicked = onOpenInPrivateTabClicked,
                     onEditTopSiteClicked = onEditTopSiteClicked,
                     onRemoveTopSiteClicked = onRemoveTopSiteClicked,
-                    onSettingsClicked = onSettingsClicked,
-                    onSponsorPrivacyClicked = onSponsorPrivacyClicked,
                 ),
-                position = position,
                 topSiteColors = topSiteColors,
                 onTopSiteClick = onTopSiteClick,
                 onTopSiteLongClick = onTopSiteLongClick,
-                onTopSiteImpression = onTopSiteImpression,
                 onTopSitesItemBound = onTopSitesItemBound,
             )
         }
@@ -326,14 +296,10 @@ private fun TopSiteGridRow(
  * @param topSiteColors The color set defined by [TopSiteColors] used to style a top site.
  * @param onTopSiteClick Invoked when the user clicks on a top site.
  * @param onTopSiteLongClick Invoked when the user long clicks on a top site.
- * @param onTopSiteImpression Invoked when the user sees a provided top site.
  * @param onOpenInPrivateTabClicked Invoked when the user clicks on the "Open in private tab"
  * menu item.
  * @param onEditTopSiteClicked Invoked when the user clicks on the "Edit" menu item.
  * @param onRemoveTopSiteClicked Invoked when the user clicks on the "Remove" menu item.
- * @param onSettingsClicked Invoked when the user clicks on the "Settings" menu item.
- * @param onSponsorPrivacyClicked Invoked when the user clicks on the "Our sponsors & your privacy"
- * menu item.
  * @param onTopSitesItemBound Invoked during the composition of a top site item.
  */
 @Suppress("LongParameterList")
@@ -343,12 +309,9 @@ private fun TopSitesPager(
     topSiteColors: TopSiteColors = TopSiteColors.colors(),
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
-    onTopSiteImpression: (TopSite.Provided, Int) -> Unit,
     onOpenInPrivateTabClicked: (TopSite) -> Unit,
     onEditTopSiteClicked: (TopSite) -> Unit,
     onRemoveTopSiteClicked: (TopSite) -> Unit,
-    onSettingsClicked: () -> Unit,
-    onSponsorPrivacyClicked: () -> Unit,
     onTopSitesItemBound: () -> Unit,
 ) {
     val pages = remember(topSites) {
@@ -373,14 +336,10 @@ private fun TopSitesPager(
                         onOpenInPrivateTabClicked = onOpenInPrivateTabClicked,
                         onEditTopSiteClicked = onEditTopSiteClicked,
                         onRemoveTopSiteClicked = onRemoveTopSiteClicked,
-                        onSettingsClicked = onSettingsClicked,
-                        onSponsorPrivacyClicked = onSponsorPrivacyClicked,
                     ),
-                    position = topSites.indexOf(topSite),
                     topSiteColors = topSiteColors,
                     onTopSiteClick = onTopSiteClick,
                     onTopSiteLongClick = onTopSiteLongClick,
-                    onTopSiteImpression = onTopSiteImpression,
                     onTopSitesItemBound = onTopSitesItemBound,
                 )
             }
@@ -403,7 +362,6 @@ private fun TopSitesPager(
  */
 data class TopSiteColors(
     val titleTextColor: Color,
-    val sponsoredTextColor: Color,
     val faviconCardBackgroundColor: Color,
 ) {
     companion object {
@@ -413,11 +371,9 @@ data class TopSiteColors(
         @Composable
         fun colors(
             titleTextColor: Color = MaterialTheme.colorScheme.onSurface,
-            sponsoredTextColor: Color = MaterialTheme.colorScheme.onSurface,
             faviconCardBackgroundColor: Color = MaterialTheme.colorScheme.surfaceBright,
         ) = TopSiteColors(
             titleTextColor = titleTextColor,
-            sponsoredTextColor = sponsoredTextColor,
             faviconCardBackgroundColor = faviconCardBackgroundColor,
         )
 
@@ -428,15 +384,14 @@ data class TopSiteColors(
         @Composable
         fun colors(wallpaperState: WallpaperState): TopSiteColors {
             val textColor: Long? = wallpaperState.currentWallpaper.textColor
-            val (titleTextColor, sponsoredTextColor) = if (textColor == null) {
-                MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.onSurface
+            val titleTextColor = if (textColor == null) {
+                MaterialTheme.colorScheme.onSurface
             } else {
-                Color(textColor) to Color(textColor)
+                Color(textColor)
             }
 
             return TopSiteColors(
                 titleTextColor = titleTextColor,
-                sponsoredTextColor = sponsoredTextColor,
                 faviconCardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
             )
         }
@@ -448,11 +403,9 @@ data class TopSiteColors(
  *
  * @param topSite The [TopSite] to display.
  * @param menuItems List of [MenuItem]s to display in a top site dropdown menu.
- * @param position The position of the top site.
  * @param topSiteColors The color set defined by [TopSiteColors] used to style a top site.
  * @param onTopSiteClick Invoked when the user clicks on a top site.
  * @param onTopSiteLongClick Invoked when the user long clicks on a top site.
- * @param onTopSiteImpression Invoked when the user sees a provided top site.
  * @param onTopSitesItemBound Invoked during the composition of a top site item.
  */
 @Suppress(
@@ -464,11 +417,9 @@ data class TopSiteColors(
 fun TopSiteItem(
     topSite: TopSite,
     menuItems: List<MenuItem>,
-    position: Int,
     topSiteColors: TopSiteColors,
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
-    onTopSiteImpression: (TopSite.Provided, Int) -> Unit,
     onTopSitesItemBound: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -544,21 +495,10 @@ fun TopSiteItem(
                     color = topSiteColors.titleTextColor,
                     textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = topSite.getMaxLinesForTitle(),
+                    maxLines = 2,
                     style = FirefoxTheme.typography.caption.copy(fontWeight = FontWeight.W700),
                 )
             }
-
-            Text(
-                text = if (topSite is TopSite.Provided) stringResource(id = R.string.top_sites_sponsored_label) else "",
-                modifier = Modifier.width(TOP_SITES_ITEM_SIZE.dp),
-                color = topSiteColors.sponsoredTextColor,
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-                style = FirefoxTheme.typography.caption,
-            )
         }
 
         ContextualMenu(
@@ -568,12 +508,6 @@ fun TopSiteItem(
             showMenu = menuExpanded,
             onDismissRequest = { menuExpanded = false },
         )
-
-        if (topSite is TopSite.Provided) {
-            LaunchedEffect(topSite) {
-                onTopSiteImpression(topSite, position)
-            }
-        }
     }
 
     LaunchedEffect(Unit) {
@@ -640,11 +574,8 @@ internal fun getMenuItems(
     onOpenInPrivateTabClicked: (topSite: TopSite) -> Unit,
     onEditTopSiteClicked: (topSite: TopSite) -> Unit,
     onRemoveTopSiteClicked: (topSite: TopSite) -> Unit,
-    onSettingsClicked: () -> Unit,
-    onSponsorPrivacyClicked: () -> Unit,
 ): List<MenuItem> {
     val isPinnedSite = topSite is TopSite.Pinned || topSite is TopSite.Default
-    val isProvidedSite = topSite is TopSite.Provided
     val isFrecentSite = topSite is TopSite.Frecent
     val result = mutableListOf<MenuItem>()
 
@@ -666,45 +597,21 @@ internal fun getMenuItems(
         )
     }
 
-    if (!isProvidedSite) {
-        result.add(
-            MenuItem(
-                title = stringResource(
-                    id = if (isPinnedSite) {
-                        R.string.remove_top_site
-                    } else {
-                        R.string.delete_from_history
-                    },
-                ),
-                testTag = TopSitesTestTag.REMOVE,
-                onClick = { onRemoveTopSiteClicked(topSite) },
+    result.add(
+        MenuItem(
+            title = stringResource(
+                id = if (isPinnedSite) {
+                    R.string.remove_top_site
+                } else {
+                    R.string.delete_from_history
+                },
             ),
-        )
-    }
-
-    if (isProvidedSite) {
-        result.addAll(
-            listOf(
-                MenuItem(
-                    title = stringResource(id = R.string.top_sites_menu_settings),
-                    onClick = onSettingsClicked,
-                ),
-                MenuItem(
-                    title = stringResource(id = R.string.top_sites_menu_sponsor_privacy),
-                    onClick = onSponsorPrivacyClicked,
-                ),
-            ),
-        )
-    }
+            testTag = TopSitesTestTag.REMOVE,
+            onClick = { onRemoveTopSiteClicked(topSite) },
+        ),
+    )
 
     return result
-}
-
-/**
- * Returns the maximum number of lines for a top site title based on its type.
- */
-private fun TopSite.getMaxLinesForTitle(): Int {
-    return if (this is TopSite.Provided) 1 else 2
 }
 
 @FlexibleWindowPreview
@@ -721,12 +628,9 @@ private fun TopSitesPreview(
                     topSites = FakeHomepagePreview.topSites(),
                     onTopSiteClick = {},
                     onTopSiteLongClick = {},
-                    onTopSiteImpression = { _, _ -> },
                     onOpenInPrivateTabClicked = {},
                     onEditTopSiteClicked = {},
                     onRemoveTopSiteClicked = {},
-                    onSettingsClicked = {},
-                    onSponsorPrivacyClicked = {},
                     onTopSitesItemBound = {},
                     onAddShortcutClicked = {},
                 )

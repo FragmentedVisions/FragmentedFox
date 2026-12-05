@@ -43,7 +43,6 @@ dependencies {
     implementation project(':components:concept-base')
     implementation project(':components:concept-engine')
     implementation project(':components:concept-fetch')
-    implementation project(':components:service-merino-manifest')
     implementation project(':components:support-ktx')
     implementation project(':components:support-utils')
 

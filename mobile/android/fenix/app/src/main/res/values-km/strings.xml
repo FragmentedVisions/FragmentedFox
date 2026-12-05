@@ -680,8 +680,6 @@
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
   <string name="customize_wallpapers">ផ្ទាំងរូបភាព</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">ផ្លូវកាត់ដែលបានឧបត្ថម្ភ</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
   <string name="wallpaper_download_error_snackbar_message">មិនអាចទាញយកផ្ទាំងរូបភាពបានទេ</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->

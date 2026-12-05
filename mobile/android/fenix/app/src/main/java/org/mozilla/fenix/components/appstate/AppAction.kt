@@ -20,7 +20,6 @@ import org.mozilla.fenix.browser.StandardSnackbarError
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
-import org.mozilla.fenix.components.appstate.webcompat.WebCompatState
 import org.mozilla.fenix.components.metrics.MetricsUtils
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
@@ -451,26 +450,6 @@ sealed class AppAction : Action {
          * @property isLocked whether the feature should be locked.
          */
         data class UpdatePrivateBrowsingLock(val isLocked: Boolean) : PrivateBrowsingLockAction()
-    }
-
-    /**
-     * [AppAction]s related to the Web Compat feature.
-     */
-    sealed class WebCompatAction : AppAction() {
-        /**
-         * Dispatched when the [WebCompatState] has been updated.
-         */
-        data class WebCompatStateUpdated(val newState: WebCompatState) : WebCompatAction()
-
-        /**
-         * Dispatched when the [WebCompatState] has been cleared.
-         */
-        data object WebCompatStateReset : WebCompatAction()
-
-        /**
-         * Dispatched when the WebCompat reporter has been submitted successfully.
-         */
-        data object WebCompatReportSent : WebCompatAction()
     }
 
     /**

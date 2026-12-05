@@ -224,8 +224,6 @@
   <string name="browser_menu_save_as_pdf_2">o lipu lon nasin PDF</string>
   <!-- Browser menu label for navigating to the translation feature, which provides language translation options the current visited page -->
   <string name="browser_menu_translate_page_2">o ante e toki lipu</string>
-  <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
-  <string name="browser_menu_webcompat_reporter_2">o toki e pakala lipu</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">mi ante e toki lipu</string>
   <!-- Browser menu label for the print feature -->
@@ -807,20 +805,6 @@
   <string name="download_content_type_filter_video">sitelen tawa</string>
   <!-- Text for the filter button to show only documents in the downloads list -->
   <string name="download_content_type_filter_document">lipu</string>
-  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
-  <string name="webcompat_reporter_label_url">nimi nasin</string>
-  <!-- The error message of the URL text field when an invalid URL has been entered. -->
-  <string name="webcompat_reporter_url_error_invalid">o pana e nimi nasin pona</string>
-  <!-- The error message of the dropdown, prompting the user to select a high-level reason why the site is broken. -->
-  <string name="webcompat_reporter_choose_reason_error">o alasa e tan</string>
-  <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
-  <string name="webcompat_reporter_cancel">ala</string>
-  <!-- The button text for the send button to submit the provided form data. -->
-  <string name="webcompat_reporter_send">o pana</string>
-  <!-- Broken site reason text for site asked to turn off ad blocker -->
-  <string name="webcompat_reporter_reason_turn_off_adblocker">lipu ni li wile e ni: sina weka ala e sitelen esun</string>
-  <!-- Broken site reason text for something else -->
-  <string name="webcompat_reporter_reason_other">ijo ante</string>
   <!--
     Crashes
 

@@ -132,7 +132,6 @@
     <ID>ForbiddenSuppress:TrustPanelNavigationMiddleware.kt$TrustPanelNavigationMiddleware$@Suppress("CyclomaticComplexMethod")</ID>
     <ID>ForbiddenSuppress:WallpaperSettings.kt$@Suppress("CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:WallpaperSettings.kt$@Suppress("MagicNumber")</ID>
-    <ID>ForbiddenSuppress:WebCompatReporter.kt$@Suppress("LongMethod")</ID>
     <ID>HardcodedPaddingUsage:AIControlsScreen.kt$( horizontal = FirefoxTheme.layout.space.dynamic200, vertical = 8.dp, )</ID>
     <ID>HardcodedPaddingUsage:AIControlsScreen.kt$( start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp, )</ID>
     <ID>HardcodedPaddingUsage:AIControlsScreen.kt$( start = FirefoxTheme.layout.space.dynamic200, end = FirefoxTheme.layout.space.dynamic200, top = 4.dp, )</ID>
@@ -332,9 +331,6 @@
     <ID>HardcodedPaddingUsage:UnsubmittedCrashDialog.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:UnsubmittedCrashDialog.kt$(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 0.dp)</ID>
     <ID>HardcodedPaddingUsage:WallpaperOnboarding.kt$(horizontal = 32.dp, vertical = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:WebCompatReporter.kt$(horizontal = 16.dp, vertical = 12.dp)</ID>
-    <ID>HardcodedPaddingUsage:WebCompatReporter.kt$(vertical = 6.dp)</ID>
-    <ID>HardcodedPaddingUsage:WebCompatReporterPreviewSheet.kt$(top = 72.dp)</ID>
     <ID>HardcodedPaddingUsage:Wordmark.kt$(end = 10.dp)</ID>
     <ID>MaterialTextButtonUsage:AppLinksPromptFragment.kt$import androidx.compose.material3.TextButton</ID>
     <ID>MaterialTextButtonUsage:HomeSectionHeader.kt$import androidx.compose.material3.TextButton</ID>
@@ -569,8 +565,6 @@
     <ID>UndocumentedPublicClass:WebsitePermissionsView.kt$WebsitePermissionsView$PermissionViewHolder</ID>
     <ID>UndocumentedPublicClass:WebsitePermissionsView.kt$WebsitePermissionsView.PermissionViewHolder$SpinnerPermission : PermissionViewHolder</ID>
     <ID>UndocumentedPublicClass:WebsitePermissionsView.kt$WebsitePermissionsView.PermissionViewHolder$ToggleablePermission : PermissionViewHolder</ID>
-    <ID>UndocumentedPublicClass:WhatsNewStorage.kt$SharedPreferenceWhatsNewStorage : WhatsNewStorage</ID>
-    <ID>UndocumentedPublicClass:WhatsNewVersion.kt$ContextWhatsNewVersion : WhatsNewVersion</ID>
     <ID>UndocumentedPublicFunction:AboutItemViewHolder.kt$AboutItemViewHolder$fun bind(item: AboutPageItem)</ID>
     <ID>UndocumentedPublicFunction:AboutPageAdapter.kt$AboutPageListener$fun onAboutItemClicked(item: AboutItem)</ID>
     <ID>UndocumentedPublicFunction:AccountDeviceViewHolder.kt$AccountDeviceViewHolder$fun bind(option: SyncShareOption)</ID>
@@ -771,11 +765,5 @@
     <ID>UndocumentedPublicFunction:Utils.kt$fun rootTitles(context: Context, withMobileRoot: Boolean): Map&lt;String, String&gt;</ID>
     <ID>UndocumentedPublicFunction:View.kt$fun View.increaseTapArea( @Dimension(unit = DP) extraDps: Int, )</ID>
     <ID>UndocumentedPublicFunction:View.kt$fun View.removeTouchDelegate()</ID>
-    <ID>UndocumentedPublicFunction:WhatsNewStorage.kt$WhatsNewStorage$fun getDaysSinceUpdate(): Long</ID>
-    <ID>UndocumentedPublicFunction:WhatsNewStorage.kt$WhatsNewStorage$fun getVersion(): WhatsNewVersion?</ID>
-    <ID>UndocumentedPublicFunction:WhatsNewStorage.kt$WhatsNewStorage$fun getWhatsNewHasBeenCleared(): Boolean</ID>
-    <ID>UndocumentedPublicFunction:WhatsNewStorage.kt$WhatsNewStorage$fun setDateOfUpdate(day: Long)</ID>
-    <ID>UndocumentedPublicFunction:WhatsNewStorage.kt$WhatsNewStorage$fun setVersion(version: WhatsNewVersion)</ID>
-    <ID>UndocumentedPublicFunction:WhatsNewStorage.kt$WhatsNewStorage$fun setWhatsNewHasBeenCleared(cleared: Boolean)</ID>
   </CurrentIssues>
 </SmellBaseline>

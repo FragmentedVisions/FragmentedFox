@@ -42,8 +42,6 @@ import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.settings.SupportUtils.AMO_HOMEPAGE_FOR_ANDROID
 import org.mozilla.fenix.share.ShareFragment
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.webcompat.WEB_COMPAT_REPORTER_URL
-import org.mozilla.fenix.webcompat.WebCompatReporterMoreInfoSender
 
 /**
  * [Middleware] implementation for handling navigating events based on [MenuAction]s that are
@@ -61,8 +59,6 @@ import org.mozilla.fenix.webcompat.WebCompatReporterMoreInfoSender
  * @param onDismiss Callback invoked to dismiss the menu dialog.
  * @param scope [CoroutineScope] used to launch coroutines.
  * @param customTab [CustomTabSessionState] used for sharing custom tab.
- * @param webCompatReporterMoreInfoSender [WebCompatReporterMoreInfoSender] used
- * to send WebCompat info to webcompat.com.
  */
 @Suppress("LongParameterList")
 class MenuNavigationMiddleware(
@@ -76,7 +72,6 @@ class MenuNavigationMiddleware(
     private val onDismiss: suspend () -> Unit,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
     private val customTab: CustomTabSessionState?,
-    private val webCompatReporterMoreInfoSender: WebCompatReporterMoreInfoSender,
 ) : Middleware<MenuState, MenuAction> {
 
     @Suppress("CyclomaticComplexMethod", "LongMethod", "CognitiveComplexMethod")
@@ -266,35 +261,6 @@ class MenuNavigationMiddleware(
                         addon = action.addon,
                     ),
                 )
-
-                is MenuAction.Navigate.WebCompatReporter -> {
-                    val session = customTab ?: currentState.browserMenuState?.selectedTab
-                    session?.content?.url?.let { tabUrl ->
-                        if (settings.isTelemetryEnabled) {
-                            navController.nav(
-                                id = R.id.menuDialogFragment,
-                                directions = MenuDialogFragmentDirections
-                                    .actionMenuDialogFragmentToWebCompatReporterFragment(
-                                        tabUrl = tabUrl,
-                                    ),
-                            )
-                        } else {
-                            val selectedTab = browserStore.state.selectedTab
-
-                            webCompatReporterMoreInfoSender.sendMoreWebCompatInfo(
-                                reason = null,
-                                problemDescription = null,
-                                enteredUrl = null,
-                                tabUrl = selectedTab?.getUrl(),
-                                engineSession = selectedTab?.engineState?.engineSession,
-                            )
-
-                            openToBrowser(
-                                BrowserNavigationParams(url = "$WEB_COMPAT_REPORTER_URL$tabUrl"),
-                            )
-                        }
-                    }
-                }
 
                 is MenuAction.Navigate.Back -> {
                     if (action.viewHistory) {

@@ -280,10 +280,6 @@
   <string name="browser_menu_save_as_pdf_2">រក្សាទុក​ជា PDF</string>
   <!-- Browser menu label for navigating to the translation feature, which provides language translation options the current visited page -->
   <string name="browser_menu_translate_page_2">បកប្រែទំព័រ</string>
-  <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
-  <!-- Browser menu badge text for summarization feature -->
-  <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
-  <string name="browser_menu_webcompat_reporter_2">រាយការណ៍គេហទំព័រដែលខូច</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">បានបកប្រែ</string>
   <!-- Browser menu label for the print feature -->
@@ -1202,28 +1198,6 @@
   <string name="download_content_type_filter_video">វីដេអូ</string>
   <!-- Text for the filter button to show all other file types in the downloads list -->
   <string name="download_content_type_filter_other_1">ផ្សេងទៀត</string>
-  <!--
-    WebCompat Reporter
-
-    The title of the Web Compat Reporter feature. This is displayed in the top app bar.
-  -->
-  <string name="webcompat_reporter_screen_title">រាយការណ៍គេហទំព័រដែលខូច</string>
-  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
-  <string name="webcompat_reporter_label_url">URL</string>
-  <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
-  <string name="webcompat_reporter_cancel">បោះបង់</string>
-  <!-- The button text for the preview report button to view a preview of the report. -->
-  <string name="webcompat_reporter_preview_report">មើលមុនរាយការណ៍</string>
-  <!--
-    These reason strings are dropdown options on a WebCompat reporter form, indicating what is broken on the site.
-
-    Broken site reason text for site doesn’t load
-  -->
-  <string name="webcompat_reporter_reason_load">គេហទំព័រមិនផ្ទុកឡើយ</string>
-  <!-- Broken site reason text for site is slow -->
-  <string name="webcompat_reporter_reason_slow2">អាសយដ្ឋានវេបគឺយឺតណាស់</string>
-  <!-- Broken site reason text for site asked to turn off ad blocker -->
-  <string name="webcompat_reporter_reason_turn_off_adblocker">គេហទំព័រត្រូវបានស្នើសុំឱ្យបិទកម្មវិធីទប់ស្កាត់ការផ្សាយពាណិជ្ជកម្ម</string>
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">បិទផ្ទាំង</string>
   <!-- Restore tab button text on the tab crash page -->

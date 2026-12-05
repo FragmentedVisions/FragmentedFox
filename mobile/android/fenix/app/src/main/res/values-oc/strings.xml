@@ -269,10 +269,6 @@
   <string name="browser_menu_save_as_pdf_2">Enregistrar en PDF</string>
   <!-- Browser menu label for navigating to the translation feature, which provides language translation options the current visited page -->
   <string name="browser_menu_translate_page_2">Traduire la pagina</string>
-  <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
-  <!-- Browser menu badge text for summarization feature -->
-  <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
-  <string name="browser_menu_webcompat_reporter_2">Senhalar un site copat</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">Traducha</string>
   <!-- Browser menu label for the print feature -->
@@ -1369,49 +1365,6 @@
   <string name="download_content_type_filter_document">Documents</string>
   <!-- Text for the filter button to show all other file types in the downloads list -->
   <string name="download_content_type_filter_other_1">Autre</string>
-  <!--
-    WebCompat Reporter
-
-    The title of the Web Compat Reporter feature. This is displayed in the top app bar.
-  -->
-  <string name="webcompat_reporter_screen_title">Senhalar un site copat</string>
-  <!-- The button text for navigating to the SUMO link to learn more about reporting a broken site. -->
-  <string name="webcompat_reporter_learn_more">Ne saber mai</string>
-  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
-  <string name="webcompat_reporter_label_url">URL</string>
-  <!-- The error message of the URL text field when an invalid URL has been entered. -->
-  <string name="webcompat_reporter_url_error_invalid">Picatz una URL valida</string>
-  <!-- The label/title of a field in the Web Compat Reporter feature for explaining a high-level reason why the site is broken. -->
-  <string name="webcompat_reporter_label_whats_broken_2">Qu’es copat ?</string>
-  <!-- The placeholder text for the dropdown where a user selects a high-level reason why the site is broken. -->
-  <string name="webcompat_reporter_choose_reason_2">Causissètz un motiu</string>
-  <!-- The error message of the dropdown, prompting the user to select a high-level reason why the site is broken. -->
-  <string name="webcompat_reporter_choose_reason_error">Mercés de causir una rason</string>
-  <!-- The label/title of an optional field in the Web Compat Reporter feature for adding additional information. -->
-  <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
-  <string name="webcompat_reporter_cancel">Anullar</string>
-  <!-- The button text for the send button to submit the provided form data. -->
-  <string name="webcompat_reporter_send">Mandar</string>
-  <!-- Label of the checkbox on the “Report broken site” screen for sending URLS blocked by Enhanced Tracking Protection. -->
-  <!-- Description text for the checkbox on the “Report broken site” screen for sending URLS blocked by Enhanced Tracking Protection. It informs the user when checked, the report will include the list of URLs that were blocked by Enhanced Tracking Protection on the current page. -->
-  <!-- The button text for the preview report button to view a preview of the report. -->
-  <string name="webcompat_reporter_preview_report">Visualizar lo rapòrt</string>
-  <!-- The title shown at the top of the WebCompat Report preview panel. This appears after the user taps the “Preview” button before sending a report. -->
-  <string name="webcompat_reporter_preview_bottom_sheet_header">Apercebut del raport</string>
-  <!-- Label for the “Send” button shown in the WebCompat Report preview panel, which the user taps to submit the report. -->
-  <string name="webcompat_reporter_preview_bottom_sheet_send">Enviar</string>
-  <!--
-    These reason strings are dropdown options on a WebCompat reporter form, indicating what is broken on the site.
-
-    Broken site reason text for site doesn’t load
-  -->
-  <string name="webcompat_reporter_reason_load">Lo site se carga pas</string>
-  <!-- Broken site reason text for site is slow -->
-  <string name="webcompat_reporter_reason_slow2">Lo site es lent</string>
-  <!-- Broken site reason text for missing content -->
-  <string name="webcompat_reporter_reason_content2">Contengut mancant</string>
-  <!-- Broken site reason text for something else -->
-  <string name="webcompat_reporter_reason_other">Quicòm mai</string>
   <!--
     Crashes
 

@@ -8,8 +8,6 @@ import android.graphics.Bitmap
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.feature.addons.Addon
 import mozilla.components.lib.state.State
-import mozilla.components.support.ktx.kotlin.isAboutUrl
-import mozilla.components.support.ktx.kotlin.isContentUrl
 import org.mozilla.fenix.components.menu.MenuAccessPoint
 
 /**
@@ -30,18 +28,6 @@ data class MenuState(
     val isMoreMenuExpanded: Boolean = false,
     val isDesktopMode: Boolean = false,
 ) : State {
-
-    /**
-     * Check whether to enable the WebCompat Reporter menu button. The reporter is not accessible
-     * from about and content URLs.
-     */
-    val isWebCompatEnabled: Boolean
-        get() {
-            val url = browserMenuState?.selectedTab?.content?.url
-            val isAboutUrl = url?.isAboutUrl() ?: false
-            val isContentUrl = url?.isContentUrl() ?: false
-            return !isAboutUrl && !isContentUrl
-        }
 }
 
 /**

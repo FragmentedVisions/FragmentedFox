@@ -285,10 +285,6 @@
   <string name="browser_menu_move_to_non_private_tab">Dūguachîn gān’an riña rakïj ñanj huā nî’nïnj ïn</string>
   <!-- Browser menu label for navigating to the translation feature, which provides language translation options the current visited page -->
   <string name="browser_menu_translate_page_2">Pajinâ riñā gā’hue nādunō’ a’ngô nuguan’an</string>
-  <!-- Browser menu label for navigating to the summarization feature, which provides site summarization for the current visited page -->
-  <!-- Browser menu badge text for summarization feature -->
-  <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
-  <string name="browser_menu_webcompat_reporter_2">Natà\' sna\'ānj dàj hua \'ngō sitiô gire\'e</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">Ngà nachrunj</string>
   <!-- Browser menu label for the print feature -->
@@ -1414,26 +1410,6 @@
   <string name="download_content_type_filter_document">Nel ñanj</string>
   <!-- Text for the filter button to show all other file types in the downloads list -->
   <string name="download_content_type_filter_other_1">A\'ngoj</string>
-  <!--
-    WebCompat Reporter
-
-    The title of the Web Compat Reporter feature. This is displayed in the top app bar.
-  -->
-  <string name="webcompat_reporter_screen_title">Natà\' sna\'ānj dàj hua \'ngō sitiô gire\'e</string>
-  <!-- The button text for navigating to the SUMO link to learn more about reporting a broken site. -->
-  <string name="webcompat_reporter_learn_more">Gāhuin chrūn doj</string>
-  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
-  <string name="webcompat_reporter_label_url">URL</string>
-  <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
-  <string name="webcompat_reporter_cancel">Dūyichin\'</string>
-  <!-- The button text for the send button to submit the provided form data. -->
-  <string name="webcompat_reporter_send">Ga\'nìnj gan\'an</string>
-  <!-- Label for the “Send” button shown in the WebCompat Report preview panel, which the user taps to submit the report. -->
-  <string name="webcompat_reporter_preview_bottom_sheet_send">Ga\'nìnj gan\'an</string>
-  <!-- Text shown on the save button for the Edit URL confirmation dialog in the WebCompatReporter. -->
-  <string name="webcompat_reporter_edit_url_dialog_save">Nā\'nïnj sà\'</string>
-  <!-- Text shown on the dismiss button for the Edit URL confirmation dialog in the WebCompatReporter. -->
-  <string name="webcompat_reporter_edit_url_dialog_dismiss">Si yakaj guendât</string>
   <!--
     Crashes
 

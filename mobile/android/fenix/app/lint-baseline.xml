@@ -1546,25 +1546,5 @@
             line="230"
             column="23"/>
     </issue>
-    <issue
-        id="NoSystemCurrentTimeMillis"
-        message="`System.currentTimeMillis()` must be injectable. Only permitted as a default value of a parameter on a top-level function or on a class."
-        errorLine1="            storage.setDateOfUpdate(System.currentTimeMillis())"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/mozilla/fenix/whatsnew/WhatsNew.kt"
-            line="35"
-            column="37"/>
-    </issue>
-    <issue
-        id="NoSystemCurrentTimeMillis"
-        message="`System.currentTimeMillis()` must be injectable. Only permitted as a default value of a parameter on a top-level function or on a class."
-        errorLine1="        return TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - updateDay)"
-        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/mozilla/fenix/whatsnew/WhatsNewStorage.kt"
-            line="58"
-            column="45"/>
-    </issue>
 
 </issues>

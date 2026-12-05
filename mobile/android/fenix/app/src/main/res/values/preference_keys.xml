@@ -521,6 +521,4 @@
     <string name="pref_key_search_optimization_flights" translatable="false">pref_key_search_optimization_flights</string>
     <string name="pref_key_search_optimization_sports" translatable="false">pref_key_search_optimization_sports</string>
 
-    <!--  WebCompat Reporter Enhancements  -->
-
 </resources>

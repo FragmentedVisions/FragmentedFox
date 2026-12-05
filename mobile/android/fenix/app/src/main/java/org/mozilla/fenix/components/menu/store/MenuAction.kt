@@ -295,11 +295,6 @@ sealed class MenuAction : Action {
         ) : Navigate()
 
         /**
-         * [Navigate] action dispatched when the user clicks to report a broken site.
-         */
-        data object WebCompatReporter : Navigate()
-
-        /**
          * [Navigate] action dispatched when navigating back from the current page.
          *
          * @property viewHistory Whether the tab history menu should be displayed.

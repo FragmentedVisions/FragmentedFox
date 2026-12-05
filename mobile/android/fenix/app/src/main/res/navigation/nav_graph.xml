@@ -343,9 +343,6 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_browserFragment_to_webCompatReporterFragment"
-            app:destination="@id/webCompatReporterFragment" />
     </fragment>
 
     <fragment
@@ -387,15 +384,6 @@
         android:id="@+id/downloadsFragment"
         android:name="org.mozilla.fenix.downloads.listscreen.DownloadFragment"
         android:label="Downloads" />
-
-    <fragment
-        android:id="@+id/webCompatReporterFragment"
-        android:name="org.mozilla.fenix.webcompat.ui.WebCompatReporterFragment"
-        android:label="@string/webcompat_reporter_screen_title">
-        <argument
-            android:name="tabUrl"
-            app:argType="string" />
-    </fragment>
 
     <fragment
         android:id="@+id/bookmarkFragment"
@@ -1735,9 +1723,6 @@
             <action
                 android:id="@+id/action_menuDialogFragment_to_loginsListFragment"
                 app:destination="@id/savedLogins" />
-            <action
-                android:id="@+id/action_menuDialogFragment_to_webCompatReporterFragment"
-                app:destination="@id/webCompatReporterFragment" />
             <action
                 android:id="@+id/action_menuDialogFragment_to_installedAddonDetailsFragment"
                 app:destination="@id/installedAddonDetailsFragment" />

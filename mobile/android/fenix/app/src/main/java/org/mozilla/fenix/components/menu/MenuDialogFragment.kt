@@ -56,7 +56,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.concept.engine.translate.TranslationSupport
@@ -116,9 +115,6 @@ import org.mozilla.fenix.utils.enterMenu
 import org.mozilla.fenix.utils.enterSubmenu
 import org.mozilla.fenix.utils.exitMenu
 import org.mozilla.fenix.utils.exitSubmenu
-import org.mozilla.fenix.webcompat.DefaultWebCompatReporterMoreInfoSender
-import org.mozilla.fenix.webcompat.middleware.DefaultWebCompatReporterRetrievalService
-import org.mozilla.fenix.webcompat.middleware.WebCompatInfoDeserializer
 import com.google.android.material.R as materialR
 
 private const val EXPANDED_OFFSET = 56
@@ -262,20 +258,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                 val appLinksUseCases = components.useCases.appLinksUseCases
                 val webAppUseCases = components.useCases.webAppUseCases
 
-                val webCompatReporterMoreInfoSender =
-                    DefaultWebCompatReporterMoreInfoSender(
-                        webCompatReporterRetrievalService =
-                            DefaultWebCompatReporterRetrievalService(
-                                browserStore = requireComponents.core.store,
-                                webCompatInfoDeserializer = WebCompatInfoDeserializer(
-                                    json = Json {
-                                        ignoreUnknownKeys = true
-                                        useAlternativeNames = false
-                                    },
-                                ),
-                            ),
-                    )
-
                 val coroutineScope = rememberCoroutineScope()
                 val scrollState = rememberScrollState()
 
@@ -350,7 +332,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 },
                                 scope = coroutineScope,
                                 customTab = customTab,
-                                webCompatReporterMoreInfoSender = webCompatReporterMoreInfoSender,
                             ),
                             MenuTelemetryMiddleware(
                                 accessPoint = args.accesspoint,
@@ -422,9 +403,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                             FxNimbus.features.translations.value().mainFlowBrowserMenuEnabled &&
                             isTranslationsEnabled.value
                     val isPdf = selectedTab?.content?.isPdf ?: false
-                    val isWebCompatEnabled by remember {
-                        store.stateFlow.map { it.isWebCompatEnabled }
-                    }.collectAsState(initial = store.state.isWebCompatEnabled)
                     val supportedLanguages = components.core.store.state.translationEngine.supportedLanguages
                     val translateLanguageCode = selectedTab?.translationsState?.translationEngineState
                         ?.requestedTranslationPair?.toLanguage
@@ -743,7 +721,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                     moreSettingsSubmenu = {
                                         MoreSettingsSubmenu(
                                             isReaderViewActive = isReaderViewActive,
-                                            isWebCompatEnabled = isWebCompatEnabled,
                                             isPinned = isPinned,
                                             isPrivate = isPrivate,
                                             isInstallable = webAppUseCases.isInstallable(),
@@ -755,9 +732,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                             translationInfo = translationInfo,
                                             showShortcuts = settings.showTopSitesFeature,
                                             isAndroidAutomotiveAvailable = context.isAndroidAutomotiveAvailable(),
-                                            onWebCompatReporterClick = {
-                                                store.dispatch(MenuAction.Navigate.WebCompatReporter)
-                                            },
                                             onShortcutsMenuClick = {
                                                 if (!isPinned) {
                                                     store.dispatch(MenuAction.AddShortcut)

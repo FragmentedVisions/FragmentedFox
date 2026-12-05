@@ -280,14 +280,6 @@ class MenuTelemetryMiddleware(
                 )
             }
 
-            is MenuAction.Navigate.WebCompatReporter -> {
-                Events.browserMenuAction.record(
-                    Events.BrowserMenuActionExtra(
-                        item = "report_broken_site",
-                    ),
-                )
-            }
-
             MenuAction.OnCFRShown -> Menu.showCfr.record(NoExtras())
 
             MenuAction.OnCFRDismiss -> Menu.dismissCfr.record(NoExtras())

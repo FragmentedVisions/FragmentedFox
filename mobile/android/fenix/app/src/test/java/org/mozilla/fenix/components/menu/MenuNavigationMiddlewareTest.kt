@@ -29,7 +29,6 @@ import mozilla.components.browser.state.state.ReaderState
 import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.pwa.WebAppUseCases
@@ -58,10 +57,6 @@ import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.settings.SupportUtils.AMO_HOMEPAGE_FOR_ANDROID
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.webcompat.WEB_COMPAT_REPORTER_URL
-import org.mozilla.fenix.webcompat.WebCompatReporterMoreInfoSender
-import org.mozilla.fenix.webcompat.fake.FakeWebCompatReporterMoreInfoSender
-import org.mozilla.fenix.webcompat.store.WebCompatReporterState
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertNotNull
 
@@ -677,89 +672,6 @@ class MenuNavigationMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN the user is on a tab and telemetry is enabled WHEN the user clicks on the web compat button THEN navigate to the web compat reporter feature`() = runTest {
-        every { settings.isTelemetryEnabled } returns true
-        val expectedTabUrl = "www.mozilla.org"
-        createStore(
-            scope = this,
-            menuState = MenuState(
-                browserMenuState = BrowserMenuState(
-                    selectedTab = createTab(
-                        url = expectedTabUrl,
-                    ),
-                ),
-            ),
-        ).dispatch(MenuAction.Navigate.WebCompatReporter)
-        testScheduler.advanceUntilIdle()
-
-        verify {
-            navController.navigate(
-                MenuDialogFragmentDirections.actionMenuDialogFragmentToWebCompatReporterFragment(tabUrl = expectedTabUrl),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN the user is on a tab and telemetry is disabled WHEN the user clicks on the web compat button THEN send WebCompat info and open browser`() = runTest {
-        every { settings.isTelemetryEnabled } returns false
-        var params: BrowserNavigationParams? = null
-        val expectedTabUrl = "www.mozilla.org"
-
-        var sendMoreWebCompatInfoCalled = false
-
-        val webCompatReporterMoreInfoSender = object : WebCompatReporterMoreInfoSender {
-            override suspend fun sendMoreWebCompatInfo(
-                reason: WebCompatReporterState.BrokenSiteReason?,
-                problemDescription: String?,
-                enteredUrl: String?,
-                tabUrl: String?,
-                engineSession: EngineSession?,
-            ) {
-                sendMoreWebCompatInfoCalled = true
-            }
-        }
-
-        val store = createStore(
-            scope = this,
-            customTab = createCustomTab(
-                url = expectedTabUrl,
-            ),
-            webCompatReporterMoreInfoSender = webCompatReporterMoreInfoSender,
-            openToBrowser = {
-                params = it
-            },
-        )
-
-        store.dispatch(MenuAction.Navigate.WebCompatReporter)
-        testScheduler.advanceUntilIdle()
-
-        assertTrue(sendMoreWebCompatInfoCalled)
-
-        assertEquals("$WEB_COMPAT_REPORTER_URL$expectedTabUrl", params?.url)
-    }
-
-    @Test
-    fun `GIVEN the user is on a custom tab WHEN the user clicks on the web compat button THEN navigate to the web compat reporter feature`() = runTest {
-        every { settings.isTelemetryEnabled } returns true
-        val expectedTabUrl = "www.mozilla.org"
-        createStore(
-            scope = this,
-            customTab = createCustomTab(
-                url = expectedTabUrl,
-            ),
-        ).dispatch(MenuAction.Navigate.WebCompatReporter)
-        testScheduler.advanceUntilIdle()
-
-        verify {
-            navController.navigate(
-                MenuDialogFragmentDirections.actionMenuDialogFragmentToWebCompatReporterFragment(tabUrl = expectedTabUrl),
-                null,
-            )
-        }
-    }
-
-    @Test
     fun `GIVEN view history is true WHEN navigate back action is dispatched THEN navigate to tab history dialog fragment`() = runTest {
         val store = createStore(
             scope = this,
@@ -1049,7 +961,6 @@ class MenuNavigationMiddlewareTest {
         browserStore: BrowserStore = createBrowserStore(),
         customTab: CustomTabSessionState? = null,
         menuState: MenuState = MenuState(),
-        webCompatReporterMoreInfoSender: WebCompatReporterMoreInfoSender = FakeWebCompatReporterMoreInfoSender(),
         openToBrowser: (params: BrowserNavigationParams) -> Unit = {},
         onDismiss: suspend () -> Unit = {},
     ) = MenuStore(
@@ -1066,7 +977,6 @@ class MenuNavigationMiddlewareTest {
                 onDismiss = onDismiss,
                 scope = scope,
                 customTab = customTab,
-                webCompatReporterMoreInfoSender = webCompatReporterMoreInfoSender,
             ),
         ),
     )

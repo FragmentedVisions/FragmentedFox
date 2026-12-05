@@ -35,7 +35,6 @@ import org.mozilla.fenix.settings.about.AboutItemType.RIGHTS
 import org.mozilla.fenix.settings.about.AboutItemType.SUPPORT
 import org.mozilla.fenix.settings.about.AboutItemType.WHATS_NEW
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.whatsnew.WhatsNew
 import org.mozilla.geckoview.BuildConfig as GeckoViewBuildConfig
 
 /**
@@ -202,7 +201,6 @@ class AboutFragment(
                     WHATS_NEW,
                     SupportUtils.FRAGMENTEDFOX_CHANGES_URL,
                 ),
-                // Note: Fenix only has release notes for 'Release' versions, NOT 'Beta' & 'Nightly'.
                 getString(R.string.about_whats_new, getString(R.string.firefox)),
             ),
             AboutPageItem(
@@ -259,7 +257,6 @@ class AboutFragment(
             is AboutItem.ExternalLink -> {
                 when (item.type) {
                     WHATS_NEW -> {
-                        WhatsNew.userViewedWhatsNew(requireContext())
                         Events.whatsNewTapped.record(Events.WhatsNewTappedExtra(source = "ABOUT"))
                     }
                     SUPPORT, PRIVACY_NOTICE, LICENSING_INFO, RIGHTS -> {} // no telemetry needed

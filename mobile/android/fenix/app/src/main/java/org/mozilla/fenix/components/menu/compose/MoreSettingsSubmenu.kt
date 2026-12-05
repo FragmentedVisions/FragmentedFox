@@ -32,13 +32,11 @@ internal fun MoreSettingsSubmenu(
     hasExternalApp: Boolean,
     externalAppName: String,
     isReaderViewActive: Boolean,
-    isWebCompatEnabled: Boolean,
     isOpenInAppMenuHighlighted: Boolean,
     translationInfo: TranslationInfo,
     showShortcuts: Boolean,
     isAndroidAutomotiveAvailable: Boolean,
     isPrivate: Boolean,
-    onWebCompatReporterClick: () -> Unit,
     onShortcutsMenuClick: () -> Unit,
     onAddToHomeScreenMenuClick: () -> Unit,
     onSaveToCollectionMenuClick: () -> Unit,
@@ -57,10 +55,6 @@ internal fun MoreSettingsSubmenu(
         MoveToNonPrivateTabMenuItem(
             isPrivate = isPrivate,
             onMoveToNonPrivateTabMenuClick = onMoveToNonPrivateTabMenuClick,
-        )
-        WebCompatReporterMenuItem(
-            isWebCompatEnabled = isWebCompatEnabled,
-            onWebCompatReporterClick = onWebCompatReporterClick,
         )
         ShortcutsSection(
             showShortcuts = showShortcuts,
@@ -102,19 +96,6 @@ private fun TranslationSection(
             isReaderViewActive = isReaderViewActive,
         )
     }
-}
-
-@Composable
-private fun WebCompatReporterMenuItem(
-    isWebCompatEnabled: Boolean,
-    onWebCompatReporterClick: () -> Unit,
-) {
-    MenuItem(
-        label = stringResource(id = R.string.browser_menu_webcompat_reporter_2),
-        beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lightbulb_24),
-        state = if (isWebCompatEnabled) MenuItemState.ENABLED else MenuItemState.DISABLED,
-        onClick = onWebCompatReporterClick,
-    )
 }
 
 @Composable
@@ -300,7 +281,6 @@ private fun MoreSettingsSubmenuPreview(
                     hasExternalApp = true,
                     externalAppName = "Pocket",
                     isReaderViewActive = false,
-                    isWebCompatEnabled = true,
                     isOpenInAppMenuHighlighted = false,
                     translationInfo = TranslationInfo(
                         isTranslationSupported = true,
@@ -312,7 +292,6 @@ private fun MoreSettingsSubmenuPreview(
                     showShortcuts = true,
                     isAndroidAutomotiveAvailable = false,
                     isPrivate = true,
-                    onWebCompatReporterClick = {},
                     onShortcutsMenuClick = {},
                     onAddToHomeScreenMenuClick = {},
                     onSaveToCollectionMenuClick = {},
@@ -345,7 +324,6 @@ private fun MoreSettingsSubmenuDisabledOpenPreview(
                     hasExternalApp = false,
                     externalAppName = "Pocket",
                     isReaderViewActive = false,
-                    isWebCompatEnabled = true,
                     isOpenInAppMenuHighlighted = true,
                     translationInfo = TranslationInfo(
                         isTranslationSupported = true,
@@ -357,7 +335,6 @@ private fun MoreSettingsSubmenuDisabledOpenPreview(
                     showShortcuts = true,
                     isAndroidAutomotiveAvailable = false,
                     isPrivate = false,
-                    onWebCompatReporterClick = {},
                     onShortcutsMenuClick = {},
                     onAddToHomeScreenMenuClick = {},
                     onSaveToCollectionMenuClick = {},

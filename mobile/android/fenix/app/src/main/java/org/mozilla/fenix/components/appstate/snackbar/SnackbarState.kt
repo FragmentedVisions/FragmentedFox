@@ -139,11 +139,6 @@ sealed class SnackbarState {
     data object URLCopiedToClipboard : SnackbarState()
 
     /**
-     * Display a snackbar when the WebCompat report has been successfully submitted.
-     */
-    data object WebCompatReportSent : SnackbarState()
-
-    /**
      * Display a snackbar when the current tab has been closed.
      *
      * @property isPrivate Whether closed tab was private or not.

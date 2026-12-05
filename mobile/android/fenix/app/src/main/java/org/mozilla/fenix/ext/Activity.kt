@@ -60,7 +60,6 @@ import org.mozilla.fenix.tabstray.ui.TabManagementFragmentDirections
 import org.mozilla.fenix.trackingprotection.TrackingProtectionPanelDialogFragmentDirections
 import org.mozilla.fenix.translations.TranslationsDialogFragmentDirections
 import org.mozilla.fenix.translations.preferences.downloadlanguages.DownloadLanguagesPreferenceFragmentDirections
-import org.mozilla.fenix.webcompat.ui.WebCompatReporterFragmentDirections
 import java.security.InvalidParameterException
 import com.google.android.material.R as materialR
 
@@ -336,9 +335,6 @@ private fun getHomeNavDirections(
 
     BrowserDirection.FromDownloadLanguagesPreferenceFragment ->
         DownloadLanguagesPreferenceFragmentDirections.actionGlobalBrowser()
-
-    BrowserDirection.FromWebCompatReporterFragment ->
-        WebCompatReporterFragmentDirections.actionGlobalBrowser()
 }
 
 const val REQUEST_CODE_BROWSER_ROLE = 1

@@ -66,7 +66,6 @@ projects:
     - components:feature-top-sites
     - components:feature-webauthn
     - components:feature-webcompat
-    - components:feature-webcompat-reporter
     - components:feature-webnotifications
     - components:lib-ai-controls
     - components:lib-bookmark-parser-jsoup

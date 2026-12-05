@@ -907,23 +907,6 @@
   -->
   <string name="download_multi_select_title">%1$d چُݨیج ڳئے</string>
   <!--
-    WebCompat Reporter
-
-    The title of the Web Compat Reporter feature. This is displayed in the top app bar.
-  -->
-  <string name="webcompat_reporter_screen_title">ترٹی ہوئی سائٹ دی رپورٹ کرو</string>
-  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
-  <string name="webcompat_reporter_label_url">یوآرایل</string>
-  <!-- The error message of the URL text field when an invalid URL has been entered. -->
-  <string name="webcompat_reporter_url_error_invalid">براہ مہربانی ٹھیک URL درج کرو۔</string>
-  <!-- The label/title of an optional field in the Web Compat Reporter feature for adding additional information. -->
-  <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
-  <string name="webcompat_reporter_cancel">منسوخ</string>
-  <!-- The button text for the send button to submit the provided form data. -->
-  <string name="webcompat_reporter_send">بھیڄو</string>
-  <!-- Broken site reason text for something else -->
-  <string name="webcompat_reporter_reason_other">ایندے علاوہ کجھ ٻیا</string>
-  <!--
     Crashes
 
     Title text displayed on the tab crash page. %1$s is the name of the app (for example "Firefox").

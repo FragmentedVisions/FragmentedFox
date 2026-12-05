@@ -17,7 +17,6 @@ import org.mozilla.fenix.components.appstate.search.SearchStateReducer
 import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistReducer
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarStateReducer
-import org.mozilla.fenix.components.appstate.webcompat.WebCompatReducer
 import org.mozilla.fenix.ext.filterOutTab
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
@@ -222,7 +221,6 @@ internal object AppStoreReducer {
             state.copy(wasNativeDefaultBrowserPromptShown = action.wasShown)
         }
 
-        is AppAction.WebCompatAction -> WebCompatReducer.reduce(state = state, action = action)
         is AppAction.SetupChecklistAction -> SetupChecklistReducer.reduce(
             state = state,
             action = action,

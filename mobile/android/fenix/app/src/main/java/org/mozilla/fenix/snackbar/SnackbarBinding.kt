@@ -269,16 +269,6 @@ class SnackbarBinding(
                         appStore.dispatch(SnackbarAction.SnackbarShown)
                     }
 
-                    SnackbarState.WebCompatReportSent -> {
-                        snackbarDelegate.show(
-                            text = context.getString(R.string.webcompat_reporter_success_snackbar_text_2),
-                            duration = context.components.settings.getSnackbarTimeout().value.toInt(),
-                            listener = { snackbarDelegate.dismiss() },
-                        )
-
-                        appStore.dispatch(SnackbarAction.SnackbarShown)
-                    }
-
                     is SnackbarState.CurrentTabClosed -> {
                         snackbarDelegate.show(
                             text = context.tabClosedUndoMessage(state.isPrivate),

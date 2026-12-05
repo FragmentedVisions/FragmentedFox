@@ -26,7 +26,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 
 ## On `NonStable--test` but not built yet
 
-- Small leftovers removed (see [maintenance](./maintenance.md)): an unused constant, a Mozilla link, three unused drawables. Nothing else.
+- Small leftovers removed (see [maintenance](./maintenance.md)): an unused constant, a Mozilla link, three unused drawables. Mozilla CI and developer files and the benchmark module deleted (see [maintenance](./maintenance.md)); this changes Gradle project setup, so the next build confirms it.
 
 ## Still to do by hand
 

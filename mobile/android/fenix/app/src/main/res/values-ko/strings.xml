@@ -618,8 +618,6 @@
   <string name="preferences_search_engines_suggestions">검색 엔진의 제안</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">주소 표시줄 설정</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">주소 표시줄 - Firefox 제안</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -3039,12 +3037,6 @@
   <string name="inactive_tabs_collapse_content_description">비활성 탭 접기</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">자동 닫기 사용함</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox 제안</string>
   <!--
     Search suggestions title for trending search suggestions.
     %s is a placeholder for the name of the search engine providing the trending search suggestions.

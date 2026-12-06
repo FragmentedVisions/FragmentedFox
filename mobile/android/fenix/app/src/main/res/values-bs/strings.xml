@@ -460,8 +460,6 @@
   <string name="preferences_search_engines_suggestions">Prijedlozi od pretraživača</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">Postavke adresne trake</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Adresna traka - Firefox prijedlozi</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -2491,12 +2489,6 @@
   <string name="inactive_tabs_collapse_content_description">Sažmi neaktivne tabove</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">Automatsko zatvaranje omogućeno</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox prijedlozi</string>
   <!--
     Search suggestions title for trending search suggestions.
     %s is a placeholder for the name of the search engine providing the trending search suggestions.

@@ -615,8 +615,6 @@
   <string name="preferences_search_engines_suggestions">来自搜索引擎的建议</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">地址栏首选项</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">地址栏 - Firefox 建议</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -3036,12 +3034,6 @@
   <string name="inactive_tabs_collapse_content_description">折叠休眠标签页</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">已启用“自动关闭”</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox 建议</string>
   <!--
     Search suggestions title for trending search suggestions.
     %s is a placeholder for the name of the search engine providing the trending search suggestions.

@@ -618,8 +618,6 @@
   <string name="preferences_search_engines_suggestions">Namjety wot pytawow</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">Nastajenja adresoweho pola</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Adresowe polo – Firefox Suggest</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -3061,12 +3059,6 @@
   <string name="inactive_tabs_collapse_content_description">Inaktiwne rajtarki schować</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">Awtomatiske začinjenje zmóžnjene</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Namjety Firefox</string>
   <!--
     Search suggestions title for trending search suggestions.
     %s is a placeholder for the name of the search engine providing the trending search suggestions.

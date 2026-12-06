@@ -27,7 +27,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 
 ## On `NonStable--test` but not built yet
 
-Nothing. `NonStable--test` and `Stable-Main` are the same commit as build 46.
+- Firefox Suggest labels renamed and two unused isolated-process Glean metrics removed (see [removed](./removed.md)). Not compiled yet.
 
 ## Still to do by hand
 

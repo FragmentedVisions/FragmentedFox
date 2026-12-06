@@ -485,8 +485,6 @@
   <string name="preferences_search_engines_suggestions">Cussìgios dae àteros motores de chirca</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">Preferèntzias de sa barra de indiritzos</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Barra de indiritzos - Cussìgios de Firefox</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -2544,12 +2542,6 @@
   <string name="inactive_tabs_collapse_content_description">Mìnima is ischedas inativas</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">Serrada automàtica ativa</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox cussìgiat</string>
   <!--
     Search suggestions title for trending search suggestions.
     %s is a placeholder for the name of the search engine providing the trending search suggestions.

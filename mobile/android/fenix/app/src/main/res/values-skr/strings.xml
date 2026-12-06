@@ -333,8 +333,6 @@
   <string name="preferences_search_engines_suggestions">ڳویڑی انجناں کنوں تجویزاں</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">پتے آلا بار ترجیحاں</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">پتے آلا خانہ - فائر فاکس تجویز</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -1836,12 +1834,6 @@
   <string name="inactive_tabs_collapse_content_description">غیرفعال ٹیباں کٹھی کرو</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">آپݨے آپ بند تھیوݨ فعال تھی ڳیا</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">فائرفوکس تجویز</string>
   <!-- Title for search suggestions when Google is the default search suggestion engine. -->
   <string name="google_search_engine_suggestion_header">گوگل ڳول</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->

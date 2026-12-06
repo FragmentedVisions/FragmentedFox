@@ -393,8 +393,6 @@
   <string name="preferences_search_engines_suggestions">ከፍለጋ ፍርግሞች የቀረቡ ጥቆማዎች</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">የአድራሻ አሞሌ ምርጫዎች</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">የአድራሻ አሞሌ - Firefox Suggest</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -2280,12 +2278,6 @@
   <string name="inactive_tabs_collapse_content_description">የቦዘኑ ትሮችን ሰብስብ</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">በራስ-ሰር መዝጋት ነቅቷል</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">የፋየርፎክስ ጥቆማ</string>
   <!--
     Search suggestions title for trending search suggestions.
     %s is a placeholder for the name of the search engine providing the trending search suggestions.

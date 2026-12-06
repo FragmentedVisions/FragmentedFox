@@ -336,8 +336,6 @@
   <string name="preferences_search_engines_suggestions">සෙවුම් යන්ත්‍ර වලින් යෝජනා</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">ලිපින තීරුවේ අභිප්‍රේත</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">ලිපින තීරුව - ෆයර්ෆොක්ස් යෝජනා</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -1803,12 +1801,6 @@
   <string name="inactive_tabs_collapse_content_description">අක්‍රිය පටිති හකුළන්න</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">ස්වයං වැසීම සබලයි</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් යෝජනා</string>
   <!-- Title for search suggestions when Google is the default search suggestion engine. -->
   <string name="google_search_engine_suggestion_header">ගූගල් සෙවුම</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->

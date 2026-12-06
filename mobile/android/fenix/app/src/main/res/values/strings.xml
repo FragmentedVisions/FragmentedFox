@@ -491,8 +491,8 @@
     <string name="preferences_search_engines_suggestions">Suggestions from search engines</string>
     <!-- Preference Category for settings related to Search address bar -->
     <string name="preferences_settings_address_bar">Address bar preferences</string>
-    <!-- Preference Category for settings to Firefox Suggest -->
-    <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Address bar - Firefox Suggest</string>
+    <!-- Preference category for address bar suggestion settings -->
+    <string name="preference_search_address_bar_fx_suggest">Address bar suggestions</string>
     <!-- Preference linking to about page for Fenix
         %1$s is the name of the app (for example "Firefox"). -->
     <string name="preferences_about">About %1$s</string>
@@ -2734,8 +2734,8 @@
     <string name="inactive_tabs_auto_close_message_snackbar">Auto-close enabled</string>
 
     <!-- Awesome bar suggestion's headers -->
-    <!-- Search suggestions title for Firefox Suggest. -->
-    <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox Suggest</string>
+    <!-- Header above history, bookmark and synced tab suggestions in the address bar. -->
+    <string name="firefox_suggest_header">Suggestions</string>
     <!-- Search suggestions title for trending search suggestions.
         %s is a placeholder for the name of the search engine providing the trending search suggestions. -->
     <string name="trending_searches_header_2">Trending on %s</string>

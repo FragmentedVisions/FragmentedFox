@@ -957,8 +957,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             voiceSearchEnabled.set(settings.shouldShowVoiceSearch)
             openLinksInAppEnabled.set(settings.openLinksInExternalApp)
             signedInSync.set(settings.signedInFxaAccount)
-            isolatedContentProcessesEnabled.set(settings.isIsolatedProcessEnabled)
-            appZygoteIsolatedContentProcessesEnabled.set(settings.isAppZygoteEnabled)
             TabStrip.enabled.set(settings.isTabStripEnabled)
 
             val syncedItems = SyncEnginesStorage(applicationContext).getStatus().entries.filter {

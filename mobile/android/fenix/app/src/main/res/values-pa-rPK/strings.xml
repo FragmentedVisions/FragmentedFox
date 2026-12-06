@@ -311,8 +311,6 @@
   <string name="preferences_search_engines_suggestions">کھوجݨ والیاں انجݨاں توں سجھاؤ</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">سرناواں پٹی لئی ترجیحاں</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">سرناواں پٹی – فائرفاکس سجھاؤ</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix

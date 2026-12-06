@@ -602,8 +602,6 @@
   <string name="preferences_search_engines_suggestions">Dànanj hua dā’āj nej sa gārasunt da’ nānà’huì’t</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">Nej sa garan’ ruhuât ginù riña si dùkuanj nej dīreksiûn</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Dukuán ‘na’ nej dīreksiûn - Nāguī Firefox</string>
   <!-- Preference link to rating Fenix on the Play Store -->
   <!--
     Preference linking to about page for Fenix
@@ -2270,12 +2268,6 @@
   <string name="inactive_tabs_collapse_content_description">Gāchrī huì nej rakïj ñanj nitāj si ‘hiaj suun</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">Ngà huā sa nārán mān’an man</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Si nūguan’ Firefox</string>
   <!-- Title for search suggestions when Google is the default search suggestion engine. -->
   <string name="google_search_engine_suggestion_header">Si’hiaj Google sa nana’hui’i</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->

@@ -500,10 +500,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 null
             }
 
-            resources.getString(R.string.pref_key_link_sharing) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToLinkSharingFragment()
-            }
-
             resources.getString(R.string.pref_key_open_links_in_apps) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToOpenLinksInAppsFragment()
             }
@@ -585,7 +581,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
         }
         setupCookieBannerPreference(settings)
         setupInstallAddonFromFilePreference(settings)
-        setLinkSharingPreference()
         setupAmoCollectionOverridePreference(
             settings,
             FeatureFlags.customExtensionCollectionFeature,
@@ -796,13 +791,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     internal fun setupInstallAddonFromFilePreference(settings: Settings) {
         with(requirePreference<Preference>(R.string.pref_key_install_local_addon)) {
             isVisible = settings.showSecretDebugMenuThisSession
-        }
-    }
-
-    @VisibleForTesting
-    internal fun setLinkSharingPreference() {
-        with(requirePreference<Preference>(R.string.pref_key_link_sharing)) {
-            isVisible = FxNimbus.features.sentFromFirefox.value().enabled
         }
     }
 

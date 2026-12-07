@@ -1810,8 +1810,6 @@
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">ඉහළට යාත්‍රණය</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">සැකසුම් වෙත යන්න</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

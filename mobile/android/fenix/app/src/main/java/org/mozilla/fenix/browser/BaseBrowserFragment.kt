@@ -1899,47 +1899,6 @@ abstract class BaseBrowserFragment :
         requireComponents.settings.toolbarPosition.androidGravity
 
     /**
-     * Configure the engine view to know where to place website's dynamic elements
-     * depending on the space taken by any dynamic toolbar.
-     */
-    @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
-    internal fun configureEngineViewWithDynamicToolbarsMaxHeight() {
-        val currentTab = requireComponents.core.store.state.findCustomTabOrSelectedTab(customTabSessionId)
-        if (currentTab?.content?.isPdf == true) return
-        if (findInPageIntegration.get()?.isFeatureActive == true) return
-        val toolbarHeights = view?.let { probeToolbarHeights() } ?: return
-
-        context?.also {
-            if (isToolbarDynamic(it)) {
-                if (!requireComponents.core.geckoRuntime.isInteractiveWidgetDefaultResizesVisual) {
-                    getEngineView().setDynamicToolbarMaxHeight(toolbarHeights.first + toolbarHeights.second)
-                }
-            } else {
-                (getSwipeRefreshLayout().layoutParams as? CoordinatorLayout.LayoutParams)?.apply {
-                    bottomMargin = toolbarHeights.second
-                }
-            }
-        }
-    }
-
-    /**
-     * Get an instant reading of the top toolbar height and the bottom toolbar height.
-     */
-    private fun probeToolbarHeights(): Pair<Int, Int> {
-        // Avoid any change for scenarios where the toolbar is not shown
-        if (fullScreenFeature.get()?.isFullScreen == true) return 0 to 0
-
-        val topToolbarHeight = getTopToolbarHeight(
-            includeTabStripIfAvailable = customTabSessionId == null,
-        )
-        val bottomToolbarHeight = getBottomToolbarHeight(
-            includeNavBarIfEnabled = customTabSessionId == null,
-        )
-
-        return topToolbarHeight to bottomToolbarHeight
-    }
-
-    /**
      * Updates the site permissions rules based on user settings.
      */
     private fun assignSitePermissionsRules() {

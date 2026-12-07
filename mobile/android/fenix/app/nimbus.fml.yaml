@@ -178,33 +178,6 @@ features:
         type: Boolean
         default: false
 
-  sent-from-firefox:
-    description: A feature that allows the user to add a download firefox footer to a shared link.
-    variables:
-      enabled:
-        description: If true, the feature is available for the user.
-        type: Boolean
-        default: false
-      template-message:
-        description: A template for the shared message, supporting three placeholders. A shared link, the brand name and a store download link.
-        type: Text
-        default: ""
-      download-link:
-        description: A store download link.
-        type: Text
-        default: ""
-      show-snackbar:
-        description: If true, the user will see the snackbar after sharing a link, allowing quick navigation to settings.
-        type: Boolean
-        default: false
-    defaults:
-      - channel: developer
-        value:
-          enabled: true
-          template-message: sent_from_firefox_template
-          download-link: "[Download Link]"
-          show-snackbar: true
-
   import-bookmarks:
     description: A feature that lets users import bookmarks from another browser.
     variables:
@@ -517,20 +490,6 @@ features:
           Negative cache TTL in seconds for the real-time request simulator.
         type: Int
         default: 300
-
-  firefox-jp-guide-default-site:
-    description: >
-      This feature is for managing the visibility of the Firefox Japanese Guide default suggested site shortcut
-    variables:
-      enabled:
-        description: >
-          Enables the feature.
-        type: Boolean
-        default: false
-    defaults:
-      - channel: developer
-        value:
-          enabled: true
 
   tab-strip:
     description: Enables tab strip.

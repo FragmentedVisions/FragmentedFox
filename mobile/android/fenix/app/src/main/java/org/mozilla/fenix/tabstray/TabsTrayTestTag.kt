@@ -9,7 +9,6 @@ internal object TabsTrayTestTag {
 
     // Tabs Tray Banner
     const val BANNER_ROOT = "$TABS_TRAY.banner"
-    const val BANNER_HANDLE = "$BANNER_ROOT.handle"
     const val NORMAL_TABS_PAGE_BUTTON = "$BANNER_ROOT.normalTabsPageButton"
     const val PRIVATE_TABS_PAGE_BUTTON = "$BANNER_ROOT.privateTabsPageButton"
     const val TAB_GROUPS_PAGE_BUTTON = "$BANNER_ROOT.tabGroupsPageButton"

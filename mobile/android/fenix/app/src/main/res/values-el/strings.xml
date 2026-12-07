@@ -766,16 +766,6 @@
   <string name="preferences_account_settings">Ρυθμίσεις λογαριασμού</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Αυτόματη συμπλήρωση URL</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Κοινοποίηση συνδέσμου</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Προσθήκη του συνδέσμου λήψης του %1$s στις κοινοποιήσεις μέσω WhatsApp</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Προσκαλέστε τους φίλους σας να δοκιμάσουν το %1$s για ταχύτερη και ασφαλέστερη περιήγηση, κάθε φορά που μοιράζεστε έναν σύνδεσμο μέσω του WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Ο σύνδεσμος κοινοποιήθηκε</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Διαχείριση ρυθμίσεων</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Άνοιγμα συνδέσμων σε εφαρμογές</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -2122,8 +2112,6 @@
   <string name="sync_add_new_device_learn_button">Μάθετε για την αποστολή καρτελών…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">Σύνδεση άλλης συσκευής…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nΑπεστάλη από το %2$s 🦊 Δοκιμάστε το: %3$s</string>
   <!--
     Notifications
 
@@ -3071,10 +3059,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Ενεργοποιήστε την τηλεμετρία για την αποστολή δεδομένων.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Μετάβαση στις ρυθμίσεις</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

@@ -389,10 +389,6 @@
   <string name="preferences_search_bookmarks">o alasa e lipu awen</string>
   <!-- Preference for account settings -->
   <string name="preferences_account_settings">nasin sijelo</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">sina pana e lipu</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">o nasin e ilo</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">o open e lipu lon ilo ante lon tenpo seme</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -991,8 +987,6 @@
   <string name="sync_confirmation_button">mi sona</string>
   <!-- Add new device screen title -->
   <string name="sync_add_new_device_title">o pana tawa ilo ante</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nmi pana e ni tan ilo %2$s 🦊 o kepeken e ilo alasa ni: %3$s</string>
   <!--
     Notifications
 
@@ -1303,8 +1297,6 @@
   <!-- Content description for expanding the inactive tabs section. -->
   <string name="inactive_tabs_expand_content_description">o lukin e poki pi pali ala</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">o lukin e nasin ilo</string>
   <!-- Translations feature -->
 
   <!--

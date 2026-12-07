@@ -1334,8 +1334,6 @@
   <string name="top_sites_rename_dialog_title">ناں</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">رد کرو</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">سیٹنگاں نوں جاؤ</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

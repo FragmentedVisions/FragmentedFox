@@ -1261,8 +1261,6 @@
   <string name="inactive_tabs_delete_all">అచేతన ట్యాబులన్నిటినీ మూసివేయి</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">మరిన్ని వివరాలకు నొక్కండి</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">అమరికలకు వెళ్ళు</string>
   <!-- Translations feature -->
 
   <!-- Text that links to additional information about the Firefox translations feature. -->

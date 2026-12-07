@@ -84,16 +84,7 @@ class DefaultTopSitesBinding(
                 val notExcludedInRegions =
                     item.excludeRegions.isEmpty() || region !in item.excludeRegions
 
-                val includedInExperiments =
-                    if (item.includeExperiments.isNotEmpty() &&
-                        item.includeExperiments.first() == "firefox-jp-guide-default-site"
-                    ) {
-                        settings.showFirefoxJpGuideDefaultSite
-                    } else {
-                        true
-                    }
-
-                includedInRegions && notExcludedInRegions && includedInExperiments
+                includedInRegions && notExcludedInRegions
             }.map {
                 Pair(
                     it.title?.takeIf(String::isNotBlank) ?: it.url.tryGetHostFromUrl(),

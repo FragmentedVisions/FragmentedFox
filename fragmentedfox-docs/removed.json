@@ -141,7 +141,10 @@
     "termsofuse\\.experimentation",
     "enableFxSuggest",
     "enableMerinoClient",
-    "contileContextId"
+    "contileContextId",
+    "SentFromFirefoxManager",
+    "LinkSharingFragment",
+    "showFirefoxJpGuideDefaultSite"
   ],
   "permissions": [
     "com.adjust.preinstall.READ_PERMISSION"

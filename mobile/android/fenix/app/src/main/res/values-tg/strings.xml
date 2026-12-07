@@ -766,16 +766,6 @@
   <string name="preferences_account_settings">Танзимоти ҳисоб</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Пуркунии худкори нишонаҳои URL</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Мубодилаи пайванд</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Илова кардани пайванди боргирии «%1$s» ба воситаҳои мубодила дар «WhatsApp»</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Ҳар дафъае, ки шумо пайвандро дар «WhatsApp» мубодила мекунед, дӯстони худро барои истифода аз тамошобинии тезтар ва бехатартар тавассути браузери «%1$s» даъват намоед.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Пайванд мубодила шуд</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Идоракунии танзимот</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Кушодани пайвандҳо дар барномаҳо</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -2122,8 +2112,6 @@
   <string name="sync_add_new_device_learn_button">Маълумоти бештар дар бораи фиристодани варақаҳо…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">Пайваст кардани дастгоҳи дигар…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nАз «%2$s» 🦊 фиристода шуд. Браузери мобилиро кӯшиш кунед: %3$s</string>
   <!--
     Notifications
 
@@ -3071,10 +3059,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Барои фиристодани маълумот дурисанҷро фаъол созед.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Гузариш ба танзимот</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

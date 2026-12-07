@@ -38,24 +38,6 @@
       "last_modified": 1
     },
     {
-      "url": "https://blog.mozilla.org/ja/firefox-ja/android-guide/",
-      "order": 1,
-      "title": "Firefoxガイド",
-      "schema": 1,
-      "exclude_locales": [],
-      "exclude_regions": [],
-      "include_locales": [],
-      "include_regions": [
-        "JP"
-      ],
-      "exclude_experiments": [],
-      "include_experiments": [
-        "firefox-jp-guide-default-site"
-      ],
-      "id": "",
-      "last_modified": 1
-    },
-    {
       "url": "https://tenki.jp/",
       "order": 2,
       "title": "tenki.jp",

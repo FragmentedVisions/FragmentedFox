@@ -766,16 +766,6 @@
   <string name="preferences_account_settings">ਖਾਤਾ ਸੈਟਿੰਗਾਂ</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ਆਪੇ-ਪੂਰਨ URL</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">ਲਿੰਕ ਸਾਂਝਾ ਕਰਨਾ</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">WhatsApp ਸ਼ੇਅਰ ਉੱਤੇ %1$s ਡਾਊਨਲੋਡ ਲਿੰਕ ਸਮੇਤ</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">ਜਦੋਂ ਵੀ WhatsApp ਉੱਤੇ ਤੁਸੀਂ ਆਪਣੇ ਦੋਸਤਾਂ ਮਿੱਤਰਾਂ ਨਾਲ ਲਿੰਕ ਸਾਂਝਾ ਕਰੋ ਤਾਂ ਉਹਨਾਂ ਨੂੰ %1$s ਨਾਲ ਵੱਧ ਤੇਜ਼, ਸੁਰੱਖਿਅਤ ਬਰਾਊਜ਼ ਕਰਨ ਲਈ ਸੱਦਾ ਦਿਓ।</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">ਸਾਂਝਾ ਕੀਤਾ ਲਿੰਕ</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">ਸੈਟਿੰਗਾਂ ਦਾ ਇੰਤਜ਼ਾਮ ਕਰੋ</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">ਲਿੰਕ ਐਪਾਂ ਵਿੱਚ ਖੋਲ੍ਹੋ</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -2122,8 +2112,6 @@
   <string name="sync_add_new_device_learn_button">ਟੈਬਾਂ ਭੇਜਣ ਬਾਰੇ ਸਿ਼ੱਖੋ…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">…ਹੋਰ ਡਿਵਾਈਸ ਨਾਲ ਕਨੈਕਟ ਕਰੋ</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\n%2$s 🦊 ਤੋਂ ਭੇਜਿਆ। ਮੋਬਾਈਲ ਬਰਾਊਜ਼ ਅਜ਼ਮਾ ਕੇ ਵੇਖੋ: %3$s</string>
   <!--
     Notifications
 
@@ -3071,10 +3059,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">ਡਾਟਾ ਭੇਜਣ ਲਈ ਟੈਲੀਮੈਂਟਰੀ ਨੂੰ ਸਮਰੱਥ ਕਰੋ।</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">ਸੈਟਿੰਗਾਂ ਉੱਤੇ ਜਾਓ</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

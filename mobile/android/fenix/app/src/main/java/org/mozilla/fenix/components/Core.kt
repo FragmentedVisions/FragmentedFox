@@ -107,8 +107,6 @@ import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.perf.StrictModeManager
 import org.mozilla.fenix.perf.lazyMonitored
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
-import org.mozilla.fenix.share.DefaultSentFromFirefoxManager
-import org.mozilla.fenix.share.DefaultSentFromStorage
 import org.mozilla.fenix.share.SaveToPDFMiddleware
 import org.mozilla.fenix.tabgroups.storage.redux.middleware.TabGroupMiddleware
 import org.mozilla.fenix.tabgroups.storage.repository.DefaultTabGroupRepository
@@ -471,21 +469,6 @@ class Core(
             client,
             webAppManifestStorage,
         )
-    }
-
-    /**
-     * A component for managing `sent from firefox` feature.
-     */
-    val sentFromFirefoxManager by lazyMonitored {
-        with(FxNimbus.features.sentFromFirefox.value()) {
-            DefaultSentFromFirefoxManager(
-                snackbarEnabled = showSnackbar,
-                templateMessage = templateMessage,
-                appName = context.getString(R.string.firefox),
-                downloadLink = downloadLink,
-                storage = DefaultSentFromStorage(context.components.settings),
-            )
-        }
     }
 
     // Lazy wrappers around storage components are used to pass references to these components without

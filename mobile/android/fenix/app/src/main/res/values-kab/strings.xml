@@ -603,16 +603,6 @@
   <string name="preferences_account_settings">Iɣewwaṛen n umiḍan</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Tacaṛt tawurmant n URLs</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Beṭṭu n useɣwen</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Seddu aseɣwen n usader n %1$s deg ibeṭṭuyen ɣef WhatsApp..</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Nced imeddukkal-ik ad inigen s zzerb, s tɣellist s %1$s yal tikkelt mi ara tebduḍ aseɣwen deg WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Aseɣwen yettwabḍa</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Sefrek iɣewwaren</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Ldi iseɣwan deg isnasen</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -1637,8 +1627,6 @@
   <string name="sync_add_new_device_learn_button">Issin ugar γef tuzba n iccaren…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">Qqen ibenk-nniḍen…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nYettwazen sɣur %2$s 🦊 Ԑreḍ iminig aziraz: %3$s</string>
   <!--
     Notifications
 
@@ -2474,10 +2462,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Rmed tilisɣelt i tuzna n yisefka.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Ddu ɣer yiɣewwaren</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

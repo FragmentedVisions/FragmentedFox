@@ -766,16 +766,6 @@
   <string name="preferences_account_settings">Cài đặt tài khoản</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Tự động điền URL</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Chia sẻ liên kết</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Bao gồm địa chỉ tải xuống %1$s vào chia sẻ của WhatsApp</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Mời bạn bè của bạn thử duyệt web nhanh hơn, an toàn hơn với %1$s mỗi khi bạn chia sẻ liên kết trên WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Đã chia sẻ liên kết</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Quản lý cài đặt</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Mở liên kết trong ứng dụng</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -2116,8 +2106,6 @@
   <string name="sync_add_new_device_learn_button">Tìm hiểu thêm về việc gửi các thẻ…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">Kết nối thiết bị khác…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nĐược gửi từ %2$s 🦊 Hãy thử trình duyệt di động: %3$s</string>
   <!--
     Notifications
 
@@ -3064,10 +3052,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Bật telemetry để gửi dữ liệu.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Đi đến cài đặt</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

@@ -529,16 +529,6 @@
   <string name="preferences_account_settings">የመለያ ቅንብሮች</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ራስ-አጠናቅቅ</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">አገናኝ ማጋራት</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">በWhatsApp ማጋራቶች ላይ %1$s የማውረድ አገናኝ ያካትቱ</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">በWhatsApp ላይ አገናኝ ባጋሩ ቁጥር ጓደኞችዎን ፈጣኑን እና ደህንነቱ የተጠበቀ አሰሳ በ%1$s እንዲሞክሩ ይጋብዙ።</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">አገናኝ ተጋርቷል</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">ቅንብሮችን ያስተዳድሩ</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">አገናኞችን በመተግበሪያዎች ውስጥ ክፈት</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -1511,8 +1501,6 @@
   <string name="sync_add_new_device_learn_button">ትሮችን ስለመላክ ይወቁ…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">ሌላ መሳሪያ ያገናኙ…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nከ%2$s የተላከ 🦊 የሞባይል አሳሹን ይሞክሩ፡- %3$s</string>
   <!--
     Notifications
 
@@ -2299,10 +2287,6 @@
     Header text for a section on the home screen.
   -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">ውሂብ ለመላክ ቴሌሜትሪ ያንቁ።</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">ወደ ቅንብሮች ይሂዱ</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

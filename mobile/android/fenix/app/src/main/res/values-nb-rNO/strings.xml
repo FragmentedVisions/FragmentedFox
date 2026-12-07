@@ -766,16 +766,6 @@
   <string name="preferences_account_settings">Kontoinnstillinger</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Autofullfør nettadresser</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Lenkedeling</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Inkluder %1$s-nedlastingslenke på WhatsApp-delinger</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Inviter vennene dine til å prøve raskere og tryggere surfing med %1$s hver gang du deler en lenke på WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Lenke delt</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Behandle innstillinger</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Åpne lenker i apper</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -2122,8 +2112,6 @@
   <string name="sync_add_new_device_learn_button">Les mer om sending av faner…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">Koble til en annen enhet…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nSendt fra %2$s Prøv den mobile nettleseren: %3$s</string>
   <!--
     Notifications
 
@@ -3071,10 +3059,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Aktiver telemetri for å sende data.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Gå til innstillinger</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

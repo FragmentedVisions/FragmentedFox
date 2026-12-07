@@ -292,8 +292,6 @@
   <string name="preferences_translations">مٹ اک</string>
   <!-- Preference title for switch preference to suggest bookmarks when searching -->
   <string name="preferences_search_bookmarks">نشانی تیئٹ پٹ</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">لنک بشخنگا</string>
   <!-- Preference for open links in third party apps always open in apps option -->
   <string name="preferences_open_links_in_apps_always">ہمیشہ</string>
   <!-- Preference for open links in third party apps ask before opening option -->

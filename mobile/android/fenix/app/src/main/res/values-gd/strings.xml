@@ -673,16 +673,6 @@
   <string name="preferences_account_settings">Roghainnean a’ chunntais</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">URLaichean fèin-choileanaidh</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Co-roinneadh cheanglaichean</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Gabh a-staigh ceangal %1$s airson luchdadh a-nuas is tu a’ co-roinneadh air WhatsApp</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Thoir cuireadh dha do charaidean gu brabhsadh nas luaithe ’s nas tèarainte le %1$s gach turas a cho-roinneas tu ceangal air WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Chaidh an ceangal a cho-roinneadh</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Stiùirich na roghainnean</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Fosgail ceanglaichean ann an aplacaidean</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -1853,8 +1843,6 @@
   <string name="sync_add_new_device_learn_button">Fiosrachadh mu chur nan taba…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">Ceangail uidheam eile ris…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nAir a chur o %2$s 🦊Feuch am brabhsair mobile: %3$s</string>
   <!--
     Notifications
 
@@ -2780,10 +2768,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Cuir an telemeatraidh an comas airson an dàta a chur.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Tadhail air na roghainnean</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

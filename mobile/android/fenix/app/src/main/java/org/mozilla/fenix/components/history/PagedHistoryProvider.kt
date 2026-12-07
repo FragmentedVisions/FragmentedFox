@@ -4,7 +4,6 @@
 
 package org.mozilla.fenix.components.history
 
-import androidx.annotation.VisibleForTesting
 import mozilla.components.browser.storage.sync.PlacesHistoryStorage
 import mozilla.components.concept.storage.HistoryMetadata
 import mozilla.components.concept.storage.HistoryMetadataKey
@@ -232,20 +231,5 @@ class DefaultPagedHistoryProvider(
             visitedAt = visit.visitTime,
             isRemote = visit.isRemote,
         )
-    }
-}
-
-@VisibleForTesting
-internal fun List<HistoryDB>.removeConsecutiveDuplicates(): List<HistoryDB> {
-    var previousURL = ""
-    return filter {
-        var isNotDuplicate = true
-        previousURL = if (it is HistoryDB.Regular) {
-            isNotDuplicate = it.url != previousURL
-            it.url
-        } else {
-            ""
-        }
-        isNotDuplicate
     }
 }

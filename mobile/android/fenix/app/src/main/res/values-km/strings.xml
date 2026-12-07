@@ -605,14 +605,6 @@
   <string name="preferences_account_settings">ការកំណត់គណនី</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ស្វ័យបំពេញ URLs</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">ការចែករំលែកបញ្ជាប់</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">រួមបញ្ចូលបញ្ជាប់ទាញយកនៃ %1$s នៅលើ Whatsapp ចែករំលែក</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">បញ្ជាប់បានចែករំលែក</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">គ្រប់គ្រងការកំណត់</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">បើកបញ្ជាប់នៅក្នុងកម្មវិធី</string>
   <!-- Preference for open links in third party apps always open in apps option -->

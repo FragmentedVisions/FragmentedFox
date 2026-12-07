@@ -49,7 +49,6 @@ import org.mozilla.fenix.debugsettings.addresses.EmptyAddressesDebugRegionReposi
 import org.mozilla.fenix.debugsettings.addresses.SharedPrefsAddressesDebugRegionRepository
 import org.mozilla.fenix.ext.TALL_SCREEN_HEIGHT_DP
 import org.mozilla.fenix.ext.WIDE_SCREEN_WIDTH_DP
-import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.ext.pixelSizeFor
 import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.TOP_SITES_MAX_COUNT
@@ -96,7 +95,6 @@ class Settings(
 
         const val FOUR_HOURS_MS = 60 * 60 * 4 * 1000L
         const val ONE_MINUTE_MS = 60 * 1000L
-        const val ONE_HOUR_MS = 60 * ONE_MINUTE_MS
         const val ONE_DAY_MS = 60 * 60 * 24 * 1000L
         const val THREE_DAYS_MS = 3 * ONE_DAY_MS
         const val ONE_WEEK_MS = 60 * 60 * 24 * 7 * 1000L
@@ -224,12 +222,6 @@ class Settings(
      */
     val collections: Boolean
         get() = FxNimbus.features.homescreen.value().sectionsEnabled[HomeScreenSection.COLLECTIONS] == true
-
-    /**
-     * Indicates whether or not the Firefox Japan Guide default site should be shown.
-     */
-    val showFirefoxJpGuideDefaultSite: Boolean
-        get() = FxNimbus.features.firefoxJpGuideDefaultSite.value().enabled
 
     /**
      * Indicates whether or not top sites should be shown on the home screen.
@@ -844,16 +836,6 @@ class Settings(
         }
     }
 
-    var whatsappLinkSharingEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_link_sharing),
-        default = { FxNimbus.features.sentFromFirefox.value().enabled },
-    )
-
-    var linkSharingSettingsSnackbarShown by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_link_sharing_settings_snackbar),
-        default = false,
-    )
-
     /**
      * Get the display string for the current open links in apps setting
      */
@@ -1031,28 +1013,6 @@ class Settings(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_custom_allow_list_convenience),
         false,
     )
-
-    @VisibleForTesting(otherwise = PRIVATE)
-    fun setStrictETP() {
-        preferences.edit {
-            putBoolean(
-                appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_default),
-                true,
-            )
-        }
-        preferences.edit {
-            putBoolean(
-                appContext.getPreferenceKey(R.string.pref_key_tracking_protection_standard_option),
-                false,
-            )
-        }
-        appContext.components.let {
-            val policy = it.core.trackingProtectionPolicyFactory
-                .createTrackingProtectionPolicy()
-            it.useCases.settingsUseCases.updateTrackingProtection.invoke(policy)
-            it.useCases.sessionUseCases.reload.invoke()
-        }
-    }
 
     val blockCookiesInCustomTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_custom_cookies),

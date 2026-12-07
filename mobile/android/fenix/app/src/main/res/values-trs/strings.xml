@@ -750,16 +750,6 @@
   <string name="preferences_account_settings">Nāgi\'iô\' riña kuênta</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Nāhuin chrē’ mān’an URLs</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Nej link giyinga’</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Nīka link nādunïnjt %1$s riña si sun WhatsApp</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Nākïnj nej duguî’t da’ gāchē nu hìo si doj riña %1$s da’ duyinga’t link riña WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Link giyinga’</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Gānatsij dàj ruhuât nāgi’hiát</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Nā\'nīn nej lînk riña nej aplikasiûn</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -2278,10 +2268,6 @@
   <string name="action_bar_up_description">Gāchē nun gan’ānj nāhuīt</string>
   <!-- Header text for the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Nāchrūn telemetrîa da’ gā’hue gā’nïnjt nej dato.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Gūij riña gā\'ue nāgi\'hiô\'</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

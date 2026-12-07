@@ -1843,10 +1843,6 @@
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">اُتے ون٘ڄو</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">ڈیٹا پٹھݨ کیتے ٹیلی میٹری فعال کرو۔</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">ترتیباں تے ون٘ڄو</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

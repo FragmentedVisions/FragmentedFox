@@ -756,16 +756,6 @@
   <string name="preferences_account_settings">Nastavení účtu</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Automaticky doplňovat adresy URL</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">Sdílení odkazu</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">Zahrnout odkaz na stažení aplikace %1$s při sdílení na WhatsAppu</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">Pozvěte své přátele, aby vyzkoušeli rychlejší a bezpečnější procházení stránek s aplikací %1$s pokaždé, když budete sdílet odkaz skrze WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">Odkaz sdílen</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">Nastavení</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Otevírat odkazy v aplikacích</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -2124,8 +2114,6 @@
   <string name="sync_add_new_device_learn_button">Zjistit více o posílání panelů…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">Připojit další zařízení…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nOdesláno z aplikace %2$s 🦊 Zkuste mobilní prohlížeč: %3$s</string>
   <!--
     Notifications
 
@@ -3074,10 +3062,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Pro odesílání dat povolte telemetrii.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Přejít do nastavení</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

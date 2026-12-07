@@ -670,16 +670,6 @@
   <string name="preferences_account_settings">ᱠᱷᱟᱛᱟ ᱨᱮᱭᱟᱜ ᱥᱟᱡᱟᱣ ᱠᱚ</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">URLs ᱟᱡ ᱛᱮ ᱯᱩᱨᱟᱹᱣᱼᱜ ᱢᱟ</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">ᱞᱤᱝᱠ ᱦᱟᱹᱴᱤᱧ</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">%1$s ᱰᱟᱣᱩᱱᱞᱳᱰ ᱞᱤᱝᱠ ᱫᱚ WhatsApp ᱦᱟᱹᱴᱤᱧ ᱠᱚ ᱨᱮ ᱥᱮᱞᱮᱫ ᱢᱮ</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">ᱟᱢ ᱨᱮᱱ ᱜᱟᱛᱮ ᱠᱚ ᱱᱮᱣᱛᱟ ᱠᱚᱢ ᱞᱚᱜᱚᱱ, ᱨᱚᱯᱟ ᱛᱮ ᱵᱽᱨᱟᱣᱩᱡᱤᱝ ᱞᱟᱹᱜᱤᱫ %1$s ᱥᱟᱶ ᱡᱟᱦᱟᱸ ᱛᱤᱱ ᱨᱮ ᱟᱢ WhatsApp ᱨᱮ ᱞᱤᱝᱠ ᱮᱢ ᱦᱟᱹᱴᱤᱧᱟ ᱾</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">ᱞᱤᱝᱠ ᱦᱟᱹᱴᱤᱧ ᱟᱠᱟᱱᱟ</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">ᱥᱟᱡᱟᱣ ᱠᱚ ᱢᱮᱱᱮᱡᱽ ᱢᱮ</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">ᱞᱤᱝᱠ ᱠᱚ ᱮᱯ ᱨᱮ ᱡᱷᱤᱡᱽ ᱢᱮ</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -1776,8 +1766,6 @@
   <string name="sync_add_new_device_learn_button">ᱴᱮᱵᱽ ᱠᱚ ᱮᱢᱟᱱ ᱵᱷᱮᱡᱟ ᱵᱟᱵᱚᱛ ᱵᱟᱰᱟᱭ ᱢᱮ…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">ᱚᱞᱜᱟ ᱥᱟᱫᱷᱚᱱ ᱡᱩᱰᱟᱹᱣ ᱢᱮ…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\n%2$s ᱠᱷᱚᱱ ᱠᱩᱞ ᱟᱠᱟᱱᱟ 🦊 ᱢᱚᱵᱟᱭᱤᱞ ᱵᱽᱨᱟᱣᱡᱚᱨ ᱪᱮᱥᱴᱟᱭ ᱢᱮ: %3$s</string>
   <!--
     Notifications
 
@@ -2683,10 +2671,6 @@
   -->
   <!-- Content description for the "Navigate back" button on the top app bar of the Stories screen. -->
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">ᱰᱟᱴᱟ ᱵᱷᱮᱡᱟ ᱞᱟᱹᱜᱤᱫ ᱴᱮᱞᱤᱢᱮᱴᱨᱭ ᱮᱢ ᱪᱷᱚᱭ ᱢᱮ ᱾</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">ᱥᱟᱡᱟᱣ ᱴᱷᱮᱱ ᱪᱟᱞᱟᱜ ᱢᱮ</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

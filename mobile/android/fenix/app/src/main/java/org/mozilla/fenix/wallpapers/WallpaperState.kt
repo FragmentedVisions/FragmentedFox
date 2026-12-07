@@ -91,16 +91,4 @@ data class WallpaperState(
             )
 
     private fun isCurrentWallpaperDefault(): Boolean = Wallpaper.nameIsDefault(currentWallpaper.name)
-
-    /**
-     * Run the Composable [run] block only if the current wallpaper's card colors are available.
-     */
-    @Composable
-    fun ComposeRunIfWallpaperCardColorsAreAvailable(
-        run: @Composable (cardColorLight: Color, cardColorDark: Color) -> Unit,
-    ) {
-        if (currentWallpaper.cardColorLight != null && currentWallpaper.cardColorDark != null) {
-            run(Color(currentWallpaper.cardColorLight), Color(currentWallpaper.cardColorDark))
-        }
-    }
 }

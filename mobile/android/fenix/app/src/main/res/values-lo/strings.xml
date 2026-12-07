@@ -663,16 +663,6 @@
   <string name="preferences_account_settings">ການຕັ້ງ​ຄ່າ​ບັນ​ຊີ</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ເຕີມ URLs ແບບອັດຕະໂນມັດ</string>
-  <!-- Preference for link sharing -->
-  <string name="preferences_link_sharing">ການແບ່ງປັນລິ້ງ</string>
-  <!-- Title for the link sharing toggle. %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_title">ລວມເອົາລິ້ງດາວໂຫຼດ %1$s ຢູ່ໃນການແບ່ງປັນ WhatsApp</string>
-  <!-- Body for the link sharing toggle.  %1$s is replaced by the brand name (e.g. Firefox). -->
-  <string name="link_sharing_toggle_body">ເຊີນຊວນໝູ່ຂອງທ່ານເພື່ອລອງຊອກຫາໄວ, ປອດໄພກວ່າກັບ %1$s ທຸກໆຄັ້ງທີ່ທ່ານແບ່ງປັນລິ້ງໃນ WhatsApp.</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">ແບ່ງປັນລິ້ງແລ້ວ</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">ຈັດການການຕັ້ງຄ່າ</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">ເປີດລີ້ງໃນແອັບ</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -1729,8 +1719,6 @@
   <string name="sync_add_new_device_learn_button">ຮຽນຮູ້ກ່ຽວກັບການສົ່ງແທັບ…</string>
   <!-- Text for the button to connect another device -->
   <string name="sync_add_new_device_connect_button">ເຊື່ອມຕໍ່ກັບອຸປະກອນອື່ນ…</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nສົ່ງມາຈາກ %2$s 🦊 ລອງໃຊ້ໂປຣແກຣມທ່ອງເວັບມືຖື: %3$s</string>
   <!--
     Notifications
 
@@ -2451,10 +2439,6 @@
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">ນຳທາງຂຶ້ນໄປທາງເທືງ</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">ເປີດໃຊ້ງານການສົ່ງຂໍ້ມູນທາງໄກເພື່ອສົ່ງຂໍ້ມູນ.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">ໄປທີ່ການຕັ້ງຄ່າ</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 

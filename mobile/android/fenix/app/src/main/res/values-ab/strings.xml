@@ -391,10 +391,6 @@
   <string name="reduce_cookie_banner_details_panel_description_off_for_site_1">Иаҿыхны %1$s акукиқәа аԥнахуеит, насгьы ари асаит ҿыц иҭанаҵоит. Уи иахҟьаны алогин уалҵыр ма аахәаратә кәырҷыжь ҭацәхар ауеит.</string>
   <!-- Long text for a detail explanation indicating what will happen if cookie banner handling is on for a site, this is shown as part of the cookie banner panel in the toolbar. %1$s is the name of the app (for example "Firefox"). -->
   <string name="reduce_cookie_banner_details_panel_description_on_for_site_3">Аус арутәуп насгьы %1$s автоматла мап ацәкра иҽазишәоит абри асаит аҟны иҟоу акукиқәа рдырраҭарақәа зегьы.</string>
-  <!-- Title for the cookie banner re-engagement CFR, the placeholder is replaced with app name. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="cookie_banner_cfr_title">%1$s шәара шәзы акукиқәа мап рцәыркит</string>
-  <!-- Message for the cookie banner re-engagement CFR -->
-  <string name="cookie_banner_cfr_message">Ари асаит аҿы шәышьҭаланы ицо акукиқәа маҷуп.</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">Ашәарҭадара аизырҳаразы HTTPS ашифртә протокол ахархәарала автоматла асаитқәа рыҽрыдҳәалара аҽазышәара.</string>
   <!-- Summary of https only preference if https only is set to off -->

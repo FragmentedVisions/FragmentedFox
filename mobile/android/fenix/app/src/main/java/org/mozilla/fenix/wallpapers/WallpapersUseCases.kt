@@ -209,7 +209,7 @@ class WallpapersUseCases(
             val path = wallpaper.getLocalPathFromContext(orientation)
             withContext(Dispatchers.IO) {
                 val file = File(getFilesDir(), path)
-                BitmapFactory.decodeStream(file.inputStream())
+                file.inputStream().use { BitmapFactory.decodeStream(it) }
             }
         } catch (e: CancellationException) {
             // CancellationException must not be swallowed: if the coroutine was canceled while loading,
@@ -253,7 +253,7 @@ class WallpapersUseCases(
                 val path = Wallpaper.getLocalPath(wallpaper.name, Wallpaper.ImageType.Thumbnail)
                 withContext(Dispatchers.IO) {
                     val file = File(filesDir, path)
-                    BitmapFactory.decodeStream(file.inputStream())
+                    file.inputStream().use { BitmapFactory.decodeStream(it) }
                 }
             }.getOrNull()
         }

@@ -33,13 +33,6 @@ internal fun View.increaseTapAreaInternal(extraPx: Int) {
     }
 }
 
-fun View.removeTouchDelegate() {
-    val parent = this.parent as View
-    parent.post {
-        parent.touchDelegate = null
-    }
-}
-
 /**
  * Fills a [Rect] with data about a view's location in the screen.
  *

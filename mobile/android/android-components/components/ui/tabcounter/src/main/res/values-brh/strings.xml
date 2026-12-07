@@ -16,6 +16,4 @@
   <string name="mozac_browser_menu_new_tab">پوسکنو ٹیب اس</string>
   <!-- Browser menu button to close tab. Closes the current session when pressed. -->
   <string name="mozac_close_tab">ٹیب اے بند کہ</string>
-  <!-- Menu option to duplicate the current tab -->
-  <string name="mozac_ui_tabcounter_duplicate_tab">ٹیب نقل کہ</string>
 </resources>

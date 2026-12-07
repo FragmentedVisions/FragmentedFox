@@ -389,10 +389,6 @@
   <string name="reduce_cookie_banner_details_panel_description_off_for_site_1">بند کر ݙیؤ اَتے %1$s کوکیز صاف کریسی اَتے اِیں سائٹ کوں وَلا لوڈ کریسی۔ اِیہ تُہاکوں سائن آؤٹ یا شاپنگ کارٹس کوں خالی کر سڳدا ہِے۔</string>
   <!-- Long text for a detail explanation indicating what will happen if cookie banner handling is on for a site, this is shown as part of the cookie banner panel in the toolbar. %1$s is the name of the app (for example "Firefox"). -->
   <string name="reduce_cookie_banner_details_panel_description_on_for_site_3">چالو کرو اَتے %1$s اِیں سائٹ اُتے موجود کوکی بینرز کوں خود کار طریقے نال انکار کرݨ دی کوشِت کریسی۔</string>
-  <!-- Title for the cookie banner re-engagement CFR, the placeholder is replaced with app name. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="cookie_banner_cfr_title">%1$s نے صرف تُہاݙے کِیتے کوکیز کنوں انکار کر ݙِتّا</string>
-  <!-- Message for the cookie banner re-engagement CFR -->
-  <string name="cookie_banner_cfr_message">گَھٹ خلفشار، گھٹ کوکیز تُہاکوں اِیں سائٹ اُتے ٹریک کرین٘دیاں ہِن۔</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">خودکار طور تے ودھدی ہوئی حفاظت کیتے ایچ ٹی ٹی پی ایس خفیہ کاری پروٹوکول ورتندے ہوئے سائٹاں کوں کنکٹ کرݨ دی کوشش کریندے۔</string>
   <!-- Summary of https only preference if https only is set to off -->

@@ -109,7 +109,6 @@
 
     Text for the message displayed in the contextual feature recommendation popup promoting swipe of address bar.
   -->
-  <string name="address_bar_swipe_cfr_message_2">وا کشیڌن نوار ٱوزار و چپ ۉ راست، منجا بلگه یل جا گورو بۊین.</string>
   <!-- Text for the info dialog when camera permissions have been denied but user tries to access a camera feature. -->
   <string name="camera_permissions_needed_message">دسرسی و شؽواتگر ن اخو. و سامووا ٱندروید ریوین، ری موجوزا بزنین وو دیندا ری هشتن بزنین.</string>
   <!-- Text for the positive action button to go to Android Settings to grant permissions. -->
@@ -678,10 +677,6 @@
   <string name="reduce_cookie_banner_details_panel_description_off_for_site_1">کۊر کردن وو %1$s کۊکیا ن پاک کرده وو ای وبگه ن دووارته بارونی اکونه. یو گاشڌ ایسا ن ز سیستوم و در کونه وو سبتا استیڌنه پتی کونه.</string>
   <!-- Long text for a detail explanation indicating what will happen if cookie banner handling is on for a site, this is shown as part of the cookie banner panel in the toolbar. %1$s is the name of the app (for example "Firefox"). -->
   <string name="reduce_cookie_banner_details_panel_description_on_for_site_3">فعال کردن وو %1$s قپ ریت اکونه پوی بنرا کۊکی ن من ای وبگه و جۊر خوتکار رڌ کونه.</string>
-  <!-- Title for the cookie banner re-engagement CFR, the placeholder is replaced with app name. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="cookie_banner_cfr_title">%1$s کۊکیا ن سی ایسا رڌ کرد</string>
-  <!-- Message for the cookie banner re-engagement CFR -->
-  <string name="cookie_banner_cfr_message">هواس پردی کم تر، رڌجۊری کۊکیا کم تری من ای وبگه.</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">و جۊر خوتکار سی قلوه کردن ٱمنیت قپ ریت اکونه تا وا و کار گرؽڌن بارت رزم ناهاڌن HTTPS و وبگه یل منپیز بۊ.</string>
   <!-- Summary of https only preference if https only is set to off -->

@@ -64,12 +64,6 @@ class ViewTest {
     }
 
     @Test
-    fun `test remove touch delegate`() {
-        view.removeTouchDelegate()
-        verify { parent.touchDelegate = null }
-    }
-
-    @Test
     fun `getRectWithScreenLocation should transform getLocationInScreen method values`() {
         val locationOnScreen = slot<IntArray>()
         every { view.getLocationOnScreen(capture(locationOnScreen)) } answers {

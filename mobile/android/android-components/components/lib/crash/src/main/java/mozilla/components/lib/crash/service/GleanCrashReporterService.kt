@@ -158,19 +158,21 @@ class GleanCrashReporterService(
     internal fun parseCrashFile() {
         try {
             @OptIn(ExperimentalSerializationApi::class)
-            val actionSequence = Json.decodeToSequence<GleanCrashAction>(
-                file.inputStream(),
-                DecodeSequenceMode.WHITESPACE_SEPARATED,
-            )
-            for (action in actionSequence) {
-                // We do not expect an exception to occur, however if the worst should happen, it's
-                // essential that we don't allow the exception to interfere with other actions that
-                // need to be submitted.
-                @Suppress("TooGenericExceptionCaught")
-                try {
-                    action.submit()
-                } catch (e: Exception) {
-                    logger.error("Error submitting crash action", e)
+            file.inputStream().use { input ->
+                val actionSequence = Json.decodeToSequence<GleanCrashAction>(
+                    input,
+                    DecodeSequenceMode.WHITESPACE_SEPARATED,
+                )
+                for (action in actionSequence) {
+                    // We do not expect an exception to occur, however if the worst should happen, it's
+                    // essential that we don't allow the exception to interfere with other actions that
+                    // need to be submitted.
+                    @Suppress("TooGenericExceptionCaught")
+                    try {
+                        action.submit()
+                    } catch (e: Exception) {
+                        logger.error("Error submitting crash action", e)
+                    }
                 }
             }
         } catch (e: IOException) {
@@ -211,7 +213,7 @@ class GleanCrashReporterService(
         if (file.canWrite()) {
             try {
                 @OptIn(ExperimentalSerializationApi::class)
-                Json.encodeToStream(action, FileOutputStream(file, true))
+                FileOutputStream(file, true).use { Json.encodeToStream(action, it) }
                 file.appendText("\n")
             } catch (e: IOException) {
                 logger.error("Failed to write to crash file", e)
@@ -265,7 +267,7 @@ class GleanCrashReporterService(
         if (extrasFile.exists()) {
             try {
                 @OptIn(ExperimentalSerializationApi::class)
-                return Json.decodeFromStream<JsonObject>(extrasFile.inputStream())
+                return extrasFile.inputStream().use { Json.decodeFromStream<JsonObject>(it) }
             } catch (e: IOException) {
                 logger.error("Error reading crash extra file", e)
             } catch (e: SerializationException) {
@@ -283,13 +285,13 @@ class GleanCrashReporterService(
         if (!minidumpFile.exists()) return null
         try {
             val digest = MessageDigest.getInstance("SHA-256")
-            val input = minidumpFile.inputStream()
-
-            val buffer = ByteArray(MINIDUMP_READ_BUFFER_SIZE)
-            var n = 0
-            while (n != -1) {
-                digest.update(buffer, 0, n)
-                n = input.read(buffer)
+            minidumpFile.inputStream().use { input ->
+                val buffer = ByteArray(MINIDUMP_READ_BUFFER_SIZE)
+                var n = 0
+                while (n != -1) {
+                    digest.update(buffer, 0, n)
+                    n = input.read(buffer)
+                }
             }
 
             val hexString = StringBuilder()

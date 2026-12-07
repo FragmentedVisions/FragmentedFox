@@ -38,12 +38,4 @@ class ImageButtonTest {
         verify { imageButton.isEnabled = true }
         verify { imageButton.visibility = View.VISIBLE }
     }
-
-    @Test
-    fun `Remove and disable`() {
-        imageButton.removeAndDisable()
-
-        verify { imageButton.isEnabled = false }
-        verify { imageButton.visibility = View.GONE }
-    }
 }

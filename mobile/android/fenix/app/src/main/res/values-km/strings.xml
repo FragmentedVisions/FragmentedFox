@@ -106,7 +106,6 @@
 
     Text for the message displayed in the contextual feature recommendation popup promoting swipe of address bar.
   -->
-  <string name="address_bar_swipe_cfr_message_2">អូសរបារឧបករណ៍ទៅឆ្វេង ឬស្តាំ ដើម្បីប្តូរផ្ទាំង។</string>
   <!-- Text for the info dialog when camera permissions have been denied but user tries to access a camera feature. -->
   <string name="camera_permissions_needed_message">ត្រូវការសិទ្ធិចូលប្រើកាមេរ៉ា។ ចូលទៅកាន់ការកំណត់ Android ចុចការអនុញ្ញាត ហើយចុចអនុញ្ញាត។</string>
   <!-- Text for the positive action button to go to Android Settings to grant permissions. -->

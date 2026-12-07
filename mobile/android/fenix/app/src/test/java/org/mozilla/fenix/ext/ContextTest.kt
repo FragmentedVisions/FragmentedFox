@@ -28,7 +28,6 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
-import java.lang.String.format
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
@@ -44,28 +43,6 @@ class ContextTest {
     fun setup() {
         mockContext = mockk(relaxed = true)
         mockContext.resources.configuration.setLocale(selectedLocale)
-    }
-
-    @Test
-    fun `getStringWithArgSafe returns selected locale for correct formatted string`() {
-        val correctlyFormattedString = "Incearca noul %1s"
-        every { mockContext.getString(mockId) } returns correctlyFormattedString
-
-        val result = mockContext.getStringWithArgSafe(mockId, appName)
-
-        assertEquals("Incearca noul Firefox Preview", result)
-    }
-
-    @Test
-    fun `getStringWithArgSafe returns English locale for incorrect formatted string`() {
-        val englishString = "Try the new %1s"
-        val incorrectlyFormattedString = "Incearca noul %1&amp;s"
-        every { mockContext.getString(mockId) } returns incorrectlyFormattedString
-        every { format(mockContext.getString(mockId), appName) } returns format(englishString, appName)
-
-        val result = mockContext.getStringWithArgSafe(mockId, appName)
-
-        assertEquals("Try the new Firefox Preview", result)
     }
 
     @Test

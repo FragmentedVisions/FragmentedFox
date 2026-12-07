@@ -47,8 +47,9 @@ fun WallpaperBackground(
     }
 
     bitmap?.let {
+        val imageBitmap = remember(it) { it.asImageBitmap() }
         Image(
-            bitmap = it.asImageBitmap(),
+            bitmap = imageBitmap,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,

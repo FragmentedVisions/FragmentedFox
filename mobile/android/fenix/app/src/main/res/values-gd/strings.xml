@@ -106,7 +106,6 @@
 
     Text for the message displayed in the contextual feature recommendation popup promoting swipe of address bar.
   -->
-  <string name="address_bar_swipe_cfr_message_2">Dèan grad-shlaighdeadh air a’ bhàr-inneal airson leum gu taba eile.</string>
   <!-- Text for the info dialog when camera permissions have been denied but user tries to access a camera feature. -->
   <string name="camera_permissions_needed_message">Tha feum air inntrigeadh dhan chamara. Tadhail air roghainnean Android, thoir gnogag air na ceadan is an uairsin air “Ceadaich”.</string>
   <!-- Text for the positive action button to go to Android Settings to grant permissions. -->
@@ -585,10 +584,6 @@
   <string name="reduce_cookie_banner_details_panel_description_off_for_site_1">Cuir dheth seo is falamhaichidh %1$s na briosgaidean is ath-luchdaichidh e an làrach seo. Dh’fhaoidte gun dèid do chlàradh a-mach à làraichean no gun dèid basgaidean ceannachd fhalamhachadh.</string>
   <!-- Long text for a detail explanation indicating what will happen if cookie banner handling is on for a site, this is shown as part of the cookie banner panel in the toolbar. %1$s is the name of the app (for example "Firefox"). -->
   <string name="reduce_cookie_banner_details_panel_description_on_for_site_3">Cuir air seo is nì %1$s a dhìcheall airson gach bratach briosgaid a dhiùltadh gu fèin-obrachail air an làrach seo.</string>
-  <!-- Title for the cookie banner re-engagement CFR, the placeholder is replaced with app name. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="cookie_banner_cfr_title">Tha %1$s air briosgaidean ùr-dhiùltadh dhut</string>
-  <!-- Message for the cookie banner re-engagement CFR -->
-  <string name="cookie_banner_cfr_message">Nas lugha a’ briseadh a-steach ort, nas lugha de bhriosgaidean ’gad thracadh air an làrach seo.</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">Nì seo oidhirp leis fhèin ceangal a dhèanamh ri làraichean le pròtacal crioptachadh HTTPS airson tèarainteachd a bharrachd.</string>
   <!-- Summary of https only preference if https only is set to off -->

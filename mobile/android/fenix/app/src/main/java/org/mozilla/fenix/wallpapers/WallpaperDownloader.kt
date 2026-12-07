@@ -83,7 +83,7 @@ class WallpaperDownloader(
             }
             localFile.parentFile?.mkdirs()
             response.body.useStream { input ->
-                input.copyTo(localFile.outputStream())
+                localFile.outputStream().use { input.copyTo(it) }
             }
             Wallpaper.ImageFileState.Downloaded
         }.getOrElse {

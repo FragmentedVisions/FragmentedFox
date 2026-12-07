@@ -24,6 +24,17 @@ Fission (one process per site) follows the Nimbus `fission.isolationStrategy` va
 | `image.mem.surfacecache.min_expiration_ms` | 15000 | Off-screen decoded images are freed after about 15 seconds (Mozilla: 60). Scrolling back re-decodes them. |
 | `media.autoplay.blocking_policy` | 1 | With the Settings default of blocking all autoplay, a video only starts within 5 seconds of a tap. |
 
+## App-side fixes (December 2026)
+
+Found by reading the code, not measured or compiled before pushing:
+
+- Files left open: the wallpaper loader and downloader, the crash telemetry file reader and writer, and the Socorro crash upload each opened a file stream without closing it, so the file handle stayed open until garbage collection. They now close it.
+- Startup work for telemetry only: `setStartupMetrics` (default browser, notification, autofill, logins and search engine lookups, including opening the logins and autofill databases) and the storage size query ran on every start although `TELEMETRY` is off and Glean throws the values away. Both now run only when `TELEMETRY` is on. The one migration inside, `migrateSearchWidgetInstalledPrefIfNeeded`, still runs.
+- Session saving: the 30 second save while the app is open wrote the whole tab list again even when nothing had changed. It now skips the write when the state is the same object as the last one saved successfully (kept by weak reference, so it holds no old state in memory). Saves on going to the background and on tab changes are unchanged.
+- The homepage wallpaper no longer wraps its bitmap again on every recomposition.
+
+Looked at and left alone: the icon memory cache (25 MB cap, cleared at the background trim level, which Android 14 and later still send); tab thumbnails (decoded at the size shown and freed when the item leaves the screen; capturing them at a smaller size needs a GeckoView change); fragment views and listeners in the browser and home screens (released in `onDestroyView`); `BackgroundTabsLimitMiddleware`.
+
 ## Tested on low-memory hardware
 
 A build on ESR 153.7.0 (build 38, since dropped) was installed on an 8 inch Onn tablet with Android 14 and 3 GB of RAM and works there. No measurements were taken; this only says the app runs on a device of that size.

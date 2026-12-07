@@ -351,9 +351,9 @@ class MozillaSocorroService(
             }
 
             try {
-                val fileInputStream = FileInputStream(file).channel
-                fileInputStream.transferTo(0, fileInputStream.size(), Channels.newChannel(os))
-                fileInputStream.close()
+                FileInputStream(file).channel.use { channel ->
+                    channel.transferTo(0, channel.size(), Channels.newChannel(os))
+                }
             } catch (e: IOException) {
                 logger.error("failed to send file", e)
             }

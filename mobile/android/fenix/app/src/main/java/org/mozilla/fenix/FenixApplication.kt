@@ -307,7 +307,11 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         // StartupMetrics accesses shared preferences so do this off thread.
         @OptIn(DelicateCoroutinesApi::class)
         GlobalScope.launch(IO) {
-            setStartupMetrics(store, components.settings)
+            if (BuildConfig.TELEMETRY) {
+                setStartupMetrics(store, components.settings)
+            } else {
+                components.settings.migrateSearchWidgetInstalledPrefIfNeeded()
+            }
         }
 
         // Start setup for concept-fetch networking in megazord. This runs off-thread, but we wait
@@ -483,7 +487,9 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         // Because it may be slow to capture the storage stats, it might be preferred to
         // create a WorkManager task for this metric, however, I ran out of
         // implementation time and WorkManager is harder to test.
-        StorageStatsMetrics.report(this.applicationContext)
+        if (BuildConfig.TELEMETRY) {
+            StorageStatsMetrics.report(this.applicationContext)
+        }
     }
 
     @OptIn(DelicateCoroutinesApi::class)

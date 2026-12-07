@@ -519,10 +519,6 @@
   <string name="reduce_cookie_banner_details_panel_description_off_for_site_1">Desactivatz-lo e %1$s escafarà los cookies puèi recargarà aqueste site. Vos poiriá desconnectar de la session o voidar lo panièr de crompas.</string>
   <!-- Long text for a detail explanation indicating what will happen if cookie banner handling is on for a site, this is shown as part of the cookie banner panel in the toolbar. %1$s is the name of the app (for example "Firefox"). -->
   <string name="reduce_cookie_banner_details_panel_description_on_for_site_3">Activatz-lo e %1$s ensajarà de refusar automaticament las banièras de cookies sus aqueste site.</string>
-  <!-- Title for the cookie banner re-engagement CFR, the placeholder is replaced with app name. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="cookie_banner_cfr_title">%1$s ven de refusar un cookie per vos</string>
-  <!-- Message for the cookie banner re-engagement CFR -->
-  <string name="cookie_banner_cfr_message">Mens de distraccions, mens de cookies que vos pistan sus aqueste site.</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">Ensajar automaticament de se connectar als sites amb lo chiframent HTTPS per una seguretat melhorada.</string>
   <!-- Summary of https only preference if https only is set to off -->

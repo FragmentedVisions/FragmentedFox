@@ -29,6 +29,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.base.utils.NamedThreadFactory
+import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -52,6 +53,9 @@ class AutoSave(
     internal val logger = Logger("SessionStorage/AutoSave")
     internal var saveJob: Job? = null
     private var lastSaveTimestamp: Long = now()
+
+    @Volatile
+    private var lastSavedState = WeakReference<BrowserState>(null)
 
     /**
      * Saves the state periodically when the app is in the foreground.
@@ -108,9 +112,10 @@ class AutoSave(
      * interval passed to [SessionStorage.autoSave]; job may get delayed.
      *
      * @param delaySave Whether to delay the save job to obey the interval passed to [SessionStorage.autoSave].
+     * @param skipIfUnchanged Whether to skip writing when the state is the one that was last saved successfully.
      */
     @Synchronized
-    internal fun triggerSave(delaySave: Boolean = true): Job {
+    internal fun triggerSave(delaySave: Boolean = true, skipIfUnchanged: Boolean = false): Job {
         val currentJob = saveJob
 
         if (currentJob != null && currentJob.isActive) {
@@ -129,11 +134,18 @@ class AutoSave(
                 delay(delayMs)
             }
 
+            val state = store.state
+            if (skipIfUnchanged && state === lastSavedState.get()) {
+                logger.debug("Skipping save, state unchanged since last save")
+                return@launch
+            }
+
             val start = now()
 
             try {
-                val state = store.state
-                sessionStorage.save(state)
+                if (sessionStorage.save(state)) {
+                    lastSavedState = WeakReference(state)
+                }
             } finally {
                 val took = now() - start
                 logger.debug("Saved state to disk [${took}ms]")
@@ -172,7 +184,7 @@ private class AutoSavePeriodically(
         scheduledFuture = scheduler.scheduleAtFixedRate(
             {
                 autoSave.logger.info("Save: Periodic")
-                autoSave.triggerSave()
+                autoSave.triggerSave(skipIfUnchanged = true)
             },
             interval,
             interval,

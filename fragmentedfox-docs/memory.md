@@ -11,7 +11,7 @@ Fission (one process per site) follows the Nimbus `fission.isolationStrategy` va
 ## What happens under memory pressure
 
 - Android calls `FenixApplication.onTrimMemory`. It clears the icon cache (memory cache up to 25 MB) at the background trim level and above.
-- GeckoView's `MemoryController` turns trim levels into Gecko's `memory-pressure` notification, which makes the engine drop caches. GeckoView also sends one 10 seconds after a session goes inactive.
+- GeckoView's `MemoryController` (one per process, registered by `GeckoThread`) turns trim levels into Gecko's `memory-pressure` notification, which makes the engine drop caches. GeckoView also sends one 10 seconds after a session goes inactive.
 - Android 14 and later no longer send several trim levels, so on new phones the engine mostly relies on the 10 second signal and the settings below.
 - Fenix used to have a middleware that suspended tabs on low memory. It was never installed and was removed (`TrimMemoryMiddleware`, `SystemAction.LowMemoryAction`).
 
@@ -22,6 +22,7 @@ Fission (one process per site) follows the Nimbus `fission.isolationStrategy` va
 | `BackgroundTabsLimitMiddleware` | on by default | Only the selected tab and the most recent other tab stay active; the rest are suspended and reload when opened. Skips tabs with form data, loading tabs, and (by setting) tabs playing media. |
 | `browser.sessionhistory.max_total_viewers` | 0 | Back/forward cache off. Back and Forward reload the page. |
 | `image.mem.surfacecache.min_expiration_ms` | 15000 | Off-screen decoded images are freed after about 15 seconds (Mozilla: 60). Scrolling back re-decodes them. |
+| `image.mem.surfacecache.size_factor` | 8 | Decoded images use at most 1/8 of device memory per process (Mozilla: 1/4). Not compiled yet. |
 | `media.autoplay.blocking_policy` | 1 | With the Settings default of blocking all autoplay, a video only starts within 5 seconds of a tap. |
 
 ## App-side fixes (December 2026)

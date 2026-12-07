@@ -6,7 +6,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 
 | Branch | Purpose |
 | --- | --- |
-| `Stable-Main` | The default branch. Only moves forward after a `NonStable--test` build succeeds and the app has been checked on a phone, and only when the owner says so. Currently the state of build 45 (ESR 153.8.0, commit `5af6a152c5`, Android build run 47100358528); later commits on it are documentation only. The previous Stable-Main (build 43, ESR 153.6) is kept as branch `Stable-153.6-build43`. |
+| `Stable-Main` | The default branch. Only moves forward after a `NonStable--test` build succeeds and the app has been checked on a phone, and only when the owner says so. Currently the state of build 46 (ESR 153.8.0, commit `03e15cd7f5`, Android build run 47575487682), moved there at the owner's request before the phone check. The previous Stable-Main (build 43, ESR 153.6) is kept as branch `Stable-153.6-build43`. |
 | `NonStable--test` | Where all work happens and builds are started from. On the 153.8.0 base since build 45. The previous line (153.6, build 44) is kept as branch `NonStable-153.6-backup`. |
 
 `Stable-Main` and `NonStable--test` are on ESR 153.8.0 (build 45). The 153.7.0 upgrade (build 38) was dropped because of the Google Store hang; 153.8.0 fixed it. See [upgrading](./upgrading.md). The branch `upgrade-153-8` is the same code and can be deleted.
@@ -32,6 +32,8 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 - Two crash fixes: custom search engines with a broken file or icon, and manifest entries for deleted message notification classes (see [maintenance](./maintenance.md)). Not compiled yet.
 - Dead code cleanup: the hidden "Sent from Firefox" WhatsApp link feature, the Japan guide shortcut and small unused leftovers (see [removed](./removed.md)). Not compiled yet. Phone check: sharing a link to another app sends the plain link, Settings opens and has no "Link sharing" entry, the homepage shortcuts look as before.
 - Native crash reporter compiled out (`--disable-crashreporter`, see [defaults](./defaults.md)). Phone check: the app starts, no `:crashhelper` process appears, and a crashed tab (open `about:crashcontent`) still shows the tab-crashed screen and reloads.
+- App memory fixes (file streams closed, telemetry-only startup work skipped, unchanged session state not saved again, see [memory](./memory.md)) and about 3,800 lines of code only its own tests used deleted (see [removed](./removed.md)). Not compiled yet. Phone check: tabs are restored after the app is killed in the background, the homepage wallpaper shows, the tab counter and toolbar work.
+- Engine memory changes (see [memory](./memory.md#engine-side-changes-december-2026)): the second memory-pressure listener removed from `GeckoRuntime`, WebDriver left out of the engine (`--disable-webdriver`) and decoded images capped at 1/8 of RAM (`image.mem.surfacecache.size_factor` 8). Not compiled yet. Phone check: image-heavy pages scroll and show their images and the app recovers after being in the background with many tabs.
 
 ## Still to do by hand
 

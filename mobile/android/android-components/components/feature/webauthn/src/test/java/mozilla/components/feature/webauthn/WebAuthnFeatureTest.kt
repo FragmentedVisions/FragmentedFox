@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 
 class WebAuthnFeatureTest {
@@ -45,9 +46,22 @@ class WebAuthnFeatureTest {
     fun `feature unregisters itself on stop`() {
         val feature = webAuthnFeature()
 
+        feature.start()
         feature.stop()
 
         verify(engine).unregisterActivityDelegate()
+    }
+
+    @Test
+    fun `feature does not unregister a delegate registered later by another feature`() {
+        val first = webAuthnFeature()
+        val second = webAuthnFeature()
+
+        first.start()
+        second.start()
+        first.stop()
+
+        verify(engine, never()).unregisterActivityDelegate()
     }
 
     @Test

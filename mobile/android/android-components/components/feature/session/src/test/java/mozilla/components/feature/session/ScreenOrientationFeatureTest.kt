@@ -36,9 +36,23 @@ class ScreenOrientationFeatureTest {
         val engine = mock<Engine>()
         val feature = ScreenOrientationFeature(engine, mock())
 
+        feature.start()
         feature.stop()
 
         verify(engine).unregisterScreenOrientationDelegate()
+    }
+
+    @Test
+    fun `WHEN another feature registered after this one THEN stopping this one keeps the other registered`() {
+        val engine = mock<Engine>()
+        val first = ScreenOrientationFeature(engine, mock())
+        val second = ScreenOrientationFeature(engine, mock())
+
+        first.start()
+        second.start()
+        first.stop()
+
+        verify(engine, never()).unregisterScreenOrientationDelegate()
     }
 
     @Test

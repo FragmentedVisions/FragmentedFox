@@ -11,6 +11,7 @@ import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
 import mozilla.components.concept.engine.serviceworker.ServiceWorkerDelegate
 import org.mozilla.fenix.ext.components
+import java.lang.ref.WeakReference
 
 /**
  * Fenix own version of the `ServiceWorkerSupportFeature` from Android-Components
@@ -24,11 +25,16 @@ class ServiceWorkerSupportFeature(
     private val homeActivity: HomeActivity,
 ) : ServiceWorkerDelegate, DefaultLifecycleObserver {
     override fun onDestroy(owner: LifecycleOwner) {
-        homeActivity.components.core.engine.unregisterServiceWorkerDelegate()
+        // A PWA or custom tab activity closing must not remove the browser's delegate.
+        if (registered?.get() === this) {
+            homeActivity.components.core.engine.unregisterServiceWorkerDelegate()
+            registered = null
+        }
     }
 
-    override fun onCreate(owner: LifecycleOwner) {
+    override fun onStart(owner: LifecycleOwner) {
         homeActivity.components.core.engine.registerServiceWorkerDelegate(this)
+        registered = WeakReference(this)
     }
 
     override fun addNewTab(engineSession: EngineSession): Boolean {
@@ -43,5 +49,9 @@ class ServiceWorkerSupportFeature(
         }
 
         return true
+    }
+
+    private companion object {
+        var registered: WeakReference<ServiceWorkerSupportFeature>? = null
     }
 }

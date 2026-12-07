@@ -12,6 +12,7 @@ import mozilla.components.concept.engine.activity.ActivityDelegate
 import mozilla.components.support.base.feature.ActivityResultHandler
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 import mozilla.components.support.base.log.logger.Logger
+import java.lang.ref.WeakReference
 
 /**
  * A feature that implementing the [ActivityDelegate] to adds support
@@ -29,10 +30,15 @@ class WebAuthnFeature(
 
     override fun start() {
         engine.registerActivityDelegate(this)
+        registered = WeakReference(this)
     }
 
     override fun stop() {
-        engine.unregisterActivityDelegate()
+        // Another activity may have registered its own delegate since this one started.
+        if (registered?.get() === this) {
+            engine.unregisterActivityDelegate()
+            registered = null
+        }
     }
 
     override fun onActivityResult(requestCode: Int, data: Intent?, resultCode: Int): Boolean {
@@ -62,5 +68,6 @@ class WebAuthnFeature(
 
     companion object {
         const val ACTIVITY_REQUEST_CODE = 10
+        private var registered: WeakReference<WebAuthnFeature>? = null
     }
 }

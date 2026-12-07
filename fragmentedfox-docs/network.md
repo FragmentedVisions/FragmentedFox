@@ -35,7 +35,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | Mozilla Remote Settings (sync every 2 hours, `Components.kt`) | tracker lists, certificate revocation filters (CRLite; the intermediate certificate preload is off), add-on blocklist and the list of tracking link parameters to strip (`query-stripping`) and the list of sites exempted from fingerprinting protection (`fingerprinting-protection-overrides`, `privacy.fingerprintingProtection.remoteOverrides.enabled` stays on so protected sites that would break are exempted), polled daily |
 | addons.mozilla.org | add-on search, install and update checks |
 | Mozilla account servers | only if you sign in to sync |
-| Mozilla crash-stats | only if you choose to send a crash report |
+| Mozilla crash-stats | only if you choose to send a report after the app itself crashes; engine crash reports are compiled out (`--disable-crashreporter`) |
 | Mozilla Remote Settings attachments | the language data for on-device translation, downloaded the first time you translate a page between a pair of languages (the `translations-models-v2` and `translations-wasm-v2` collections). Translation is on in the toolbar and menu by default |
 
 ## Link tracking parameters, referrers and ECH

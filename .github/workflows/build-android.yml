@@ -10,6 +10,14 @@ on:
           - "on"
           - "off"
         default: "on"
+      engine_pgo:
+        description: "Experimental. off builds the engine as before. pgo uses Mozilla's Android speed profile. pgo-lto also adds link-time optimization like Mozilla (slower build, more memory)"
+        type: choice
+        options:
+          - "off"
+          - "pgo"
+          - "pgo-lto"
+        default: "off"
 
 jobs:
   build:
@@ -18,6 +26,10 @@ jobs:
     env:
       # Java4Shell (CVE-2026-114938): the JDK's AVX-512 Base64 decoder is unsafe. Turn it off for every JVM in the build.
       JAVA_TOOL_OPTIONS: "-XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics"
+      ENGINE_PGO: ${{ inputs.engine_pgo }}
+      # Mozilla does not build Android on ESR, so the profile comes from the last Android release of the same major version.
+      PGO_PROFILE_TAG: FIREFOX-ANDROID_153_0_4_RELEASE
+      CCACHE_KEY: ${{ inputs.engine_pgo == 'off' && 'ccache-android' || format('ccache-{0}-android', inputs.engine_pgo) }}
     steps:
       - name: Free disk space
         run: |
@@ -43,6 +55,31 @@ jobs:
           sudo apt-get install -y python3-yaml
           python3 -I .github/scripts/check-fork.py
 
+      - name: Download PGO profile
+        if: inputs.engine_pgo != 'off'
+        run: |
+          REV=$(git ls-remote https://github.com/mozilla-firefox/firefox "refs/tags/$PGO_PROFILE_TAG" "refs/tags/$PGO_PROFILE_TAG^{}" | tail -1 | cut -f1)
+          echo "Profile tag $PGO_PROFILE_TAG is git commit $REV"
+          REVS="$REV"
+          HG=$(curl -fsSL "https://hg.mozilla.org/releases/mozilla-release/json-rev/$PGO_PROFILE_TAG" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["node"])' || true)
+          if [ -n "$HG" ]; then echo "and Mercurial revision $HG"; REVS="$REVS $HG"; fi
+          mkdir -p "$RUNNER_TEMP/pgo"
+          for R in $REVS; do
+            URL="https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/gecko.v2.mozilla-release.shippable.revision.$R.mobile.android-aarch64-profile/artifacts/public/build/profdata.tar.xz"
+            echo "Trying $URL"
+            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/pgo/profdata.tar.xz" "$URL"; then break; fi
+            rm -f "$RUNNER_TEMP/pgo/profdata.tar.xz"
+          done
+          if [ ! -f "$RUNNER_TEMP/pgo/profdata.tar.xz" ]; then
+            echo "No Android aarch64 PGO profile found for $PGO_PROFILE_TAG. Run with engine_pgo off."
+            exit 1
+          fi
+          tar -xJf "$RUNNER_TEMP/pgo/profdata.tar.xz" -C "$RUNNER_TEMP/pgo"
+          ls -l "$RUNNER_TEMP/pgo"
+          test -s "$RUNNER_TEMP/pgo/merged.profdata"
+          test -s "$RUNNER_TEMP/pgo/en-US.log"
+          echo "PGO_DIR=$RUNNER_TEMP/pgo" >> "$GITHUB_ENV"
+
       - name: Install ccache
         run: sudo apt-get install -y ccache
 
@@ -50,8 +87,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ccache
-          key: ccache-android-${{ github.run_id }}
-          restore-keys: ccache-android-
+          key: ${{ env.CCACHE_KEY }}-${{ github.run_id }}
+          restore-keys: ${{ env.CCACHE_KEY }}-
 
       - name: Configure ccache
         run: |
@@ -76,10 +113,29 @@ jobs:
           ac_add_options --with-ccache
           mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-android
           EOF
+          if [ "$ENGINE_PGO" != "off" ]; then
+            echo "ac_add_options --enable-profile-use=cross" >> mozconfig
+            echo "ac_add_options --with-pgo-profile-path=$PGO_DIR/merged.profdata" >> mozconfig
+            echo "ac_add_options --with-pgo-jarlog=$PGO_DIR/en-US.log" >> mozconfig
+          fi
+          if [ "$ENGINE_PGO" = "pgo-lto" ]; then
+            echo "ac_add_options --enable-lto=cross" >> mozconfig
+          fi
           cat mozconfig
 
       - name: Bootstrap
         run: ./mach --no-interactive bootstrap --application-choice=mobile_android
+
+      - name: Use Mozilla's Rust version for PGO
+        if: inputs.engine_pgo != 'off'
+        run: |
+          RUST_VERSION=$(python3 -I .github/scripts/android-rust-version.py)
+          echo "Mozilla builds Android with Rust $RUST_VERSION"
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android
+          echo "RUSTUP_TOOLCHAIN=$RUST_VERSION" >> "$GITHUB_ENV"
+          RUSTUP_TOOLCHAIN="$RUST_VERSION" rustc -vV
+          ~/.mozbuild/clang/bin/clang --version || true
+          ~/.mozbuild/clang/bin/llvm-profdata show --summary "$PGO_DIR/merged.profdata" | head -20 || true
 
       - name: Set up signing key
         env:
@@ -98,7 +154,18 @@ jobs:
           fi
 
       - name: Build GeckoView
-        run: ./mach build
+        run: |
+          set -o pipefail
+          ./mach build 2>&1 | tee "$RUNNER_TEMP/engine-build.txt"
+
+      - name: PGO profile match
+        if: inputs.engine_pgo != 'off'
+        run: |
+          echo "Warnings about functions whose profile no longer matches the source:"
+          grep -c "hash mismatch" "$RUNNER_TEMP/engine-build.txt" || true
+          echo "Files with out of date profile data:"
+          grep -c "profile data may be out of date" "$RUNNER_TEMP/engine-build.txt" || true
+          grep "profile data may be out of date" "$RUNNER_TEMP/engine-build.txt" | head -20 || true
 
       - name: Build the app
         env:
@@ -135,7 +202,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ccache
-          key: ccache-android-${{ github.run_id }}
+          key: ${{ env.CCACHE_KEY }}-${{ github.run_id }}
 
       - name: Size report
         if: always()

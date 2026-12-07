@@ -15,6 +15,8 @@ The job bootstraps the Android toolchain, compiles GeckoView from source on all 
 
 The `shrink` choice (default `on`) shrinks code and resources for a smaller app. Choose `off` to add `-PdisableOptimization` if shrinking fails. The job adds 8 GB of swap, uploads the build logs and a size breakdown of the APK, and prints disk and memory details if a step fails.
 
+The `engine_pgo` choice (default `off`) is experimental and has not been built yet. See [PGO and LTO](#pgo-and-lto) below.
+
 Build notes:
 
 - Full builds pass. The latest (run 13, with a warm cache) took 65 minutes: about 29 for the engine and 27 for the app. Earlier figures: with a cold compile cache the engine compile took about 97 minutes. With the cache from the previous run it took about 20 minutes, with about half of all cached C and C++ compiles reused, and the whole job took 47 minutes. The app build took about 40 minutes, 25 of which were Android lint, which the workflow now skips (`-x :fenix:lintVitalRelease`), bringing it to about 19 minutes. The APK is signed with the release key: the `apksigner` check prints the certificate SHA-256 shown in [signing](./signing.md). Gradle output goes to `obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/`, and only the `arm64-v8a` APK is a complete phone build, since only the arm64 engine is compiled.
@@ -76,13 +78,39 @@ Read from the build files, not measured on a phone.
 
 - Already on: R8 code shrinking and resource shrinking in release (only `-PdisableOptimization` turns them off), English-only strings (`fragmentedfox.locales`), one APK per ABI, WebRTC, the JPEG XL decoder and the native crash reporter compiled out, no debug symbols. The engine also builds in release mode without asking for it: `--enable-release` defaults on because `config/milestone.txt` is a release number (153.8.0), so identical code folding, `-ffunction-sections` and `--gc-sections` are on and the C++ and Rust optimization levels (`-O2`, opt-level 2) match Mozilla's.
 - No baseline profile. The `profileinstaller` library is included and `build.gradle` can take a profile through `-PbaselineProfilePath`, but no profile file exists in the repository, so Android compiles the app's hot paths after install. Making one needs a macrobenchmark run on a device or emulator, which the workflow does not have. Expected gain is modest and mostly on first launches after an install or update. Not done.
-- The engine builds with `--enable-optimize` only. Mozilla's own builds add profile-guided optimization (PGO) and cross-language link-time optimization (LTO). The PGO profile comes from Mozilla's CI and is not available here. LTO can be turned on with `ac_add_options --enable-lto=cross` (thin LTO for C++ and Rust together); in `build/moz.configure/lto-pgo.configure` plain `--enable-lto` or `cross` picks thin LTO with clang. The cost is a longer and more memory-hungry link of `libxul.so` on the 355-minute runner. Not enabled in the main mozconfig. Any test of it goes on a throwaway branch and is compared on size and startup before it comes anywhere near `NonStable--test` or `Stable-Main`.
+- By default the engine builds with `--enable-optimize` only. Mozilla's own builds add profile-guided optimization (PGO) and cross-language link-time optimization (LTO); the `engine_pgo` choice tries both, see [PGO and LTO](#pgo-and-lto). LTO can be turned on with `ac_add_options --enable-lto=cross` (thin LTO for C++ and Rust together); in `build/moz.configure/lto-pgo.configure` plain `--enable-lto` or `cross` picks thin LTO with clang. The cost is a longer and more memory-hungry link of `libxul.so` on the 355-minute runner. Not enabled in the main mozconfig. Any test of it goes on a throwaway branch and is compared on size and startup before it comes anywhere near `NonStable--test` or `Stable-Main`.
 
 ### Engine options not tried yet
 
 From reading `toolkit/moz.configure`, `mobile/android/installer/package-manifest.in` and Mozilla's Android build configs on 153.8.0. None of these is in the mozconfig; each needs its own build and a phone check. The native crash reporter, first listed here, is now off (see [defaults](./defaults.md)).
 
 - **WebDriver (`--disable-webdriver`).** Marionette and the Remote Agent (WebDriver BiDi) are packaged on Android only for test automation; Fenix's USB remote debugging uses the DevTools server, which stays. Leaving it out removes `chrome/remote` (about 2 MB of the built-in JavaScript) and the code that can open an automation listener.
-- **PGO and LTO together.** Mozilla's shipped Android engine is built with a PGO profile, `MOZ_LTO=cross` and `--with-pgo-jarlog` (see `build/mozconfig.common` and `taskcluster/kinds/build/android.yml`); FragmentedFox has none of the three. PGO usually gives the larger speed gain. Mozilla's merged aarch64 profile (`merged.profdata` and `en-US.log` from the `android-aarch64-profile` task) for the same ESR tag might still be downloadable from Mozilla's Taskcluster and used with `--enable-profile-use --with-pgo-profile-path=...`; our engine changes are small, so most of it would still match. Not checked: Taskcluster was not reachable from the session that wrote this. LTO alone is described above.
+- **PGO and LTO together.** Now a workflow choice, not built yet. See [PGO and LTO](#pgo-and-lto).
+
+### PGO and LTO
+
+Profile-guided optimization (PGO) means the compiler is told which code a real browser session runs most, so it makes that code faster and keeps rarely used code small. The profile comes from a recording Mozilla makes for each Android release by running a trained-up build in an emulator (start-up and page loads such as Speedometer). Link-time optimization (LTO) lets the compiler optimize across the whole engine, C++ and Rust together, when the final `libxul.so` is linked. Mozilla ships its Android engine with both, plus a recorded file order for the built-in JavaScript archive (`--with-pgo-jarlog`) so start-up reads it in one pass.
+
+The Android workflow's `engine_pgo` choice:
+
+- `off` (default): the engine builds as before.
+- `pgo`: downloads Mozilla's profile and adds `--enable-profile-use=cross`, `--with-pgo-profile-path` and `--with-pgo-jarlog`.
+- `pgo-lto`: the same plus `--enable-lto=cross`. This matches Mozilla's own Android builds (`build/mozconfig.common`).
+
+Where the profile comes from: Mozilla does not build Android on ESR branches at all (`target_tasks_mozilla_esr` in `taskcluster/gecko_taskgraph/target_tasks.py` skips every Android task), so there is no profile for 153.8.0esr. The workflow uses the profile from the last Android release of the same major version, `FIREFOX-ANDROID_153_0_4_RELEASE` (variable `PGO_PROFILE_TAG` in the workflow). It looks the tag up in Mozilla's public Git repository and fetches `profdata.tar.xz` (holding `merged.profdata` and `en-US.log`) from Mozilla's Taskcluster index (`gecko.v2.mozilla-release.shippable.revision.<revision>.mobile.android-aarch64-profile`), trying the Git commit and then the Mercurial revision. Taskcluster keeps release artifacts for about a year, so this profile will expire. Taskcluster and hg.mozilla.org are not reachable from cloud Claude sessions, so this has only been checked from the source, not by downloading.
+
+ESR 153.8 has months of security fixes on top of 153.0.4 and FragmentedFox leaves out WebRTC, JPEG XL and the crash reporter, so part of the profile will not match. The compiler skips functions whose code changed (a warning, not an error) and builds them as it would without PGO. The workflow's "PGO profile match" step counts those warnings.
+
+For PGO builds the workflow also switches Rust to the version Mozilla uses for Android (read from `taskcluster/kinds/toolchain/rust.yml` by `.github/scripts/android-rust-version.py`, 1.94.1 on 153.8). Cross-language PGO and LTO need Rust's LLVM to match the bootstrapped clang; the newest stable Rust that bootstrap installs otherwise can use a newer LLVM and break the link. PGO builds keep their own compile cache (`ccache-pgo-android-` and `ccache-pgo-lto-android-`), so the first one compiles everything from scratch and does not disturb the normal cache.
+
+Not built yet. Things to check on the first run:
+
+- The download step finds the profile. If both index lookups fail, the profile has expired or is filed under another name; run with `off`.
+- The Rust step prints Rust 1.94.1 and an LLVM major version equal to clang's, and `llvm-profdata` can read the profile.
+- The engine compile and link. A cold compile took about 87 to 97 minutes without PGO. PGO adds some compile time; LTO adds a long, memory-hungry link of `libxul.so`, which may run out of memory or time on the 4-core runner with 16 GB and 8 GB swap. If `pgo-lto` fails that way, try `pgo` alone.
+- The match counts. A few hundred mismatched functions is expected; if almost every file reports out-of-date data, the gain will be small.
+- On the phone: everything works as before, then compare start-up time and a benchmark (for example Speedometer 3) against an `off` build on the same phone. Note the size of `libxul.so` in the size report: PGO usually makes it a little smaller, LTO can change it either way.
+
+Only once a `pgo` or `pgo-lto` build has been checked on a phone should it become the default.
 
 Checked and left alone: RLBox wasm sandboxing of graphite, ogg, hunspell, expat, woff2 and soundtouch (`--without-wasm-sandboxed-libraries` would be a little faster and smaller but removes a security boundary); printing and Save as PDF (Fenix menu items need them) and the Web Speech API (sites get speech synthesis through Android text-to-speech); HLS through ExoPlayer (`MOZ_ANDROID_HLS_SUPPORT`, needed by sites that stream HLS without MSE); DevTools (Android already packages only the server); GeckoView "lite" mode (it only changes how Glean is packaged).

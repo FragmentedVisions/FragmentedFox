@@ -27,6 +27,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 
 ## On `NonStable--test` but not built yet
 
+- The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile). Off by default, so normal builds are unchanged. Never run yet; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 - Firefox Suggest labels renamed and two unused isolated-process Glean metrics removed (see [removed](./removed.md)). Not compiled yet.
 - Two crash fixes: custom search engines with a broken file or icon, and manifest entries for deleted message notification classes (see [maintenance](./maintenance.md)). Not compiled yet.
 - Dead code cleanup: the hidden "Sent from Firefox" WhatsApp link feature, the Japan guide shortcut and small unused leftovers (see [removed](./removed.md)). Not compiled yet. Phone check: sharing a link to another app sends the plain link, Settings opens and has no "Link sharing" entry, the homepage shortcuts look as before.

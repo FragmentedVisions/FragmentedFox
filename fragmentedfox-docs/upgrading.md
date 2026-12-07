@@ -39,8 +39,9 @@ The old base tag is recorded in `fragmentedfox-docs/esr-base.txt`.
 5. Fix what Mozilla's new engine broke in the app layer. The app is not merged, so GeckoView or android-components API changes show up as build errors. Pref files change between releases too, so check that every pref in `expected-prefs.json` still exists. If Mozilla's new release adds translations for strings we removed, run `python3 .github/scripts/check-fork.py`: it fails on them, and the fix is to delete those entries.
 6. Look through Mozilla's changes to the app layer between the two tags (`git diff <old-tag> <new-tag> -- mobile/android/fenix mobile/android/android-components`) and bring over security fixes and other changes worth having by hand.
 7. Re-apply the colours with `python3 .github/scripts/make-android-colors.py` if Mozilla changed its colour files (see [branding](./branding.md)), then run `python3 .github/scripts/check-fork.py`. Its telemetry check also fails if Mozilla added a ping that ignores the collection setting; see [telemetry](./telemetry.md) before adding it to the reviewed list. Then run the Android and Linux builds from the new branch and check the result.
-8. Prune `mobile/android/fenix/app/lint-baseline.xml` of entries whose file no longer exists, so it does not hide new warnings in moved code.
-9. Use the new branch as `NonStable--test`, and keep the old one until the new build is verified. Once a build from it succeeds and the app has been checked on a phone, move `Stable-Main` up to it.
+8. If the major version changed, set `PGO_PROFILE_TAG` in `.github/workflows/build-android.yml` to the last `FIREFOX-ANDROID_<major>_0_<n>_RELEASE` tag of the new major version (`git ls-remote --tags mozilla 'FIREFOX-ANDROID_*'`). See [PGO and LTO](./building.md#pgo-and-lto).
+9. Prune `mobile/android/fenix/app/lint-baseline.xml` of entries whose file no longer exists, so it does not hide new warnings in moved code.
+10. Use the new branch as `NonStable--test`, and keep the old one until the new build is verified. Once a build from it succeeds and the app has been checked on a phone, move `Stable-Main` up to it.
 
 Use only ESR release tags, not the moving `esr153` branch tip. Mozilla publishes security advisories for each release at https://www.mozilla.org/security/advisories/.
 

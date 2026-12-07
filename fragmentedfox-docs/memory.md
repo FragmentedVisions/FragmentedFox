@@ -35,6 +35,16 @@ Found by reading the code, not measured or compiled before pushing:
 
 Looked at and left alone: the icon memory cache (25 MB cap, cleared at the background trim level, which Android 14 and later still send); tab thumbnails (decoded at the size shown and freed when the item leaves the screen; capturing them at a smaller size needs a GeckoView change); fragment views and listeners in the browser and home screens (released in `onDestroyView`); `BackgroundTabsLimitMiddleware`.
 
+## Engine-side changes (December 2026)
+
+Found by reading the code, not measured or compiled before pushing:
+
+- **Memory-pressure signal sent twice:** GeckoView registered two `MemoryController`s in the app's main process, one in `GeckoRuntime.create` and one in `GeckoThread` (which also covers the content processes). Each Android trim signal therefore reached the engine twice, and since each controller keeps its own timer, both sent a full `low-memory` purge, defeating the rule that a second signal within 10 seconds only sends the lighter `low-memory-ongoing`. The one in `GeckoRuntime` is removed (`GeckoRuntime.java`, 5 lines). The one left also respects GeckoView's low-memory detection setting, which the removed one ignored.
+- **WebDriver left out** (`--disable-webdriver`): two automation modules no longer load at every start. See [defaults](./defaults.md).
+- **Decoded image cap** at 1/8 of device memory per process (`image.mem.surfacecache.size_factor` 8). See [defaults](./defaults.md).
+
+Looked at and left alone: the spare content process kept ready by `dom.ipc.processPrelaunch.enabled` (turning it off saves one idle process but makes opening pages in a new process slower); `browser.sessionhistory.max_entries` (50 back/forward entries per tab; lowering it would shrink saved tab state but cut Back history); the JavaScript garbage collector settings (tuned by Mozilla for speed, a change needs measuring); the memory cache (sized from RAM, about 27 MB on a 3 GB device); PHC (already off on ESR builds). Leak hunting in the engine's C++ was not done: it needs memory tooling on a running build, and edits there conflict with every ESR upgrade.
+
 ## Tested on low-memory hardware
 
 A build on ESR 153.7.0 (build 38, since dropped) was installed on an 8 inch Onn tablet with Android 14 and 3 GB of RAM and works there. No measurements were taken; this only says the app runs on a device of that size.

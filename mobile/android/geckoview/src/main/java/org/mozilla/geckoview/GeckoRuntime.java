@@ -52,7 +52,6 @@ import org.mozilla.gecko.annotation.WrapForJNI;
 import org.mozilla.gecko.crashhelper.CrashHelper;
 import org.mozilla.gecko.process.GeckoProcessManager;
 import org.mozilla.gecko.process.GeckoProcessType;
-import org.mozilla.gecko.process.MemoryController;
 import org.mozilla.gecko.util.BundleEventListener;
 import org.mozilla.gecko.util.DebugConfig;
 import org.mozilla.gecko.util.EventCallback;
@@ -144,8 +143,6 @@ public final class GeckoRuntime implements Parcelable {
    * to the user, if any.
    */
   public static final String CRASHED_PROCESS_VISIBILITY_BACKGROUND_CHILD = "BACKGROUND_CHILD";
-
-  private final MemoryController mMemoryController = new MemoryController();
 
   /** Crashed process visibility type definitions for process crash handling. */
   @Retention(RetentionPolicy.SOURCE)
@@ -683,8 +680,6 @@ public final class GeckoRuntime implements Parcelable {
     if (!runtime.init(context, settings)) {
       throw new IllegalStateException("Failed to initialize GeckoRuntime");
     }
-
-    context.registerComponentCallbacks(runtime.mMemoryController);
 
     return runtime;
   }

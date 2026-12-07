@@ -125,6 +125,8 @@ pref("browser.sessionhistory.max_total_viewers", 0);
 
 // Drop decoded images that are off screen after 15 seconds instead of 60
 pref("image.mem.surfacecache.min_expiration_ms", 15000);
+// Keep decoded images to at most 1/8 of device memory per process instead of 1/4
+pref("image.mem.surfacecache.size_factor", 8);
 
 // Session store
 pref("browser.sessionstore.interval", 10000); // milliseconds

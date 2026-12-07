@@ -82,9 +82,8 @@ Read from the build files, not measured on a phone.
 
 ### Engine options not tried yet
 
-From reading `toolkit/moz.configure`, `mobile/android/installer/package-manifest.in` and Mozilla's Android build configs on 153.8.0. None of these is in the mozconfig; each needs its own build and a phone check. The native crash reporter, first listed here, is now off (see [defaults](./defaults.md)).
+From reading `toolkit/moz.configure`, `mobile/android/installer/package-manifest.in` and Mozilla's Android build configs on 153.8.0. None of these is in the mozconfig; each needs its own build and a phone check. The native crash reporter and WebDriver, first listed here, are now off (see [defaults](./defaults.md)).
 
-- **WebDriver (`--disable-webdriver`).** Marionette and the Remote Agent (WebDriver BiDi) are packaged on Android only for test automation; Fenix's USB remote debugging uses the DevTools server, which stays. Leaving it out removes `chrome/remote` (about 2 MB of the built-in JavaScript) and the code that can open an automation listener.
 - **PGO and LTO together.** Now a workflow choice, not built yet. See [PGO and LTO](#pgo-and-lto).
 
 ### PGO and LTO

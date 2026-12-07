@@ -110,6 +110,7 @@ jobs:
           ac_add_options --disable-webrtc
           ac_add_options --disable-jxl
           ac_add_options --disable-crashreporter
+          ac_add_options --disable-webdriver
           ac_add_options --with-ccache
           mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-android
           EOF

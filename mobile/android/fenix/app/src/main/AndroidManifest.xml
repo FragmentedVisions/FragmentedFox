@@ -683,10 +683,6 @@
             android:theme="@style/DialogActivityTheme" />
 
         <activity
-            android:name=".messaging.NotificationClickedReceiverActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".perf.StopProfilerActivity"
             android:theme="@style/StopProfilerTransparentTheme"
             android:taskAffinity=""
@@ -750,10 +746,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="This foreground service allows users to easily remove private tabs from the notification" />
         </service>
-
-        <service
-            android:name=".messaging.NotificationDismissedService"
-            android:exported="false" />
 
         <service
             android:name=".perf.ProfilerService"

@@ -333,6 +333,30 @@ def check_gradle_projects():
                 fail("gradle", f"{name}: project directory {target} does not exist")
 
 
+def check_component_classes():
+    # A manifest entry or navigation destination whose class is gone still builds, then crashes when Android starts it.
+    java = os.path.join(APP, "src/main/java")
+    files = [os.path.join(APP, "src/main/AndroidManifest.xml")] + glob.glob(os.path.join(APP, "src/main/res/navigation/*.xml"))
+    tag = re.compile(r"<(activity|activity-alias|service|receiver|provider|fragment|dialog)\b[^>]*>", re.S)
+    for path in files:
+        for element in tag.finditer(read(path)):
+            for attr in ("android:name", "android:targetActivity"):
+                match = re.search(attr + r'="([^"]+)"', element.group(0))
+                if not match:
+                    continue
+                name = match.group(1)
+                if name.startswith("."):
+                    name = "org.mozilla.fenix" + name
+                if not name.startswith("org.mozilla.fenix."):
+                    continue
+                package, _, cls = name.rpartition(".")
+                folder = os.path.join(java, package.replace(".", "/"))
+                sources = glob.glob(os.path.join(folder, "*.kt")) + glob.glob(os.path.join(folder, "*.java"))
+                declared = re.compile(r"(?:class|object)\s+" + re.escape(cls) + r"\b")
+                if not any(declared.search(read(src)) for src in sources):
+                    fail("components", f"{os.path.relpath(path, ROOT)}: {match.group(1)} has no class")
+
+
 def check_callable_references():
     # A removed function that is still passed as ::name fails the Kotlin compile an hour into a build.
     declaration = re.compile(r"\b(?:fun|val|var|class|object|interface)\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)")
@@ -472,7 +496,7 @@ def normalise(section, message):
 
 
 def main():
-    checks = [check_imports, check_resources, check_pings, check_removed, check_prefs, check_settings, check_safe_browsing, check_nimbus, check_cleartext, check_launcher_aliases, check_theme, check_palette_visibility, check_remote_experiments, check_query_stripping, check_licenses, check_translations, check_hidden_settings, check_search, check_gradle_projects, check_actions_pinned, check_target_sdk, check_callable_references, check_glean, check_features, check_telemetry, check_syntax]
+    checks = [check_imports, check_resources, check_pings, check_removed, check_prefs, check_settings, check_safe_browsing, check_nimbus, check_cleartext, check_launcher_aliases, check_theme, check_palette_visibility, check_remote_experiments, check_query_stripping, check_licenses, check_translations, check_hidden_settings, check_search, check_gradle_projects, check_component_classes, check_actions_pinned, check_target_sdk, check_callable_references, check_glean, check_features, check_telemetry, check_syntax]
     selected_flags = [a for a in sys.argv[1:] if a.startswith("--")]
     selected = [a for a in sys.argv[1:] if not a.startswith("--")]
     for check in checks:

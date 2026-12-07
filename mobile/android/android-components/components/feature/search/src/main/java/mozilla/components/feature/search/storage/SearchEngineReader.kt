@@ -17,6 +17,7 @@ import mozilla.appservices.search.SearchUrlParam
 import mozilla.components.browser.icons.decoder.ICOIconDecoder
 import mozilla.components.browser.icons.decoder.SvgIconDecoder
 import mozilla.components.browser.state.search.SearchEngine
+import mozilla.components.feature.search.R
 import mozilla.components.feature.search.middleware.SearchExtraParams
 import mozilla.components.support.images.DesiredSize
 import mozilla.components.support.locale.LocaleManager
@@ -125,6 +126,16 @@ internal class SearchEngineReader(
         parser.next()
 
         readSearchPlugin(parser, builder)
+
+        if (builder.name == null) {
+            throw XmlPullParserException("Search engine has no name: $identifier")
+        }
+        if (builder.icon == null) {
+            builder.icon = BitmapFactory.decodeResource(
+                applicationContext.resources,
+                R.drawable.search_engine_placeholder,
+            )
+        }
 
         return builder.toSearchEngine()
     }

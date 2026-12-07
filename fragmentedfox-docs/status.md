@@ -28,6 +28,7 @@ What has been built, checked on a phone, and what is waiting. Update this page w
 ## On `NonStable--test` but not built yet
 
 - Firefox Suggest labels renamed and two unused isolated-process Glean metrics removed (see [removed](./removed.md)). Not compiled yet.
+- Two crash fixes: custom search engines with a broken file or icon, and manifest entries for deleted message notification classes (see [maintenance](./maintenance.md)). Not compiled yet.
 - Native crash reporter compiled out (`--disable-crashreporter`, see [defaults](./defaults.md)). Phone check: the app starts, no `:crashhelper` process appears, and a crashed tab (open `about:crashcontent`) still shows the tab-crashed screen and reloads.
 
 ## Still to do by hand

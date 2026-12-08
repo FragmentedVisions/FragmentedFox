@@ -10,7 +10,7 @@ FragmentedFox is built from Mozilla's source and is covered by the Mozilla Publi
 | --- | --- |
 | The repository licence | `LICENSE` (unchanged from Mozilla). It points to `toolkit/content/license.html`, which holds the MPL 2.0 text and the licences of bundled third party code. |
 | In the app | Settings, About, Licensing information opens `about:license`, which shows `toolkit/content/license.html` from inside the app. |
-| Android library list | Settings, About, Open source libraries. In our builds this still shows Mozilla's placeholder text, see the open points below. |
+| Android library list | Settings, About, Open source libraries. Filled in by Google's licence plugin at build time, see the open points below. |
 | Source code | This repository is the source of every build. |
 
 ## Files added by FragmentedFox
@@ -25,4 +25,4 @@ The FragmentedFox and Fragmented Visions names and the fox artwork are reserved,
 
 ## Open points
 
-- The Android open source libraries screen was a placeholder because Google's licence plugin was only applied to official Mozilla builds. It is now applied to our builds, and it built in build 30 (commit `fb02ae860a`). The Libraries screen itself has not been specifically checked on a phone (see `changes.md`).
+- The Android open source libraries screen was a placeholder because Google's licence plugin was only applied to official Mozilla builds. It is now applied to our builds, and it built in build 30 (commit `fb02ae860a`). The Libraries screen itself has not been specifically checked on a phone (see [known gaps](./known-gaps.md)).

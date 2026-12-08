@@ -9,6 +9,7 @@ FragmentedFox is built without Mozilla's telemetry (`TELEMETRY` is off in `build
 | Metric controller | `MetricController.create` | With `TELEMETRY` off it returns a controller that only logs. No metrics service is ever started. |
 | Glean upload | `GleanHelper.kt` | `uploadEnabled` is the Settings switch and `BuildConfig.TELEMETRY`, so the switch alone cannot turn uploads on. |
 | Onboarding opt-out ping | `OnboardingFragment.kt` | Sent only when `BuildConfig.TELEMETRY` is on. |
+| Telemetry-only startup work | `FenixApplication.kt` | `setStartupMetrics` and the storage size query run only when `BuildConfig.TELEMETRY` is on (see [memory](./memory.md#app-side-fixes-december-2026)). Not compiled yet. |
 | Prefs | `all.js`, `geckoview-prefs.js` | The engine's own data reporting prefs are off. |
 
 ## The onboarding opt-out ping (fixed)

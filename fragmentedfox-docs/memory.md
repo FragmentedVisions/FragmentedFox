@@ -22,12 +22,12 @@ Fission (one process per site) follows the Nimbus `fission.isolationStrategy` va
 | `BackgroundTabsLimitMiddleware` | on by default | Only the selected tab and the most recent other tab stay active; the rest are suspended and reload when opened. Skips tabs with form data, loading tabs, and (by setting) tabs playing media. |
 | `browser.sessionhistory.max_total_viewers` | 0 | Back/forward cache off. Back and Forward reload the page. |
 | `image.mem.surfacecache.min_expiration_ms` | 15000 | Off-screen decoded images are freed after about 15 seconds (Mozilla: 60). Scrolling back re-decodes them. |
-| `image.mem.surfacecache.size_factor` | 8 | Decoded images use at most 1/8 of device memory per process (Mozilla: 1/4). Not compiled yet. |
+| `image.mem.surfacecache.size_factor` | 8 | Decoded images use at most 1/8 of device memory per process (Mozilla: 1/4). Compiled in build 48. |
 | `media.autoplay.blocking_policy` | 1 | With the Settings default of blocking all autoplay, a video only starts within 5 seconds of a tap. |
 
 ## App-side fixes (December 2026)
 
-Found by reading the code, not measured or compiled before pushing:
+Found by reading the code, not measured. Compiled in build 48:
 
 - Files left open: the wallpaper loader and downloader, the crash telemetry file reader and writer, and the Socorro crash upload each opened a file stream without closing it, so the file handle stayed open until garbage collection. They now close it.
 - Startup work for telemetry only: `setStartupMetrics` (default browser, notification, autofill, logins and search engine lookups, including opening the logins and autofill databases) and the storage size query ran on every start although `TELEMETRY` is off and Glean throws the values away. Both now run only when `TELEMETRY` is on. The one migration inside, `migrateSearchWidgetInstalledPrefIfNeeded`, still runs.
@@ -38,7 +38,7 @@ Looked at and left alone: the icon memory cache (25 MB cap, cleared at the backg
 
 ## Engine-side changes (December 2026)
 
-Found by reading the code, not measured or compiled before pushing:
+Found by reading the code, not measured. Compiled in build 48:
 
 - **Memory-pressure signal sent twice:** GeckoView registered two `MemoryController`s in the app's main process, one in `GeckoRuntime.create` and one in `GeckoThread` (which also covers the content processes). Each Android trim signal therefore reached the engine twice, and since each controller keeps its own timer, both sent a full `low-memory` purge, defeating the rule that a second signal within 10 seconds only sends the lighter `low-memory-ongoing`. The one in `GeckoRuntime` is removed (`GeckoRuntime.java`, 5 lines). The one left also respects GeckoView's low-memory detection setting, which the removed one ignored.
 - **WebDriver left out** (`--disable-webdriver`): two automation modules no longer load at every start. See [defaults](./defaults.md).

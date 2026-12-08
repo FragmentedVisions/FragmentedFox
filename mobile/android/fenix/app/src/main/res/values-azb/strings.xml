@@ -1405,11 +1405,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">کپی</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">یاپیشدیر و گئت</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">یاپیشدیر</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">اینترنت آدرسی کلیپبوردا کپی اوْلوندو</string>
   <!-- Title text for the Add To Homescreen dialog -->

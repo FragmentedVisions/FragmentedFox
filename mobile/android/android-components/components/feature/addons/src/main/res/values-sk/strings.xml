@@ -38,8 +38,6 @@
     <item quantity="many">Prístup k údajom pre webové stránky v %1$d doménach</item>
     <item quantity="other">Prístup k údajom pre webové stránky v %1$d doménach</item>
   </plurals>
-  <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
-  <string name="mozac_feature_addons_permissions_content_description_item">%1$s, %2$d z %3$d</string>
   <!-- Description for the "privacy" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_privacy_description">Čítať a upravovať nastavenia súkromia</string>
   <!-- Description for the "<all_urls>" WebExtensions API permission. -->
@@ -335,11 +333,6 @@
   <string name="mozac_feature_addons_updater_notification_heading_data_collection_permissions">Nový povinný zber údajov: vývojár uvádza, že rozšírenie bude zhromažďovať %1$s.</string>
   <!-- Name of the "notification channel" used for displaying a notification for updating an extension. See https://developer.android.com/training/notify-user/channels -->
   <string name="mozac_feature_addons_updater_notification_channel_2">Aktualizácie rozšírenia</string>
-  <!-- Name of the "notification channel" used for displaying a notification for new supported add-ons. See https://developer.android.com/training/notify-user/channels -->
-  <!-- The tile of the notification, this will be shown to the user when one newly supported add-on is available. -->
-  <!-- The tile of the notification, this will be shown to the user when more than one newly supported add-ons are available. -->
-  <!-- The content of the notification, this will be shown to the user when one newly supported add-on is available. %1$s is the add-on name and %2$s is the app name (in most cases Firefox). -->
-  <string name="mozac_feature_addons_supported_checker_notification_content_one">Pridať %1$s do aplikácie %2$s</string>
   <!-- The content of the notification, this will be shown to the user when two newly supported add-ons are available. %1$s is the first add-on name. %2$s is the second add-on name. %3$s is the app name (in most cases Firefox). -->
   <!-- The content of the notification, this will be shown to the user when more than two newly supported add-ons are available. %1$s is the app name (in most cases Firefox). -->
   <!-- This is the caption for not yet supported screen caption -->

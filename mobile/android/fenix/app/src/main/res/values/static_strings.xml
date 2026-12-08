@@ -310,8 +310,6 @@
     <!-- Shown when no process exits have been recorded. -->
     <string name="debug_drawer_tab_process_tools_empty">No process exits recorded.</string>
 
-    <!-- Import Bookmarks pref title -->
-    <string name="preferences_import_bookmarks">Import Bookmarks</string>
     <!-- Label for the secret settings preference to enable Import Bookmarks -->
     <string name="preferences_debug_settings_import_bookmarks">Enable Import Bookmarks</string>
 

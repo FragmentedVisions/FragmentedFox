@@ -11,8 +11,6 @@
   <string name="mozac_feature_addons_permissions_one_site_description">i-Access ang iyong data sa %1$s</string>
   <!-- Description for giving an add-on access to users's data in multiple sites in the domain %1$s. %1$s will be replaced by the DNS domain for which a web extension is requesting access (e.g., mozilla.org). -->
   <string name="mozac_feature_addons_permissions_sites_in_domain_description">i-Access ang iyong data sa mga site na nasa domain na %1$s</string>
-  <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
-  <string name="mozac_feature_addons_permissions_content_description_item">%1$s, %2$d ng %3$d</string>
   <!-- Description for the "privacy" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_privacy_description">Basahin at baguhin ang mga setting ng privacy</string>
   <!-- Description for the "<all_urls>" WebExtensions API permission. -->
@@ -152,11 +150,6 @@
   <string name="mozac_feature_addons_updater_notification_cancel_button">Kanselahin</string>
   <!-- Name of the "notification channel" used for displaying a notification for updating an extension. See https://developer.android.com/training/notify-user/channels -->
   <string name="mozac_feature_addons_updater_notification_channel_2">Mga extension update</string>
-  <!-- Name of the "notification channel" used for displaying a notification for new supported add-ons. See https://developer.android.com/training/notify-user/channels -->
-  <!-- The tile of the notification, this will be shown to the user when one newly supported add-on is available. -->
-  <!-- The tile of the notification, this will be shown to the user when more than one newly supported add-ons are available. -->
-  <!-- The content of the notification, this will be shown to the user when one newly supported add-on is available. %1$s is the add-on name and %2$s is the app name (in most cases Firefox). -->
-  <string name="mozac_feature_addons_supported_checker_notification_content_one">Idagdag ang %1$s sa %2$s</string>
   <!-- The content of the notification, this will be shown to the user when two newly supported add-ons are available. %1$s is the first add-on name. %2$s is the second add-on name. %3$s is the app name (in most cases Firefox). -->
   <!-- The content of the notification, this will be shown to the user when more than two newly supported add-ons are available. %1$s is the app name (in most cases Firefox). -->
   <!-- This is the caption for not yet supported screen caption -->

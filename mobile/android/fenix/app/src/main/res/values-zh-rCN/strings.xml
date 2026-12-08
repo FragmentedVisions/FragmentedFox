@@ -2524,11 +2524,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">复制</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">粘贴并前往</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">粘贴</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">网址已复制到剪贴板</string>
   <!-- Title text for the Add To Homescreen dialog -->

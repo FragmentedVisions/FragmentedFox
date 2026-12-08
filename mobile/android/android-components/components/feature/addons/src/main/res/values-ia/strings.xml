@@ -36,8 +36,6 @@
     <item quantity="one">Accede tu datos del sitos in %1$d dominio</item>
     <item quantity="other">Accede tu datos del sitos in %1$d dominios</item>
   </plurals>
-  <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
-  <string name="mozac_feature_addons_permissions_content_description_item">%1$s, %2$d de %3$d</string>
   <!-- Description for the "privacy" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_privacy_description">Leger e modificar le parametros de confidentialitate</string>
   <!-- Description for the "<all_urls>" WebExtensions API permission. -->
@@ -333,11 +331,6 @@
   <string name="mozac_feature_addons_updater_notification_heading_data_collection_permissions">Nove collection de datos necessari: le disveloppator dice que le extension colligera %1$s.</string>
   <!-- Name of the "notification channel" used for displaying a notification for updating an extension. See https://developer.android.com/training/notify-user/channels -->
   <string name="mozac_feature_addons_updater_notification_channel_2">Actualisationes de extension</string>
-  <!-- Name of the "notification channel" used for displaying a notification for new supported add-ons. See https://developer.android.com/training/notify-user/channels -->
-  <!-- The tile of the notification, this will be shown to the user when one newly supported add-on is available. -->
-  <!-- The tile of the notification, this will be shown to the user when more than one newly supported add-ons are available. -->
-  <!-- The content of the notification, this will be shown to the user when one newly supported add-on is available. %1$s is the add-on name and %2$s is the app name (in most cases Firefox). -->
-  <string name="mozac_feature_addons_supported_checker_notification_content_one">Adder %1$s a %2$s</string>
   <!-- The content of the notification, this will be shown to the user when two newly supported add-ons are available. %1$s is the first add-on name. %2$s is the second add-on name. %3$s is the app name (in most cases Firefox). -->
   <!-- The content of the notification, this will be shown to the user when more than two newly supported add-ons are available. %1$s is the app name (in most cases Firefox). -->
   <!-- This is the caption for not yet supported screen caption -->

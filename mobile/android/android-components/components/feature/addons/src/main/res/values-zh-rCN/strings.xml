@@ -35,8 +35,6 @@
     <!-- When an add-on requires access to domains, this entry is used to describe the total number of domains. Underneath it will be the list of all the domains. %1$d is the number of all the domains that will be shown to the user as required. -->
     <item quantity="other">访问您用于 %1$d 个域名的数据</item>
   </plurals>
-  <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
-  <string name="mozac_feature_addons_permissions_content_description_item">%1$s，第 %2$d 项，共 %3$d 项</string>
   <!-- Description for the "privacy" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_privacy_description">读取和修改隐私设置</string>
   <!-- Description for the "<all_urls>" WebExtensions API permission. -->
@@ -332,11 +330,6 @@
   <string name="mozac_feature_addons_updater_notification_heading_data_collection_permissions">新必要权限：开发者称此扩展将收集%1$s。</string>
   <!-- Name of the "notification channel" used for displaying a notification for updating an extension. See https://developer.android.com/training/notify-user/channels -->
   <string name="mozac_feature_addons_updater_notification_channel_2">扩展更新</string>
-  <!-- Name of the "notification channel" used for displaying a notification for new supported add-ons. See https://developer.android.com/training/notify-user/channels -->
-  <!-- The tile of the notification, this will be shown to the user when one newly supported add-on is available. -->
-  <!-- The tile of the notification, this will be shown to the user when more than one newly supported add-ons are available. -->
-  <!-- The content of the notification, this will be shown to the user when one newly supported add-on is available. %1$s is the add-on name and %2$s is the app name (in most cases Firefox). -->
-  <string name="mozac_feature_addons_supported_checker_notification_content_one">将“%1$s”添加至 %2$s</string>
   <!-- The content of the notification, this will be shown to the user when two newly supported add-ons are available. %1$s is the first add-on name. %2$s is the second add-on name. %3$s is the app name (in most cases Firefox). -->
   <!-- The content of the notification, this will be shown to the user when more than two newly supported add-ons are available. %1$s is the app name (in most cases Firefox). -->
   <!-- This is the caption for not yet supported screen caption -->

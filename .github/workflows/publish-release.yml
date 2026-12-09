@@ -1,0 +1,71 @@
+name: Publish FragmentedFox release (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of a successful Android build made from Stable-Main"
+        required: true
+      tag:
+        description: "Release tag, for example v153.8.0-build49"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+      CERT_SHA256: 8a8f89e8d8e4cc082cae584d11d03b44fc2894ccc0aa86042c55fda9c761ee9f
+    steps:
+      - name: Check the build run
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" \
+            --jq '[.name, .head_branch, .head_sha, .conclusion, .run_number] | @tsv' > run.tsv
+          IFS=$'\t' read -r NAME BRANCH SHA CONCLUSION NUMBER < run.tsv
+          echo "$NAME, branch $BRANCH, commit $SHA, $CONCLUSION, build $NUMBER"
+          [ "$NAME" = "Build FragmentedFox (Android)" ] || { echo "Not an Android build run."; exit 1; }
+          [ "$BRANCH" = "Stable-Main" ] || { echo "Releases are only made from Stable-Main builds."; exit 1; }
+          [ "$CONCLUSION" = "success" ] || { echo "The build did not succeed."; exit 1; }
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "BUILD=$NUMBER" >> "$GITHUB_ENV"
+
+      - name: Download the APK
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n fragmentedfox-android -D apk
+          SRC=$(find apk -name '*arm64-v8a*.apk' | head -1)
+          [ -n "$SRC" ] || { echo "No arm64-v8a APK in the artifact."; exit 1; }
+          OUT="FragmentedFox-$TAG-arm64-v8a.apk"
+          mv "$SRC" "$OUT"
+          echo "APK=$OUT" >> "$GITHUB_ENV"
+          ls -la "$OUT"
+
+      - name: Check the release signature
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(ls /usr/local/lib/android/sdk/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          grep -q "certificate SHA-256 digest: $CERT_SHA256" certs.txt || { echo "Not signed with the FragmentedFox release key."; exit 1; }
+          sha256sum "$APK" | tee "$APK.sha256"
+
+      - name: Create the release
+        run: |
+          set -euo pipefail
+          cat > notes.md <<EOF
+          FragmentedFox for Android (arm64 phones), build $BUILD, made from \`Stable-Main\` at commit $SHA.
+
+          Download \`$APK\` on the phone and open it. Android asks to allow installs from your browser or file manager the first time. It installs as an update over an earlier FragmentedFox that was signed with the same key.
+
+          Signing certificate SHA-256: \`$CERT_SHA256\`
+
+          APK SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\`
+          EOF
+          gh release create "$TAG" "$APK" "$APK.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$SHA" --title "FragmentedFox $TAG" --notes-file notes.md --latest

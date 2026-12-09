@@ -28,6 +28,10 @@ To install the APK on a phone, download the artifact. It always arrives as a zip
 
 The workflow runs on the branch you pick. Build from `NonStable--test` to test new changes. Build from `Stable-Main` only to rebuild the last known good version.
 
+### Public releases
+
+APKs for other people go out as GitHub Releases, so they download a plain `.apk` instead of the Actions zip. After `Stable-Main` has moved to a phone-tested build, run `Build FragmentedFox (Android)` on `Stable-Main`, then run `Publish FragmentedFox release (Android)` with that run's id and a tag such as `v153.8.0-build49`. The publish workflow refuses runs that did not succeed or were not built from `Stable-Main`, checks the APK carries the release certificate from [signing](./signing.md), and attaches the APK and its SHA-256 to a release on the build's commit, marked latest.
+
 ### JDK and Java4Shell
 
 The Android build runs Gradle on Eclipse Temurin JDK 17.0.18+8, which Mozilla's `mach bootstrap` downloads (`JAVA_VERSION_*` in `python/mozboot/mozboot/android.py`). In November 2026 the AVX-512 Base64 decoder in OpenJDK 17.0.6 and later, 21 and 25 was reported as a remote code execution flaw (Java4Shell, CVE-2026-114938). The app is not affected (it runs on Android's runtime, not this JVM), only the build is. `build-android.yml` sets `JAVA_TOOL_OPTIONS` to `-XX:-UseBASE64Intrinsics`, which switches that decoder off for every JVM in the build; `-XX:+IgnoreUnrecognizedVMOptions` is there so a JDK that lacks the flag still starts. Every build since build 45 has run with it. Once Temurin ships a fixed 17 release, raise the three version constants in `android.py` (a Mozilla file, merged on ESR upgrades) and the flag can be removed.

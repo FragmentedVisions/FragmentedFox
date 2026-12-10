@@ -12,8 +12,9 @@ import kotlinx.coroutines.withContext
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.feature.pwa.db.ManifestDatabase
 import mozilla.components.feature.pwa.db.ManifestEntity
+import java.util.concurrent.ConcurrentHashMap
 
-private const val MAXIMUM_WEBMANIFEST_COUNT = 3
+private const val MAXIMUM_WEBMANIFEST_COUNT = 10
 
 /**
  * Disk storage for [WebAppManifest]. Other components use this class to reload a saved manifest.
@@ -26,6 +27,7 @@ class ManifestStorage(context: Context, private val activeThresholdMs: Long = AC
 
     @VisibleForTesting
     internal var manifestDao = lazy { ManifestDatabase.get(context).manifestDao() }
+    @Volatile
     internal var installedScopes: MutableMap<String, String>? = null
     internal val manifestCache = LruCache<String, WebAppManifest>(MAXIMUM_WEBMANIFEST_COUNT)
 
@@ -95,11 +97,13 @@ class ManifestStorage(context: Context, private val activeThresholdMs: Long = AC
      * @param currentTime the current time is used to determine which web apps are still installed.
      */
     suspend fun warmUpScopes(currentTime: Long) = withContext(IO) {
-        installedScopes = manifestDao.value
+        val scopes = ConcurrentHashMap<String, String>()
+        manifestDao.value
             .getInstalledScopes(deadline(currentTime))
-            .mapNotNull { manifest -> manifest.scope?.let { scope -> Pair(scope, manifest.startUrl) } }
-            .toMap()
-            .toMutableMap()
+            .forEach { manifest ->
+                manifest.scope?.let { scope -> scopes[scope] = manifest.startUrl }
+            }
+        installedScopes = scopes
     }
 
     /**
@@ -163,7 +167,7 @@ class ManifestStorage(context: Context, private val activeThresholdMs: Long = AC
     /**
      * Get WebAppManifest from cache
      */
-    fun getManifestCache(url: String): WebAppManifest? = manifestCache.remove(url)
+    fun getManifestCache(url: String): WebAppManifest? = manifestCache.get(url)
 
     internal fun clearManifestCache() = manifestCache.evictAll()
 

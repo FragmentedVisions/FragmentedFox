@@ -117,6 +117,7 @@ class WebAppHideToolbarFeatureTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(toolbarVisible)
+        assertTrue(feature.shouldToolbarsBeVisible)
     }
 
     @Test

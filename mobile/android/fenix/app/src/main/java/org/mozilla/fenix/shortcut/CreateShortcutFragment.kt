@@ -50,8 +50,9 @@ class CreateShortcutFragment : DialogFragment() {
             binding.cancelButton.setOnClickListener { dismiss() }
             binding.addButton.setOnClickListener {
                 val text = binding.shortcutText.text.toString().trim()
+                val webAppUseCases = requireComponents.useCases.webAppUseCases
                 requireActivity().lifecycleScope.launch {
-                    requireComponents.useCases.webAppUseCases.addToHomescreen(text)
+                    webAppUseCases.addToHomescreen(text)
                 }
                 dismiss()
             }

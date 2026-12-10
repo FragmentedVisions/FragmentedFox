@@ -550,7 +550,9 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             moveTaskToBack(true)
         }
 
-        captureSnapshotTelemetryMetrics()
+        if (BuildConfig.TELEMETRY) {
+            captureSnapshotTelemetryMetrics()
+        }
 
         startupTelemetryOnCreateCalled(intent.toSafeIntent())
         startupPathProvider.attachOnActivityOnCreate(lifecycle, intent)

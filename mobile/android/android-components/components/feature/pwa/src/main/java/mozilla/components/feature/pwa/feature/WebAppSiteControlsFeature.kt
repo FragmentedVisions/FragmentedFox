@@ -71,6 +71,7 @@ class WebAppSiteControlsFeature(
     )
 
     private var notificationIcon: Deferred<mozilla.components.browser.icons.Icon>? = null
+    private var notificationJob: kotlinx.coroutines.Job? = null
 
     /**
      * Starts loading the [notificationIcon] on create.
@@ -93,10 +94,11 @@ class WebAppSiteControlsFeature(
         val filter = controlsBuilder.getFilter()
         registerReceiver(filter)
 
+        notificationJob?.cancel()
         val iconAsync = notificationIcon
         if (iconAsync != null) {
-            owner.lifecycleScope.launch {
-                val bitmap = iconAsync.await().bitmap
+            notificationJob = owner.lifecycleScope.launch {
+                val bitmap = iconAsync.await().bitmap.takeUnless { it.isRecycled }
                 notificationsDelegate.notify(NOTIFICATION_TAG, NOTIFICATION_ID, buildNotification(bitmap))
             }
         } else {
@@ -117,7 +119,14 @@ class WebAppSiteControlsFeature(
      * Cancels the site controls notification and unregisters the broadcast receiver.
      */
     override fun onPause(owner: LifecycleOwner) {
-        applicationContext.unregisterReceiver(this)
+        notificationJob?.cancel()
+        notificationJob = null
+
+        try {
+            applicationContext.unregisterReceiver(this)
+        } catch (_: IllegalArgumentException) {
+            // Receiver was not registered or already unregistered.
+        }
 
         NotificationManagerCompat.from(applicationContext)
             .cancel(NOTIFICATION_TAG, NOTIFICATION_ID)
@@ -127,6 +136,8 @@ class WebAppSiteControlsFeature(
      * Cancels the [notificationIcon] loading job on destroy.
      */
     override fun onDestroy(owner: LifecycleOwner) {
+        notificationJob?.cancel()
+        notificationJob = null
         notificationIcon?.cancel()
     }
 

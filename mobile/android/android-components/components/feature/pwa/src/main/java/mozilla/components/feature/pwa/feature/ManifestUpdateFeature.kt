@@ -9,6 +9,7 @@ import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -59,10 +60,13 @@ class ManifestUpdateFeature(
     }
 
     override fun start() {
-        scope = mainScope.also { observeManifestChanges(it) }
+        scope?.cancel()
+        val featureScope = CoroutineScope(mainScope.coroutineContext + SupervisorJob(mainScope.coroutineContext[Job]))
+        scope = featureScope
+        observeManifestChanges(featureScope)
         updateUsageJob?.cancel()
 
-        updateUsageJob = scope?.launch {
+        updateUsageJob = featureScope.launch {
             storage.updateManifestUsedAt(initialManifest)
         }
     }
@@ -77,6 +81,7 @@ class ManifestUpdateFeature(
 
     override fun stop() {
         scope?.cancel()
+        scope = null
     }
 
     /**

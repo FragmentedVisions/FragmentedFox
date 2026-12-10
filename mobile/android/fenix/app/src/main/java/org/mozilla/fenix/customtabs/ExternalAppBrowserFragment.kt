@@ -61,7 +61,7 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
 
         val manifest = args.webAppManifestUrl?.ifEmpty { null }?.let { url ->
             requireComponents.core.webAppManifestStorage.getManifestCache(url)
-        }
+        } ?: tab.content.webAppManifest
 
         val browserStore = requireComponents.core.store
         if (browserStore.state.findCustomTab(customTabSessionId)?.content?.private == false) {
@@ -116,7 +116,7 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
         }
 
         if (manifest != null) {
-            activity.lifecycle.addObservers(
+            viewLifecycleOwner.lifecycle.addObservers(
                 WebAppActivityFeature(
                     activity,
                     components.core.icons,
@@ -135,8 +135,6 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
                     customTabSessionId,
                     manifest,
                 ),
-            )
-            viewLifecycleOwner.lifecycle.addObserver(
                 WebAppSiteControlsFeature(
                     activity.applicationContext,
                     requireComponents.core.store,
@@ -209,10 +207,6 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
                 }
             }
         }
-    }
-
-    override fun onBackPressed(): Boolean {
-        return super.onBackPressed()
     }
 
     override fun getContextMenuCandidates(

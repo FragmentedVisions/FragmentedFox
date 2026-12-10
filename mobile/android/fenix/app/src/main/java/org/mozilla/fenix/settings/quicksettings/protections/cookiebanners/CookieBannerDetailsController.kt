@@ -120,9 +120,7 @@ class DefaultCookieBannerDetailsController(
     }
 
     override fun handleTogglePressed(isEnabled: Boolean) {
-        val tab = requireNotNull(browserStore.state.findTabOrCustomTab(sessionId)) {
-            "A session is required to update the cookie banner mode"
-        }
+        val tab = browserStore.state.findTabOrCustomTab(sessionId) ?: return
         scope.launch {
             val cookieBannerUIMode: CookieBannerUIMode
             if (isEnabled) {
@@ -155,9 +153,7 @@ class DefaultCookieBannerDetailsController(
     }
 
     override fun handleRequestSiteSupportPressed() {
-        val tab = requireNotNull(browserStore.state.findTabOrCustomTab(sessionId)) {
-            "A session is required to report site domain"
-        }
+        val tab = browserStore.state.findTabOrCustomTab(sessionId) ?: return
         CookieBanners.reportDomainSiteButton.record(NoExtras())
         scope.launch {
             val siteDomain = getTabDomain(tab)
@@ -186,7 +182,7 @@ class DefaultCookieBannerDetailsController(
 
     @VisibleForTesting
     internal suspend fun clearSiteData(tab: SessionState) {
-        val domain = getTabDomain(tab)
+        val domain = getTabDomain(tab) ?: return
         engine.clearData(
             host = domain,
             data = Engine.BrowsingData.select(

@@ -221,6 +221,18 @@ internal class DefaultCookieBannerDetailsControllerTest {
         }
 
     @Test
+    fun `WHEN clearSiteData and domain is null THEN do not clear all engine data`() =
+        runTest(testDispatcher) {
+            coEvery { publicSuffixList.getPublicSuffixPlusOne(any()) } returns CompletableDeferred(null)
+
+            controller.clearSiteData(tab)
+
+            io.mockk.coVerify(exactly = 0) {
+                engine.clearData(any(), any(), any(), any())
+            }
+        }
+
+    @Test
     fun `GIVEN cookie banner mode is site not supported WHEN handleRequestSiteSupportPressed THEN request report site domain`() =
         runTest(testDispatcher) {
             val store = BrowserStore(

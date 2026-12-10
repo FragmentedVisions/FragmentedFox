@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -46,10 +47,12 @@ class ThumbnailStorage(
     private val logger = Logger("ThumbnailStorage")
     private val maximumSize =
         context.resources.getDimensionPixelSize(R.dimen.mozac_browser_thumbnails_maximum_size)
-    private val scope = CoroutineScope(jobDispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + jobDispatcher)
 
     init {
-        privateDiskCache.clear(context)
+        scope.launch {
+            privateDiskCache.clear(context)
+        }
     }
 
     /**

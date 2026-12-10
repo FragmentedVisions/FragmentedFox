@@ -60,4 +60,20 @@ class IconMemoryCacheTest {
         assertSame(icon.bitmap, preparedResult.bitmap)
         assertEquals(Icon.Source.MEMORY, preparedResult.source)
     }
+
+    @Test
+    fun `Recycled bitmaps are not returned or cached`() {
+        val cache = IconMemoryCache()
+        val recycledBitmap: android.graphics.Bitmap = mock()
+        org.mockito.Mockito.`when`(recycledBitmap.isRecycled).thenReturn(true)
+
+        val resource = IconRequest.Resource(
+            url = "https://www.mozilla.org/favicon64.ico",
+            type = IconRequest.Resource.Type.FAVICON,
+        )
+        val request = IconRequest("https://www.mozilla.org", resources = listOf(resource))
+
+        cache.put(request, resource, Icon(bitmap = recycledBitmap, source = Icon.Source.DOWNLOAD))
+        org.junit.Assert.assertNull(cache.getBitmap(request, resource))
+    }
 }

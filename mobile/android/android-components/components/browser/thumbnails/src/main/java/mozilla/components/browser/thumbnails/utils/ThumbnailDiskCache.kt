@@ -62,6 +62,7 @@ class ThumbnailDiskCache(private val isPrivate: Boolean = false) {
      * @param bitmap the thumbnail [Bitmap] to store.
      */
     internal fun putThumbnailBitmap(context: Context, request: ImageSaveRequest, bitmap: Bitmap) {
+        if (bitmap.isRecycled) return
         thumbnailStore.write(context, request.id) { stream ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, ENCODING_QUALITY, stream)
         }

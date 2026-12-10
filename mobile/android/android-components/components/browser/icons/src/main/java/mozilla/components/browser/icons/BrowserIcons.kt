@@ -341,14 +341,6 @@ class BrowserIcons(
         maxScaleFactor = MAXIMUM_SCALE_FACTOR,
     )
 
-    /**
-     * The device is running low on memory. This component should trim its memory usage.
-     */
-    @Deprecated("Use onTrimMemory instead.", replaceWith = ReplaceWith("onTrimMemory"))
-    fun onLowMemory() {
-        sharedMemoryCache.clear()
-    }
-
     @Suppress("DEPRECATION") // Apps are not notified of these levels since API level 34.
     // See https://bugzilla.mozilla.org/show_bug.cgi?id=1909473
     override fun onTrimMemory(level: Int) {

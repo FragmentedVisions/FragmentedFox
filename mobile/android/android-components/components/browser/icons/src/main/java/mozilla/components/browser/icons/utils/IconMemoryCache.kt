@@ -22,7 +22,7 @@ class IconMemoryCache : ProcessorMemoryCache, LoaderMemoryCache, MemoryIconPrepa
     private val iconResourcesCache = LruCache<String, List<IconRequest.Resource>>(MAXIMUM_CACHE_URLS)
     private val iconBitmapCache = object : LruCache<String, Bitmap>(MAXIMUM_CACHE_BITMAP_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int {
-            return value.byteCount
+            return value.byteCount.coerceAtLeast(1)
         }
     }
 
@@ -31,11 +31,16 @@ class IconMemoryCache : ProcessorMemoryCache, LoaderMemoryCache, MemoryIconPrepa
     }
 
     override fun getBitmap(request: IconRequest, resource: IconRequest.Resource): Bitmap? {
-        return iconBitmapCache[resource.url]
+        val bitmap = iconBitmapCache[resource.url] ?: return null
+        if (bitmap.isRecycled) {
+            iconBitmapCache.remove(resource.url)
+            return null
+        }
+        return bitmap
     }
 
     override fun put(request: IconRequest, resource: IconRequest.Resource, icon: Icon) {
-        if (icon.source.shouldCacheInMemory) {
+        if (icon.source.shouldCacheInMemory && !icon.bitmap.isRecycled) {
             iconBitmapCache.put(resource.url, icon.bitmap)
         }
 

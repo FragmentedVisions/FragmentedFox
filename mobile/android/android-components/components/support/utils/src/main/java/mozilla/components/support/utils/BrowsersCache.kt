@@ -31,12 +31,7 @@ object BrowsersCache {
      */
     @Synchronized
     fun all(context: Context): Browsers {
-        run {
-            val cachedBrowsers = cachedBrowsers
-            if (cachedBrowsers != null) {
-                return cachedBrowsers
-            }
-        }
+        cachedBrowsers?.let { return it }
         return Browsers.all(context).also {
             this.cachedBrowsers = it
         }

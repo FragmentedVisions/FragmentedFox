@@ -51,7 +51,9 @@
     "network.ohttp.configURL": "\"\"",
     "network.ohttp.relayURL": "\"\"",
     "network.tickle-wifi.enabled": "false",
-    "security.remote_settings.intermediates.enabled": "false"
+    "security.remote_settings.intermediates.enabled": "false",
+    "privacy.bounceTrackingProtection.mode": "1",
+    "beacon.enabled": "false"
   },
   "modules/libpref/init/all.js": {
     "datareporting.policy.dataSubmissionEnabled": "false",

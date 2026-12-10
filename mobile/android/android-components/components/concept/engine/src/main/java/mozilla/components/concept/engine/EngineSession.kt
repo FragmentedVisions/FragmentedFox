@@ -611,7 +611,7 @@ abstract class EngineSession(
                 cookiePolicy = ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS,
                 strictSocialTrackingProtection = false,
                 cookiePurging = true,
-                bounceTrackingProtectionMode = BounceTrackingProtectionMode.ENABLED_STANDBY,
+                bounceTrackingProtectionMode = BounceTrackingProtectionMode.ENABLED,
                 allowListBaselineTrackingProtection = true,
                 allowListConvenienceTrackingProtection = true,
             )

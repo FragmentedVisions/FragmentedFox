@@ -430,3 +430,9 @@ pref("dom.battery.enabled", false);
 pref("browser.ipProtection.enabled", false);
 
 pref("security.remote_settings.intermediates.enabled", false);
+
+// Actively purge bounce trackers (mode 1) instead of dry-run/standby
+pref("privacy.bounceTrackingProtection.mode", 1);
+
+// Disable navigator.sendBeacon background analytics pings
+pref("beacon.enabled", false);

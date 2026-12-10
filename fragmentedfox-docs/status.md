@@ -33,6 +33,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 - `f3d621eb99`: GeckoView `dom.ipc.processCount` default raised from 2 to 4 (so active PWAs and browser tabs have room to stay in separate content processes).
 - `f3bef398d9`: PWA lifecycle, manifest cache, and shortcut bug fixes, plus dead PWA code removed (`CreateXiaomiShortcutFragment`, `FennecWebAppIntentProcessor`, unused `Bundle.kt`/`Intent.kt` manifest helpers) and startup PWA telemetry DB query gated on `BuildConfig.TELEMETRY`.
 - `7f50d73aba`: Disk/memory/thumbnail/share cache fixes (`DiskLruCacheStore`, `IconMemoryCache`, `IconDiskCache`, `ThumbnailDiskCache`, `ThumbnailStorage`, `CacheHelper`) and dead `BrowserIcons.onLowMemory()` removed.
+- Bounce Tracking Protection active mode (`privacy.bounceTrackingProtection.mode = 1`, enabled in Standard and Custom redirect-blocking policies as well as Strict) and `navigator.sendBeacon` disabled (`beacon.enabled = false`).
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

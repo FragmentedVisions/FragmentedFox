@@ -52,11 +52,17 @@ class TrackingProtectionPolicyFactory(
     }
 
     private fun createCustomTrackingProtectionPolicy(): TrackingProtectionPolicy {
+        val cookiePurging = getCustomCookiePurgingPolicy()
         return TrackingProtectionPolicy.select(
             cookiePolicy = getCustomCookiePolicy(),
             trackingCategories = getCustomTrackingCategories(),
-            cookiePurging = getCustomCookiePurgingPolicy(),
+            cookiePurging = cookiePurging,
             strictSocialTrackingProtection = settings.blockTrackingContentInCustomTrackingProtection,
+            bounceTrackingProtectionMode = if (cookiePurging) {
+                mozilla.components.concept.engine.EngineSession.BounceTrackingProtectionMode.ENABLED
+            } else {
+                mozilla.components.concept.engine.EngineSession.BounceTrackingProtectionMode.ENABLED_STANDBY
+            },
             allowListBaselineTrackingProtection = getAllowBaselineTrackingProtection(),
             allowListConvenienceTrackingProtection = getAllowConvenienceTrackingProtection(),
         ).let {

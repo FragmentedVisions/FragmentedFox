@@ -25,6 +25,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | Mozilla VPN (IP Protection) | engine code is not built for Android, and the `vpn.mozilla.org` endpoint pref is gone |
 | Intermediate certificate preload | `security.remote_settings.intermediates.enabled` is false, so up to 5000 certificates per sync are no longer downloaded. CRLite revocation filters stay on |
 | Wi-Fi tickle | `network.tickle-wifi.enabled` is false, so no empty UDP packets go to the local network |
+| `navigator.sendBeacon` | `beacon.enabled` is false in `geckoview-prefs.js`, so pages cannot send background beacon pings on tab close or navigation |
 
 ## Still contacted, on purpose
 

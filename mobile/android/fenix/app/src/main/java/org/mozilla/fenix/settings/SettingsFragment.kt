@@ -228,12 +228,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     override fun onResume() {
         super.onResume()
 
-        // Use nimbus to set the title, and a trivial addition
-        val nimbusValidation = FxNimbus.features.nimbusValidation.value()
-
-        val title = nimbusValidation.settingsTitle
-        val suffix = nimbusValidation.settingsPunctuation
-        val toolbarTitle = "$title$suffix"
+        val toolbarTitle = getString(R.string.settings_title)
 
         val showSearch = !args.searchInProgress
 

@@ -147,7 +147,6 @@ class IntentReceiverActivity : Activity() {
         }
 
         return components.intentProcessors.externalAppIntentProcessors +
-            components.intentProcessors.fennecPageShortcutIntentProcessor +
             components.intentProcessors.externalDeepLinkIntentProcessor +
             components.intentProcessors.webNotificationsIntentProcessor +
             components.intentProcessors.passwordManagerIntentProcessor +

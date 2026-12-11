@@ -16,7 +16,6 @@ import org.mozilla.fenix.GleanMetrics.GleanBuildInfo
 import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.ext.getCustomGleanServerUrlIfAvailable
 import org.mozilla.fenix.ext.setCustomEndpointIfAvailable
-import org.mozilla.fenix.nimbus.FxNimbus
 
 /**
  * Helper function to initialize Glean.
@@ -43,19 +42,16 @@ fun initializeGlean(applicationContext: Context, logger: Logger, isTelemetryUplo
             lazy(LazyThreadSafetyMode.NONE) { client },
             supportsOhttp = true,
         ),
-        enableEventTimestamps = FxNimbus.features.glean.value().enableEventTimestamps,
-        delayPingLifetimeIo = FxNimbus.features.glean.value().delayPingLifetimeIo,
-        pingLifetimeThreshold = FxNimbus.features.glean.value().pingLifetimeThreshold,
-        pingLifetimeMaxTime = FxNimbus.features.glean.value().pingLifetimeMaxTime,
+        enableEventTimestamps = true,
+        delayPingLifetimeIo = true,
+        pingLifetimeThreshold = 1000,
+        pingLifetimeMaxTime = 2000,
     )
 
     // Since Glean v63.0.0, custom pings need to be registered prior to Glean init
     // in order to ensure they are enabled and able to collect data.
     // See https://bugzilla.mozilla.org/1934931 for more information.
     Glean.registerPings(Pings)
-
-    // Set the metric configuration from Nimbus.
-    Glean.applyServerKnobsConfig(FxNimbus.features.glean.value().gleanMetricConfiguration.toJSONObject().toString())
 
     Glean.initialize(
         applicationContext = applicationContext,

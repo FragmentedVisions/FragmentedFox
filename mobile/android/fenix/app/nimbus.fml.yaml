@@ -54,22 +54,6 @@ features:
             "privacy-report": true,
           }
         }
-  nimbus-validation:
-    description: "A feature that does not correspond to an application feature suitable for showing
-    that Nimbus is working. This should never be used in production."
-    variables:
-      settings-title:
-        description: The title of displayed in the Settings screen and app menu.
-        type: Text
-        default: browser_menu_settings
-      settings-punctuation:
-        description: The emoji displayed in the Settings screen title.
-        type: String
-        default: ""
-      settings-icon:
-        description: The drawable displayed in the app menu for Settings
-        type: String
-        default: mozac_ic_settings
   cookie-banners:
     description: Features for cookie banner handling.
     variables:
@@ -137,31 +121,6 @@ features:
         type: Boolean
         default: false
 
-  glean:
-    description: "A feature that provides server-side configurations for Glean metrics (aka Server Knobs)."
-    allow-coenrollment: true
-    variables:
-      gleanMetricConfiguration:
-        description: Configuration for Glean Server Knobs
-        type: GleanServerKnobsConfiguration
-        default: {}
-      enable-event-timestamps:
-        description: "Enables precise event timestamps for Glean events"
-        type: Boolean
-        default: true
-      delay-ping-lifetime-io:
-        description: "Glean will delay io for ping lifetime metrics"
-        type: Boolean
-        default: true
-      ping-lifetime-threshold:
-        description: "Write count threshold when to auto-flush"
-        type: Int
-        default: 1000
-      ping-lifetime-max-time:
-        description: "After what time to auto-flush"
-        type: Int
-        default: 2000
-
   splash-screen:
     description: "A feature that extends splash screen duration, allowing additional data fetching time for the app's initial run."
     variables:
@@ -227,16 +186,6 @@ features:
         description: The channel Id param name with arg.
         type: Map<String, String>
         default: {}
-
-  nimbus-is-ready:
-    description: >
-      A feature that provides the number of Nimbus is_ready events to send
-      when Nimbus finishes launching.
-    variables:
-      event-count:
-        description: The number of events that should be sent.
-        type: Int
-        default: 1
 
   translations:
     description: The feature that allows on-device translations of web content.
@@ -335,22 +284,6 @@ features:
         type: Boolean
         default: true
 
-  suggest-shipped-domains:
-    description: Feature that suggests domains from the shipped domain list.
-    variables:
-      enabled:
-        description: >
-          Suggest domains from the shipped domain list.
-        type: Boolean
-        default: false
-    defaults:
-      - channel: nightly
-        value:
-          enabled: false
-      - channel: developer
-        value:
-          enabled: false
-
   tab-strip:
     description: Enables tab strip.
     variables:
@@ -417,14 +350,6 @@ features:
         type: Boolean
         default: true
 
-  remote-search-configuration:
-    description: Feature to use search configurations from remote servers.
-    variables:
-      enabled:
-        description: >
-          Uses search configuration from remote servers .
-        type: Boolean
-        default: true
   doh:
     description: Feature controlling DNS over HTTPS (DoH).
     variables:
@@ -534,33 +459,6 @@ features:
       - channel: nightly
         value:
           enabled: false
-
-  lna-blocking:
-    description: Feature that allows blocking local network or device access.
-    variables:
-      blocking:
-        description: >
-          Whether or not to block LNA requests
-        type: Boolean
-        default: false
-      block-trackers:
-        description: >
-          Whether or not to block trackers
-        type: Boolean
-        default: false
-      enabled:
-        description: >
-          Whether or not to turn on local network / device access blocking
-        type: Boolean
-        default: false
-      block-insecure-contexts:
-        description: >
-          Whether or not LNA requests coming from insecure contexts should be
-          blocked outright, without prompting the user for permission
-        type: Option<Boolean>
-        gecko-pref:
-          pref: "network.lna.block_insecure_contexts"
-          branch: "default"
 
   default-browser-prompt:
     description: Feature that controls when the default browser prompt is shown.

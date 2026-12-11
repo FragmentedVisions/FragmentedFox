@@ -37,7 +37,8 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 - `1eb45bb3b8`: Cookie banner storage, panel and site-data fixes (`CookieBannersStorageExt`, `CookieBannerDetailsController`, `CookieBannerHandlingDetailsView`, `GeckoCookieBannersStorage`) and dead `addPersistentExceptionInPrivateMode` removed.
 - `b088fd8e38`: Fission site isolation fix (`ISOLATE_HIGH_VALUE` set before `GeckoRuntime.create` in `GeckoProvider.kt` and in `Core.kt`) and dead `fission` / `isolated-content-processes` Nimbus features and `WebContentIsolationStrategy.fromValue()` removed.
 - `d076a84e99`: Anti-fingerprinting `fdlibm` math restored (`fdlibmMathEnabled = true`), Certificate Transparency enforced (`certificateTransparencyMode = 2`), and 11 dead engine Nimbus features removed from `nimbus.fml.yaml`, `Core.kt`, and `GeckoProvider.kt`.
-- Session restore, auto-save, and window-feature fixes (`BrowserStateReader`, `AutoSave`, `FileEngineSessionStateStorage`, `WindowFeature`, `CustomTabWindowFeature`) and dead `feature-tabs/tabstray` + legacy `CustomTabsToolbarFeature` classes removed.
+- `38172a3ee4`: Session restore, auto-save, and window-feature fixes (`BrowserStateReader`, `AutoSave`, `FileEngineSessionStateStorage`, `WindowFeature`, `CustomTabWindowFeature`) and dead `feature-tabs/tabstray` + legacy `CustomTabsToolbarFeature` classes removed.
+- Legacy `FennecBookmarkShortcutsIntentProcessor` and 6 remaining dead Nimbus features (`nimbus-validation`, `nimbus-is-ready`, `glean`, `suggest-shipped-domains`, `remote-search-configuration`, `lna-blocking`) removed.
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

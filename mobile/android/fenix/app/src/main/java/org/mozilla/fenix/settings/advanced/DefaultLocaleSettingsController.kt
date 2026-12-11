@@ -12,7 +12,6 @@ import mozilla.components.browser.state.action.SearchAction
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.locale.LocaleUseCases
-import org.mozilla.fenix.nimbus.FxNimbus
 import java.util.Locale
 
 /**
@@ -75,9 +74,6 @@ class DefaultLocaleSettingsController(
         browserStore.dispatch(SearchAction.RefreshSearchEnginesAction)
         updateLocale(locale)
         updateBaseConfiguration(activity, locale)
-
-        // Invalidate cached values to use the new locale
-        FxNimbus.features.nimbusValidation.withCachedValue(null)
         recreateActivity()
     }
 
@@ -89,9 +85,6 @@ class DefaultLocaleSettingsController(
         browserStore.dispatch(SearchAction.RefreshSearchEnginesAction)
         resetToSystemDefault()
         updateBaseConfiguration(activity, localeSettingsStore.state.localeList[0])
-
-        // Invalidate cached values to use the default locale
-        FxNimbus.features.nimbusValidation.withCachedValue(null)
         recreateActivity()
     }
 

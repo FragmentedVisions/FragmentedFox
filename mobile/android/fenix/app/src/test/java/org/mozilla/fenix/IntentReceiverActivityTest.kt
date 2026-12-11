@@ -61,7 +61,6 @@ class IntentReceiverActivityTest {
         every { intentProcessors.customTabIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.privateCustomTabIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.externalAppIntentProcessors } returns emptyList()
-        every { intentProcessors.fennecPageShortcutIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.externalDeepLinkIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.webNotificationsIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.passwordManagerIntentProcessor } returns mockIntentProcessor()

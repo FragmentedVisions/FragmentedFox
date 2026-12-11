@@ -92,9 +92,7 @@ fun createNimbus(
             settings.nimbusExperimentsFetched = true
         }
         recordedContext = recordedNimbusContext
-    }.build(appInfo, serverSettings).also { nimbusApi ->
-        nimbusApi.recordIsReady(FxNimbus.features.nimbusIsReady.value().eventCount)
-    }
+    }.build(appInfo, serverSettings)
 }
 
 private fun Context.reportError(message: String, e: Throwable) {

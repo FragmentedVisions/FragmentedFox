@@ -66,13 +66,15 @@ class SitePermissionsDetailsExceptionsFragment : PreferenceFragmentCompat(), Sys
         super.onResume()
         showToolbar(sitePermissions.origin.stripDefaultPort())
         viewLifecycleOwner.lifecycleScope.launch(Main) {
-            sitePermissions =
-                requireNotNull(
-                    requireComponents.core.permissionStorage.findSitePermissionsBy(
-                        sitePermissions.origin,
-                        private = false,
-                    ),
-                )
+            val found = requireComponents.core.permissionStorage.findSitePermissionsBy(
+                sitePermissions.origin,
+                private = false,
+            )
+            if (found == null) {
+                view?.findNavController()?.popBackStack()
+                return@launch
+            }
+            sitePermissions = found
             bindCategoryPhoneFeatures()
         }
     }
@@ -171,12 +173,13 @@ class SitePermissionsDetailsExceptionsFragment : PreferenceFragmentCompat(), Sys
     }
 
     private fun clearSitePermissions() {
+        val appContext = requireContext().applicationContext
         // Use fragment's lifecycle; the view may be gone by the time dialog is interacted with.
         lifecycleScope.launch(IO) {
-            requireContext().components.core.permissionStorage.deleteSitePermissions(sitePermissions)
+            appContext.components.core.permissionStorage.deleteSitePermissions(sitePermissions)
             withContext(Main) {
-                requireView().findNavController().popBackStack()
-                requireContext().components.tryReloadTabBy(sitePermissions.origin)
+                view?.findNavController()?.popBackStack()
+                appContext.components.tryReloadTabBy(sitePermissions.origin)
             }
         }
     }

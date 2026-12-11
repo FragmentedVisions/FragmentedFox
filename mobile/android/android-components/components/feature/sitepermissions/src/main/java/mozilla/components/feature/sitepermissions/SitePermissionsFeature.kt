@@ -18,6 +18,7 @@ import androidx.fragment.app.FragmentManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.mapNotNull
@@ -77,6 +78,7 @@ import mozilla.components.support.ktx.android.content.isPermissionGranted
 import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import mozilla.components.support.ktx.kotlinx.coroutines.flow.filterChanged
+import java.net.MalformedURLException
 import java.net.URL
 import java.security.InvalidParameterException
 import mozilla.components.ui.icons.R as iconsR
@@ -142,7 +144,7 @@ class SitePermissionsFeature(
     internal val ioCoroutineScope by lazy { coroutineScopeInitializer() }
 
     internal var coroutineScopeInitializer = {
-        CoroutineScope(ioDispatcher)
+        CoroutineScope(SupervisorJob() + ioDispatcher)
     }
     private var sitePermissionScope: CoroutineScope? = null
     private var appPermissionScope: CoroutineScope? = null
@@ -293,7 +295,10 @@ class SitePermissionsFeature(
             return
         }
 
-        if (grantResults.isNotEmpty() && areAllPermissionsGranted(permissions, grantResults)) {
+        if (grantResults.isNotEmpty() &&
+            grantResults.size == permissions.size &&
+            areAllPermissionsGranted(permissions, grantResults)
+        ) {
             appPermissionRequest.grant()
         } else {
             appPermissionRequest.reject()
@@ -356,7 +361,7 @@ class SitePermissionsFeature(
     @VisibleForTesting
     internal fun findRequestedAppPermission(permissions: Array<String>): PermissionRequest? {
         return getCurrentContentState()?.appPermissionRequestsList?.find {
-            permissions.contains(it.permissions.first().id)
+            permissions.contains(it.permissions.firstOrNull()?.id)
         }
     }
 
@@ -378,7 +383,7 @@ class SitePermissionsFeature(
             getCurrentContentState()?.let { contentState ->
                 storeSitePermissions(contentState, permissionRequest, ALLOWED)
             }
-            val requestedPermission = permissionRequest.permissions[0]
+            val requestedPermission = permissionRequest.permissions.firstOrNull()
             if (requestedPermission is ContentNotification) {
                 onCheckSystemNotificationPermission()
             }
@@ -400,7 +405,7 @@ class SitePermissionsFeature(
             }
 
             if (!permissionRequest.containsVideoAndAudioSources()) {
-                emitPermissionAllowed(permissionRequest.permissions.first())
+                permissionRequest.permissions.firstOrNull()?.let { emitPermissionAllowed(it) }
             } else {
                 emitPermissionsAllowed(permissionRequest.permissions)
             }
@@ -417,7 +422,7 @@ class SitePermissionsFeature(
             onContentPermissionDeny(permissionRequest, shouldStore)
 
             if (!permissionRequest.containsVideoAndAudioSources()) {
-                emitPermissionDenied(permissionRequest.permissions.first())
+                permissionRequest.permissions.firstOrNull()?.let { emitPermissionDenied(it) }
             } else {
                 emitPermissionsDenied(permissionRequest.permissions)
             }
@@ -535,6 +540,10 @@ class SitePermissionsFeature(
 
         return if (prompt == null) {
             null
+        } else if (fragmentManager.isStateSaved || fragmentManager.isDestroyed) {
+            permissionRequest.reject()
+            consumePermissionRequest(permissionRequest)
+            null
         } else {
             // If we are in fullscreen, then exit to show the permission prompt.
             // This won't have any effect if we are not in fullscreen.
@@ -608,6 +617,7 @@ class SitePermissionsFeature(
                 createPrompt(permissionRequest, origin)
             }
             null -> {
+                permissionRequest.reject()
                 consumePermissionRequest(permissionRequest)
                 null
             }
@@ -1006,9 +1016,13 @@ class SitePermissionsFeature(
         // all permission checks to use origins, not just hostnames like "www.example.com". Only
         // when we format the origin for the permission prompt UI here do we trim the HTTPS scheme
         // or default HTTP ports 80 and 443. Any other scheme or port is unusual, so show them!
-        val url = URL(origin)
+        val url = try {
+            URL(origin)
+        } catch (_: MalformedURLException) {
+            return origin
+        }
         val scheme = if (url.protocol == "https") { "" } else { "${url.protocol}://" }
-        val port = if (url.port == url.defaultPort) { "" } else { ":${url.port}" }
+        val port = if (url.port == -1 || url.port == url.defaultPort) { "" } else { ":${url.port}" }
         return "$scheme${url.host}$port"
     }
 
@@ -1092,7 +1106,7 @@ class SitePermissionsFeature(
 
     private val PermissionRequest.isMedia: Boolean
         get() {
-            return when (permissions.first()) {
+            return when (permissions.firstOrNull()) {
                 is ContentVideoCamera, is ContentVideoCapture,
                 is ContentAudioCapture, is ContentAudioMicrophone,
                 -> true

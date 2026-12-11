@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -44,10 +45,11 @@ fun PermissionDialog(
     onConfirmRequest: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    val promptAbuserDetector =
+    val promptAbuserDetector = remember(dialogAbuseMillisLimit) {
         PromptAbuserDetector(dialogAbuseMillisLimit)
+    }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(promptAbuserDetector) {
         promptAbuserDetector.updateJSDialogAbusedState()
     }
 

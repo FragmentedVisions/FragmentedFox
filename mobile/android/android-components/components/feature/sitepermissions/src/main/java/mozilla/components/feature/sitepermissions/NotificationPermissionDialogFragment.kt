@@ -4,7 +4,10 @@
 
 package mozilla.components.feature.sitepermissions
 
+import android.content.Intent
+import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,8 +25,13 @@ import mozilla.components.ui.icons.R as iconsR
  * It is intended to be shown when the application has already obtained site-level permission but also
  * needs the corresponding system-level permission.
  */
-class NotificationPermissionDialogFragment(val positiveButtonAction: () -> Unit) :
-    DialogFragment() {
+class NotificationPermissionDialogFragment() : DialogFragment() {
+
+    var positiveButtonAction: (() -> Unit)? = null
+
+    constructor(positiveButtonAction: () -> Unit) : this() {
+        this.positiveButtonAction = positiveButtonAction
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,7 +58,14 @@ class NotificationPermissionDialogFragment(val positiveButtonAction: () -> Unit)
                             message = message,
                             positiveButtonLabel = positiveButtonLabel,
                             negativeButtonLabel = negativeButtonLabel,
-                            onConfirmRequest = positiveButtonAction,
+                            onConfirmRequest = positiveButtonAction ?: {
+                                val ctx = requireContext()
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                    flags = FLAG_ACTIVITY_NEW_TASK
+                                }
+                                ctx.startActivity(intent)
+                            },
                             dialogAbuseMillisLimit = 500,
                             onDismissRequest = { dismiss() },
                         )

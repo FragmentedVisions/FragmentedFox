@@ -529,7 +529,7 @@ class PromptFeature private constructor(
                                 is MenuChoice,
                                 -> {
                                     (activePrompt?.get() as? ChoiceDialogFragment)?.let { dialog ->
-                                        if (dialog.isStateSaved) {
+                                        if (dialog.isAdded) {
                                             dialog.dismissAllowingStateLoss()
                                         } else {
                                             activePromptsToDismiss.remove(dialog)
@@ -575,16 +575,16 @@ class PromptFeature private constructor(
                             (it !is FolderUploadPrompt || previousPromptRequest !is Folder)
                     },
                     consume = {
-                        if (prompt?.isStateSaved == true) {
-                            prompt.dismiss()
+                        if (prompt?.isAdded == true) {
+                            prompt.dismissAllowingStateLoss()
                         }
                     },
                 )
 
                 // Let's make sure we do not leave anything behind.
                 activePromptsToDismiss.forEach { fragment ->
-                    if (fragment.isStateSaved) {
-                        fragment.dismiss()
+                    if (fragment.isAdded) {
+                        fragment.dismissAllowingStateLoss()
                     }
                 }
             }
@@ -780,12 +780,12 @@ class PromptFeature private constructor(
             when (it) {
                 is BeforeUnload -> it.onStay()
                 is Popup -> {
-                    val shouldNotShowMoreDialogs = value as Boolean
+                    val shouldNotShowMoreDialogs = (value as? Boolean) == true
                     promptAbuserDetector.userWantsMoreDialogs(!shouldNotShowMoreDialogs)
                     it.onDeny()
                 }
                 is Redirect -> {
-                    val shouldNotShowMoreDialogs = value as Boolean
+                    val shouldNotShowMoreDialogs = (value as? Boolean) == true
                     promptAbuserDetector.userWantsMoreDialogs(!shouldNotShowMoreDialogs)
                     it.onDeny()
                 }
@@ -999,7 +999,7 @@ class PromptFeature private constructor(
             }
 
             is SaveLoginPrompt -> {
-                if (!isSaveLoginEnabled.invoke() || loginValidationDelegate == null) {
+                if (!isSaveLoginEnabled.invoke() || loginValidationDelegate == null || promptRequest.logins.isEmpty()) {
                     dismissDialogRequest(promptRequest, session)
 
                     if (loginValidationDelegate == null) {
@@ -1313,7 +1313,7 @@ class PromptFeature private constructor(
 
         dialog.feature = this
 
-        if (canShowThisPrompt(promptRequest)) {
+        if (canShowThisPrompt(promptRequest) && !fragmentManager.isStateSaved && !fragmentManager.isDestroyed) {
             maybeDismissPreviousDialog(session)
 
             emitPromptDisplayedFact(promptName = dialog::class.simpleName.ifNullOrEmpty { "" })
@@ -1345,8 +1345,8 @@ class PromptFeature private constructor(
                 // We want to avoid consuming the engine callbacks and allow a new dialog
                 // to be created with the updated data.
                 promptDialog.feature = null
-                if (promptDialog.isStateSaved) {
-                    promptDialog.dismiss()
+                if (promptDialog.isAdded) {
+                    promptDialog.dismissAllowingStateLoss()
                 }
             }
         }

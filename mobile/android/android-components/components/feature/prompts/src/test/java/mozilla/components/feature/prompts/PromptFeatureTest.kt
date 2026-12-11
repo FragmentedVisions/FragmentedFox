@@ -2700,7 +2700,7 @@ class PromptFeatureTest {
         val fragment = mock<PromptDialogFragment>()
         whenever(fragment.shouldDismissOnLoad).thenReturn(true)
         whenever(fragment.sessionId).thenReturn(tabId)
-        whenever(fragment.isStateSaved).thenReturn(true)
+        whenever(fragment.isAdded).thenReturn(true)
         feature.activePrompt = WeakReference(fragment)
 
         val secondTabId = "second-test-tab"
@@ -2715,7 +2715,7 @@ class PromptFeatureTest {
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
-        verify(fragment, times(1)).dismiss()
+        verify(fragment, times(1)).dismissAllowingStateLoss()
     }
 
     @Test
@@ -2750,7 +2750,7 @@ class PromptFeatureTest {
         val fragment = mock<PromptDialogFragment>()
         whenever(fragment.shouldDismissOnLoad).thenReturn(true)
         whenever(fragment.sessionId).thenReturn(tabId)
-        whenever(fragment.isStateSaved).thenReturn(true)
+        whenever(fragment.isAdded).thenReturn(true)
         feature.activePrompt = WeakReference(fragment)
 
         val newTabId = "test-tab-2"
@@ -2758,7 +2758,7 @@ class PromptFeatureTest {
         store.dispatch(TabListAction.SelectTabAction(newTabId))
         testDispatcher.scheduler.advanceUntilIdle()
 
-        verify(fragment, times(1)).dismiss()
+        verify(fragment, times(1)).dismissAllowingStateLoss()
     }
 
     @Test
@@ -2792,13 +2792,13 @@ class PromptFeatureTest {
 
         val fragment = mock<PromptDialogFragment>()
         whenever(fragment.shouldDismissOnLoad).thenReturn(true)
-        whenever(fragment.isStateSaved).thenReturn(true)
+        whenever(fragment.isAdded).thenReturn(true)
         feature.activePrompt = WeakReference(fragment)
 
         store.dispatch(ContentAction.UpdateUrlAction(tabId, "mozilla.org"))
         testDispatcher.scheduler.advanceUntilIdle()
 
-        verify(fragment, times(1)).dismiss()
+        verify(fragment, times(1)).dismissAllowingStateLoss()
     }
 
     @Test
@@ -2830,11 +2830,11 @@ class PromptFeatureTest {
 
         val fragment = mock<PromptDialogFragment>()
         whenever(fragment.shouldDismissOnLoad).thenReturn(true)
-        whenever(fragment.isStateSaved).thenReturn(false)
+        whenever(fragment.isAdded).thenReturn(false)
         feature.activePrompt = WeakReference(fragment)
 
         store.dispatch(ContentAction.UpdateUrlAction(tabId, "mozilla.org"))
-        verify(fragment, never()).dismiss()
+        verify(fragment, never()).dismissAllowingStateLoss()
     }
 
     @Test
@@ -2870,7 +2870,7 @@ class PromptFeatureTest {
         feature.activePrompt = WeakReference(saveLoginPrompt)
 
         store.dispatch(ContentAction.UpdateUrlAction(tabId, newUrlSameDomain))
-        verify(saveLoginPrompt, never()).dismiss()
+        verify(saveLoginPrompt, never()).dismissAllowingStateLoss()
     }
 
     @Test
@@ -2883,7 +2883,7 @@ class PromptFeatureTest {
             onDismiss = {},
         )
         val saveLoginPrompt: SaveLoginDialogFragment = mock()
-        whenever(saveLoginPrompt.isStateSaved).thenReturn(true)
+        whenever(saveLoginPrompt.isAdded).thenReturn(true)
 
         val feature = PromptFeature(
             activity = mock(),
@@ -2911,7 +2911,7 @@ class PromptFeatureTest {
         store.dispatch(ContentAction.UpdateUrlAction(tabId, newUrlDifferentDomain))
         testDispatcher.scheduler.advanceUntilIdle()
 
-        verify(saveLoginPrompt, times(1)).dismiss()
+        verify(saveLoginPrompt, times(1)).dismissAllowingStateLoss()
     }
 
     @Test
@@ -3394,7 +3394,7 @@ class PromptFeatureTest {
         )
         store.dispatch(ContentAction.UpdatePromptRequestAction(tabId, singleChoicePrompt))
         val fragment = mock<ChoiceDialogFragment>()
-        whenever(fragment.isStateSaved).thenReturn(false)
+        whenever(fragment.isAdded).thenReturn(false)
 
         store.dispatch(ContentAction.ConsumePromptRequestAction(tabId, singleChoicePrompt))
         assertEquals(null, feature.activePrompt?.get())
@@ -3436,13 +3436,13 @@ class PromptFeatureTest {
 
         val fragment = mock<ChoiceDialogFragment>()
         whenever(fragment.shouldDismissOnLoad).thenReturn(true)
-        whenever(fragment.isStateSaved).thenReturn(true)
+        whenever(fragment.isAdded).thenReturn(true)
         feature.activePrompt = WeakReference(fragment)
 
         store.dispatch(ContentAction.ReplacePromptRequestAction(tabId, previousPrompt.uid, updatedPrompt))
         testDispatcher.scheduler.advanceUntilIdle()
 
-        verify(fragment).dismiss()
+        verify(fragment).dismissAllowingStateLoss()
     }
 
     @Test

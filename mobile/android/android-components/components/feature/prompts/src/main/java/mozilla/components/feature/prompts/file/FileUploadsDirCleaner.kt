@@ -30,6 +30,8 @@ class FileUploadsDirCleaner(
 
     private val cacheDir by lazy { cacheDirectory() }
 
+    private val queueLock = Any()
+
     @VisibleForTesting
     internal var fileNamesToBeDeleted: List<String> = emptyList()
 
@@ -37,7 +39,9 @@ class FileUploadsDirCleaner(
      * Enqueue the [fileName] for future clean up.
      */
     internal fun enqueueForCleanup(fileName: String) {
-        fileNamesToBeDeleted += (fileName)
+        synchronized(queueLock) {
+            fileNamesToBeDeleted = fileNamesToBeDeleted + fileName
+        }
         logger.info("File $fileName added to the upload cleaning queue.")
     }
 
@@ -45,8 +49,9 @@ class FileUploadsDirCleaner(
      * Remove all the temporary file uploads.
      */
     internal fun cleanRecentUploads() {
+        val isEmpty = synchronized(queueLock) { fileNamesToBeDeleted.isEmpty() }
         // Don't do anything if we don't have any files to delete.
-        if (fileNamesToBeDeleted.isEmpty()) {
+        if (isEmpty) {
             return
         }
         performCleanRecentUploads()
@@ -56,7 +61,10 @@ class FileUploadsDirCleaner(
     internal fun performCleanRecentUploads() {
         scope.launch(ioDispatcher) {
             val cacheUploadDirectory = File(getCacheDir(), DEFAULT_UPLOADS_DIR_NAME)
-            fileNamesToBeDeleted = fileNamesToBeDeleted.filter { fileName ->
+            val snapshot = synchronized(queueLock) {
+                fileNamesToBeDeleted.also { fileNamesToBeDeleted = emptyList() }
+            }
+            val failed = snapshot.filter { fileName ->
                 try {
                     File(cacheUploadDirectory, fileName).delete()
                     logger.info("Temporal file $fileName deleted")
@@ -64,6 +72,11 @@ class FileUploadsDirCleaner(
                 } catch (e: IOException) {
                     logger.error("Unable to delete the temporal file $fileName", e)
                     true
+                }
+            }
+            if (failed.isNotEmpty()) {
+                synchronized(queueLock) {
+                    fileNamesToBeDeleted = failed + fileNamesToBeDeleted
                 }
             }
         }
@@ -79,9 +92,14 @@ class FileUploadsDirCleaner(
                 // To not collide with users uploading while, we are cleaning
                 // previous files, lets rename the directory.
                 val cacheUploadDirectoryToDelete = File(getCacheDir(), "/uploads_to_be_deleted")
-
-                cacheUploadDirectory.renameTo(cacheUploadDirectoryToDelete)
-                cacheUploadDirectoryToDelete.deleteRecursively()
+                if (cacheUploadDirectoryToDelete.exists()) {
+                    cacheUploadDirectoryToDelete.deleteRecursively()
+                }
+                if (cacheUploadDirectory.renameTo(cacheUploadDirectoryToDelete)) {
+                    cacheUploadDirectoryToDelete.deleteRecursively()
+                } else {
+                    cacheUploadDirectory.deleteRecursively()
+                }
                 logger.info("Removed the temporal files under /uploads")
             }
         }

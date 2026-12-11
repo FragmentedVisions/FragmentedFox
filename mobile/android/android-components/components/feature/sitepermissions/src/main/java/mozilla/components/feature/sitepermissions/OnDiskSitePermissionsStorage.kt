@@ -9,28 +9,14 @@ import androidx.annotation.VisibleForTesting
 import androidx.paging.DataSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.DataCleanable
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.Engine.BrowsingData.Companion.PERMISSIONS
 import mozilla.components.concept.engine.permission.PermissionRequest
 import mozilla.components.concept.engine.permission.SitePermissions
-import mozilla.components.concept.engine.permission.SitePermissions.Status
-import mozilla.components.concept.engine.permission.SitePermissions.Status.ALLOWED
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.AUTOPLAY_AUDIBLE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.AUTOPLAY_INAUDIBLE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.BLUETOOTH
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.CAMERA
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.LOCAL_DEVICE_ACCESS
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.LOCAL_NETWORK_ACCESS
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.LOCAL_STORAGE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.LOCATION
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.MEDIA_KEY_SYSTEM_ACCESS
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.MICROPHONE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.NOTIFICATION
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.STORAGE_ACCESS
 import mozilla.components.feature.sitepermissions.db.SitePermissionsDatabase
 import mozilla.components.feature.sitepermissions.db.toSitePermissionsEntity
 
@@ -46,7 +32,7 @@ class OnDiskSitePermissionsStorage(
         SitePermissionsDatabase.get(context)
     }
 
-    private val coroutineScope = CoroutineScope(Main)
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Main)
     private val database by lazy { databaseInitializer() }
 
     /**
@@ -117,33 +103,6 @@ class OnDiskSitePermissionsStorage(
     }
 
     /**
-     * Finds all SitePermissions grouped by [Permission].
-     * @return a map of site grouped by [Permission].
-     */
-    suspend fun findAllSitePermissionsGroupedByPermission(): Map<Permission, List<SitePermissions>> {
-        val sitePermissions = all()
-        val map = mutableMapOf<Permission, MutableList<SitePermissions>>()
-
-        sitePermissions.forEach { permission ->
-            with(permission) {
-                map.putIfAllowed(BLUETOOTH, bluetooth, permission)
-                map.putIfAllowed(MICROPHONE, microphone, permission)
-                map.putIfAllowed(CAMERA, camera, permission)
-                map.putIfAllowed(LOCAL_STORAGE, localStorage, permission)
-                map.putIfAllowed(NOTIFICATION, notification, permission)
-                map.putIfAllowed(LOCATION, location, permission)
-                map.putIfAllowed(AUTOPLAY_AUDIBLE, autoplayAudible.toStatus(), permission)
-                map.putIfAllowed(AUTOPLAY_INAUDIBLE, autoplayInaudible.toStatus(), permission)
-                map.putIfAllowed(MEDIA_KEY_SYSTEM_ACCESS, mediaKeySystemAccess, permission)
-                map.putIfAllowed(STORAGE_ACCESS, crossOriginStorageAccess, permission)
-                map.putIfAllowed(LOCAL_DEVICE_ACCESS, localDeviceAccess, permission)
-                map.putIfAllowed(LOCAL_NETWORK_ACCESS, localNetworkAccess, permission)
-            }
-        }
-        return map
-    }
-
-    /**
      * Deletes all sitePermissions that match the sitePermissions provided as a parameter.
      * @param sitePermissions the sitePermissions to be deleted from the storage.
      */
@@ -180,19 +139,5 @@ class OnDiskSitePermissionsStorage(
             .map {
                 it.toSitePermission()
             }
-    }
-
-    private fun MutableMap<Permission, MutableList<SitePermissions>>.putIfAllowed(
-        permission: Permission,
-        status: Status,
-        sitePermissions: SitePermissions,
-    ) {
-        if (status == ALLOWED) {
-            if (this.containsKey(permission)) {
-                this[permission]?.add(sitePermissions)
-            } else {
-                this[permission] = mutableListOf(sitePermissions)
-            }
-        }
     }
 }

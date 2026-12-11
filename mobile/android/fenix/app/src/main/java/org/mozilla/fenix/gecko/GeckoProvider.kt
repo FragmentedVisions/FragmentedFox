@@ -134,11 +134,8 @@ object GeckoProvider {
             .isolatedProcessEnabled(context.components.settings.isIsolatedProcessEnabled)
             .appZygoteProcessEnabled(context.components.settings.isAppZygoteEnabled)
 
-        if (FxNimbus.features.fission.value().shouldUseNimbus) {
-            builder
-                .fissionEnabled(FxNimbus.features.fission.value().enabled)
+        return builder.build().apply {
+            setWebContentIsolationStrategy(GeckoRuntimeSettings.STRATEGY_ISOLATE_HIGH_VALUE)
         }
-
-        return builder.build()
     }
 }

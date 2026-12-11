@@ -27,24 +27,4 @@ enum class WebContentIsolationStrategy(val strategy: Int) {
      * manager, which is done in response to certain actions.
      */
     ISOLATE_HIGH_VALUE(2),
-    ;
-
-    /**
-     * Companion object [WebContentIsolationStrategy].
-     */
-    companion object {
-        /**
-         * Convenience method to map an integer to a [WebContentIsolationStrategy].
-         *
-         * @param strategy The specified strategy as an int.
-         * @return A [WebContentIsolationStrategy] or [ISOLATE_HIGH_VALUE], for an unknown int.
-         */
-        fun fromValue(strategy: Int): WebContentIsolationStrategy = when (strategy) {
-            0 -> ISOLATE_NOTHING
-            1 -> ISOLATE_EVERYTHING
-            2 -> ISOLATE_HIGH_VALUE
-            else ->
-                ISOLATE_HIGH_VALUE
-        }
-    }
 }

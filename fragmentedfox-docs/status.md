@@ -35,6 +35,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 - `7f50d73aba`: Disk/memory/thumbnail/share cache fixes (`DiskLruCacheStore`, `IconMemoryCache`, `IconDiskCache`, `ThumbnailDiskCache`, `ThumbnailStorage`, `CacheHelper`) and dead `BrowserIcons.onLowMemory()` removed.
 - `7ccb2b3dde`: Bounce Tracking Protection active mode (`privacy.bounceTrackingProtection.mode = 1`, enabled in Standard and Custom redirect-blocking policies as well as Strict) and `navigator.sendBeacon` disabled (`beacon.enabled = false`).
 - `1eb45bb3b8`: Cookie banner storage, panel and site-data fixes (`CookieBannersStorageExt`, `CookieBannerDetailsController`, `CookieBannerHandlingDetailsView`, `GeckoCookieBannersStorage`) and dead `addPersistentExceptionInPrivateMode` removed.
+- Fission site isolation fix (`ISOLATE_HIGH_VALUE` set before `GeckoRuntime.create` in `GeckoProvider.kt` and in `Core.kt`) and dead `fission` / `isolated-content-processes` Nimbus features and `WebContentIsolationStrategy.fromValue()` removed.
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

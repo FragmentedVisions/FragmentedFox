@@ -702,7 +702,7 @@ class Settings(
      */
     var isIsolatedProcessEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_isolated_process),
-        default = { FxNimbus.features.isolatedContentProcesses.value().enabled },
+        default = false,
     )
 
     /**
@@ -710,7 +710,7 @@ class Settings(
      */
     var isAppZygoteEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_app_zygote_process),
-        default = { FxNimbus.features.isolatedContentProcesses.value().appZygotePreloading },
+        default = false,
     )
 
     /**

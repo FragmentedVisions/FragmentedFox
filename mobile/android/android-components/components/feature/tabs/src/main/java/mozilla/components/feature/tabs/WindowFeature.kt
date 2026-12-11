@@ -32,6 +32,7 @@ class WindowFeature(
      * and opens / closes tabs as needed.
      */
     override fun start() {
+        scope?.cancel()
         scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.mapNotNull { state -> state.tabs }
                 .filterChanged {
@@ -75,5 +76,6 @@ class WindowFeature(
      */
     override fun stop() {
         scope?.cancel()
+        scope = null
     }
 }

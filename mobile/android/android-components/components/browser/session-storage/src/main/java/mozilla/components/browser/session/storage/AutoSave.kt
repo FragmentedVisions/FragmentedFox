@@ -181,6 +181,7 @@ private class AutoSavePeriodically(
     // is going to the background (see onStop below).
     @Suppress("DiscouragedApi")
     override fun onStart(owner: LifecycleOwner) {
+        scheduledFuture?.cancel(false)
         scheduledFuture = scheduler.scheduleAtFixedRate(
             {
                 autoSave.logger.info("Save: Periodic")
@@ -194,6 +195,7 @@ private class AutoSavePeriodically(
 
     override fun onStop(owner: LifecycleOwner) {
         scheduledFuture?.cancel(false)
+        scheduledFuture = null
     }
 }
 

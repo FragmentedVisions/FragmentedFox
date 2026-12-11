@@ -53,7 +53,7 @@ class FileEngineSessionStateStorage(
     }
 
     private fun getStateFile(uuid: String): AtomicFile {
-        return AtomicFile(File(getStateDirectory(filesDir), uuid))
+        return AtomicFile(File(getStateDirectory(filesDir), File(uuid).name))
     }
 
     private fun getStateDirectory(filesDir: File): File {

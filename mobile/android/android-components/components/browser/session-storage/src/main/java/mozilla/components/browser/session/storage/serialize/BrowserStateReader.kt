@@ -93,6 +93,7 @@ private fun JsonReader.browsingSession(
             Keys.SELECTED_TAB_ID_KEY -> selectedTabId = nextStringOrNull()
             Keys.SESSION_STATE_TUPLES_KEY -> tabs = tabs(engine, restoreSessionId, restoreParentId, predicate)
             Keys.TAB_PARTITIONS_KEY -> tabPartitions = tabPartitions()
+            else -> skipValue()
         }
     }
 
@@ -153,6 +154,7 @@ private fun JsonReader.tab(
         when (nextName()) {
             Keys.SESSION_KEY -> tab = tabSession()
             Keys.ENGINE_SESSION_KEY -> engineSessionState = engine.createSessionStateFrom(this)
+            else -> skipValue()
         }
     }
 
@@ -299,6 +301,7 @@ private fun JsonReader.tabPartition(): TabPartition {
                 endArray()
                 tabGroups = groups
             }
+            else -> skipValue()
         }
     }
 
@@ -330,6 +333,7 @@ private fun JsonReader.group(): TabGroup {
 
                 endArray()
             }
+            else -> skipValue()
         }
     }
 

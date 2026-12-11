@@ -75,6 +75,7 @@ class CustomTabWindowFeature(
      * Starts observing the configured session to listen for window requests.
      */
     override fun start() {
+        scope?.cancel()
         scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.mapNotNull { state -> state.findCustomTab(sessionId) }
                 .distinctUntilChangedBy {
@@ -105,5 +106,6 @@ class CustomTabWindowFeature(
      */
     override fun stop() {
         scope?.cancel()
+        scope = null
     }
 }

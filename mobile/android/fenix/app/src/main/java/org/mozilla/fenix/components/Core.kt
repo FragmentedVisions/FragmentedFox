@@ -154,7 +154,7 @@ class Core(
             dohDefaultProviderUrl = context.components.settings.dohDefaultProviderUrl,
             dohExceptionsList = context.components.settings.dohExceptionsList.toList(),
             globalPrivacyControlEnabled = context.components.settings.shouldEnableGlobalPrivacyControl,
-            fdlibmMathEnabled = FxNimbus.features.fingerprintingProtection.value().fdlibmMath,
+            fdlibmMathEnabled = true,
             cookieBannerHandlingMode = context.components.settings.getCookieBannerHandling(),
             cookieBannerHandlingModePrivateBrowsing = context.components.settings.getCookieBannerHandlingPrivateMode(),
             cookieBannerHandlingDetectOnlyMode = context.components.settings.shouldEnableCookieBannerDetectOnly,
@@ -162,21 +162,21 @@ class Core(
             cookieBannerHandlingGlobalRulesSubFrames =
                 context.components.settings.shouldEnableCookieBannerGlobalRulesSubFrame,
             emailTrackerBlockingPrivateBrowsing = true,
-            userCharacteristicPingCurrentVersion = FxNimbus.features.userCharacteristics.value().currentVersion,
+            userCharacteristicPingCurrentVersion = 0,
             getDesktopMode = {
                 store.state.desktopMode
             },
             webContentIsolationStrategy = WebContentIsolationStrategy.ISOLATE_HIGH_VALUE,
             fetchPriorityEnabled = true,
-            parallelMarkingEnabled = FxNimbus.features.javascript.value().parallelMarkingEnabled,
-            certificateTransparencyMode = FxNimbus.features.pki.value().certificateTransparencyMode,
-            postQuantumKeyExchangeEnabled = FxNimbus.features.pqcrypto.value().postQuantumKeyExchangeEnabled,
+            parallelMarkingEnabled = false,
+            certificateTransparencyMode = 2,
+            postQuantumKeyExchangeEnabled = null,
             dohAutoselectEnabled = FxNimbus.features.doh.value().autoselectEnabled,
-            bannedPorts = FxNimbus.features.networkingBannedPorts.value().bannedPortList,
+            bannedPorts = "",
             lnaBlockingEnabled = context.components.settings.isLnaBlockingEnabled,
             lnaFeatureEnabled = context.components.settings.isLnaFeatureEnabled,
             lnaTrackerBlockingEnabled = context.components.settings.isLnaTrackerBlockingEnabled,
-            crliteChannel = FxNimbus.features.pki.value().crliteChannel,
+            crliteChannel = null,
             downloadDelegate = EngineDownloadDelegate(
                 context = context,
                 downloadLocation = {
@@ -189,41 +189,6 @@ class Core(
         defaultSettings.fingerprintingProtection = context.components.settings.fingerprintingProtectionEnabled
         defaultSettings.fingerprintingProtectionPrivateBrowsing =
             context.components.settings.fingerprintingProtectionPrivateBrowsingEnabled
-
-        if (FxNimbus.features.baselineFpp.value().featEnabled) {
-            defaultSettings.baselineFingerprintingProtection =
-                FxNimbus.features.baselineFpp.value().enabled
-            defaultSettings.baselineFingerprintingProtectionOverrides =
-                FxNimbus.features.baselineFpp.value().overrides
-        }
-
-        // Apply third-party cookie blocking settings if the Nimbus feature is
-        // enabled.
-        if (FxNimbus.features.thirdPartyCookieBlocking.value().enabled) {
-            defaultSettings.cookieBehaviorOptInPartitioning =
-                FxNimbus.features.thirdPartyCookieBlocking.value().enabledNormal
-            defaultSettings.cookieBehaviorOptInPartitioningPBM =
-                FxNimbus.features.thirdPartyCookieBlocking.value().enabledPrivate
-        }
-
-        // Apply Safe Browsing V5 settings if the Nimbus feature is enabled.
-        if (FxNimbus.features.safeBrowsingV5.value().featureEnabled) {
-            defaultSettings.safeBrowsingV5Enabled =
-                FxNimbus.features.safeBrowsingV5.value().enableV5
-        }
-
-        // Apply Safe Browsing Real-Time settings if the Nimbus feature is enabled.
-        with(FxNimbus.features.safeBrowsingRealTime.value()) {
-            if (featureEnabled) {
-                defaultSettings.safeBrowsingGlobalCacheEnabled = globalCacheEnabled
-                defaultSettings.safeBrowsingRealTimeEnabled = realTimeEnabled
-                defaultSettings.safeBrowsingRealTimeSimulationEnabled = simulationEnabled
-                defaultSettings.safeBrowsingRealTimeSimulationHitProbability = simulationHitProbability
-                defaultSettings.safeBrowsingRealTimeSimulationCacheTTLSec = simulationCacheTtlSec
-                defaultSettings.safeBrowsingRealTimeSimulationNegativeCacheEnabled = simulationNegativeCacheEnabled
-                defaultSettings.safeBrowsingRealTimeSimulationNegativeCacheTTLSec = simulationNegativeCacheTtlSec
-            }
-        }
 
         GeckoEngine(
             context = context,

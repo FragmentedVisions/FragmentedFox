@@ -351,115 +351,6 @@ features:
         value:
           enabled: false
 
-  fingerprinting-protection:
-    description: Control Fingerprinting Protection
-    variables:
-      fdlibm-math:
-        description: >
-          Uses a different math backend for Math.sin/cos/tan in JavaScript that
-          exposes less entropy
-        type: Boolean
-        default: false
-
-  baseline-fpp:
-    description: Control Baseline Fingerprinting Protection
-    variables:
-      feat-enabled:
-        description: If true, the feature is active.
-        type: Boolean
-        default: false
-      enabled:
-        type: Boolean
-        description: Enables / disables baseline fingerprinting protection.
-        default: true
-      overrides:
-        type: String
-        description: >-
-          The protection overrides to add or remove fingerprinting protection
-          targets. Please check RFPTargets.inc for all supported targets.
-          The format of the overrides is +Target1,-Target2,+Target3
-          where + means add and - means remove. The targets are separated by
-          commas. The default value is empty string.
-        default: ""
-
-  third-party-cookie-blocking:
-    description: Control third-party cookie blocking.
-    variables:
-      enabled:
-        description: If true, the feature is active.
-        type: Boolean
-        default: false
-      enabled-normal:
-        description: >
-          Enables / disables third-party cookie blocking in normal browsing mode.
-        type: Boolean
-        default: false
-      enabled-private:
-        description: >
-          Enables / disables third-party cookie blocking in private browsing mode.
-        type: Boolean
-        default: true
-
-  safe-browsing-v5:
-    description: Control Safe Browsing V5.
-    variables:
-      feature-enabled:
-        description: >-
-          If true, this feature is enabled. Otherwise, we follow the
-          SafeBrowsing V5 enabled pref.
-        type: Boolean
-        default: false
-      enable-v5:
-        description: >-
-          Enables / disables the SafeBrowsing V5 protocol.
-        type: Boolean
-        default: false
-
-  safe-browsing-real-time:
-    description: Control Safe Browsing real-time lookup and simulation.
-    variables:
-      feature-enabled:
-        description: >-
-          If true, this feature is enabled and the below settings override
-          the Gecko defaults. Otherwise, the Gecko defaults are used.
-        type: Boolean
-        default: false
-      global-cache-enabled:
-        description: >-
-          Enables / disables the Safe Browsing Global Cache.
-        type: Boolean
-        default: false
-      real-time-enabled:
-        description: >-
-          Enables / disables Safe Browsing real-time lookup.
-        type: Boolean
-        default: false
-      simulation-enabled:
-        description: >-
-          Enables / disables the real-time request simulator.
-        type: Boolean
-        default: false
-      simulation-hit-probability:
-        description: >-
-          Hit probability for the real-time request simulator.
-        type: Int
-        default: 5
-      simulation-cache-ttl-sec:
-        description: >-
-          Cache TTL in seconds for the real-time request simulator.
-        type: Int
-        default: 300
-      simulation-negative-cache-enabled:
-        description: >-
-          Enables / disables the negative cache for the real-time request simulator.
-        type: Boolean
-        default: false
-      simulation-negative-cache-ttl-sec:
-        description: >-
-          Negative cache TTL in seconds for the real-time request simulator.
-        type: Int
-        default: 300
-
   tab-strip:
     description: Enables tab strip.
     variables:
@@ -510,54 +401,6 @@ features:
         type: OpeningScreenOption
         default: homepage-four-hours
 
-  user-characteristics:
-    description: A feature for control user characteristic data collection
-    variables:
-      currentVersion:
-        description: The current collection version of the user characteristics.
-        type: Int
-        default: 0
-
-  networkingBannedPorts:
-    description: "Networking (Necko) Banned Ports"
-    variables:
-      bannedPortList:
-        description: A comma-separated list of ports that Firefox will refuse to connect to. These ports will be appended to nsIOService gBadPortList
-        type: String
-        default: ""
-
-  pki:
-    description: Certificate verification configuration
-    variables:
-      certificateTransparencyMode:
-        description: >
-          What mode Certificate Transparency is in (0=disable, 1=telemetry only, 2=enforce).
-        type: Option<Int>
-        default: null
-      crliteChannel:
-        description: >
-          The channel from which CRLite filters will be installed.
-        type: Option<String>
-        default: null
-
-  pqcrypto:
-    description: Control the use of post-quantum key exchange mechanisms in TLS and HTTP/3.
-    variables:
-      postQuantumKeyExchangeEnabled:
-        description: >
-          Toggles the security.tls.enable_kyber and network.http.http3.enable_kyber preferences.
-        type: Option<Boolean>
-        default: null
-
-  javascript:
-    description: Enables Javascript Engine (Spidermonkey) features
-    variables:
-      parallelMarkingEnabled:
-        description: >
-          Enables or disables javascript.options.mem.gc_parallel_marking preference.
-        type: Boolean
-        default: false
-
   enable-popups:
     description: A feature that enables or disables in app popups
     variables:
@@ -582,19 +425,6 @@ features:
           Uses search configuration from remote servers .
         type: Boolean
         default: true
-  same-document-navigation-overrides-load-type:
-    description: Control whether the same document navigation overrides the load type.
-    variables:
-      enabled:
-        description: >
-          Overrides the loadType when it is a same document navigation
-        type: Boolean
-        default: false
-      force-disable-uri:
-        description: >
-          Disable overriding the loadType during same document navigation on the domain specified by this URI.
-        type: String
-        default: ""
   doh:
     description: Feature controlling DNS over HTTPS (DoH).
     variables:

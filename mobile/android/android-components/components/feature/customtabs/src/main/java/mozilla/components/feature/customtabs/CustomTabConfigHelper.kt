@@ -57,6 +57,7 @@ import androidx.browser.customtabs.CustomTabsSessionToken
 import androidx.browser.customtabs.TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY
 import androidx.core.content.ContextCompat.getColor
 import androidx.core.graphics.toColorInt
+import androidx.core.net.toUri
 import mozilla.components.browser.menu.BrowserMenuBuilder
 import mozilla.components.browser.menu.item.SimpleBrowserMenuItem
 import mozilla.components.browser.state.selector.findCustomTab
@@ -67,7 +68,6 @@ import mozilla.components.browser.state.state.CustomTabConfig
 import mozilla.components.browser.state.state.CustomTabMenuItem
 import mozilla.components.browser.state.state.ExternalAppType
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.feature.customtabs.menu.sendWithUrl
 import mozilla.components.support.ktx.android.content.res.resolveAttribute
 import mozilla.components.support.utils.ColorUtils.getDisabledReadableTextColor
 import mozilla.components.support.utils.ColorUtils.getReadableTextColor
@@ -190,6 +190,12 @@ fun BrowserMenuBuilder.addCustomMenuItems(
         extras = defaultMenuExtras + Pair("customTab", true),
     )
 }
+
+private fun PendingIntent.sendWithUrl(context: Context, url: String) = send(
+    context,
+    0,
+    Intent(null, url.toUri()),
+)
 
 @ColorInt
 private fun SafeIntent.getColorExtra(name: String): Int? =

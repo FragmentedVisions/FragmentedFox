@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mozilla.components.compose.base.snackbar.SnackbarTimeout
@@ -41,7 +42,7 @@ class DownloadDeleteMiddleware(
      * an injected dispatcher, because the delete operations is short and should not be cancelled
      * when the UI is destroyed.
      */
-    private val coroutineScope = CoroutineScope(dispatcher)
+    private val coroutineScope = CoroutineScope(SupervisorJob() + dispatcher)
 
     override fun invoke(
         store: Store<DownloadUIState, DownloadUIAction>,

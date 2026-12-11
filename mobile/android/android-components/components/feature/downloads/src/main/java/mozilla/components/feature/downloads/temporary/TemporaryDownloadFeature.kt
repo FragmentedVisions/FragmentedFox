@@ -30,7 +30,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URLConnection
-import kotlin.math.absoluteValue
 import kotlin.random.Random
 
 /**
@@ -75,6 +74,7 @@ abstract class TemporaryDownloadFeature(
 
     override fun stop() {
         scope?.cancel()
+        scope = null
     }
 
     init {
@@ -104,10 +104,15 @@ abstract class TemporaryDownloadFeature(
             }
 
             var tempFile: File? = null
-            response.body.useStream { input ->
-                val fileExtension = '.' + getFileExtension(response.headers, input)
-                tempFile = getTempFile(fileExtension)
-                FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+            try {
+                response.body.useStream { input ->
+                    val fileExtension = '.' + getFileExtension(response.headers, input)
+                    tempFile = getTempFile(fileExtension)
+                    FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                }
+            } catch (e: IOException) {
+                tempFile?.delete()
+                throw e
             }
 
             tempFile!!
@@ -116,7 +121,7 @@ abstract class TemporaryDownloadFeature(
 
     @VisibleForTesting
     internal fun getFilename(fileExtension: String) =
-        Random.nextInt().absoluteValue.toString() + fileExtension
+        Random.nextInt(0, Int.MAX_VALUE).toString() + fileExtension
 
     @VisibleForTesting
     internal fun getTempFile(fileExtension: String) =

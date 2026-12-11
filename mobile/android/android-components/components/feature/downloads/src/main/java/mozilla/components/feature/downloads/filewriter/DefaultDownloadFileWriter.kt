@@ -251,7 +251,10 @@ class DefaultDownloadFileWriter(
             Environment.DIRECTORY_DOWNLOADS,
         ).path
 
-        val fallbackDownload = download.copy(directoryPath = defaultPath)
+        val fallbackDownload = makeUniqueFileNameIfNecessary(
+            download.copy(directoryPath = defaultPath),
+            append,
+        )
 
         onUpdateState.invoke(fallbackDownload)
 
@@ -272,8 +275,15 @@ class DefaultDownloadFileWriter(
         val pfd = resolver.openFileDescriptor(uri, writingMode)
             ?: throw IOException("Failed to open file descriptor for URI: $uri")
 
-        pfd.use { descriptor ->
-            ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use(block)
+        try {
+            pfd.use { descriptor ->
+                ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use(block)
+            }
+        } catch (e: IOException) {
+            if (!append && uri.authority == MediaStore.AUTHORITY) {
+                runCatching { resolver.delete(uri, null, null) }
+            }
+            throw e
         }
         if (uri.authority == MediaStore.AUTHORITY) {
             markMediaStoreDownloadAsComplete(resolver, uri)

@@ -104,7 +104,7 @@ class DownloadUIRenameMiddleware(
                 )
                 return@launch
             } else {
-                uiStore.dispatch(DownloadUIAction.RenameFileDismissed)
+                dispatchAction(uiStore, DownloadUIAction.RenameFileDismissed)
             }
 
             withContext(mainDispatcher) {

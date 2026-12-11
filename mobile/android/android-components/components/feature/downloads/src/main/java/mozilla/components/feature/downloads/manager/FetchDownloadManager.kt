@@ -101,8 +101,13 @@ class FetchDownloadManager<T : AbstractFetchDownloadService>(
      */
     override fun unregisterListeners() {
         if (isSubscribedReceiver) {
-            applicationContext.unregisterReceiver(this)
-            isSubscribedReceiver = false
+            try {
+                applicationContext.unregisterReceiver(this)
+            } catch (_: IllegalArgumentException) {
+                // Receiver was already unregistered.
+            } finally {
+                isSubscribedReceiver = false
+            }
         }
     }
 

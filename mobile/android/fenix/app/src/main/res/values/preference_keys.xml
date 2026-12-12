@@ -21,7 +21,6 @@
     <string name="pref_key_ai_controls" translatable="false">pref_key_ai_controls</string>
     <string name="pref_key_enable_ai_controls" translatable="false">pref_key_enable_ai_controls</string>
     <string name="pref_key_enable_import_bookmarks" translatable="false">pref_key_enable_import_bookmarks</string>
-    <string name="pref_key_data_choices" translatable="false">pref_key_data_choices</string>
     <string name="pref_key_delete_browsing_data" translatable="false">pref_key_delete_browsing_data</string>
     <string name="pref_key_delete_browsing_data_on_quit_preference" translatable="false">pref_key_delete_browsing_data_on_quit_preference</string>
     <string name="pref_key_notifications" translatable="false">pref_key_notifications</string>
@@ -67,7 +66,6 @@
     <string name="pref_key_private_browsing" translatable="false">pref_key_private_browsing</string>
     <string name="pref_key_leakcanary" translatable="false">pref_key_leakcanary</string>
     <string name="pref_key_remote_debugging" translatable="false">pref_key_remote_debugging</string>
-    <string name="pref_key_crash_reporting_choice" translatable="false">pref_key_crash_reporting_choice</string>
     <string name="pref_key_experimentation_v2" translatable="false">pref_key_experimentation_v2</string>
     <string name="pref_key_private_mode_opened" translatable="false">pref_key_private_mode_opened</string>
     <string name="pref_key_open_in_app_opened" translatable="false">pref_key_open_in_app_opened</string>
@@ -89,8 +87,6 @@
     <string name="pref_key_terms_accepted_date" translatable="false">pref_key_terms_accepted_date</string>
     <string name="pref_key_terms_accepted_version" translatable="false">pref_key_terms_accepted_version</string>
     <string name="pref_key_default_extensions_prompt_seen" translatable="false">pref_key_default_extensions_prompt_seen</string>
-    <string name="pref_key_crash_pull_never_show_again" translatable="false">pref_key_crash_pull_never_show_again</string>
-    <string name="pref_key_crash_pull_dont_show_before" translatable="false">pref_key_crash_pull_dont_show_before</string>
     <string name="pref_cfr_popups_enabled" translatable="false">pref_cfr_popups_enabled</string>
     <string name="pref_in_app_messages_enabled" translatable="false">pref_in_app_messages_enabled</string>
     <string name="pref_key_onboarding_completed_timestamp" translatable="false">pref_key_onboarding_completed_timestamp</string>
@@ -101,7 +97,6 @@
     <!-- Data Choices -->
     <string name="pref_key_telemetry" translatable="false">pref_key_telemetry</string>
     <string name="pref_key_daily_usage_ping" translatable="false">pref_key_daily_usage_ping</string>
-    <string name="pref_key_crash_reporter" translatable="false">pref_key_crash_reporter</string>
 
     <!-- Account Settings -->
     <string name="pref_key_account_category" translatable="false">pref_key_account_category</string>
@@ -443,11 +438,6 @@
     <string name="pref_key_last_set_as_default_prompt_request_time" translatable="false">pref_key_last_set_as_default_prompt_request_time</string>
 
     <string name="pref_key_desktop_browsing" translatable="false">pref_key_desktop_browsing</string>
-
-    <!-- Crash reporting -->
-    <string name="pref_key_crash_reporting_cutoff_date" translatable="false">pref_key_crash_reporting_cutoff_date_2025_09_08</string>
-    <string name="pref_key_crash_reporting_deferred_until" translatable="false">pref_key_crash_reporting_deferred_until</string>
-    <string name="pref_key_use_new_crash_reporter" translatable="false">pref_key_use_new_crash_reporter</string>
 
     <!-- Bookmarks -->
     <string name="pref_last_folder_saved_in" translatable="false">pref_last_folder_saved_in</string>

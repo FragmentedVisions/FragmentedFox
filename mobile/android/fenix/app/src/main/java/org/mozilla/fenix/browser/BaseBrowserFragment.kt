@@ -1129,7 +1129,6 @@ abstract class BaseBrowserFragment :
                 appStore = requireComponents.appStore,
                 toolbar = browserToolbar,
                 components = requireComponents,
-                settings = context.components.settings,
                 navController = findNavController(),
                 customTabSessionId = customTabSessionId,
                 getTopToolbarHeightValue = { includeTabStrip ->
@@ -2117,8 +2116,10 @@ abstract class BaseBrowserFragment :
         private const val LAST_SAVED_GENERATED_PASSWORD = "last_saved_generated_password"
 
         val onboardingLinksList: List<String> = listOf(
-            SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE),
-            SupportUtils.FXACCOUNT_SUMO_URL,
+            SupportUtils.FRAGMENTEDFOX_LICENSE_URL,
+            SupportUtils.FRAGMENTEDFOX_ABOUT_URL,
+            SupportUtils.FRAGMENTEDFOX_LICENSING_URL,
+            SupportUtils.FRAGMENTEDFOX_PRIVACY_URL,
         )
     }
 

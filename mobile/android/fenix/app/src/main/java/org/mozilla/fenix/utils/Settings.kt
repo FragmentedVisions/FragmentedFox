@@ -22,7 +22,6 @@ import mozilla.components.concept.engine.EngineSession.CookieBannerHandlingMode
 import mozilla.components.feature.sitepermissions.SitePermissionsRules
 import mozilla.components.feature.sitepermissions.SitePermissionsRules.Action
 import mozilla.components.feature.sitepermissions.SitePermissionsRules.AutoplayAction
-import mozilla.components.lib.crash.store.CrashReportOption
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.android.content.PreferencesHolder
 import mozilla.components.support.ktx.android.content.booleanPreference
@@ -161,10 +160,6 @@ class Settings(
     }
 
     private val logger = Logger("Settings")
-
-    @VisibleForTesting
-    internal val isCrashReportEnabledInBuild: Boolean =
-        BuildConfig.CRASH_REPORTING && Config.channel.isReleased
 
     override val preferences: SharedPreferences =
         appContext.getSharedPreferences(FENIX_PREFERENCES, MODE_PRIVATE)
@@ -417,18 +412,6 @@ class Settings(
     var installPwaOpened by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_install_pwa_opened),
         default = false,
-    )
-
-    val isCrashReportingEnabled: Boolean
-        get() = isCrashReportEnabledInBuild &&
-            preferences.getBoolean(
-                appContext.getPreferenceKey(R.string.pref_key_crash_reporter),
-                true,
-            )
-
-    var crashReportChoice by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_reporting_choice),
-        default = CrashReportOption.Ask.toString(),
     )
 
     val isRemoteDebuggingEnabled by booleanPreference(
@@ -775,15 +758,6 @@ class Settings(
     var offerTranslation: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_translations_offer),
         default = true,
-    )
-
-    /**
-     * Indicates if the user denies to ever see again the Remote Settings crash
-     * pull UI.
-     */
-    var crashPullNeverShowAgain: Boolean by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_pull_never_show_again),
-        default = false,
     )
 
     @VisibleForTesting
@@ -2174,42 +2148,6 @@ class Settings(
         lastSetAsDefaultPromptShownTimeInMillis = System.currentTimeMillis()
         coldStartsBetweenSetAsDefaultPrompts = 0
     }
-
-    /**
-     * A timestamp indicating the end of a deferral period, initiated when users deny submitted a crash,
-     * during which we avoid showing the unsubmitted crash dialog.
-     */
-    var crashReportDeferredUntil by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_reporting_deferred_until),
-        default = 0,
-    )
-
-    /**
-     * A timestamp (in milliseconds) representing the earliest cutoff date for fetching crashes
-     * from the database. Crashes that occurred before this timestamp are ignored, ensuring the
-     * unsubmitted crash dialog is not displayed for older crashes.
-     */
-    var crashReportCutoffDate by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_reporting_cutoff_date),
-        default = 0,
-    )
-
-    /**
-     * Indicates whether or not we should use the new crash reporter flow.
-     */
-    var useNewCrashReporterFlow by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_use_new_crash_reporter),
-        default = Config.channel.isNightlyOrDebug || Config.channel.isBeta,
-    )
-
-    /**
-     * Do not show crash pull dialog before this date.
-     * cf browser.crashReports.dontShowBefore on desktop
-     */
-    var crashPullDontShowBefore by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_pull_dont_show_before),
-        default = 0,
-    )
 
     var bookmarkListSortOrder by stringPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_bookmark_list_sort_order),

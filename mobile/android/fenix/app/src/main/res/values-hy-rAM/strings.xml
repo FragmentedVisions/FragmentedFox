@@ -447,11 +447,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s-ը պետք է վերամեկնարկել</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">%s-ը բացելիս խնդիր առաջացավ։\n\nՎթարի մասին հաղորդագրություն ուղարկելը մեզ օգնում է ախտորոշել և շտկել դիտարկիչի խնդիրները։ Հաղորդագրությունները կարող են պարունակել անձնական կամ զգայուն տվյալներ։</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Ուղարկել վթարի մասին հաղորդում</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">Ոչ, շնորհակալություն</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Վերաբացել %s-ը</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -736,7 +736,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Թարգմանություններ</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Տվյալների հավաքագրում</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Հեռակա վրիպազերծում USB-ով</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1056,12 +1056,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">Զեկույցն ուղարկվեց</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Իմանալ ավելին վթարի զեկույցների մասին</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Վթարի զեկույցներ</string>
-  <string name="crash_reporting_description">Վթարների զեկույցները մեզ թույլ են տալիս ախտորոշել և շտկել դիտարկիչի հետ կապված խնդիրները: Զեկույցները կարող են ներառել անձնական կամ զգայուն տվյալներ:</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1734,34 +1733,33 @@
   -->
   <string name="tab_crash_title_2">Ներողություն: %1$s-ը չի կարող բեռնել այդ էջը:</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Ուղարկել վթարի զեկույցը Mozilla-ին</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Փակել ներդիրը</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Վերականգնել ներդիը</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s-ը խափանվեց։ Ուղարկե՞լ զեկույց։</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">Դուք ունեք չուղարկված վթարի մասին զեկույց, որը կապված է հետաքննվող վթարների հետ։ Այն ուղարկելը կօգնի մեզ բարելավել %1$s-ը։ Այս ծանուցումը փակելը կանտեսի տվյալ զեկույցը։</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">Դուք ունեք չուղարկված վթարի մասին զեկույցներ (%1$d), որը կապված է հետաքննվող վթարների հետ։ Դրանք ուղարկելը կօգնի մեզ բարելավել %2$s-ը։ Այս ծանուցումը փակելը կանտեսի տվյալ զեկույցը։</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Ինքնաբար ուղարկել խափանումների մասին զեկույցը</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Փակել</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">ՓԱԿԵԼ</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Այլևս չցուցադրել</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">ՈՒՂԱՐԿԵԼ</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Ուղարկել վթարի զեկույց</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">Խափանումների զեկույցները մեզ թույլ են տալիս ախտորոշել և շտկել դիտարկիչի հետ կապված խնդիրները: Զեկույցները կարող են ներառել անձնական կամ զգայուն տվյալներ: %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Իմանալ ավելին</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Իմանալ ավելին</string>
+  
   <!--
     Bookmarks
 

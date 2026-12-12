@@ -478,14 +478,6 @@
             app:popExitAnim="@anim/slide_out_right"
             app:popUpTo="@id/settingsFragment" />
         <action
-            android:id="@+id/action_settingsFragment_to_dataChoicesFragment"
-            app:destination="@id/dataChoicesFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right"
-            app:popUpTo="@id/settingsFragment" />
-        <action
             android:id="@+id/action_settingsFragment_to_sitePermissionsFragment"
             app:destination="@id/sitePermissionsFragment"
             app:enterAnim="@anim/slide_in_right"
@@ -744,16 +736,6 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
-        <argument
-            android:name="preference_to_scroll_to"
-            android:defaultValue="@null"
-            app:argType="string"
-            app:nullable="true" />
-    </fragment>
-    <fragment
-        android:id="@+id/dataChoicesFragment"
-        android:name="org.mozilla.fenix.settings.datachoices.DataChoicesFragment"
-        android:label="@string/preferences_data_collection">
         <argument
             android:name="preference_to_scroll_to"
             android:defaultValue="@null"

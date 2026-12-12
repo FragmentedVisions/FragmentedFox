@@ -7,8 +7,6 @@ package org.mozilla.fenix.components.appstate
 import mozilla.components.concept.storage.BookmarkNode
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.top.sites.TopSite
-import mozilla.components.lib.crash.Crash.NativeCodeCrash
-import mozilla.components.lib.crash.store.CrashState
 import mozilla.components.lib.state.State
 import org.mozilla.fenix.browser.StandardSnackbarError
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
@@ -40,7 +38,6 @@ import org.mozilla.fenix.wallpapers.WallpaperState
  * should be expanded when the tray is opened.
  * @property firstFrameDrawn Flag indicating whether the first frame of the homescreen has been drawn.
  * @property openInFirefoxRequested Flag indicating whether a custom tab should be opened in the browser.
- * @property nonFatalCrashes List of non-fatal crashes that allow the app to continue being used.
  * @property collections The list of [TabCollection] to display in the [HomeFragment].
  * @property expandedCollections A set containing the ids of the [TabCollection] that are expanded
  * in the [HomeFragment].
@@ -59,7 +56,6 @@ import org.mozilla.fenix.wallpapers.WallpaperState
  * @property snackbarState The [SnackbarState] to display.
  * @property supportedMenuNotifications The set of currently active [SupportedMenuNotifications].
  * @property showFindInPage Whether or not to show the find in page feature.
- * @property crashState State related to the crash reporter.
  * @property wasLastTabClosedPrivate Whether the last remaining tab that was closed in private mode. This is used to
  * display an undo snackbar message relevant to the browsing mode. If null, no snackbar is shown.
  * @property wasNativeDefaultBrowserPromptShown Whether the native default browser prompt was shown to the user.
@@ -77,7 +73,6 @@ data class AppState(
     val inactiveTabsExpanded: Boolean = false,
     val firstFrameDrawn: Boolean = false,
     val openInFirefoxRequested: Boolean = false,
-    val nonFatalCrashes: List<NativeCodeCrash> = emptyList(),
     val collections: List<TabCollection> = emptyList(),
     val expandedCollections: Set<Long> = emptySet(),
     val mode: BrowsingMode = BrowsingMode.Normal,
@@ -94,7 +89,6 @@ data class AppState(
     val snackbarState: SnackbarState = SnackbarState.None(),
     val supportedMenuNotifications: Set<SupportedMenuNotifications> = emptySet(),
     val showFindInPage: Boolean = false,
-    val crashState: CrashState = CrashState.Idle,
     val wasLastTabClosedPrivate: Boolean? = null,
     val wasNativeDefaultBrowserPromptShown: Boolean = false,
     val setupChecklistState: SetupChecklistState? = null,

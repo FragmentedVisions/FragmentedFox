@@ -29,7 +29,6 @@ import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.OrientationMode
-import org.mozilla.fenix.utils.Settings
 
 @RunWith(AndroidJUnit4::class)
 class CrashContentIntegrationTest {
@@ -37,7 +36,6 @@ class CrashContentIntegrationTest {
     private val sessionId = "sessionId"
     private lateinit var browserStore: BrowserStore
     private lateinit var appStore: AppStore
-    private lateinit var settings: Settings
     private lateinit var testDispatcher: TestDispatcher
 
     @Before
@@ -52,7 +50,6 @@ class CrashContentIntegrationTest {
             ),
         )
         appStore = AppStore()
-        settings = mockk(relaxed = true)
     }
 
     @Test
@@ -65,13 +62,13 @@ class CrashContentIntegrationTest {
             every { height } returns 33
         }
         val components: Components = mockk()
+        val navController = mockk<androidx.navigation.NavController>()
         val integration = CrashContentIntegration(
             browserStore = browserStore,
             appStore = appStore,
             toolbar = toolbar,
             components = components,
-            settings = settings,
-            navController = mockk(),
+            navController = navController,
             customTabSessionId = sessionId,
             dispatcher = testDispatcher,
             getTopToolbarHeightValue = { _ -> 100 },
@@ -89,9 +86,9 @@ class CrashContentIntegrationTest {
             crashReporterView.show(capture(controllerCaptor))
         }
         assertEquals(sessionId, controllerCaptor.captured.sessionId)
+        assertEquals(1, controllerCaptor.captured.currentNumberOfTabs)
         assertEquals(components, controllerCaptor.captured.components)
-        assertEquals(settings, controllerCaptor.captured.settings)
-        assertEquals(appStore, controllerCaptor.captured.appStore)
+        assertEquals(navController, controllerCaptor.captured.navController)
     }
 
     @Test
@@ -105,7 +102,6 @@ class CrashContentIntegrationTest {
             appStore = appStore,
             toolbar = mockk(),
             components = mockk(),
-            settings = settings,
             navController = mockk(),
             customTabSessionId = sessionId,
             dispatcher = testDispatcher,
@@ -133,7 +129,6 @@ class CrashContentIntegrationTest {
                 appStore = appStore,
                 toolbar = mockk(),
                 components = mockk(),
-                settings = settings,
                 navController = mockk(),
                 customTabSessionId = sessionId,
                 dispatcher = testDispatcher,
@@ -166,7 +161,6 @@ class CrashContentIntegrationTest {
                 appStore = appStore,
                 toolbar = mockk(),
                 components = mockk(),
-                settings = settings,
                 navController = mockk(),
                 customTabSessionId = sessionId,
                 dispatcher = testDispatcher, // First dispatcher
@@ -205,7 +199,6 @@ class CrashContentIntegrationTest {
             appStore = appStore,
             toolbar = toolbar,
             components = components,
-            settings = settings,
             navController = mockk(),
             customTabSessionId = sessionId,
             dispatcher = testDispatcher,

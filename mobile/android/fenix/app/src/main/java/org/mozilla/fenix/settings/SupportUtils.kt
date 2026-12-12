@@ -27,7 +27,8 @@ object SupportUtils {
     const val FRAGMENTEDFOX_SUPPORT_URL = "$FRAGMENTEDFOX_REPO_URL/issues"
     const val FRAGMENTEDFOX_PRIVACY_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/PRIVACY.md"
     const val FRAGMENTEDFOX_LICENSING_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/fragmentedfox-docs/licensing.md"
-    const val FXACCOUNT_SUMO_URL = "https://support.mozilla.org/kb/access-mozilla-services-firefox-account"
+    const val FRAGMENTEDFOX_LICENSE_URL = "https://www.mozilla.org/MPL/2.0/"
+    const val FRAGMENTEDFOX_ABOUT_URL = "$FRAGMENTEDFOX_REPO_URL#readme"
     const val RELAY_MANAGE_URL = "https://relay.firefox.com"
 
     // This is locale-less on purpose so that the content negotiation happens on the AMO side because the current
@@ -36,11 +37,8 @@ object SupportUtils {
     const val AMO_HOMEPAGE_FOR_ANDROID = "${BuildConfig.AMO_BASE_URL}/android/"
 
     enum class SumoTopic(internal val topicStr: String) {
-        HELP("faq-android"),
         PRIVATE_BROWSING_MYTHS("common-myths-about-private-browsing"),
-        YOUR_RIGHTS("your-rights"),
         TRACKING_PROTECTION("tracking-protection-firefox-android"),
-        TOTAL_COOKIE_PROTECTION("enhanced-tracking-protection-android"),
         SEND_TABS("send-tab-preview"),
         SET_AS_DEFAULT_BROWSER("make-firefox-default-browser-android"),
         SEARCH_SUGGESTION("how-search-firefox-preview"),
@@ -58,11 +56,7 @@ object SupportUtils {
         AI_CONTROLS("android-ai-controls"),
         MANAGE_OPTIONAL_EXTENSION_PERMISSIONS("manage-optional-permissions-android-extensions"),
         EXTENSION_PERMISSIONS("extension-permissions"),
-        CRASH_REPORTS("mobile-crash-reports"),
-        REQUESTED_CRASH_MINIDUMP("unsent-crash-reports-in-firefox-android"),
-        TERMS_OF_USE("firefox-terms-of-use-faq"),
         RELAY("relay-masks-android"),
-        VPN("mobile-android-vpn"),
 
         /**
          * SUMO page for Local Network Access & Local Device Access permissions
@@ -71,11 +65,7 @@ object SupportUtils {
     }
 
     enum class MozillaPage(internal val path: String) {
-        PRIVACY_NOTICE("privacy/firefox/"),
-        PRIVACY_NOTICE_UPDATE("${PRIVACY_NOTICE.path}update/"),
-        PRIVACY_NOTICE_NEXT("${PRIVACY_NOTICE.path}next/"),
         MANIFESTO("about/manifesto/"),
-        TERMS_OF_SERVICE("about/legal/terms/firefox/"),
     }
 
     /**

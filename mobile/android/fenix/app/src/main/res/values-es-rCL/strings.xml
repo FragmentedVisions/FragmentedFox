@@ -447,11 +447,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s necesita reiniciarse</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">Hubo un problema al abrir %s.\n\nEnviar un informe de fallos nos ayuda a diagnosticar y solucionar problemas con el navegador. Los informes pueden incluir datos personales o confidenciales.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Enviar informe de fallos</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">No, gracias</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Reabrir %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -736,7 +736,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Traducciones</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Recopilación de datos</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Depuración remota vía USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1056,12 +1056,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">Reporte enviado</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Aprender más sobre los reportes de fallos</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Reportes de fallos</string>
-  <string name="crash_reporting_description">Los reportes de fallos nos permiten diagnosticar y solucionar problemas con el navegador. Los reportes pueden incluir datos personales o confidenciales.</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1734,34 +1733,33 @@
   -->
   <string name="tab_crash_title_2">Lo sentimos. %1$s no puede cargar esa página.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Enviar reporte de fallos a Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Cerrar pestaña</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Restaurar pestaña</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s falló. ¿Enviar un reporte?</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">Tienes un reporte de fallos sin enviar relacionado con fallos que se están investigando. Enviarlo nos ayudará a mejorar %1$s. Cerrar esta notificación ignorará este reporte.</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">Tienes reportes de fallos sin enviar (%1$d) relacionados con fallos que se están investigando. Enviarlos nos ayudará a mejorar %2$s. Cerrar esta notificación ignorará estos reportes.</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Enviar automáticamente reportes de fallos</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Cerrar</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">CERRAR</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">No volver a mostrar</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">ENVIAR</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Enviar reporte de fallos</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">Los reportes de fallos nos ayudan diagnosticar y solucionar problemas con el navegador. Los informes pueden incluir datos personales o confidenciales. %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Aprender más</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Aprender más</string>
+  
   <!--
     Bookmarks
 

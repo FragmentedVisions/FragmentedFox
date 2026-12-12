@@ -487,7 +487,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Troidigezhioù</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Dastum roadennoù</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Diveugañ a-bell dre USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -744,7 +744,7 @@
   <string name="exceptions_empty_message_description">An nemedennoù a laosk acʼhanocʼh da ziweredekaat ar gwarez heuliañ evit lecʼhiennoù ʼzo.</string>
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Gouzout hirocʼh</string>
-  <string name="crash_reporting_description">Gant an danevelloù sac’hañ e c’hallomp kempenn ar c’hudennoù er merdeer. An danevelloù a c’hall kaout roadennoù personel pe kizidik eno.</string>
+  
   <!-- Title for studies preferences -->
   <!-- Summary for studies preferences -->
   <!-- Preference for reconnecting to FxA sync -->
@@ -1116,26 +1116,25 @@
   -->
   <string name="tab_crash_title_2">Digarezit. %1$s ne cʼhall ket kargañ ar bajenn.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Kas an danevell sacʼhadenn da vMozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Serriñ an ivinell</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Assav an ivinell</string>
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Kas danevelloù sac’hañ ent emgefreek</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Serriñ</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">SERRIÑ</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Na ziskouez en-dro</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">KAS</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Kas an danevell sac’hadenn</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Gouzout hiroc’h</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Gouzout hiroc’h</string>
+  
   <!--
     Bookmarks
 

@@ -447,11 +447,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s ต้องเริ่มการทำงานใหม่</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">มีปัญหาในการเปิด %s\n\nการส่งรายงานข้อขัดข้องช่วยให้เราวินิจฉัยและแก้ไขปัญหาเกี่ยวกับเบราว์เซอร์ได้ รายงานอาจมีข้อมูลส่วนบุคคลหรือข้อมูลที่ละเอียดอ่อน</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">ส่งรายงานข้อขัดข้อง</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">ไม่ ขอบคุณ</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">เปิด %s ใหม่</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -736,7 +736,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">การแปล</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">การเก็บรวบรวมข้อมูล</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">การดีบั๊กระยะไกลผ่าน USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1056,12 +1056,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">ส่งรายงานแล้ว</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">เรียนรู้เพิ่มเติมเกี่ยวกับรายงานข้อขัดข้อง</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">รายงานข้อขัดข้อง</string>
-  <string name="crash_reporting_description">รายงานข้อขัดข้องทำให้เราสามารถวินิจฉัยและแก้ไขปัญหาเกี่ยวกับเบราว์เซอร์ได้ รายงานอาจมีข้อมูลส่วนตัวหรือข้อมูลละเอียดอ่อน</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1728,34 +1727,33 @@
   -->
   <string name="tab_crash_title_2">ขออภัย %1$s ไม่สามารถโหลดหน้านั้นได้</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">ส่งรายงานข้อขัดข้องไปยัง Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ปิดแท็บ</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">เรียกคืนแท็บ</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s เกิดข้อขัดข้อง ต้องการส่งรายงานไหม?</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">คุณมีรายงานข้อขัดข้องที่ยังไม่ได้ส่ง ซึ่งเกี่ยวข้องกับข้อขัดข้องที่กำลังตรวจสอบอยู่ การส่งรายงานนี้จะช่วยให้เราปรับปรุง %1$s ได้ การปิดการแจ้งเตือนนี้จะยกเลิกรายงานนี้</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">คุณมีรายงานข้อขัดข้องที่ยังไม่ได้ส่ง (%1$d) ซึ่งเกี่ยวข้องกับข้อขัดข้องที่กำลังตรวจสอบอยู่ การส่งรายงานเหล่านี้จะช่วยให้เราปรับปรุง %2$s ได้ การปิดการแจ้งเตือนนี้จะยกเลิกรายงานเหล่านี้</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">ส่งรายงานความผิดพลาดโดยอัตโนมัติ</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">ปิด</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">ปิด</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">ไม่ต้องแสดงอีกครั้ง</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">ส่ง</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">ส่งรายงานข้อผิดพลาด</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">รายงานข้อขัดข้องช่วยให้เราสามารถวินิจฉัยและแก้ไขปัญหาเกี่ยวกับเบราว์เซอร์ได้ รายงานอาจมีข้อมูลส่วนตัวหรือข้อมูลละเอียดอ่อน %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">เรียนรู้เพิ่มเติม</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">เรียนรู้เพิ่มเติม</string>
+  
   <!--
     Bookmarks
 

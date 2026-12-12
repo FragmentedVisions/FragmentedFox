@@ -178,7 +178,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">ভাষা</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">তথ্য সংগ্রহ</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB এর মাধ্যমে রিমোট ডিবাগিং</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -401,7 +401,7 @@
   -->
   <string name="tab_crash_title_2">দুঃখিত। %1$s পৃষ্ঠাটি লোড করতে পারেছে না।</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Mozilla তে ক্র্যাশ রিপোর্ট পাঠান</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ট্যাব বন্ধ করুন</string>
   <!-- Restore tab button text on the tab crash page -->

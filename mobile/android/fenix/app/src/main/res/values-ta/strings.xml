@@ -186,7 +186,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">மொழி</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">தரவுச் சேகரிப்பு</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB மூலமாகத் தொலைநிலை வழுநீக்கல்</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -412,7 +412,7 @@
   -->
   <string name="tab_crash_title_2">மன்னிக்கவும். %1$s பக்கத்தை ஏற்ற முடியாது.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">செயலிழப்பு அறிக்கையை மொசில்லாவுக்கு அனுப்பு</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">கீற்றை மூடு</string>
   <!-- Restore tab button text on the tab crash page -->

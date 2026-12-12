@@ -13,6 +13,7 @@ FragmentedFox is a browser. This page says what the Android app sends and where.
 - It has no background jobs that talk to Mozilla's messaging or survey systems. The notification worker, the in-app surveys and Mozilla's built-in promotional messages (such as the default browser card and notification) are removed, not just switched off.
 - Videos and audio do not start by themselves. Autoplay is blocked by default and a page may only start playback within a few seconds of a tap.
 - WebRTC is off, so sites cannot find your local network address through it.
+- It does not send crash reports or crash telemetry to Mozilla; crash upload services are removed and crashes are only stored locally on your device (`About → Crashes`).
 - Tracking parameters are removed from links you open, and other sites only learn the name of the site you came from, never the page. Trackers get no referrer at all.
 
 ## Protections that are on by default
@@ -34,7 +35,6 @@ FragmentedFox is a browser. This page says what the Android app sends and where.
 | Mozilla Remote Settings | tracker lists, the list of tracking link parameters to remove, certificate revocation lists, the add-on blocklist | about every 2 hours |
 | addons.mozilla.org | to find, install and update add-ons | when you use add-ons |
 | Mozilla account servers | to sync | only if you sign in |
-| Mozilla crash reports | to send a crash report | only if you choose to send one |
 | Mozilla language data | to translate a page on your device | the first time you translate between a pair of languages |
 | webcompat.com (Mozilla) | to send a broken-site report | only if you open Report broken site and submit one |
 
@@ -52,7 +52,7 @@ Using the Keystore would make the key harder to extract, but on some phones Keys
 
 ## Settings you can change
 
-The data collection screen only has the crash report choice (ask, always send or never send). The telemetry, usage and studies switches were removed because telemetry is compiled out, so they would have done nothing.
+The Data collection settings screen has been removed completely because telemetry, studies, and Mozilla crash reporting are all gone. You can still inspect local crash entries under Settings → About → Crashes.
 
 ## Changes
 

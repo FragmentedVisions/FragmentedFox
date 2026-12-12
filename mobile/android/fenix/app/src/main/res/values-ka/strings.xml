@@ -447,11 +447,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s ახლიდან უნდა ჩაირთოს</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">ხარვეზებით გაეშვა %s.\n\nუეცარი გათიშვის მოხსენებები გვეხმარება, გამოვავლინოთ და მოვაგვაროთ ბრაუზერის ხარვეზები. მოხსენებები შეიძლება შეიცავდეს პირად ან საფრთხილო მონაცემებს.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">უეცარი გათიშვის მოხსენება</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">არა, გმადლობთ</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">ახლიდან ჩაირთოს %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -736,7 +736,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">თარგმანები</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">მონაცემთა აღრიცხვა</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">დაშორებული USB-გამართვა</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1056,12 +1056,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">მოხსენება გაიგზავნა</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">ვრცლად უეცარი გათიშვების მოხსენებებზე</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">უეცარი გათიშვის მოხსენებები</string>
-  <string name="crash_reporting_description">უეცარი გათიშვის მოხსენებები საშუალებას გვაძლევს, გამოვავლინოთ და მოვაგვაროთ ბრაუზერის ხარვეზები. მოხსენებები შეიძლება შეიცავდეს პირად ან საფრთხილო მონაცემებს.</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1734,34 +1733,33 @@
   -->
   <string name="tab_crash_title_2">ვწუხვართ. %1$s ვერ ტვირთავს ამ გვერდს.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">გათიშვის მოხსენებას გაეცნოს Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ჩანართის დახურვა</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">ჩანართის აღდგენა</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s უეცრად გაითიშა. გაიგზავნოს მოხსენება?</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">გადაუგზავნელი მოხსენება გაქვთ უეცარი გათიშვის შესახებ, რომლის კვლევაც მიმდინარეობს. მისი გამოგზავნით დაგვეხმარებით, გავაუმჯობესოთ %1$s. ამ ცნობის დახურვით მოხსენება უგულებელყოფილი დარჩება.</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">გადაუგზავნელი მოხსენებები (%1$d) გაქვთ უეცარი გათიშვის შესახებ, რომლის კვლევაც მიმდინარეობს. მათი გამოგზავნით დაგვეხმარებით, გავაუმჯობესოთ %2$s. ამ ცნობის დახურვით მოხსენებები უგულებელყოფილი დარჩება.</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">უეცარი გათიშვის მოხსენებების თვითგაგზავნა</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">დახურვა</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">ᲓᲐᲮᲣᲠᲕᲐ</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">აღარ გამოჩნდეს</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">ᲒᲐᲒᲖᲐᲕᲜᲐ</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">უეცარი გათიშვის მოხსენება</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">უეცარი გათიშვის მოხსენებები გვეხმარება, გამოვავლინოთ და მოვაგვაროთ ბრაუზერის ხარვეზები. მოხსენებები შეიძლება შეიცავდეს პირად ან საფრთხილო მონაცემებს. %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">ვრცლად</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">ვრცლად</string>
+  
   <!--
     Bookmarks
 

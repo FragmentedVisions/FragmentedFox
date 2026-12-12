@@ -447,11 +447,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s deve essere riavviato</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">Si è verificato un problema durante l’apertura di %s.\n\nL’invio di una segnalazione di arresto anomalo ci aiuta a diagnosticare e risolvere i problemi con il browser. Le segnalazioni possono includere dati personali o sensibili.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Invia segnalazione</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">No grazie</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Riapri %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -736,7 +736,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Traduzioni</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Raccolta dati</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Debug remoto tramite USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1056,12 +1056,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">Segnalazione inviata</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Ulteriori informazioni sulle segnalazioni di arresto anomalo</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Segnalazioni di arresto anomalo</string>
-  <string name="crash_reporting_description">Le segnalazioni di arresto anomalo ci consentono di diagnosticare e risolvere problemi con il browser. Le segnalazioni possono includere dati personali o sensibili.</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1735,34 +1734,33 @@
   -->
   <string name="tab_crash_title_2">Siamo spiacenti, non è possibile caricare la pagina in %1$s.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Invia la segnalazione di arresto anomalo a Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Chiudi scheda</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Ripristina scheda</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s si è bloccato. Inviare una segnalazione?</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">È presente una segnalazione di arresto anomalo non inviata simile ad altri arresti anomali che stiamo già investigando. Inviandola puoi aiutarci a migliorare %1$s. Chiudendo questa notifica la segnalazione verrà ignorata.</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">Sono presenti %1$d segnalazioni di arresto anomalo non inviate che corrispondono ad altri arresti anomali che stiamo già investigando. Inviandole puoi aiutarci a migliorare %2$s. Chiudendo questa notifica le segnalazioni verranno ignorate.</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Invia automaticamente segnalazioni di arresto anomalo</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Chiudi</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">CHIUDI</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Non mostrare di nuovo</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">INVIA</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Invia segnalazione</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">Le segnalazioni di arresto anomalo ci aiutano a diagnosticare e risolvere problemi con il browser. Le segnalazioni possono includere dati personali o sensibili. %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Ulteriori informazioni</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Ulteriori informazioni</string>
+  
   <!--
     Bookmarks
 

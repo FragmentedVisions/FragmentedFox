@@ -30,7 +30,6 @@
     <ID>ForbiddenSuppress:Core.kt$Core$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:CustomTabBrowserToolbarMiddleware.kt$CustomTabBrowserToolbarMiddleware$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:CustomTabMenu.kt$@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod", "CognitiveComplexMethod")</ID>
-    <ID>ForbiddenSuppress:DataChoicesScreen.kt$@Suppress("CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:DebugDrawerRoute.kt$DebugDrawerRoute.Companion$@Suppress("LongParameterList", "LongMethod")</ID>
     <ID>ForbiddenSuppress:DebugOverlay.kt$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:DefaultFenixSettingsIndexer.kt$DefaultFenixSettingsIndexer$@Suppress("NestedBlockDepth", "CognitiveComplexMethod")</ID>
@@ -172,7 +171,6 @@
     <ID>HardcodedPaddingUsage:CustomTabMenu.kt$( start = 8.dp, top = if (isBottomToolbar) 0.dp else 8.dp, end = 8.dp, bottom = if (isBottomToolbar) 84.dp else 16.dp, )</ID>
     <ID>HardcodedPaddingUsage:CustomTabMenu.kt$(top = 4.dp)</ID>
     <ID>HardcodedPaddingUsage:CustomTabMenu.kt$(top = 8.dp, bottom = 4.dp)</ID>
-    <ID>HardcodedPaddingUsage:DataChoicesScreen.kt$(top = 16.dp, bottom = 24.dp)</ID>
     <ID>HardcodedPaddingUsage:DebugDrawerHome.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:DebugOverlay.kt$(start = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:DismissibleItemBackground.kt$(horizontal = 32.dp)</ID>
@@ -323,9 +321,6 @@
     <ID>HardcodedPaddingUsage:UnlockScreen.kt$(bottom = 24.dp)</ID>
     <ID>HardcodedPaddingUsage:UnlockScreen.kt$(end = 14.dp)</ID>
     <ID>HardcodedPaddingUsage:UnlockScreen.kt$(horizontal = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:UnsubmittedCrashDialog.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:UnsubmittedCrashDialog.kt$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:UnsubmittedCrashDialog.kt$(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 0.dp)</ID>
     <ID>HardcodedPaddingUsage:WallpaperOnboarding.kt$(horizontal = 32.dp, vertical = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:Wordmark.kt$(end = 10.dp)</ID>
     <ID>MaterialTextButtonUsage:AppLinksPromptFragment.kt$import androidx.compose.material3.TextButton</ID>

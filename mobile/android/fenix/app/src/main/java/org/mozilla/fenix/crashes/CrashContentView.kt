@@ -75,14 +75,14 @@ class CrashContentView @JvmOverloads constructor(
         binding.restoreTabButton.apply {
             increaseTapArea(this)
             setOnClickListener {
-                controller.handleCloseAndRestore(binding.sendCrashCheckbox.isChecked)
+                controller.handleCloseAndRestore()
             }
         }
 
         binding.closeTabButton.apply {
             increaseTapArea(this)
             setOnClickListener {
-                controller.handleCloseAndRemove(binding.sendCrashCheckbox.isChecked)
+                controller.handleCloseAndRemove()
             }
         }
     }

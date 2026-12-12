@@ -447,11 +447,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s sto reaviar</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">Igl ha dà in problem cun avrir %s.\n\nCun trametter in rapport da collaps ans gidas ti a diagnostitgar e curreger problems dal navigatur. Rapports pon cuntegnair datas persunalas u sensiblas.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Trametter in rapport da collaps</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">Na, grazia</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Reavrir %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -736,7 +736,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Translaziuns</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Datas rimnadas</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Debugging a distanza via USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1041,12 +1041,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">Tramess il rapport</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Ulteriuras infurmaziuns davart rapports da collaps</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Rapports da collaps</string>
-  <string name="crash_reporting_description">Rapports da collaps ans permettan da diagnostitgar e schliar problems dal navigatur. Rapports pon cuntegnair datas persunalas u sensiblas.</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1537,34 +1536,33 @@
   -->
   <string name="tab_crash_title_2">Perstgisa. %1$s na po betg chargiar questa pagina.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Trametter in rapport da collaps a Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Serrar il tab</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Restaurar il tab</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s è collabà. Trametter in rapport?</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">Ti has in rapport da collaps betg tramess che stat en connex cun collaps che vegnan actualmain examinads. Da trametter il rapport ans gidass a meglierar %1$s. Cun serrar questa notificaziun vegn il rapport ignorà.</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">Ti has %1$d rapports da collaps betg tramess che stattan en connex cun collaps che vegnan actualmain examinads. Da trametter ils rapports ans gidass a meglierar %2$s. Cun serrar questa notificaziun vegnan ils rapports ignorads.</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Trametter automaticamain rapports da collaps</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Serrar</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">SERRAR</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Mai pli mussar</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">TRAMETTER</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Trametter in rapport da collaps</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">Rapports da collaps ans gidan a diagnostitgar e curreger problems dal navigatur. Rapports pon cuntegnair datas persunalas u sensiblas. %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Ulteriuras infurmaziuns</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Ulteriuras infurmaziuns</string>
+  
   <!--
     Bookmarks
 

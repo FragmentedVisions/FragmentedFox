@@ -32,6 +32,7 @@ import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.search.HomeSearchInteractor
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
+import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.wallpapers.WallpaperState
 import java.io.File
 import java.util.UUID
@@ -286,8 +287,8 @@ internal object FakeHomepagePreview {
     internal fun tab(): Tab {
         return object : Tab {
             override val id = 2L
-            override val title = "Mozilla-Firefox"
-            override val url = "https://www.mozilla.org/en-US/firefox/whats-new-in-last-version"
+            override val title = "FragmentedFox"
+            override val url = SupportUtils.FRAGMENTEDFOX_CHANGES_URL
 
             override fun restore(
                 filesDir: File,

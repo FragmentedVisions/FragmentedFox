@@ -394,7 +394,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Traducciones</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Recopilación de datos</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Depuración remota vía USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -823,7 +823,7 @@
   -->
   <string name="tab_crash_title_2">Nei koo ini-nu. %1$s ntu nkuvi síne nuu ya\'a.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Chu´un ichi tutu kachi ntu satiñu ka̱a̱ ya´a nu Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Nakasɨ pestaña</string>
   <!-- Restore tab button text on the tab crash page -->

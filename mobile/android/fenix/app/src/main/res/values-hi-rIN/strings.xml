@@ -228,7 +228,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">भाषा</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">डेटा संग्रहण</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB द्वारा रिमोट डीबगिंग</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -526,7 +526,7 @@
   -->
   <string name="tab_crash_title_2">माफ़ कीजिए। %1$s उस पृष्ठ को लोड नहीं कर सकता हैं।</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Mozilla को क्रैश रिपोर्ट भेजें</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">टैब बंद करें</string>
   <!-- Restore tab button text on the tab crash page -->

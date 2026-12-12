@@ -8,7 +8,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.serialization.json.Json
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.lib.crash.db.toBreadcrumb
-import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,8 +38,6 @@ class BreadcrumbTest {
         val reporter = spy(
             CrashReporter(
                 context = testContext,
-                services = listOf(mock()),
-                shouldPrompt = CrashReporter.Prompt.NEVER,
             ).install(testContext),
         )
 
@@ -75,8 +72,6 @@ class BreadcrumbTest {
         val reporter = spy(
             CrashReporter(
                 context = testContext,
-                services = listOf(mock()),
-                shouldPrompt = CrashReporter.Prompt.NEVER,
             ).install(testContext),
         )
 
@@ -125,8 +120,6 @@ class BreadcrumbTest {
         val reporter = spy(
             CrashReporter(
                 context = testContext,
-                services = listOf(mock()),
-                shouldPrompt = CrashReporter.Prompt.NEVER,
             ).install(testContext),
         )
 

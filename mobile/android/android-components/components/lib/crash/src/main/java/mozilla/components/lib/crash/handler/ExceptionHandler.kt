@@ -5,7 +5,6 @@
 package mozilla.components.lib.crash.handler
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.os.Process
 import android.util.Log
 import mozilla.components.lib.crash.Crash
@@ -17,7 +16,6 @@ private const val TAG = "ExceptionHandler"
  * [Thread.UncaughtExceptionHandler] implementation that forwards crashes to the [CrashReporter] instance.
  */
 class ExceptionHandler(
-    private val context: Context,
     private val crashReporter: CrashReporter,
     private val defaultExceptionHandler: Thread.UncaughtExceptionHandler? = null,
     private val handleCaughtException: (() -> Unit)? = null,
@@ -42,7 +40,6 @@ class ExceptionHandler(
             crashing = true
 
             crashReporter.onCrash(
-                context,
                 Crash.UncaughtExceptionCrash(
                     timestamp = System.currentTimeMillis(),
                     throwable = throwable,

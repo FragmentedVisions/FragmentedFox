@@ -319,10 +319,121 @@ for name, folder, w, h in [
     ("bookmarks_folder_illustration", "drawable", 200, 188),
     ("nova_onboarding_tou", "drawable", 257, 297),
     ("nova_onboarding_tou_2", "drawable", 220, 257),
+    ("ic_onboarding_welcome", "drawable", 223, 345),
 ]:
     write(RES + f"/{folder}/{name}.xml", illustration(w, h))
 write(RES + "/drawable/mozac_ic_kit_tab_groups.xml", tab_groups(144, 80, (4, 0, 80, 80), (86, 16, 22, 4)))
 write(RES + "/drawable/mozac_ic_kit_tab_groups_list_view.xml", tab_groups(78, 68, (0, 0, 40, 40), (30, 22, 18, 4)))
+
+
+def sync_qr():
+    body = ""
+    # Dark laptop frame on the left.
+    body += path(rounded(22, 10, 200, 130, 6), fill="#101212")
+    body += path(rounded(30, 18, 184, 114, 3), fill="#1A1A22")
+    body += path(rounded(2, 138, 240, 5, 2), fill="#525357")
+    body += path("M2,143H242L224,149H20Z", fill="#222327")
+    body += path(rounded(104, 138, 36, 3.5, 1.5), fill="#363638")
+
+    # Rounded white QR card centered in the screen.
+    qx, qy, qs = 86, 36, 72
+    body += path(rounded(qx, qy, qs, qs, 6), fill="#FFFFFF")
+
+    def finder(x, y):
+        d = path(rounded(x, y, 18, 18, 2), fill="#101212")
+        d += path(rounded(x + 3.5, y + 3.5, 11, 11, 1), fill="#FFFFFF")
+        d += path(rounded(x + 6.5, y + 6.5, 5, 5, 0.8), fill="#101212")
+        return d
+
+    body += finder(qx + 8, qy + 8)
+    body += finder(qx + 46, qy + 8)
+    body += finder(qx + 8, qy + 46)
+
+    modules = [
+        (32, 10, 6, 5), (32, 19, 5, 6), (39, 12, 4, 4),
+        (10, 32, 5, 5), (19, 31, 6, 5), (29, 31, 6, 6), (38, 30, 5, 6), (48, 32, 6, 5), (57, 31, 6, 7),
+        (10, 39, 6, 4), (22, 39, 5, 5), (34, 39, 6, 5), (44, 40, 6, 4), (54, 40, 5, 5),
+        (32, 48, 5, 6), (41, 48, 7, 5), (52, 47, 5, 6), (59, 49, 4, 6),
+        (31, 58, 7, 5), (42, 57, 6, 6), (52, 58, 5, 5), (59, 59, 5, 4),
+    ]
+    m_data = ""
+    for mx, my, mw, mh in modules:
+        m_data += f"M{fmt(qx + mx)},{fmt(qy + my)}h{mw}v{mh}h-{mw}z"
+    body += path(m_data, fill="#101212")
+
+    # FragmentedFox fox peeking on the lower-right side.
+    body += fox_body(196, 56, 108, 108)
+    return vector(200, 109, 306.6, 166.91, body)
+
+
+write(RES + "/drawable/nova_onboarding_sync_qr.xml", sync_qr())
+
+
+def search_widget_preview():
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+    scale = 2
+    W, H = 1014 * scale, 180 * scale
+    box = (36, 20, 1992, 324)
+    radius = 84
+
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(shadow)
+    sdraw.rounded_rectangle((box[0], box[1] + 8, box[2], box[3] + 8), radius=radius, fill=(0, 0, 0, 42))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+
+    pill = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    pdraw = ImageDraw.Draw(pill)
+    pdraw.rounded_rectangle(box, radius=radius, fill="#F8F8FA", outline="#E0E0E6", width=3)
+
+    img = Image.alpha_composite(shadow, pill)
+    draw = ImageDraw.Draw(img)
+
+    # FragmentedFox mark on a dark disc on the left of the pill.
+    cx, cy = 194, 172
+    disc_r = 90
+    draw.ellipse((cx - disc_r, cy - disc_r, cx + disc_r, cy + disc_r), fill="#050505")
+
+    fs = 0.67
+    ftx = lambda x, y: ((x - 128) * fs + cx, (y - 133) * fs + cy + 2)
+    sw = max(2, int(round(7 * fs)))
+    for pts, fill in polys:
+        tpts = [ftx(x, y) for x, y in pts]
+        draw.polygon(tpts, fill=fill)
+        draw.line(tpts + [tpts[0]], fill="#050505", width=sw, joint="curve")
+    for d in eyes:
+        n = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", d)]
+        a, b, c, e, f = (n[0], n[1]), (n[2], n[3]), (n[4], n[5]), (n[6], n[7]), (n[8], n[9])
+        qpts = [ftx(x, y) for x, y in quad(a, b, c) + quad(c, e, f) + [f]]
+        draw.polygon(qpts, fill="#00FF88")
+
+    # Search prompt label.
+    font_path = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+    if not os.path.exists(font_path):
+        font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    font = ImageFont.truetype(font_path, 86)
+    draw.text((356, cy), "Search the web", fill="#1C1B22", font=font, anchor="lm")
+
+    # Minimal outline microphone icon on the right.
+    mx, my = 1824, cy - 6
+    ink = "#1C1B22"
+    mw = 10
+    draw.rounded_rectangle((mx - 19, my - 56, mx + 19, my + 12), radius=19, outline=ink, width=mw)
+    draw.arc((mx - 35, my - 26, mx + 35, my + 34), start=0, end=180, fill=ink, width=mw)
+    for ex in (mx - 30, mx + 30):
+        draw.ellipse((ex - mw / 2, my - 1 - mw / 2, ex + mw / 2, my - 1 + mw / 2), fill=ink)
+    draw.line([(mx, my + 32), (mx, my + 56)], fill=ink, width=mw)
+    draw.line([(mx - 24, my + 56), (mx + 24, my + 56)], fill=ink, width=mw)
+    for ex in (mx - 24, mx + 24):
+        draw.ellipse((ex - mw / 2, my + 56 - mw / 2, ex + mw / 2, my + 56 + mw / 2), fill=ink)
+
+    out = img.resize((1014, 180), Image.Resampling.LANCZOS)
+    for variant in ("main", "release", "beta", "nightly"):
+        target = ROOT + f"/mobile/android/fenix/app/src/{variant}/res/drawable-hdpi/fenix_search_widget.webp"
+        out.save(target, "WEBP", quality=95, method=6)
+
+
+search_widget_preview()
 
 
 def offline_svg():

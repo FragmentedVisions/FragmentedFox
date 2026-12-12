@@ -39,7 +39,7 @@ interface VersionInfoProvider {
 private class PackageInfoVersionInfoProvider(
     private val packageInfo: PackageInfo,
 ) : VersionInfoProvider {
-    private val logger = Logger("mozac/MozillaSocorroCrashHelperService")
+    private val logger = Logger("mozac/BuildRuntimeTagProvider")
 
     override val versionCode: String
         get() = Result.runCatching { PackageInfoCompat.getLongVersionCode(packageInfo).toString() }

@@ -26,6 +26,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | Intermediate certificate preload | `security.remote_settings.intermediates.enabled` is false, so up to 5000 certificates per sync are no longer downloaded. CRLite revocation filters stay on |
 | Wi-Fi tickle | `network.tickle-wifi.enabled` is false, so no empty UDP packets go to the local network |
 | `navigator.sendBeacon` | `beacon.enabled` is false in `geckoview-prefs.js`, so pages cannot send background beacon pings on tab close or navigation |
+| Mozilla crash-stats | engine crash reports are compiled out (`--disable-crashreporter`), and the app's crash upload/telemetry services (`mozilla.components.lib.crash.service`) and Data collection UI are removed; crashes stay stored locally only (`About → Crashes`) |
 
 ## Still contacted, on purpose
 
@@ -36,7 +37,6 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | Mozilla Remote Settings (sync every 2 hours, `Components.kt`) | tracker lists, certificate revocation filters (CRLite; the intermediate certificate preload is off), add-on blocklist and the list of tracking link parameters to strip (`query-stripping`) and the list of sites exempted from fingerprinting protection (`fingerprinting-protection-overrides`, `privacy.fingerprintingProtection.remoteOverrides.enabled` stays on so protected sites that would break are exempted), polled daily |
 | addons.mozilla.org | add-on search, install and update checks |
 | Mozilla account servers | only if you sign in to sync |
-| Mozilla crash-stats | only if you choose to send a report after the app itself crashes; engine crash reports are compiled out (`--disable-crashreporter`) |
 | Mozilla Remote Settings attachments | the language data for on-device translation, downloaded the first time you translate a page between a pair of languages (the `translations-models-v2` and `translations-wasm-v2` collections). Translation is on in the toolbar and menu by default |
 
 ## Link tracking parameters, referrers and ECH

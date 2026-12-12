@@ -100,12 +100,8 @@
     <string name="preferences_debug_settings_use_minimal_bottom_toolbar_while_entering_text" translatable="false">Use a minimal bottom toolbar while entering text in a website</string>
     <!-- Label for the option of using new scroll data for animating the dynamic toolbar -->
     <string name="preferences_debug_settings_use_scroll_data_for_dynamic_toolbar" translatable="false">Animate dynamic toolbars based on website scroll data</string>
-    <!-- Label for toggling Remote Crash Pull -->
-    <string name="preferences_crash_pull_never_show_again" translatable="false">Never show Crash Pull</string>
     <!-- Label for enabling the Debug Drawer -->
     <string name="preferences_debug_settings_debug_drawer" translatable="false">Enable Debug Drawer</string>
-    <!-- Label for enabling the Crash Dialog Preview -->
-    <string name="preferences_debug_crash_dialog_preview" translatable="false">Enable New Crash Flow</string>
     <!-- Label for enabling Unified Trust Panel -->
     <string name="preferences_debug_settings_unified_trust_panel" translatable="false">Enable Unified Trust Panel</string>
     <!-- Label for enabling remote search configuration -->
@@ -252,12 +248,8 @@
     <!-- The title of the debug drawer tab to help debug google play integrity-->
     <!-- Button text to trigger a app parent process crash -->
     <string name="crash_debug_generic_crash_trigger">Trigger Crash Report</string>
-    <!-- Button text to reset crash deferral period (the deferral period is set after clicking close on the dialog to 5 days in the settings) from it's future value to 0 -->
-    <string name="crash_debug_deferral_button">Reset deferral settings</string>
     <!-- Subtitle warning text for crash button -->
-    <string name="crash_debug_crash_app_warning">This will crash the app to start crash reporting flow. Please also ensure that the crash report option is set to "Ask before sending" in the data collections settings if you want the dialog to pop up.</string>
-    <!-- Timer text for deferral period %s is the timer string -->
-    <string name="crash_debug_deferral_timer">Current deferral period: %s</string>
+    <string name="crash_debug_crash_app_warning">This will crash the app to test local crash recording.</string>
 
     <!-- Button text for enabling screen capture on private screens -->
     <string name="autofill_debug_enable_screen_capture">Enable screen capture on secure screens</string>

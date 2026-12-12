@@ -290,12 +290,15 @@ def check_translations():
 
 
 def check_hidden_settings():
-    screen = read(os.path.join(APP, "src/main/java/org/mozilla/fenix/settings/datachoices/DataChoicesScreen.kt"))
-    match = re.search(r"fun buildDataChoicesItems.*?\n}\n", screen, flags=re.S)
-    if not match or re.findall(r"add\(DataChoicesSectionKey\.(\w+)\)", match.group(0)) != ["CRASH_REPORTS"]:
-        fail("settings", "DataChoicesScreen.kt: only the crash report section may be shown, telemetry and studies do nothing here")
+    if os.path.exists(os.path.join(APP, "src/main/java/org/mozilla/fenix/settings/datachoices")):
+        fail("settings", "settings/datachoices: the Data collection screen has no working switches left and must stay removed")
     if os.path.exists(os.path.join(APP, "src/main/java/org/mozilla/fenix/onboarding/ManagePrivacyPreferencesDialog.kt")):
         fail("settings", "ManagePrivacyPreferencesDialog.kt: the first-run dialog only held a crash report switch that does nothing in this build, and must stay removed")
+    if os.path.exists(os.path.join(AC, "components/lib/crash/src/main/java/mozilla/components/lib/crash/service")):
+        fail("removed", "components/lib/crash/service: crash upload/telemetry services must stay removed")
+    crash_gradle = read(os.path.join(AC, "components/lib/crash/build.gradle"))
+    if "addStaticSourceDirectory" in crash_gradle:
+        fail("removed", "components/lib/crash/build.gradle: must not compile topobjdir CrashReport.kt into mozilla.components.lib.crash.service")
 
 
 def check_search():

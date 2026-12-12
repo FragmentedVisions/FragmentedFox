@@ -73,13 +73,11 @@ class CrashContentViewTest {
         assertEquals(view.binding.restoreTabButton, viewArgumentCaptor[0])
         assertEquals(view.binding.closeTabButton, viewArgumentCaptor[1])
 
-        view.binding.sendCrashCheckbox.isChecked = true
         view.binding.restoreTabButton.callOnClick()
-        verify { controller.handleCloseAndRestore(true) }
+        verify { controller.handleCloseAndRestore() }
 
-        view.binding.sendCrashCheckbox.isChecked = false
         view.binding.closeTabButton.callOnClick()
-        verify { controller.handleCloseAndRemove(false) }
+        verify { controller.handleCloseAndRemove() }
     }
 
     @Test

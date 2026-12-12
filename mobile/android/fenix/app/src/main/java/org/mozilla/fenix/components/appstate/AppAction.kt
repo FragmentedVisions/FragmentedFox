@@ -12,8 +12,6 @@ import mozilla.components.concept.sync.TabData
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.top.sites.TopSite
-import mozilla.components.lib.crash.Crash.NativeCodeCrash
-import mozilla.components.lib.crash.store.CrashAction
 import mozilla.components.lib.state.Action
 import org.mozilla.fenix.bookmarks.BookmarksGlobalResultReport
 import org.mozilla.fenix.browser.StandardSnackbarError
@@ -52,10 +50,6 @@ sealed class AppAction : Action {
      * Updates whether the first frame of the homescreen has been [drawn].
      */
     data class UpdateFirstFrameDrawn(val drawn: Boolean) : AppAction()
-
-    data class AddNonFatalCrash(val crash: NativeCodeCrash) : AppAction()
-    data class RemoveNonFatalCrash(val crash: NativeCodeCrash) : AppAction()
-    object RemoveAllNonFatalCrashes : AppAction()
 
     data class Change(
         val topSites: List<TopSite>,
@@ -226,11 +220,6 @@ sealed class AppAction : Action {
          */
         data class UpdateLastTabClosed(val private: Boolean?) : TabStripAction()
     }
-
-    /**
-     * An wrapper action for delegating [CrashAction]s to the appropriate Reducers and Middleware in the tree.
-     */
-    data class CrashActionWrapper(val inner: CrashAction) : AppAction()
 
     /**
      * [AppAction]s related to translations.

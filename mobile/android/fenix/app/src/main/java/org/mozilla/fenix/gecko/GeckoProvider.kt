@@ -7,18 +7,14 @@ package org.mozilla.fenix.gecko
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import mozilla.components.browser.engine.gecko.autofill.GeckoAutocompleteStorageDelegate
-import mozilla.components.browser.engine.gecko.crash.GeckoCrashPullDelegate
 import mozilla.components.browser.engine.gecko.ext.toContentBlockingSetting
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy
 import mozilla.components.concept.storage.CreditCardsAddressesStorage
 import mozilla.components.concept.storage.LoginsStorage
 import mozilla.components.experiment.NimbusExperimentDelegate
-import mozilla.components.lib.crash.handler.CrashHandlerService
-import mozilla.components.lib.crash.store.CrashAction
 import mozilla.components.service.sync.autofill.GeckoCreditCardsAddressesStorageDelegate
 import mozilla.components.service.sync.logins.GeckoLoginStorageDelegate
 import org.mozilla.fenix.Config
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.ext.components
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
@@ -70,14 +66,6 @@ object GeckoProvider {
             ),
         )
 
-        geckoRuntime.crashPullDelegate = GeckoCrashPullDelegate(
-            dispatcher = { crashIDs ->
-                context.components.appStore.dispatch(
-                    AppAction.CrashActionWrapper(CrashAction.CheckDeferred(crashIDs.toList())),
-                )
-            },
-        )
-
         return geckoRuntime
     }
 
@@ -87,7 +75,6 @@ object GeckoProvider {
         policy: TrackingProtectionPolicy,
     ): GeckoRuntimeSettings {
         val builder = GeckoRuntimeSettings.Builder()
-            .crashHandler(CrashHandlerService::class.java)
             .experimentDelegate(NimbusExperimentDelegate())
             .contentBlocking(
                 policy.toContentBlockingSetting(
@@ -123,7 +110,7 @@ object GeckoProvider {
             .extensionsProcessEnabled(true)
             .extensionsWebAPIEnabled(true)
             .translationsOfferPopup(context.components.settings.offerTranslation)
-            .crashPullNeverShowAgain(context.components.settings.crashPullNeverShowAgain)
+            .crashPullNeverShowAgain(true)
             .setSameDocumentNavigationOverridesLoadType(false)
             .setSameDocumentNavigationOverridesLoadTypeForceDisable("")
             .isolatedProcessEnabled(context.components.settings.isIsolatedProcessEnabled)

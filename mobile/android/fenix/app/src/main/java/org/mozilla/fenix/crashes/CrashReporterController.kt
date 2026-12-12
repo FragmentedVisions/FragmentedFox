@@ -6,49 +6,27 @@ package org.mozilla.fenix.crashes
 
 import androidx.annotation.VisibleForTesting
 import androidx.navigation.NavController
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import org.mozilla.fenix.browser.BrowserFragmentDirections
-import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.Components
-import org.mozilla.fenix.components.appstate.AppAction
-import org.mozilla.fenix.utils.Settings
 
 class CrashReporterController(
     @get:VisibleForTesting internal val sessionId: String,
     @get:VisibleForTesting internal val currentNumberOfTabs: Int,
     @get:VisibleForTesting internal val components: Components,
-    @get:VisibleForTesting internal val settings: Settings,
     @get:VisibleForTesting internal val navController: NavController,
-    @get:VisibleForTesting internal val appStore: AppStore,
 ) {
 
     /**
-     * Restore all sessions and optionally report pending non-fatal crashes.
-     *
-     * @param sendCrashes If true, submit crash reports for all current non-fatal crashes.
-     * @return [Job] allowing to check status / cancel the reporting operation or null if reporting is disabled.
+     * Restore all sessions after a tab content crash.
      */
-    fun handleCloseAndRestore(sendCrashes: Boolean): Job? {
-        val job = submitPendingNonFatalCrashesIfNecessary(sendCrashes)
-
+    fun handleCloseAndRestore() {
         components.useCases.sessionUseCases.crashRecovery.invoke()
-
-        return job
     }
 
     /**
-     * Closes the current tab, restore all sessions and optionally report pending non-fatal crashes.
-     *
-     * @param reportCrashes If true, submit crash reports for all current non-fatal crashes.
-     * @return [Job] allowing to check status / cancel the reporting operation or null if reporting is disabled.
+     * Closes the current tab and restores remaining sessions.
      */
-    fun handleCloseAndRemove(reportCrashes: Boolean): Job? {
-        val job = submitPendingNonFatalCrashesIfNecessary(reportCrashes)
-
+    fun handleCloseAndRemove() {
         components.useCases.tabsUseCases.removeTab(sessionId)
         components.useCases.sessionUseCases.crashRecovery.invoke()
 
@@ -58,35 +36,5 @@ class CrashReporterController(
                 BrowserFragmentDirections.actionGlobalHome(),
             )
         }
-
-        return job
-    }
-
-    /**
-     * Submits all pending non-fatal crash reports if the "Send crash" checkbox was checked
-     * and the report crashes setting is enabled.
-     * Also clears the current list of non-fatal crashes irrespective of whether they are reported or not.
-     *
-     * @param reportCrashes A second condition beside crash reporting being enabled in app settings
-     * based on which the current crashes will be reported or immediately disposed off.
-     * @return [Job] allowing to check status / cancel the reporting operation or null if reporting is disabled.
-     */
-    @VisibleForTesting
-    @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage
-    internal fun submitPendingNonFatalCrashesIfNecessary(reportCrashes: Boolean): Job? {
-        var job: Job? = null
-        if (reportCrashes && settings.isCrashReportingEnabled) {
-            job = GlobalScope.launch(Dispatchers.IO) {
-                val crashes = appStore.state.nonFatalCrashes
-                crashes.forEach {
-                    components.analytics.crashReporter.submitReport(it)
-                    appStore.dispatch(AppAction.RemoveNonFatalCrash(it))
-                }
-            }
-        } else {
-            appStore.dispatch(AppAction.RemoveAllNonFatalCrashes)
-        }
-
-        return job
     }
 }

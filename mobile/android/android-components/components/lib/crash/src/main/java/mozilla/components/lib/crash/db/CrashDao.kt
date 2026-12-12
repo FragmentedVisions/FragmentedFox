@@ -10,7 +10,6 @@ import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import java.lang.Exception
 
@@ -26,58 +25,11 @@ internal interface CrashDao {
     fun insertCrash(crash: CrashEntity): Long
 
     /**
-     * Inserts a report to the database.
-     */
-    @Insert
-    fun insertReport(report: ReportEntity): Long
-
-    /**
      * Returns saved crashes with their reports.
      */
     @Transaction
     @Query("SELECT * FROM crashes ORDER BY created_at DESC")
     fun getCrashesWithReports(): LiveData<List<CrashWithReports>>
-
-    /**
-     * Returns saved crashes that haven't been reported.
-     */
-    @RewriteQueriesToDropUnusedColumns
-    @Transaction
-    @Query(
-        """
-        SELECT * FROM crashes
-        LEFT JOIN reports ON crashes.uuid = reports.crash_uuid
-        WHERE reports.crash_uuid IS NULL AND crashes.created_at > :timestampMillis
-        """,
-    )
-    suspend fun getCrashesWithoutReportsSince(timestampMillis: Long): List<CrashEntity>
-
-    /**
-     * Returns saved crashes that are part of a specific list of IDs.
-     */
-    @RewriteQueriesToDropUnusedColumns
-    @Transaction
-    @Query(
-        """
-        SELECT * FROM crashes
-        LEFT JOIN reports ON crashes.uuid = reports.crash_uuid
-        WHERE crashes.minidumpPath IN (:crashIDs)
-        """,
-    )
-    suspend fun getCrashesFromID(crashIDs: Array<String>): List<CrashEntity>
-
-    /**
-     * Returns saved crashes that haven't been reported.
-     */
-    @Transaction
-    @Query(
-        """
-        SELECT COUNT(*) FROM crashes
-        LEFT JOIN reports ON crashes.uuid = reports.crash_uuid
-        WHERE reports.crash_uuid IS NULL AND crashes.created_at > :timestampMillis
-        """,
-    )
-    suspend fun numberOfUnsentCrashesSince(timestampMillis: Long): Int
 
     /**
      * Delete table.
@@ -100,21 +52,5 @@ internal fun CrashDao.insertCrashSafely(entity: CrashEntity) {
         insertCrash(entity)
     } catch (e: Exception) {
         Log.e("CrashDao", "Failed to insert crash into database", e)
-    }
-}
-
-/**
- * Insert report into database safely, ignoring any exceptions.
- *
- * When handling a crash we want to avoid causing another crash when writing to the database. In the
- * case of an error we will just ignore it and continue without saving to the database.
- */
-@SuppressLint("LogUsage") // We do not want to use our custom logger while handling the crash
-@Suppress("TooGenericExceptionCaught")
-internal fun CrashDao.insertReportSafely(entity: ReportEntity) {
-    try {
-        insertReport(entity)
-    } catch (e: Exception) {
-        Log.e("CrashDao", "Failed to insert report into database", e)
     }
 }

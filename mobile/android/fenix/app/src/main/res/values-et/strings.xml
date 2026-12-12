@@ -394,7 +394,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Tõlkimine</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Andmete kogumine</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Remote debugging via USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -817,13 +817,13 @@
   -->
   <string name="tab_crash_title_2">Vabandust. %1$sil pole selle lehe laadimine võimalik.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Mozillale saadetakse vearaport</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Sulge kaart</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Taasta kaart</string>
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Sulge</string>
+  
   <!-- Text for the cancel button on delete bookmark dialog -->
   <string name="bookmark_delete_negative">Loobu</string>
   <!-- Screen title for adding a bookmarks folder -->

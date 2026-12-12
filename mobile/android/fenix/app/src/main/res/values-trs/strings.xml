@@ -444,11 +444,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s da’huît dūnayì’ìt</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">Huā ‘ngō sa gire’ ngà huāj nā’nïn porsentâje %s. Gā’nïnj ‘ngō nuguan’an gā’naj da’ gīni’in ñûnj nùhuin dan nī nāgi’hiaj sà’ ñûnj riña achénunt. Sī giriñu ruhuât dadin’ gā’hue gā’nïnjt nuguan’ a’min rayi’ît gā’naj.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Gā’nïnj ‘ngō nuguan’an nātà’t nùhuin saj gire’ man</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">Guruhuât nānj ân</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Nā’nïn ñû %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -720,7 +720,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Nej sa nachrûn’</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Nara\'uij nej dâto</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Guxūn sa kïj ï ngà USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1023,7 +1023,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Gāhuin chrūn doj</string>
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Sa nata\' rayi\'î nej sa gire\'e</string>
+  
   <!-- Title for studies preferences -->
   <!-- Summary for studies preferences -->
   <!--
@@ -1380,18 +1380,17 @@
   -->
   <string name="tab_crash_title_2">Sī ga\'man ruhuât. %1$s na\'ue nāchra riña pajinâ dan.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Gā\'nïnj gan\'ānj nuguan\' rayi\'î sa \'iaj re\' Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Nārán rakïj ñanj</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Nāgi\'iaj nākà rakïj ñanj</string>
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Nārán</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">NĀRÁN</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Gāhuin chrūn doj</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Gāhuin chrūn doj</string>
+  
   <!-- Text for the cancel button on delete bookmark dialog -->
   <string name="bookmark_delete_negative">Dūyichin\'</string>
   <!-- Screen title for adding a bookmarks folder -->

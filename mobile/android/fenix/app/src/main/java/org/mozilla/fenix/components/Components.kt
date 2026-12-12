@@ -21,8 +21,6 @@ import mozilla.components.feature.autofill.AutofillConfiguration
 import mozilla.components.lib.ai.controls.AIFeatureBlockStorage
 import mozilla.components.lib.ai.controls.dataStore
 import mozilla.components.lib.ai.controls.default
-import mozilla.components.lib.crash.store.CrashAction
-import mozilla.components.lib.crash.store.CrashMiddleware
 import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.service.fxrelay.eligibility.RelayEligibilityStore
 import mozilla.components.service.fxrelay.eligibility.middlewares.ClearLastUsedMiddleware
@@ -50,8 +48,6 @@ import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistState
 import org.mozilla.fenix.components.appstate.setup.checklist.getSetupChecklistCollection
 import org.mozilla.fenix.components.bookmarks.lastSavedFolderCache
 import org.mozilla.fenix.components.metrics.MetricsMiddleware
-import org.mozilla.fenix.crashes.CrashReportingAppMiddleware
-import org.mozilla.fenix.crashes.SettingsCrashReportCache
 import org.mozilla.fenix.ext.asRecentTabs
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.filterState
@@ -71,7 +67,6 @@ import org.mozilla.fenix.perf.StrictModeManager
 import org.mozilla.fenix.perf.lazyMonitored
 import org.mozilla.fenix.search.VoiceSearchAIControlFeature
 import org.mozilla.fenix.settings.ai.AIControlsSearchProvider
-import org.mozilla.fenix.settings.datachoices.DataChoicesSearchProvider
 import org.mozilla.fenix.settings.emailmasks.middleware.DefaultEmailMasksRepository
 import org.mozilla.fenix.settings.emailmasks.middleware.EmailMasksRepository
 import org.mozilla.fenix.settings.settingssearch.DefaultFenixSettingsIndexer
@@ -199,7 +194,7 @@ class Components(private val context: Context) {
         AddonManager(core.store, core.engine, addonsProvider, addonUpdater)
     }
 
-    val analytics by lazyMonitored { Analytics(context, settings, nimbus) }
+    val analytics by lazyMonitored { Analytics(context, settings) }
 
     val remoteSettingsService = lazyMonitored {
         RemoteSettingsService(
@@ -288,20 +283,12 @@ class Components(private val context: Context) {
                 MetricsMiddleware(
                     nimbusEventStore = nimbus.events,
                 ),
-                CrashReportingAppMiddleware(
-                    CrashMiddleware(
-                        cache = SettingsCrashReportCache(settings),
-                        crashReporter = analytics.crashReporter,
-                        currentTimeInMillis = { System.currentTimeMillis() },
-                    ),
-                ),
                 SetupChecklistPreferencesMiddleware(DefaultSetupChecklistRepository(context, settings)),
                 SetupChecklistTelemetryMiddleware(),
                 AppVisualCompletenessMiddleware(performance.visualCompletenessQueue),
             ),
         ).also {
             it.dispatch(AppAction.SetupChecklistAction.Init)
-            it.dispatch(AppAction.CrashActionWrapper(CrashAction.Initialize))
         }
     }
 
@@ -322,7 +309,6 @@ class Components(private val context: Context) {
         DefaultFenixSettingsIndexer(
             context = context,
             additionalProviders = listOf(
-                DataChoicesSearchProvider,
                 AIControlsSearchProvider,
             ),
         )

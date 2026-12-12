@@ -21,60 +21,32 @@ import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.selector.privateTabs
 import mozilla.components.browser.state.state.EngineState
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.browser.toolbar.BrowserToolbar
 import mozilla.components.concept.toolbar.ScrollableToolbar
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.Components
-import org.mozilla.fenix.utils.Settings
 
 /**
- * Helper for observing [BrowserStore] and show an in-app crash reporter for tabs with content crashes.
- *
- * Note that you have to call `integration.viewProvider` to set the provider that will provide
+ * Helper for observing [BrowserStore] and show an in-app crash recovery view for tabs with content crashes.
  *
  * @param browserStore [BrowserStore] observed for any changes related to [EngineState.crashed].
- * @param appStore [AppStore] that tracks all content crashes in the current app session until the user
- * decides to either send or dismiss all crash reports.
- * @param toolbar [BrowserToolbar] that will be expanded when showing the in-app crash reporter.
+ * @param appStore [AppStore] used to observe orientation changes for toolbar margins.
+ * @param toolbar [ScrollableToolbar] that will be expanded when showing the in-app crash recovery view.
  * @param components [Components] allowing interactions with other app features.
- * @param settings [Settings] allowing to check whether crash reporting is enabled or not.
  * @param navController [NavController] used to navigate to other parts of the app.
  * @param customTabSessionId [String] Id of the tab or custom tab which should be observed for [EngineState.crashed]
  * depending on which the [CrashContentView] provided by [viewProvider] will be shown or hidden.
  * @param dispatcher The [CoroutineDispatcher] to use for launching coroutines. Defaults to [Dispatchers.Main].
  * @param getTopToolbarHeightValue Function to provide the top toolbar height.
  * @param getBottomToolbarHeightValue Function to provide the bottom toolbar height.
- *
- * Sample usage:
- *
- * ```kotlin
- * class MyFragment : Fragment() {
- *
- *   override fun onCreateView(view: View, savedInstanceState: Bundle) {
- *      //...
- *      val integration = CrashContentIntegration(
- *          // ... other params ...
- *          getTopToolbarHeightValue = { includeTabStrip -> this.getTopToolbarHeight(includeTabStrip) },
- *          getBottomToolbarHeightValue = { includeNavBar -> this.getBottomToolbarHeight(includeNavBar) }
- *      )
- *
- *      // set the view provider. it will be automatically cleared when the lifecycle gets to the
- *      // `STOPPED` state
- *      integration.viewProvider = { binding.crashContentView }
- *   }
- * }
- * ```
  */
-
 @Suppress("LongParameterList")
 class CrashContentIntegration(
     private val browserStore: BrowserStore,
     private val appStore: AppStore,
     private val toolbar: ScrollableToolbar,
     private val components: Components,
-    private val settings: Settings,
     private val navController: NavController,
     private val customTabSessionId: String?,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main,
@@ -111,9 +83,7 @@ class CrashContentIntegration(
                                     browserStore.state.normalTabs.size
                                 },
                                 components = components,
-                                settings = settings,
                                 navController = navController,
-                                appStore = appStore,
                             )
 
                             show(controller)

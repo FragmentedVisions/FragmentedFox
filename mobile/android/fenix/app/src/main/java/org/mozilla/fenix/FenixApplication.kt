@@ -262,9 +262,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         // ⚠️ The sequence of CrashReporter / Nimbus / Engine / Glean is particularly subtle due to
         // interdependencies among them.
         //
-        // - We want the CrashReporter as soon as reasonable to give the best visibility. Note that
-        //   CrashReporter records Nimbus experiment list when a crash happens so it has a lazy
-        //   dependency on Nimbus.
+        // - We want the CrashReporter as soon as reasonable to collect local crashes early.
         //
         // - Nimbus should be initialized quite early to ensure consistent experiment values are
         //   applied. In particular, we want to do it before Engine so that we have the right values
@@ -579,7 +577,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
     private fun handleCaughtException() {
         if (
             isMainProcess() &&
-            components.settings.useNewCrashReporterFlow &&
             !components.performance.visualCompletenessQueue.isReady()
         ) {
             val intent = Intent(applicationContext, StartupCrashActivity::class.java)

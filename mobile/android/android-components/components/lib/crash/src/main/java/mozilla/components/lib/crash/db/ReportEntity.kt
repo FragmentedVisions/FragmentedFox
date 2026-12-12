@@ -7,11 +7,9 @@ package mozilla.components.lib.crash.db
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import mozilla.components.lib.crash.Crash
-import mozilla.components.lib.crash.service.CrashReporterService
 
 /**
- * Datanase entry describing a crash report that was sent to a crash reporting service.
+ * Database entry describing a crash report that was stored for a crash.
  */
 @Entity(
     tableName = "reports",
@@ -29,21 +27,13 @@ internal data class ReportEntity(
     @ColumnInfo(name = "crash_uuid")
     var crashUuid: String,
     /**
-     * Id of the service the crash was reported to (matching [CrashReporterService.id].
+     * Id of the service associated with this crash report.
      */
     @ColumnInfo(name = "service_id")
     var serviceId: String,
     /**
-     * The id of the crash report as returned by [CrashReporterService.report].
+     * Id of the crash report.
      */
     @ColumnInfo(name = "report_id")
     var reportId: String,
 )
-
-internal fun CrashReporterService.toReportEntity(crash: Crash, reportId: String): ReportEntity {
-    return ReportEntity(
-        crashUuid = crash.uuid,
-        serviceId = id,
-        reportId = reportId,
-    )
-}

@@ -414,9 +414,9 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s-നു വീണ്ടും തുടങ്ങണ്ടി വരും</string>
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">തകരാറിനെപ്പറ്റിയുള്ള അറിയിപ്പ് അയയ്ക്കുക</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">വേണ്ട, നന്ദി</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">%s വീണ്ടും തുറക്കുക</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -640,7 +640,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">വിവർത്തനങ്ങൾ</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">ഡാറ്റ ശേഖരണം</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB വഴിയുള്ള റിമോട്ട് ഡീബഗ്ഗിംഗ്</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -932,12 +932,11 @@
   <!-- Preference switch for usage and technical learn more link in new compose -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">അറിയിപ്പയച്ചു</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">തകർച്ചവിവരങ്ങളെക്കുറിച്ചു കൂടുതലറിയുക</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">തകരാർ വിവരങ്ങൾ</string>
-  <string name="crash_reporting_description">തകൎച്ച റിപ്പോർട്ടുകൾ ഞങ്ങൾക്കു് അന്വേഷിയന്ത്രത്തിന്റെ കൂടെയുള്ള എല്ലാ പ്രശ്നങ്ങളെ കണ്ടുപിടിക്കാനും പരിഹരിക്കാനും സഹായിക്കുന്നു. റിപ്പോർട്ടുകളിൽ തനതായ അല്ലെങ്കിൽ സൂക്ഷിച്ചുവയ്ക്കാനുള്ള ദത്തയും ഉൾപ്പെടാം.</string>
+
   <!-- Learn more link for marketing data preference -->
   <!-- Title for studies preferences -->
   <!-- Summary for studies preferences -->
@@ -1553,28 +1552,27 @@
   -->
   <string name="tab_crash_title_2">പൊറുക്കണം. %1$s ന് ആ താൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">തകരാർ റിപ്പോ‍ർട്ട് മോസില്ലയിലേക്ക് അയയ്ക്കുക</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ടാബ് അടയ്ക്കുക</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">ടാബ് പുനസ്ഥാപിക്കുക</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s തകൎന്നു. ഇതിന്റെ വിവരം അറിയിക്കണോ?</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">തകർച്ച വിവരങ്ങൾ തന്നെതാന്നെ അയയ്ക്കുക</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">അടയ്ക്കുക</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">അടയ്ക്കുക</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">ഇനി ഒരിക്കലും കാണിയ്ക്കരുത്</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">അയയ്ക്കുക</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">തകരാറിനെപ്പറ്റിയുള്ള അറിയിപ്പ് അയയ്ക്കുക</string>
-  <string name="unsubmitted_crash_dialog_learn_more">കൂടുതലറിയുക</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">കൂടുതലറിയുക</string>
+  
   <!--
     Bookmarks
 

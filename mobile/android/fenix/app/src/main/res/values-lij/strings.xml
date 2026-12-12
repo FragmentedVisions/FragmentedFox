@@ -158,7 +158,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">Lengoa</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Arecugeita dæti</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Debug remòtto via USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -337,7 +337,7 @@
   -->
   <string name="tab_crash_title_2">Me spiaxe. %1$s o no peu caregâ sta pagina.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Manda a segnalaçion do cianto a Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Særa feuggio</string>
   <!-- Restore tab button text on the tab crash page -->

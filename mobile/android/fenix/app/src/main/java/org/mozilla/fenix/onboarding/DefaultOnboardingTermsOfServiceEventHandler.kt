@@ -24,7 +24,7 @@ class DefaultOnboardingTermsOfServiceEventHandler(
         telemetryRecorder.onTermsOfServiceLinkClick()
         openLink(
             url.trim().ifNullOrEmpty {
-                SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.TERMS_OF_SERVICE)
+                SupportUtils.FRAGMENTEDFOX_LICENSE_URL
             },
         )
     }
@@ -33,7 +33,7 @@ class DefaultOnboardingTermsOfServiceEventHandler(
         telemetryRecorder.onTermsOfServicePrivacyNoticeLinkClick()
         openLink(
             url.trim().ifNullOrEmpty {
-                SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE)
+                SupportUtils.FRAGMENTEDFOX_ABOUT_URL
             },
         )
     }

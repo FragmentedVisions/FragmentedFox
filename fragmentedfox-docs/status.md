@@ -35,6 +35,8 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 ## On `NonStable--test` but not built yet
 
 - TLS, certificate, and HTTPS-Only fixes (`CertificatePicker`, `CertificateUtils`, `HttpsOnlyFragment`).
+- Crash reporting cleanup: removed `mozilla.components.lib.crash.service`, generated `CrashReport.kt` build inclusion, `GeckoCrashPullDelegate`, `DataChoices` settings screen, crash upload/prompt UI, and unused prefs/strings while preserving local-only `About → Crashes`, tab recovery, and restart-only `StartupCrashActivity`.
+- Leftover Mozilla artwork and links cleanup: regenerated `ic_onboarding_welcome.xml`, `nova_onboarding_sync_qr.xml`, and `fenix_search_widget.webp` (all variants), deleted unused Mozilla drawables and `keep.xml`, and updated onboarding/preview fallback URLs and `SupportUtils`.
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

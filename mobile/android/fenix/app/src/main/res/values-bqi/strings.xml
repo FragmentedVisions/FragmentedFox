@@ -447,11 +447,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s وا ر ونی دووارته بۊ</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">موشکلی من گۊشیڌن %s بی.\n\nفشناڌن گوزارشا خراوی و ایما هیاری اده تا موشکلا گشت گر ن تشخیس دیم وو رفع کۊنیم. گوزارشا گاشڌ داده یل سیخومی یا هساس ایسا ن منسووݩ داشته بۊن.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">فشناڌن گوزارش خراوی</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">ن ممنووݩ</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">گۊشیڌن دووارته %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -736,7 +736,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">ولرنیڌنا</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">کتن کردن داده یل</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">رفع اشکال ز ره دیر و واسته USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -1056,12 +1056,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">گوزارش فشناڌه وابی</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">زبار گوزارشا خراوی قلوه دووسته بۊین</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">گوزارشا خراوی</string>
-  <string name="crash_reporting_description">گوزارشا خراوی و ایما هیاری اده تا موشکلا گشت گر ن تشخیس دیم وو رفع کۊنیم. گوزارشا گاشڌ داده یل سیخومی یا هساس ایسا ن منسووݩ داشته بۊن.</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1735,34 +1734,33 @@
   -->
   <string name="tab_crash_title_2">وابخشی. %1$s نتره ای بلگه ن بوگوشه.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">فشناڌن گوزارش خراویا و مۊزیلا</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">بستن بلگه</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">وورگندن بلگه</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s ز کار اۊفتا. گوزارش فشناڌه بۊ؟</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">ایسا ی گوزارش خراوی نفشناڌه راجو خراویلی ک هونی واجۊری ابۊن دارین. فشناڌنس ایما ن من بؽڌر کردن %1$s هیاری اده. بستن ای وارسۊوی، ای گوزارش ن نیڌه اگره.</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">ایسا گوزارشا خراوی نفشناڌه (%1$d) راجو خراویلی ک هونی واجۊری ابۊن دارین. فشناڌن هونووݩ ایما ن من بؽڌر کردن %2$s هیاری اده. بستن ای وارسۊوی، ای گوزارشا ن نیڌه اگره.</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">و هالت خوتکار گوزارشا خراوی ن بفشنین</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">بستن</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">بستن</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">دی هرگشت نشووݩ داڌه نبۊ</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">فشناڌن</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">فشناڌن گوزارش خراوی</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">گوزارشا خراوی و ایما هیاری اده تا موشکلا گشت گر ن تشخیس دیم وو رفع کۊنیم. گوزارشا گاشڌ داده یل سیخومی یا هساس ایسا ن منسووݩ داشته بۊن. %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">قلوه دووسته بۊین</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">قلوه دووسته بۊین</string>
+  
   <!--
     Bookmarks
 

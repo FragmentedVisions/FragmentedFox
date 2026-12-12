@@ -158,7 +158,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">ಭಾಷೆ</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">ಮಾಹಿತಿ ಸಂಗ್ರಹ</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">ರಿಮೋಟ್ ಡೀಬಗ್ಗಿಂಗ್ USB ಮೂಲಕ</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -337,7 +337,7 @@
   -->
   <string name="tab_crash_title_2">ಕ್ಷಮಿಸಿ. %1$s ಆ ಪುಟವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">ಕ್ರ್ಯಾಶ್ ವರದಿಯನ್ನು ಮೊಜಿಲ್ಲಾಗೆ ಕಳುಹಿಸಿ</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ಹಾಳೆಯನ್ನು ಮುಚ್ಚು</string>
   <!-- Restore tab button text on the tab crash page -->

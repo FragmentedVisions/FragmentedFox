@@ -1,6 +1,6 @@
 # Telemetry and what the app can send
 
-FragmentedFox is built without Mozilla's telemetry (`TELEMETRY` is off in `build.gradle`). The Settings and first-run screens no longer have switches for usage or technical data, and nothing in the app can make it upload. This page records how that is enforced and one leak that was found and fixed.
+FragmentedFox is built without Mozilla's telemetry (`TELEMETRY` is off in `build.gradle`). The Data collection settings screen and first-run switches are removed, crash reporting uploaders are gone (crashes are stored locally only for `About → Crashes`), and nothing in the app can make it upload telemetry. This page records how that is enforced and one leak that was found and fixed.
 
 ## What is blocked, and where
 
@@ -36,4 +36,4 @@ If the check reports a new ping, find out where it is submitted, make sure that 
 
 ## Nothing left to turn on
 
-The switches that used to start Mozilla's experiments (Nimbus) over Remote Settings, "Usage and technical data", "daily usage" and the Studies screen, are deleted, so no setting can start them. The `isTelemetryEnabled` and `isDailyUsagePingEnabled` preferences still exist in `Settings.kt`; `check-fork.py` checks that `isTelemetryEnabled` defaults to false.
+The Data collection screen (which previously held telemetry, daily usage, and crash reporting options), the Studies screen, and the first-run privacy preferences dialog are deleted, so no setting can enable telemetry, studies, or crash uploads. `lib-crash` stores crashes locally for `About → Crashes` and no longer contains any upload or crash-telemetry services. The `isTelemetryEnabled` and `isDailyUsagePingEnabled` preferences still exist in `Settings.kt`; `check-fork.py` checks that `isTelemetryEnabled` defaults to false.

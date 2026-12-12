@@ -4,7 +4,6 @@
 
 package mozilla.components.lib.crash
 
-import android.content.ComponentName
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -17,10 +16,6 @@ class NativeCodeCrashTest {
     @Test
     fun `Creating NativeCodeCrash object from sample GeckoView intent`() {
         val intent = Intent("org.mozilla.gecko.ACTION_CRASHED")
-        intent.component = ComponentName(
-            "org.mozilla.samples.browser",
-            "mozilla.components.lib.crash.handler.CrashHandlerService",
-        )
         intent.putExtra("uuid", "afc91225-93d7-4328-b3eb-d26ad5af4d86")
         intent.putExtra(
             "minidumpPath",

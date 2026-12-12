@@ -382,7 +382,7 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s deu reaviar</string>
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">Non, mercé</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Tornar dobrir %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -576,7 +576,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Traduccions</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Culhida de donadas</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Desbugatge distant per USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -839,10 +839,9 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Ne saber mai suls rapòrts de plantatge</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Rapòrts de plantatge</string>
-  <string name="crash_reporting_description">\u0020Los rapòrts de plantatge nos permeton de diagnosticar e de corregir de problèmas amb lo navegador. Los rapòrts pòdon conténer de donadas personalas o sensiblas.\u0020</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1338,28 +1337,27 @@
   -->
   <string name="tab_crash_title_2">%1$s a pas pogut cargar aquesta pagina.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Enviar un senhalament de bug a Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Tampar l’onglet</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Restablir l’onglet</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s a plantat. Enviar un rapòrt\u00a0?</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Enviar automaticament los rapòrts de plantatge</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Tampar</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">TAMPAR</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Afichar pas mai aqueste messatge</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">ENVIAR</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Mandar un rapòrt de plantatge</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Ne saber mai</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Ne saber mai</string>
+  
   <!--
     Bookmarks
 

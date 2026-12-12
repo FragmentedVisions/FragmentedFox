@@ -289,9 +289,9 @@
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Titaq rutzijol sachoj</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">Mani matyox</string>
+  
   <!--
     Terms of use (ToU) first body text. %1$s is replaced by an active link,
     using onboarding_redesign_tou_body_one_link_text as text (“Firefox Terms of Use”).
@@ -430,7 +430,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">Ch\'ab\'äl</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Rucha\'ik tzij</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Näj chojmirisanem pa USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -820,7 +820,7 @@
   -->
   <string name="tab_crash_title_2">Takuyu\'. Man nitikïr ta nusamajij ri ruxaq ri %1$s.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Titaq rutzijol sachoj chi re ri Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Titz\'apïx ruwi\'</string>
   <!-- Restore tab button text on the tab crash page -->

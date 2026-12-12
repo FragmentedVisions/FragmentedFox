@@ -64,7 +64,6 @@ import mozilla.components.feature.customtabs.isCustomTabIntent
 import mozilla.components.feature.media.ext.findActiveMediaTab
 import mozilla.components.feature.privatemode.notification.PrivateNotificationFeature
 import mozilla.components.feature.search.BrowserStoreSearchAdapter
-import mozilla.components.lib.crash.store.CrashAction
 import mozilla.components.service.fxa.sync.SyncReason
 import mozilla.components.support.base.feature.ActivityResultHandler
 import mozilla.components.support.base.feature.UserInteractionHandler
@@ -105,9 +104,6 @@ import org.mozilla.fenix.components.metrics.BreadcrumbsRecorder
 import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
 import org.mozilla.fenix.components.share.SEND_TO_DEVICES_ACTION
 import org.mozilla.fenix.components.share.SendToDevicesDialogFragment
-import org.mozilla.fenix.crashes.CrashActionDispatcher
-import org.mozilla.fenix.crashes.CrashReporterBinding
-import org.mozilla.fenix.crashes.UnsubmittedCrashDialog
 import org.mozilla.fenix.customtabs.ExternalAppBrowserActivity
 import org.mozilla.fenix.databinding.ActivityHomeBinding
 import org.mozilla.fenix.debugsettings.data.DefaultDebugSettingsRepository
@@ -130,7 +126,6 @@ import org.mozilla.fenix.ext.setNavigationIcon
 import org.mozilla.fenix.extension.WebExtensionPromptFeature
 import org.mozilla.fenix.home.HomeFragment
 import org.mozilla.fenix.home.intent.AssistIntentProcessor
-import org.mozilla.fenix.home.intent.CrashReporterIntentProcessor
 import org.mozilla.fenix.home.intent.HomeDeepLinkIntentProcessor
 import org.mozilla.fenix.home.intent.OpenBrowserIntentProcessor
 import org.mozilla.fenix.home.intent.OpenPasswordManagerIntentProcessor
@@ -178,7 +173,7 @@ import mozilla.components.ui.icons.R as iconsR
  * - browser screen
  */
 @SuppressWarnings("TooManyFunctions", "LargeClass", "LongMethod")
-open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, CrashActionDispatcher {
+open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
     @VisibleForTesting
     internal lateinit var binding: ActivityHomeBinding
     lateinit var themeManager: ThemeManager
@@ -255,13 +250,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         DownloadSnackbar(
             store = components.core.store,
             appStore = components.appStore,
-        )
-    }
-
-    private val crashReporterBinding by lazy {
-        CrashReporterBinding(
-            store = components.appStore,
-            onReporting = ::showCrashReporter,
         )
     }
 
@@ -533,7 +521,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             extensionsProcessDisabledBackgroundController,
             serviceWorkerSupport,
             aboutHomeBinding,
-            crashReporterBinding,
             defaultTopSitesBinding,
             downloadSnackbar,
             privateBrowsingLockFeature,
@@ -910,11 +897,9 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                 components.useCases.sessionUseCases.exitFullscreen(tab.id)
             }
 
-            val intentProcessors =
-                listOf(
-                    CrashReporterIntentProcessor(components.appStore),
-                ) + externalSourceIntentProcessors
-            intentProcessors.forEach { it.process(intent, navHost.navController, this.intent, components.settings) }
+            externalSourceIntentProcessors.forEach {
+                it.process(intent, navHost.navController, this.intent, components.settings)
+            }
             browsingModeManager.updateMode(intent)
         }
     }
@@ -1476,22 +1461,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
     private fun shouldNavigateToBrowserOnColdStart(savedInstanceState: Bundle?): Boolean {
         return isActivityColdStarted(intent, savedInstanceState) &&
             !processIntent(intent)
-    }
-
-    /**
-     * Dispatches the received [CrashAction] from [UnsubmittedCrashDialog]
-     */
-    override fun dispatchCrashAction(action: CrashAction) {
-        components.appStore.dispatch(AppAction.CrashActionWrapper(action))
-    }
-
-    private fun showCrashReporter(crashIDs: List<String>?) {
-        if (!components.settings.useNewCrashReporterFlow) {
-            return
-        }
-
-        UnsubmittedCrashDialog.create(crashIDs = crashIDs)
-            .show(supportFragmentManager, UnsubmittedCrashDialog.TAG)
     }
 
     companion object {

@@ -391,11 +391,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">Feumaidh %s ath-thòiseachadh</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">Cha b’ urrainn dhuinn %s fhosgladh.\n\nMa chuireas tu aithisgean tuislidh thugainn, bidh e nas fhasa dhuinn diagnosachd a dhèanamh air duilgheasan sa bhrabhsair is an cur ceart. Dh’fhaodte gum bi dàta pearsanta no dìomhair sna h-aithisgean seo.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Cuir aithisg tuislidh</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">Chan eil, tapadh leibh</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Ath-fhosgail %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -643,7 +643,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Eadar-theangaich</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Cruinneachadh dàta</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Dì-bhugachadh cèin slighe USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -951,12 +951,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">Chaidh an aithris a chur</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Barrachd fiosrachaidh mu na h-aithisgean tuislidh</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Aithisgean tuislidh</string>
-  <string name="crash_reporting_description">Ma chuireas tu aithisgean tuislidh thugainn, bidh e nas fhasa dhuinn diagnosachd a dhèanamh air duilgheasan sa bhrabhsair is an cur ceart. Dh’fhaoidte gum bi dàta pearsanta no dìomhair sna h-aithisgean seo.</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1493,34 +1492,33 @@
   -->
   <string name="tab_crash_title_2">Tha sinn duilich ach chan urrainn dha %1$s an duilleag a luchdadh.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Cuir aithisg tuislidh gu Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Dùin an taba</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Aisig an taba</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">Tuislich %s. A bheil thu airson aithisg a chur?</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">Tha aithisg tuislidh agad nach deach a chuir fhathast ach a tha co-cheangailte ri tuislidhean a tha sinn a’ sgrùdadh mar-thà. Ma chuireas tu thugainn e, bheir sin comas dhuinn %1$s a dhèanamh nas fheàrr. Ma dhùineas tu am brath seo, thèid an aithisg seo a leigeil seachad.</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">Tha aithisgean tuislidh agad, %1$d dhiubh, nach deach a chuir fhathast ach a tha co-cheangailte ri tuislidhean a tha sinn a’ sgrùdadh mar-thà. Ma chuireas tu thugainn iad, bheir sin comas dhuinn %2$s a dhèanamh nas fheàrr. Ma dhùineas tu am brath seo, thèid na h-aithisgean seo a leigeil seachad.</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Cuir aithisgean tuislidh gu fèin-obrachail</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Dùin</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">Dùin</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Na seall seo a-rithist</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">Cuir</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Cuir a-steach aithisg tuislidh</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">Ma chuireas tu aithisgean tuislidh thugainn, bidh e nas fhasa dhuinn diagnosachd a dhèanamh air duilgheasan sa bhrabhsair is an cur ceart. Dh’fhaoidte gum bi dàta pearsanta no dìomhair sna h-aithisgean seo. %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Barrachd fiosrachaidh</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Barrachd fiosrachaidh</string>
+  
   <!--
     Bookmarks
 

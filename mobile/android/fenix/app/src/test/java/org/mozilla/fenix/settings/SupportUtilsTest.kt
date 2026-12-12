@@ -47,12 +47,18 @@ class SupportUtilsTest {
     @Test
     fun getGenericSumoURLForTopic() {
         assertEquals(
-            "https://support.mozilla.org/en-GB/kb/faq-android",
-            SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.HELP, Locale.Builder().setLanguage("en").setRegion("GB").build()),
+            "https://support.mozilla.org/en-GB/kb/how-set-firefox-sync-firefox-android",
+            SupportUtils.getGenericSumoURLForTopic(
+                SupportUtils.SumoTopic.SYNC_SETUP,
+                Locale.Builder().setLanguage("en").setRegion("GB").build(),
+            ),
         )
         assertEquals(
-            "https://support.mozilla.org/de/kb/your-rights",
-            SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.YOUR_RIGHTS, Locale.forLanguageTag("de")),
+            "https://support.mozilla.org/de/kb/unsigned-addons",
+            SupportUtils.getGenericSumoURLForTopic(
+                SupportUtils.SumoTopic.UNSIGNED_ADDONS,
+                Locale.forLanguageTag("de"),
+            ),
         )
     }
 
@@ -60,11 +66,17 @@ class SupportUtilsTest {
     fun getMozillaPageUrl() {
         assertEquals(
             "https://www.mozilla.org/en-US/about/manifesto/",
-            SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.MANIFESTO, Locale.Builder().setLanguage("en").setRegion("US").build()),
+            SupportUtils.getMozillaPageUrl(
+                SupportUtils.MozillaPage.MANIFESTO,
+                Locale.Builder().setLanguage("en").setRegion("US").build(),
+            ),
         )
         assertEquals(
-            "https://www.mozilla.org/zh/privacy/firefox/",
-            SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE, Locale.forLanguageTag("zh")),
+            "https://www.mozilla.org/zh/about/manifesto/",
+            SupportUtils.getMozillaPageUrl(
+                SupportUtils.MozillaPage.MANIFESTO,
+                Locale.forLanguageTag("zh"),
+            ),
         )
     }
 

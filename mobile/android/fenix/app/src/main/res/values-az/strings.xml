@@ -144,7 +144,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">Dil</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Məlumat yığma</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB ilə məsafəli sazlama</string>
   <!-- Preference title for switch preference to show search suggestions -->

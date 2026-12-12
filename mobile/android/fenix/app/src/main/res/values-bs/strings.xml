@@ -378,11 +378,11 @@
   <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_title">%s treba ponovo pokrenuti</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
-  <string name="startup_crash_body">Došlo je do problema pri otvaranju %s.\n\nSlanje izvještaja o padu programa nam pomaže da dijagnosticiramo i riješimo probleme s preglednikom. Izvještaji mogu sadržavati lične ili osjetljive podatke.</string>
+  
   <!-- Button text to submit a startup crash report -->
-  <string name="startup_crash_positive">Pošalji izvještaj o rušenju</string>
+  
   <!-- Button text to continue and not send a startup crash report -->
-  <string name="startup_crash_negative">Ne hvala</string>
+  
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_restart">Ponovo otvori %s</string>
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
@@ -574,7 +574,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Prijevodi</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Kolekcije podataka</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Udaljeno debagiranje preko USB-a</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -866,12 +866,11 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="crash_reporting_snack_bar_message">Izvještaj poslan</string>
+  
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">Saznajte više o izvještajima o padu</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">Izvještaji o padu programa</string>
-  <string name="crash_reporting_description">Izvještaji o padu programa nam omogućavaju da dijagnosticiramo i popravimo probleme s pretraživačem. Izvještaji mogu uključivati lične ili osjetljive podatke.</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1320,34 +1319,33 @@
   -->
   <string name="tab_crash_title_2">Oprostite. %1$s ne može učitati stranicu.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Pošalji izvještaj o rušenju Mozilla-i</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Zatvori tab</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">Vrati tab</string>
   <!-- Unsubmitted crash dialog title, %s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_dialog_title_2">%s se srušio. Poslati izvještaj?</string>
+  
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">Imate neposlani izvještaj o padu programa koji se odnosi na padove programa koji se istražuju. Slanjem ovog izvještaja pomoći ćete nam da poboljšamo %1$s. Zatvaranjem ove obavijesti ignorišete ovaj izvještaj.</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">Imate neposlane izvještaje o padu programa (%1$d) koji se odnose na padove programa koji se istražuju. Njihovo slanje će nam pomoći da poboljšamo %2$s. Zatvaranjem ove obavijesti ignorišete ove izvještaje.</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">Automatski šalji izvještaje o padu</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">Zatvori</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button_2">ZATVORI</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">Ne prikazuj više</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button_2">POŠALJI</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">Pošalji izvještaj o padu</string>
+  
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
-  <string name="unsubmitted_crash_dialog_body">Izvještaji o padu programa nam pomažu da dijagnosticiramo i riješimo probleme s preglednikom. Izvještaji mogu sadržavati lične ili osjetljive podatke. %s</string>
-  <string name="unsubmitted_crash_dialog_learn_more">Saznajte više</string>
+
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">Saznajte više</string>
+  
   <!--
     Bookmarks
 

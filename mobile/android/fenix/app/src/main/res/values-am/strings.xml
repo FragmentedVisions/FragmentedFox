@@ -499,7 +499,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">ትርጉሞች</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">የውሂብ መሰብሰብ</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">በUSB የርቀት ማረም</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -777,10 +777,9 @@
   <!-- Preference description for marketing data collection. Note: The words "Firefox" should NOT be translated -->
   <!-- Preference switch for daily usage ping data collection -->
   <!-- Text for sumo link to learn more about crash reports in data collection screen -->
-  <string name="preferences_crashes_learn_more">ስለብልሽት ሪፖርቶች የበለጠ ይረዱ</string>
+  
   <!-- Title Headers for data collection settings screen -->
-  <string name="crash_reports_data_category">የብልሽት ሪፖርቶች</string>
-  <string name="crash_reporting_description">የብልሽት ሪፖርቶች በአሳሹ ላይ ችግሮችን እንድንመረምር እና እንድናስተካክል ያስችሉናል። ሪፖርቶች ግላዊ ወይም ሚስጥራዊ መረጃዎችን ሊያካትቱ ይችላሉ።</string>
+
   <!-- Section title for campaign measurement in data collections screen -->
   <!-- Preference switch for campaign measurement data (marketing data) collection -->
   <!--
@@ -1192,25 +1191,25 @@
   -->
   <string name="tab_crash_title_2">አዝናለሁ። %1$s ያንን ገጽ መጫን አይችልም።</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">የብልሽት ሪፖርት ወደ ሞዚላ ይላኩ</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ትርን ዝጋ</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">ትርን ወደነበረበት መልስ</string>
   <!-- Single unsubmitted crash matching remote settings. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_title">እየተመረመሩ ካሉ ብልሽቶች ጋር የተያያዘ ያልተላከ የብልሽት ሪፖርት አለዎት። እሱን መላክ %1$sን እንድናሻሽል ይረዳናል። ይህን ማሳወቂያ መዝጋት ይህንን ሪፖርት ችላ ይለዋል።</string>
+  
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
-  <string name="unsubmitted_crashes_requested_by_devs_dialog_title">እየተመረመሩ ካሉ ብልሽቶች ጋር የተያያዙ ያልተላኩ የብልሽት ሪፖርቶች አሉዎት (%1$d) ። እነሱን መላክ %2$sን እንድናሻሽል ይረዳናል። ይህን ማሳወቂያ መዝጋት እነዚህን ሪፖርቶች ችላ ይላቸዋል።</string>
+  
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">የብልሽት ሪፖርቶችን በራስ-ሰር ይላኩ</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">ዝጋ</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">ዳግም አታሳይ</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">የብልሽት ሪፖርት ላክ</string>
+  
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">ተጨማሪ ይወቁ</string>
+  
   <!--
     Bookmarks
 

@@ -156,7 +156,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">ભાષા</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">માહિતી સંગ્રહ</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB દ્વારા રિમોટ ડિબગીંગ</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -315,7 +315,7 @@
   -->
   <string name="tab_crash_title_2">માફ કરશો. %1$s તે પૃષ્ઠને લોડ કરી શકતા નથી.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Mozilla પર ક્રેશ રિપોર્ટ મોકલો</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ટૅબ બંધ કરો</string>
   <!-- Restore tab button text on the tab crash page -->

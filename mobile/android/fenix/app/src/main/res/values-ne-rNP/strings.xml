@@ -192,7 +192,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">भाषा</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">डाटा सङ्कलन</string>
+  
   <!-- Preference title for switch preference to show search suggestions -->
   <string name="preferences_show_search_suggestions">खोजी सुझावहरु देखाउनुहोस्</string>
   <!-- Preference title for switch preference to show voice search button -->

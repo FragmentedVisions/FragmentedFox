@@ -373,7 +373,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">ante toki lipu</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">jo sona</string>
+  
   <!-- Preference title for switch preference to show search suggestions -->
   <string name="preferences_show_search_suggestions">o lukin e toki alasa ken</string>
   <!-- Preference title for switch preference to show voice search button -->
@@ -803,17 +803,17 @@
   -->
   <string name="tab_crash_title_2">pakala la ilo %1$s li ken ala pana e lipu ni.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">o pana e sona pakala tawa kulupu Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">o weka e poki</string>
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">o pini</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">o lukin lon tenpo ala</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">o pana e toki pakala</string>
+  
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">o sona</string>
+  
   <!-- Text for the cancel button on delete bookmark dialog -->
   <string name="bookmark_delete_negative">wile ala</string>
   <!-- Snackbar title that confirms a bookmark was saved into a folder. %s is the name of the folder the bookmark was saved into. -->

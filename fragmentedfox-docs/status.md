@@ -34,7 +34,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 
 ## On `NonStable--test` but not built yet
 
-None.
+- TLS, certificate, and HTTPS-Only fixes (`CertificatePicker`, `CertificateUtils`, `HttpsOnlyFragment`).
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

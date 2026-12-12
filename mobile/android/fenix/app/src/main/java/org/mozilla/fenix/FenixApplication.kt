@@ -125,7 +125,6 @@ import org.mozilla.fenix.theme.Theme.Private
 import org.mozilla.fenix.theme.ThemeProvider
 import org.mozilla.fenix.utils.Settings
 import org.mozilla.fenix.utils.isLargeScreenSize
-import org.mozilla.fenix.wallpapers.Wallpaper
 import java.util.Date
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToLong
@@ -377,10 +376,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             ),
             VisibilityLifecycleObserver(),
         )
-
-        CoroutineScope(IO).launch {
-            components.useCases.wallpaperUseCases.fetchCurrentWallpaperUseCase.invoke()
-        }
     }
 
     @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage
@@ -414,7 +409,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         queueRestoreLocale(queue)
         queueStorageMaintenance(queue)
         queueNimbusFetchInForeground(queue)
-        queueDownloadWallpapers(queue)
 
         queueCollectProcessExitInfo(queue)
     }
@@ -532,10 +526,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                 )
             }
         }
-
-    private fun queueDownloadWallpapers(queue: RunWhenReadyQueue) = runOnVisualCompleteness(queue) {
-        downloadWallpapers()
-    }
 
     @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage
     private fun queueCollectProcessExitInfo(queue: RunWhenReadyQueue) =
@@ -841,11 +831,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             tabViewSetting.set(settings.getTabViewPingString())
             closeTabSetting.set(settings.getTabTimeoutPingString())
 
-            val isDefaultTheCurrentWallpaper =
-                Wallpaper.nameIsDefault(settings.currentWallpaperName)
-
-            defaultWallpaper.set(isDefaultTheCurrentWallpaper)
-
             val notificationManagerCompat = NotificationManagerCompat.from(applicationContext)
             notificationsAllowed.set(notificationManagerCompat.areNotificationsEnabledSafe())
             marketingNotificationAllowed.set(
@@ -1098,13 +1083,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
 
     override val workManagerConfiguration
         get() = Builder().setMinimumLoggingLevel(INFO).build()
-
-    @OptIn(DelicateCoroutinesApi::class)
-    open fun downloadWallpapers() {
-        GlobalScope.launch {
-            components.useCases.wallpaperUseCases.initialize()
-        }
-    }
 
     @Composable
     override fun provideTheme(): Theme {

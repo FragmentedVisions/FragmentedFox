@@ -8,7 +8,6 @@ import android.content.Context
 import android.os.Bundle
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
-import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -19,7 +18,6 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.navigateWithBreadcrumb
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.utils.Settings
 import org.mozilla.fenix.utils.view.addToRadioGroup
@@ -96,18 +94,6 @@ class HomeSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
             isVisible = fenixSettings.showHomepageRecentlyVisitedSectionToggle
             isChecked = fenixSettings.historyMetadataUIFeature
             onPreferenceChangeListener = createMetricPreferenceChangeListener("recently_visited")
-        }
-
-        requirePreference<Preference>(R.string.pref_key_wallpapers).apply {
-            setOnPreferenceClickListener {
-                view?.findNavController()?.navigateWithBreadcrumb(
-                    directions = HomeSettingsFragmentDirections.actionHomeSettingsFragmentToWallpaperSettingsFragment(),
-                    navigateFrom = "HomeSettingsFragment",
-                    navigateTo = "ActionHomeSettingsFragmentToWallpaperSettingsFragment",
-                    crashReporter = fenixComponents.analytics.crashReporter,
-                )
-                true
-            }
         }
 
         setupOpeningScreenPreferences()

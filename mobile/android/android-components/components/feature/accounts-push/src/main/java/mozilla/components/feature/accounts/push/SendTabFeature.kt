@@ -11,16 +11,11 @@ import mozilla.components.concept.sync.AccountEventsObserver
 import mozilla.components.concept.sync.Device
 import mozilla.components.concept.sync.DeviceCommandIncoming
 import mozilla.components.concept.sync.TabData
-import mozilla.components.feature.push.AutoPushFeature
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.support.base.log.logger.Logger
 
 /**
- * A feature that uses the [FxaAccountManager] to receive tabs.
- *
- * Adding push support with [AutoPushFeature] will allow for the account to be notified immediately.
- * If the push components are not used, the feature can still function
- * while tabs would only be received when refreshing the device state.
+ * A feature that uses the [FxaAccountManager] to receive tabs when refreshing device state.
  *
  * See [SendTabUseCases] for the ability to send tabs to other devices.
  *

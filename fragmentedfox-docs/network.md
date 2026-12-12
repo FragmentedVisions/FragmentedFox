@@ -19,7 +19,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | Download reputation lookups | `browser.safebrowsing.downloads.remote.enabled` false |
 | Link prefetch | `network.prefetch-next` false |
 | Look-ahead connections and DNS lookups | `network.http.speculative-parallel-limit` 0 and `network.dns.disablePrefetch` / `disablePrefetchFromHTTPS` true, in `geckoview-prefs.js`. Pages that ask the browser to preconnect to other sites (`<link rel=preconnect>`) are ignored too |
-| Region lookup (Mozilla Location Service) | no token in this build, so the offline default is used |
+| Region lookup (Mozilla Location Service) | `MozillaLocationService` and `MLS_TOKEN` removed; `Core.locationService` uses `LocationService.default()` |
 | WebRTC | disabled at build time and by pref |
 | Oblivious HTTP gateway and relay | `network.ohttp.configURL` and `relayURL` are empty in `geckoview-prefs.js`, so the engine cannot reach Mozilla's gateway (`mozgcp.net`) or relay (`fastly-edge.com`) |
 | Mozilla VPN (IP Protection) | engine code is not built for Android, and the `vpn.mozilla.org` endpoint pref is gone |
@@ -59,7 +59,7 @@ Plain HTTP from the app's own Java code is refused except for localhost. Pages a
 
 ## Wallpapers
 
-The app downloads wallpapers at start-up from `BuildConfig.WALLPAPER_URL`. That value comes from a `.wallpaper_url` file that our builds do not have, so it is empty and nothing is fetched.
+The wallpapers downloader, picker and `BuildConfig.WALLPAPER_URL` are removed; nothing is fetched at start-up.
 
 ## Not contacted on Android
 

@@ -165,7 +165,17 @@
     "contileContextId",
     "SentFromFirefoxManager",
     "LinkSharingFragment",
-    "showFirefoxJpGuideDefaultSite"
+    "showFirefoxJpGuideDefaultSite",
+    "components:concept-push",
+    "components:feature-push",
+    "FxaPushSupportFeature",
+    "MozillaLocationService",
+    "MLS_TOKEN",
+    "WALLPAPER_URL",
+    "org\\.mozilla\\.fenix\\.wallpapers",
+    "WallpaperSettingsFragment",
+    "WallpaperOnboardingDialogFragment",
+    "pref_key_wallpapers"
   ],
   "permissions": [
     "com.adjust.preinstall.READ_PERMISSION"

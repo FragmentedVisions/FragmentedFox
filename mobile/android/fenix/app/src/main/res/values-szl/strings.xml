@@ -387,29 +387,19 @@
   <string name="customize_toggle_recently_visited">Niydowno nawiedzōne</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">Tapety</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">Tapeta: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">Niy szło pobrać tapety</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">Sprōbuj jeszcze roz</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">Niy szło zmiynić tapety</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">Przewiydz sie wiyncyj</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
-  <string name="wallpaper_classic_title">Klasyczny %s</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">Sprōbuj kapki farby</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">Ôbier se tapeta, co ci pasuje.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">Wezdrzij na inksze tapety</string>
   <!--
     Account Preferences
 

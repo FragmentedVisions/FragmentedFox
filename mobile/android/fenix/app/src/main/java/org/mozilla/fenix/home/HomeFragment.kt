@@ -92,7 +92,6 @@ import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.tabClosedUndoMessage
 import org.mozilla.fenix.home.bookmarks.BookmarksFeature
 import org.mozilla.fenix.home.bookmarks.controller.DefaultBookmarksController
-import org.mozilla.fenix.home.ext.showWallpaperOnboardingDialog
 import org.mozilla.fenix.home.logo.TrackingProtectionController
 import org.mozilla.fenix.home.privatebrowsing.controller.DefaultPrivateBrowsingController
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabFeature
@@ -118,7 +117,6 @@ import org.mozilla.fenix.home.topsites.TopSitesBinding
 import org.mozilla.fenix.home.topsites.controller.DefaultTopSiteController
 import org.mozilla.fenix.home.topsites.getTopSitesConfig
 import org.mozilla.fenix.home.ui.Homepage
-import org.mozilla.fenix.home.ui.WallpaperBackground
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.pbmlock.NavigationOrigin
 import org.mozilla.fenix.pbmlock.observePrivateModeLock
@@ -135,7 +133,6 @@ import org.mozilla.fenix.utils.Settings
 import org.mozilla.fenix.utils.allowUndo
 import org.mozilla.fenix.utils.getUndoDelay
 import org.mozilla.fenix.utils.showAddSearchWidgetPromptIfSupported
-import org.mozilla.fenix.wallpapers.Wallpaper
 import java.lang.ref.WeakReference
 
 /**
@@ -284,7 +281,6 @@ class HomeFragment : Fragment() {
         if (homepageEdgeToEdgeFeature.get() == null) {
             homepageEdgeToEdgeFeature.set(
                 feature = HomepageEdgeToEdgeFeature(
-                    appStore = requireComponents.appStore,
                     activity = activity,
                     settings = activity.components.settings,
                     browsingModeManager = browsingModeManager,
@@ -396,23 +392,6 @@ class HomeFragment : Fragment() {
                 val isToolbarAtTop = settings.toolbarPosition == ToolbarPosition.TOP
 
                 Box(modifier = Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
-                    if (!appState.value.mode.isPrivate) {
-                        WallpaperBackground(
-                            wallpaper = appState.value.wallpaperState.currentWallpaper,
-                            loadBitmap = components.useCases.wallpaperUseCases.loadBitmap::invoke,
-                            onLoadFailed = {
-                                requireComponents.settings.currentWallpaperTextColor = 0L
-                                showComposeSnackbar(
-                                    SnackbarState(
-                                        message = resources.getString(
-                                            R.string.wallpaper_select_error_snackbar_message,
-                                        ),
-                                    ),
-                                )
-                            },
-                        )
-                    }
-
                     Scaffold(
                         modifier = Modifier
                             .fillMaxSize()
@@ -482,14 +461,6 @@ class HomeFragment : Fragment() {
         val components = requireContext().components
         val appStore = components.appStore
         val appState = appStore.state
-
-        with(components.settings) {
-            if (showWallpaperOnboardingDialog()) {
-                sessionControlInteractor.showWallpapersOnboardingDialog(
-                    appState.wallpaperState,
-                )
-            }
-        }
 
         if (!appStore.state.mode.isPrivate) {
             sessionControlInteractor.reportSessionMetrics(state = appState)
@@ -703,9 +674,7 @@ class HomeFragment : Fragment() {
     }
 
     internal fun isEdgeToEdgeBackgroundEnabled(): Boolean {
-        val settings = requireComponents.settings
-        return settings.enableHomepageEdgeToEdgeBackgroundFeature &&
-                settings.currentWallpaperName == Wallpaper.EDGE_TO_EDGE
+        return requireComponents.settings.enableHomepageEdgeToEdgeBackgroundFeature
     }
 
     private fun initializeAwesomeBarComposable(

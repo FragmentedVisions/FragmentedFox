@@ -37,6 +37,8 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 - TLS, certificate, and HTTPS-Only fixes (`CertificatePicker`, `CertificateUtils`, `HttpsOnlyFragment`).
 - Crash reporting cleanup: removed `mozilla.components.lib.crash.service`, generated `CrashReport.kt` build inclusion, `GeckoCrashPullDelegate`, `DataChoices` settings screen, crash upload/prompt UI, and unused prefs/strings while preserving local-only `About → Crashes`, tab recovery, and restart-only `StartupCrashActivity`.
 - Leftover Mozilla artwork and links cleanup: regenerated `ic_onboarding_welcome.xml`, `nova_onboarding_sync_qr.xml`, and `fenix_search_widget.webp` (all variants), deleted unused Mozilla drawables and `keep.xml`, and updated onboarding/preview fallback URLs and `SupportUtils`.
+- Dead Push & Location modules removed: deleted `concept-push`, `feature-push`, `FxaPushSupportFeature` (keeping FxA Sync tab features in `feature-accounts-push`), `MozillaLocationService`, and `BuildConfig.MLS_TOKEN`.
+- Wallpapers downloader and picker removed: deleted `wallpapers/`, `settings/wallpaper/`, `WallpaperOnboardingDialogFragment`, `WallpaperBackground`, `WallpapersUseCases`, `WALLPAPER_URL`, startup fetch/download hooks, menu/settings entries, prefs, strings across all locales, metrics, and tests (keeping default edge-to-edge home background).
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

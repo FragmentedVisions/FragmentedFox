@@ -15,13 +15,12 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.wallpapers.Wallpaper
 
 /**
  * Represents the colors for the tab strip.
  *
  * @property backgroundBrush The brush used to paint the tab strip background. Use
- * [SolidColor] with a transparent color to let edge-to-edge wallpapers show through,
+ * [SolidColor] with a transparent color to let the edge-to-edge background show through,
  * or a gradient brush for the standard tab strip background.
  * @property tabItemBackgroundColors The background colors of the tab strip items.
  */
@@ -66,9 +65,7 @@ data class TabStripColors(
             settings: Settings,
         ): TabStripColors {
             val isPrivate = browsingModeManager.mode.isPrivate
-            val isEdgeToEdgeBackgroundEnabled =
-                settings.enableHomepageEdgeToEdgeBackgroundFeature &&
-                        settings.currentWallpaperName == Wallpaper.EDGE_TO_EDGE
+            val isEdgeToEdgeBackgroundEnabled = settings.enableHomepageEdgeToEdgeBackgroundFeature
             val isSearching = toolbarState?.let {
                 it.isEditMode() && it.editState.query.current.isNotEmpty()
             }

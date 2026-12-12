@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -84,7 +85,6 @@ import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.Theme
 import org.mozilla.fenix.trackingprotection.TrackersBlockedCard
 import org.mozilla.fenix.utils.isLargeScreenSize
-import org.mozilla.fenix.wallpapers.WallpaperState
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -493,9 +493,9 @@ private fun HomepagePreview() {
                     firstFrameDrawn = true,
                     setupChecklistState = null,
                     topSiteColors = TopSiteColors.colors(),
-                    cardBackgroundColor = WallpaperState.default.cardBackgroundColor,
-                    buttonTextColor = WallpaperState.default.buttonTextColor,
-                    buttonBackgroundColor = WallpaperState.default.buttonBackgroundColor,
+                    cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
+                    buttonTextColor = ButtonDefaults.buttonColors().contentColor,
+                    buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
                     isSearchInProgress = false,
                     bottomPadding = 68,
                     showTopSitesHeader = true,
@@ -542,9 +542,9 @@ private fun HomepagePreviewCollections() {
                     firstFrameDrawn = true,
                     setupChecklistState = null,
                     topSiteColors = TopSiteColors.colors(),
-                    cardBackgroundColor = WallpaperState.default.cardBackgroundColor,
-                    buttonTextColor = WallpaperState.default.buttonTextColor,
-                    buttonBackgroundColor = WallpaperState.default.buttonBackgroundColor,
+                    cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
+                    buttonTextColor = ButtonDefaults.buttonColors().contentColor,
+                    buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
                     isSearchInProgress = false,
                     bottomPadding = 68,
                     showTopSitesHeader = true,
@@ -591,9 +591,9 @@ private fun MinimalHomepagePreview() {
                     firstFrameDrawn = true,
                     setupChecklistState = null,
                     topSiteColors = TopSiteColors.colors(),
-                    cardBackgroundColor = WallpaperState.default.cardBackgroundColor,
-                    buttonTextColor = WallpaperState.default.buttonTextColor,
-                    buttonBackgroundColor = WallpaperState.default.buttonBackgroundColor,
+                    cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
+                    buttonTextColor = ButtonDefaults.buttonColors().contentColor,
+                    buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
                     isSearchInProgress = false,
                     bottomPadding = 68,
                     showTopSitesHeader = true,

@@ -306,9 +306,7 @@
   -->
   <string name="customize_toggle_recently_visited">ఇటీవల చూసినవి</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">మళ్ళీ ప్రయత్నించు</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">ఇంకా తెలుసుకోండి</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">ఇప్పుడు సింక్ చేయి</string>
   <!-- Preference category for sync -->

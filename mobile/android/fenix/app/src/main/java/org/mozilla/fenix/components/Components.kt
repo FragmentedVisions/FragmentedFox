@@ -116,8 +116,6 @@ class Components(private val context: Context) {
             lastSavedFolderCache = lazyMonitored { context.components.settings.lastSavedFolderCache },
             syncedTabsCommands = lazyMonitored { backgroundServices.syncedTabsCommands },
             appStore = lazyMonitored { appStore },
-            client = lazyMonitored { core.client },
-            strictMode = lazyMonitored { strictMode },
         )
     }
 

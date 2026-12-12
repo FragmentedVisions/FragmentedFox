@@ -33,7 +33,6 @@ import org.mozilla.fenix.home.search.HomeSearchInteractor
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
 import org.mozilla.fenix.settings.SupportUtils
-import org.mozilla.fenix.wallpapers.WallpaperState
 import java.io.File
 import java.util.UUID
 import kotlin.random.Random
@@ -58,10 +57,6 @@ internal object FakeHomepagePreview {
             override fun reportSessionMetrics(state: AppState) { /* no op */ }
 
             override fun onNavigateSearch() { /* no op */ }
-
-            override fun showWallpapersOnboardingDialog(state: WallpaperState): Boolean {
-                return false
-            }
 
             override fun onChecklistItemClicked(item: ChecklistItem) { /* no op */ }
 

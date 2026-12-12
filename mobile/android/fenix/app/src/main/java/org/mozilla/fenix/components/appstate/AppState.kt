@@ -22,7 +22,6 @@ import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
 import org.mozilla.fenix.home.recenttabs.RecentTab
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
 import org.mozilla.fenix.library.history.PendingDeletionHistory
-import org.mozilla.fenix.wallpapers.WallpaperState
 
 /**
  * Global application specific state that needs to live as long as the app (or longer than a Fragment).
@@ -50,7 +49,6 @@ import org.mozilla.fenix.wallpapers.WallpaperState
  * @property recentHistory The list of [RecentlyVisitedItem]s.
  * @property pendingDeletionHistoryItems The set of History items marked for removal in the UI,
  * awaiting to be removed once the Undo snackbar hides away.
- * @property wallpaperState The [WallpaperState] to display in the [HomeFragment].
  * @property standardSnackbarError A snackbar error message to display.
  * @property readerViewState The [ReaderViewState] to display.
  * @property snackbarState The [SnackbarState] to display.
@@ -83,7 +81,6 @@ data class AppState(
     val bookmarks: List<Bookmark> = emptyList(),
     val recentHistory: List<RecentlyVisitedItem> = emptyList(),
     val pendingDeletionHistoryItems: Set<PendingDeletionHistory> = emptySet(),
-    val wallpaperState: WallpaperState = WallpaperState.default,
     val standardSnackbarError: StandardSnackbarError? = null,
     val readerViewState: ReaderViewState = ReaderViewState.None,
     val snackbarState: SnackbarState = SnackbarState.None(),

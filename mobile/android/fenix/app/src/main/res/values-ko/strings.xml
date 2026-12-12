@@ -854,38 +854,24 @@
   <!-- Title for the customize home screen section with Pocket. -->
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">배경 화면</string>
   <!-- Label for the menu item that opens the wallpaper settings screen. -->
-  <string name="browser_menu_change_wallpaper">배경 화면 변경</string>
   <!-- Title for the customize home screen section that toggles the Homepage sports widget. -->
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">배경 화면 항목: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">배경 화면을 다운로드할 수 없음</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">다시 시도</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">배경 화면을 변경할 수 없음</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">더 알아보기</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
-  <string name="wallpaper_classic_title">클래식 %s</string>
   <!-- Text for artist series wallpapers title. "Artist series" represents a collection of artist collaborated wallpapers. -->
-  <string name="wallpaper_artist_series_title">아티스트 시리즈</string>
   <!-- Description text for the artist series wallpapers with learn more link. %s is a learn more link using wallpaper_learn_more as text. "Independent voices" is the name of the wallpaper collection -->
-  <string name="wallpaper_artist_series_description_with_learn_more">독립적인 목소리 모음. %s</string>
   <!-- Description text for the artist series wallpapers. "Independent voices" is the name of the wallpaper collection -->
-  <string name="wallpaper_artist_series_description">독립적인 목소리 모음.</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">다채로운 색상 체험</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">나를 표현하는 배경 화면을 선택하세요.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">더 많은 배경 화면 살펴보기</string>
   <!--
     Icon picker
 
@@ -3049,7 +3035,6 @@
   <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
   <string name="a11y_action_label_expand">펼치기</string>
   <!-- Action label for links to a website containing documentation about a wallpaper collection. Talkback will append this to say "Double tap to open link to learn more about this collection". -->
-  <string name="a11y_action_label_wallpaper_collection_learn_more">이 모음집에 대해 더 알아보려면 링크 열기</string>
   <!-- Translations feature -->
 
   <!--

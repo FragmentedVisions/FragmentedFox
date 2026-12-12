@@ -516,35 +516,22 @@
   <string name="customize_toggle_recently_visited">حالیہ ݙٹھے</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">وال پیپرز</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">وال پیپر آئٹم: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">وال پیپر ڈاؤن لوڈ کائنی سڳا</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">ولدا کوشش کرو</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">وال پیپر کائنی وٹا سڳا</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">ٻیا سِکھو</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
-  <string name="wallpaper_classic_title">کلاسیکل %s</string>
   <!-- Text for artist series wallpapers title. "Artist series" represents a collection of artist collaborated wallpapers. -->
-  <string name="wallpaper_artist_series_title">آرٹسٹ سیریز</string>
   <!-- Description text for the artist series wallpapers with learn more link. %s is a learn more link using wallpaper_learn_more as text. "Independent voices" is the name of the wallpaper collection -->
-  <string name="wallpaper_artist_series_description_with_learn_more">آزاد آوازاں دا مجموعہ۔ %s</string>
   <!-- Description text for the artist series wallpapers. "Independent voices" is the name of the wallpaper collection -->
-  <string name="wallpaper_artist_series_description">آزاد آوازاں دا مجموعہ۔</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">رنگ دا تُرکا ازماؤ</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">ہک وال پیپر چُݨو جہڑا تہاݙے نال الاوے۔</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">ٻئے وال پیپر پھلورو</string>
   <!--
     Extension process crash dialog to user
 
@@ -1843,7 +1830,6 @@
   <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
   <string name="a11y_action_label_expand">کھنڈاؤ</string>
   <!-- Action label for links to a website containing documentation about a wallpaper collection. Talkback will append this to say "Double tap to open link to learn more about this collection". -->
-  <string name="a11y_action_label_wallpaper_collection_learn_more">ایں مجموعے بارے ٻیا سکھݨ کیتے لنک کھولو</string>
   <!-- Translations feature -->
 
   <!--

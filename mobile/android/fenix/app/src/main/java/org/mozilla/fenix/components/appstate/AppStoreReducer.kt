@@ -104,25 +104,6 @@ internal object AppStoreReducer {
 
         is AppAction.UndoPendingDeletionSet ->
             state.copy(pendingDeletionHistoryItems = state.pendingDeletionHistoryItems - action.historyItems)
-        is AppAction.WallpaperAction.UpdateCurrentWallpaper ->
-            state.copy(
-                wallpaperState = state.wallpaperState.copy(currentWallpaper = action.wallpaper),
-            )
-        is AppAction.WallpaperAction.UpdateAvailableWallpapers ->
-            state.copy(
-                wallpaperState = state.wallpaperState.copy(availableWallpapers = action.wallpapers),
-            )
-        is AppAction.WallpaperAction.UpdateWallpaperDownloadState -> {
-            val wallpapers = state.wallpaperState.availableWallpapers.map {
-                if (it.name == action.wallpaper.name) {
-                    it.copy(assetsFileState = action.imageState)
-                } else {
-                    it
-                }
-            }
-            val wallpaperState = state.wallpaperState.copy(availableWallpapers = wallpapers)
-            state.copy(wallpaperState = wallpaperState)
-        }
         is AppAction.AppLifecycleAction.StartAction -> { state } // noop
         is AppAction.AppLifecycleAction.ResumeAction -> {
             state.copy(isForeground = true)

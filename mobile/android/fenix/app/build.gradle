@@ -359,14 +359,6 @@ android.defaultConfig.with {
 
     buildConfigField 'boolean', 'LEAKCANARY', 'false'
 
-    // The remaining fields do not depend on the build type.
-    try {
-        def token = new File("${rootDir}/.mls_token").text.trim()
-        buildConfigField 'String', 'MLS_TOKEN', '"' + token + '"'
-    } catch (FileNotFoundException ignored) {
-        buildConfigField 'String', 'MLS_TOKEN', '""'
-    }
-
     if (gradle.hasProperty("localProperties.glean.custom.server.url")) {
         def url = gradle.getProperty("localProperties.glean.custom.server.url")
         buildConfigField 'String', 'GLEAN_CUSTOM_URL', url
@@ -378,13 +370,6 @@ android.defaultConfig.with {
         buildConfigField 'Boolean', 'MOZILLA_OFFICIAL', 'true'
     } else {
         buildConfigField 'Boolean', 'MOZILLA_OFFICIAL', 'false'
-    }
-
-    try {
-        def token = new File("${rootDir}/.wallpaper_url").text.trim()
-        buildConfigField 'String', 'WALLPAPER_URL', '"' + token + '"'
-    } catch (FileNotFoundException ignored) {
-        buildConfigField 'String', 'WALLPAPER_URL', '""'
     }
 }
 

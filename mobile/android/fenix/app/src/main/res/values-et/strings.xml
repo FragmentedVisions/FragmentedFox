@@ -454,15 +454,12 @@
   <string name="customize_toggle_recently_visited">Hiljuti külastatud</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">Taustapildid</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">Taustapilt: %1$s</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">Lisateave</string>
   <!--
     Account Preferences
 

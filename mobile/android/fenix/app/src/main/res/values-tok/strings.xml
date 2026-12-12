@@ -434,27 +434,18 @@
   -->
   <string name="customize_toggle_recently_visited">lukin poka</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">selo kule</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">selo kule: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">pakala la mi ken ala kama jo e selo kule</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">o sin</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">pakala la mi ken ala ante e selo kule</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">o sona</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">o alasa e kule pona</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">o alasa e selo lipu pona a.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">o lukin e selo lipu ante</string>
   <!--
     Icon picker
 

@@ -25,7 +25,6 @@ import org.mozilla.fenix.home.recentvisits.controller.RecentVisitsController
 import org.mozilla.fenix.home.search.HomeSearchController
 import org.mozilla.fenix.home.toolbar.ToolbarController
 import org.mozilla.fenix.home.topsites.controller.TopSiteController
-import org.mozilla.fenix.wallpapers.WallpaperState
 
 /**
  * Interface for tab related actions in the [SessionControlInteractor].
@@ -113,20 +112,6 @@ interface CollectionInteractor {
      * Opens the collection creator
      */
     fun onAddTabsToCollectionTapped()
-}
-
-/**
- * Interface for wallpaper related actions.
- */
-interface WallpaperInteractor {
-    /**
-     * Show Wallpapers onboarding dialog to onboard users about the feature if conditions are met.
-     * Returns true if the call has been passed down to the controller.
-     *
-     * @param state The wallpaper state.
-     * @return Whether the onboarding dialog is currently shown.
-     */
-    fun showWallpapersOnboardingDialog(state: WallpaperState): Boolean
 }
 
 /**
@@ -232,10 +217,6 @@ class SessionControlInteractor(
 
     override fun onSaveShortcut(title: String, url: String) {
         topSiteController.handleSaveShortcut(title = title, url = url)
-    }
-
-    override fun showWallpapersOnboardingDialog(state: WallpaperState): Boolean {
-        return controller.handleShowWallpapersOnboardingDialog(state)
     }
 
     override fun onChecklistItemClicked(item: ChecklistItem) {

@@ -266,7 +266,6 @@
   -->
   <string name="customize_toggle_recently_visited">حال ہی میں ملاحظہ کی گئی</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">وال پیپرز</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">ابھی sync کریں</string>
   <!-- Preference category for sync -->

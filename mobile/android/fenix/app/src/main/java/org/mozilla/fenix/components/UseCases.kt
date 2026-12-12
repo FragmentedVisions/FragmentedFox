@@ -5,10 +5,8 @@
 package org.mozilla.fenix.components
 
 import android.content.Context
-import android.os.StrictMode
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
-import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.storage.BookmarksStorage
 import mozilla.components.concept.storage.HistoryStorage
 import mozilla.components.feature.accounts.push.CloseTabsUseCases
@@ -27,7 +25,6 @@ import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.top.sites.TopSitesStorage
 import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.lib.crash.CrashReporter
-import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.locale.LocaleUseCases
 import mozilla.components.support.utils.DefaultDownloadFileUtils
 import org.mozilla.fenix.HomeActivity
@@ -40,10 +37,8 @@ import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.pbmlock.PrivateBrowsingLockUseCases
-import org.mozilla.fenix.perf.StrictModeManager
 import org.mozilla.fenix.perf.lazyMonitored
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
-import org.mozilla.fenix.wallpapers.WallpapersUseCases
 
 /**
  * Component group for all use cases. Use cases are provided by feature
@@ -62,8 +57,6 @@ class UseCases(
     private val lastSavedFolderCache: Lazy<LastSavedFolderCache>,
     private val syncedTabsCommands: Lazy<SyncedTabsCommands>,
     appStore: Lazy<AppStore>,
-    client: Lazy<Client>,
-    strictMode: Lazy<StrictModeManager>,
 ) {
     /**
      * Use cases that provide engine interactions for a given browser session.
@@ -135,24 +128,6 @@ class UseCases(
      */
     val bookmarksUseCases by lazyMonitored {
         BookmarksUseCase(bookmarksStorage.value, historyStorage.value, lastSavedFolderCache.value)
-    }
-
-    val wallpaperUseCases by lazyMonitored {
-        // Required to even access context.filesDir property and to retrieve current locale
-        val (rootStorageDirectory, currentLocale) = strictMode.value.allowViolation(StrictMode::allowThreadDiskReads) {
-            val rootStorageDirectory = context.filesDir
-            val currentLocale = LocaleManager.getCurrentLocale(context)?.toLanguageTag()
-                ?: LocaleManager.getSystemDefault().toLanguageTag()
-            rootStorageDirectory to currentLocale
-        }
-        WallpapersUseCases(
-            context.components.settings,
-            rootStorageDirectory,
-            appStore.value,
-            client.value,
-            rootStorageDirectory,
-            currentLocale,
-        )
     }
 
     val closeSyncedTabsUseCases by lazyMonitored { CloseTabsUseCases(syncedTabsCommands.value) }

@@ -652,17 +652,11 @@
   <!-- Title for the customize home screen section with Pocket. -->
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">ផ្ទាំងរូបភាព</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">មិនអាចទាញយកផ្ទាំងរូបភាពបានទេ</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">ព្យាយាម​ម្ដងទៀត</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">មិនអាចប្ដូរផ្ទាំងរូបភាពបានទេ</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">ស្វែងយល់​បន្ថែម</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
-  <string name="wallpaper_classic_title">%s បុរាណ</string>
   <!--
     Icon picker
 

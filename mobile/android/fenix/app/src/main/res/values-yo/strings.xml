@@ -322,13 +322,11 @@
   <string name="customize_toggle_recently_visited">Ìṣàbẹ̀wò láìpẹ́</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">Àwọn ìṣẹ̀ṣọ́ ògiri</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">Ohun Ìṣẹ̀ṣọ́ ògiri: %1$s</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Ṣepọ̀ nísìyín</string>
   <!-- Preference category for sync -->

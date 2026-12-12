@@ -89,7 +89,7 @@ class IntentReceiverActivityTest {
     @Test
     fun `GIVEN a deeplink intent WHEN processing the intent THEN add the className HomeActivity`() =
         runTest {
-            val uri = "${BuildConfig.DEEP_LINK_SCHEME}://settings_wallpapers".toUri()
+            val uri = "${BuildConfig.DEEP_LINK_SCHEME}://settings_privacy".toUri()
             val intent = Intent("", uri)
             assertNull(Events.openedLink.testGetValue())
 

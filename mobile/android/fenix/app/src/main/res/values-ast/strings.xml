@@ -364,7 +364,6 @@
   <!-- Title for the customize home screen section with bookmarks. -->
   <string name="customize_toggle_bookmarks">Marcadores</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">Fondos de pantalla</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Sincronizar agora</string>
   <!-- Preference category for sync -->

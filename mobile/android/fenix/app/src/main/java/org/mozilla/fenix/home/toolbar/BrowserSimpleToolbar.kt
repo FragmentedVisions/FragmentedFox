@@ -9,15 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -35,7 +31,6 @@ import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.compose.browser.toolbar.store.DisplayState
 import mozilla.components.lib.state.ext.observeAsComposableState
-import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
@@ -45,12 +40,10 @@ import mozilla.components.ui.icons.R as iconsR
  * A simple browser toolbar that displays only the browser end actions configured in [store].
  *
  * @param store The [BrowserToolbarStore] to observe the UI state from.
- * @param appStore The [AppStore] to observe the wallpaper state from.
  */
 @Composable
 fun BrowserSimpleToolbar(
     store: BrowserToolbarStore,
-    appStore: AppStore,
 ) {
     val uiState by store.observeAsComposableState { it }
 
@@ -58,41 +51,23 @@ fun BrowserSimpleToolbar(
     val browserActionsEnd = uiState.displayState.browserActionsEnd
     val onInteraction: (BrowserToolbarEvent) -> Unit = { store.dispatch(it) }
 
-    val currentWallpaperTextColor = appStore.observeAsComposableState { state ->
-        state.wallpaperState.currentWallpaper.textColor
-    }
-    val defaultWallpaperTextColor = MaterialTheme.colorScheme.onSurface
-    val buttonsColor by remember(currentWallpaperTextColor.value) {
-        derivedStateOf {
-            currentWallpaperTextColor.value?.let { Color(it) } ?: defaultWallpaperTextColor
-        }
-    }
-    val materialColors = MaterialTheme.colorScheme
-    val colorScheme = remember(buttonsColor, materialColors) {
-        materialColors.copy(
-            onSurface = buttonsColor,
-        )
-    }
-
-    MaterialTheme(colorScheme = colorScheme) {
-        Row(
+    Row(
+        modifier = Modifier
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(
             modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(
-                modifier = Modifier
-                    .clickable { onInteraction(requireNotNull(pageOrigin.onClick)) }
-                    .height(64.dp)
-                    .weight(1f),
-            )
+                .clickable { onInteraction(requireNotNull(pageOrigin.onClick)) }
+                .height(64.dp)
+                .weight(1f),
+        )
 
-            if (browserActionsEnd.isNotEmpty()) {
-                ActionContainer(
-                    actions = browserActionsEnd,
-                    onInteraction = onInteraction,
-                )
-            }
+        if (browserActionsEnd.isNotEmpty()) {
+            ActionContainer(
+                actions = browserActionsEnd,
+                onInteraction = onInteraction,
+            )
         }
     }
 }
@@ -158,7 +133,7 @@ private fun SimpleBrowserToolbarPreview(actions: List<Action>, theme: Theme) {
     )
     FirefoxTheme(theme = theme) {
         Surface {
-            BrowserSimpleToolbar(store = store, appStore = AppStore())
+            BrowserSimpleToolbar(store = store)
         }
     }
 }

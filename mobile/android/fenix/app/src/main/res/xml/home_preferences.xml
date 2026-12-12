@@ -25,10 +25,6 @@
         android:key="@string/pref_key_history_metadata_feature"
         android:title="@string/customize_toggle_recently_visited" />
 
-    <androidx.preference.Preference
-        android:key="@string/pref_key_wallpapers"
-        android:title="@string/customize_wallpapers" />
-
     <androidx.preference.PreferenceCategory
         android:layout="@layout/preference_cat_style"
         android:title="@string/preferences_opening_screen"

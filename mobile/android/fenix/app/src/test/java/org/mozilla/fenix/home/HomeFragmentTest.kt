@@ -18,7 +18,6 @@ import org.mozilla.fenix.components.Core
 import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.wallpapers.Wallpaper
 
 class HomeFragmentTest {
 
@@ -47,29 +46,14 @@ class HomeFragmentTest {
     }
 
     @Test
-    fun `GIVEN default wallpaper is set WHEN isEdgeToEdgeBackgroundEnabled is called THEN return false`() {
-        every { settings.currentWallpaperName } returns Wallpaper.DEFAULT
-        assertFalse(homeFragment.isEdgeToEdgeBackgroundEnabled())
-    }
-
-    @Test
-    fun `GIVEN edgeToEdge is enabled by nimbus and wallpaper is EdgeToEdge WHEN isEdgeToEdgeBackgroundEnabled is called THEN return true`() {
+    fun `GIVEN edgeToEdge is enabled WHEN isEdgeToEdgeBackgroundEnabled is called THEN return true`() {
         every { settings.enableHomepageEdgeToEdgeBackgroundFeature } returns true
-        every { settings.currentWallpaperName } returns Wallpaper.EDGE_TO_EDGE
         assertTrue(homeFragment.isEdgeToEdgeBackgroundEnabled())
     }
 
     @Test
-    fun `GIVEN edgeToEdge is disabled by nimbus wallpaper is Default WHEN isEdgeToEdgeBackgroundEnabled is called THEN return true`() {
+    fun `GIVEN edgeToEdge is disabled WHEN isEdgeToEdgeBackgroundEnabled is called THEN return false`() {
         every { settings.enableHomepageEdgeToEdgeBackgroundFeature } returns false
-        every { settings.currentWallpaperName } returns Wallpaper.DEFAULT
-        assertFalse(homeFragment.isEdgeToEdgeBackgroundEnabled())
-    }
-
-    @Test
-    fun `GIVEN edgeToEdge is disabled by nimbus wallpaper is EdgeToEdge WHEN isEdgeToEdgeBackgroundEnabled is called THEN return true`() {
-        every { settings.enableHomepageEdgeToEdgeBackgroundFeature } returns false
-        every { settings.currentWallpaperName } returns Wallpaper.EDGE_TO_EDGE
         assertFalse(homeFragment.isEdgeToEdgeBackgroundEnabled())
     }
 }

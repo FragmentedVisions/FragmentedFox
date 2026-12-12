@@ -393,7 +393,6 @@ class TabPreview @JvmOverloads constructor(
                              ) {
                                  BrowserSimpleToolbar(
                                      store = browserToolbarStore,
-                                     appStore = context.components.appStore,
                                  )
                              } else if (context.components.settings.toolbarPosition == ToolbarPosition.TOP) {
                                  BrowserToolbar(

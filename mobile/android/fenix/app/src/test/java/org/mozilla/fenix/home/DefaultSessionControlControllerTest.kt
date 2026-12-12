@@ -54,10 +54,7 @@ import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.recenttabs.RecentTab
 import org.mozilla.fenix.home.sessioncontrol.DefaultSessionControlController
 import org.mozilla.fenix.home.sessioncontrol.SessionControlControllerCallback
-import org.mozilla.fenix.onboarding.WallpaperOnboardingDialogFragment.Companion.THUMBNAILS_SELECTION_COUNT
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.wallpapers.Wallpaper
-import org.mozilla.fenix.wallpapers.WallpaperState
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.lang.ref.WeakReference
@@ -393,75 +390,6 @@ class DefaultSessionControlControllerTest {
     }
 
     @Test
-    fun `GIVEN exactly the required amount of downloaded thumbnails with no errors WHEN handling wallpaper dialog THEN dialog is shown`() {
-        val wallpaperState = WallpaperState.default.copy(
-            availableWallpapers = makeFakeRemoteWallpapers(
-                THUMBNAILS_SELECTION_COUNT,
-                false,
-            ),
-        )
-        assertTrue(createController().handleShowWallpapersOnboardingDialog(wallpaperState))
-    }
-
-    @Test
-    fun `GIVEN more than required amount of downloaded thumbnails with no errors WHEN handling wallpaper dialog THEN dialog is shown`() {
-        val wallpaperState = WallpaperState.default.copy(
-            availableWallpapers = makeFakeRemoteWallpapers(
-                THUMBNAILS_SELECTION_COUNT,
-                false,
-            ),
-        )
-        assertTrue(createController().handleShowWallpapersOnboardingDialog(wallpaperState))
-    }
-
-    @Test
-    fun `GIVEN more than required amount of downloaded thumbnails with some errors WHEN handling wallpaper dialog THEN dialog is shown`() {
-        val wallpaperState = WallpaperState.default.copy(
-            availableWallpapers = makeFakeRemoteWallpapers(
-                THUMBNAILS_SELECTION_COUNT + 2,
-                true,
-            ),
-        )
-        assertTrue(createController().handleShowWallpapersOnboardingDialog(wallpaperState))
-    }
-
-    @Test
-    fun `GIVEN fewer than the required amount of downloaded thumbnails WHEN handling wallpaper dialog THEN the dialog is not shown`() {
-        val wallpaperState = WallpaperState.default.copy(
-            availableWallpapers = makeFakeRemoteWallpapers(
-                THUMBNAILS_SELECTION_COUNT - 1,
-                false,
-            ),
-        )
-        assertFalse(createController().handleShowWallpapersOnboardingDialog(wallpaperState))
-    }
-
-    @Test
-    fun `GIVEN exactly the required amount of downloaded thumbnails with errors WHEN handling wallpaper dialog THEN the dialog is not shown`() {
-        val wallpaperState = WallpaperState.default.copy(
-            availableWallpapers = makeFakeRemoteWallpapers(
-                THUMBNAILS_SELECTION_COUNT,
-                true,
-            ),
-        )
-        assertFalse(createController().handleShowWallpapersOnboardingDialog(wallpaperState))
-    }
-
-    @Test
-    fun `GIVEN app is in private browsing mode WHEN handling wallpaper dialog THEN the dialog is not shown`() {
-        every { appStore.state } returns AppState(mode = BrowsingMode.Private)
-
-        val wallpaperState = WallpaperState.default.copy(
-            availableWallpapers = makeFakeRemoteWallpapers(
-                THUMBNAILS_SELECTION_COUNT,
-                false,
-            ),
-        )
-
-        assertFalse(createController().handleShowWallpapersOnboardingDialog(wallpaperState))
-    }
-
-    @Test
     fun handleToggleCollectionExpanded() {
         val collection = mockk<TabCollection>()
         createController().handleToggleCollectionExpanded(collection, true)
@@ -695,36 +623,4 @@ class DefaultSessionControlControllerTest {
             })
         }
     }
-
-    private fun makeFakeRemoteWallpapers(size: Int, hasError: Boolean): List<Wallpaper> {
-        val list = mutableListOf<Wallpaper>()
-        for (i in 0 until size) {
-            if (hasError && i == 0) {
-                list.add(makeFakeRemoteWallpaper(Wallpaper.ImageFileState.Error))
-            } else {
-                list.add(makeFakeRemoteWallpaper(Wallpaper.ImageFileState.Downloaded))
-            }
-        }
-        return list
-    }
-
-    private fun makeFakeRemoteWallpaper(
-        thumbnailFileState: Wallpaper.ImageFileState = Wallpaper.ImageFileState.Unavailable,
-    ) = Wallpaper(
-        name = "name",
-        collection = Wallpaper.Collection(
-            name = Wallpaper.FIREFOX_COLLECTION,
-            heading = null,
-            description = null,
-            availableLocales = null,
-            startDate = null,
-            endDate = null,
-            learnMoreUrl = null,
-        ),
-        textColor = null,
-        cardColorLight = null,
-        cardColorDark = null,
-        thumbnailFileState = thumbnailFileState,
-        assetsFileState = Wallpaper.ImageFileState.Unavailable,
-    )
 }

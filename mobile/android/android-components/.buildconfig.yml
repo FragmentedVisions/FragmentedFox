@@ -457,16 +457,6 @@ projects:
     - components:support-ktx
     - components:support-utils
     - components:tooling-lint
-  components:concept-push:
-    description: An abstract definition of a push service component.
-    path: components/concept/push
-    publish: true
-    upstream_dependencies:
-    - components:concept-base
-    - components:concept-fetch
-    - components:support-base
-    - components:support-test
-    - components:tooling-lint
   components:concept-storage:
     description: An abstract definition of a browser storage layer.
     path: components/concept/storage
@@ -581,11 +571,9 @@ projects:
     - components:concept-base
     - components:concept-engine
     - components:concept-fetch
-    - components:concept-push
     - components:concept-storage
     - components:concept-storage-bookmarks
     - components:concept-sync
-    - components:feature-push
     - components:lib-dataprotect
     - components:lib-publicsuffixlist
     - components:lib-state
@@ -1090,18 +1078,6 @@ projects:
     - components:tooling-lint
     - components:ui-colors
     - components:ui-icons
-  components:feature-push:
-    description: Feature that implements push notifications with a supported push
-      service.
-    path: components/feature/push
-    publish: true
-    upstream_dependencies:
-    - components:concept-base
-    - components:concept-fetch
-    - components:concept-push
-    - components:support-base
-    - components:support-test
-    - components:tooling-lint
   components:feature-pwa:
     description: Feature implementation for Progressive Web Apps (PWA).
     path: components/feature/pwa

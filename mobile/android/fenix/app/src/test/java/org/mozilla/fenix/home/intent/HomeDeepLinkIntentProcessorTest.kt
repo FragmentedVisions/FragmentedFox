@@ -318,14 +318,6 @@ class HomeDeepLinkIntentProcessorTest {
     }
 
     @Test
-    fun `process settings_wallpapers deep link`() {
-        assertTrue(processorHome.process(testIntent("settings_wallpapers"), navController, out, settings))
-
-        verify { navController.navigate(NavGraphDirections.actionGlobalWallpaperSettingsFragment()) }
-        verify { out wasNot Called }
-    }
-
-    @Test
     fun `process install_search_widget deep link`() {
         assertTrue(processorHome.process(testIntent("install_search_widget"), navController, out, settings))
 

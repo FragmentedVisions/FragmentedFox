@@ -52,7 +52,6 @@ import org.mozilla.fenix.components.metrics.MetricsUtils
 import org.mozilla.fenix.components.toolbar.ToolbarPosition.BOTTOM
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.wallpapers.Wallpaper
 
 // Speculative delay for putting the toolbar in edit mode after an initial voice search request.
 @VisibleForTesting
@@ -110,10 +109,7 @@ internal class HomeToolbarComposable(
             it.editState.queryWasPrefilled
         }.value
         val currentQuery = toolbarStore.observeAsComposableState { it.editState.query.current }.value
-        val currentWallpaperName = appStore.observeAsComposableState { it.wallpaperState.currentWallpaper.name }
-        val isEdgeToEdgeBackgroundEnabled =
-            settings.enableHomepageEdgeToEdgeBackgroundFeature &&
-                currentWallpaperName.value == Wallpaper.EDGE_TO_EDGE
+        val isEdgeToEdgeBackgroundEnabled = settings.enableHomepageEdgeToEdgeBackgroundFeature
 
         BackInvokedHandler(isSearching) {
             val sourceTabId = appStore.state.searchState.sourceTabId
@@ -158,7 +154,7 @@ internal class HomeToolbarComposable(
 
             Box {
                 if (settings.enableHomepageSearchBar) {
-                    BrowserSimpleToolbar(toolbarStore, appStore)
+                    BrowserSimpleToolbar(toolbarStore)
                 }
 
                 this@Column.AnimatedVisibility(

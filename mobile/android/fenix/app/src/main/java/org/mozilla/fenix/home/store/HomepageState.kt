@@ -5,6 +5,8 @@
 package org.mozilla.fenix.home.store
 
 import android.content.res.Configuration
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -204,8 +206,10 @@ internal sealed class HomepageState {
                 showPrivacyReport = settings.showPrivacyReportFeature,
                 trackersBlockedCount = blockedTrackersState.trackersBlockedCount,
                 headerState = buildHeaderState(
-                    textColor = wallpaperState.textColor,
-                    privateBrowsingButtonColor = wallpaperState.iconColor,
+                    textColor = MaterialTheme.colorScheme.onSurface,
+                    privateBrowsingButtonColor = colorResource(
+                        getAttr(R.attr.mozac_ic_private_mode_circle_fill_icon_color),
+                    ),
                 ),
                 searchBarVisible = shouldShowSearchBar(appState = appState),
                 searchBarEnabled = settings.enableHomepageSearchBar &&
@@ -213,10 +217,10 @@ internal sealed class HomepageState {
                     LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT,
                 firstFrameDrawn = firstFrameDrawn,
                 setupChecklistState = setupChecklistState,
-                topSiteColors = TopSiteColors.colors(wallpaperState = wallpaperState),
-                cardBackgroundColor = wallpaperState.cardBackgroundColor,
-                buttonBackgroundColor = wallpaperState.buttonBackgroundColor,
-                buttonTextColor = wallpaperState.buttonTextColor,
+                topSiteColors = TopSiteColors.colors(),
+                cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
+                buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
+                buttonTextColor = ButtonDefaults.buttonColors().contentColor,
                 isSearchInProgress = searchState.isSearchActive,
                 bottomPadding = if (settings.toolbarPosition == ToolbarPosition.TOP) {
                     BOTTOM_PADDING_TOP_TOOLBAR

@@ -18,7 +18,7 @@ class ExternalDeepLinkIntentProcessorTest : TestCase() {
     @Test
     fun `GIVEN a deeplink intent WHEN processing the intent THEN add the extra flags`() {
         val processor = ExternalDeepLinkIntentProcessor()
-        val uri = "${BuildConfig.DEEP_LINK_SCHEME}://settings_wallpapers".toUri()
+        val uri = "${BuildConfig.DEEP_LINK_SCHEME}://settings_privacy".toUri()
         val intent = Intent("", uri)
 
         val result = processor.process(intent)

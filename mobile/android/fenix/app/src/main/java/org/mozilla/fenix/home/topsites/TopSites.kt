@@ -66,7 +66,6 @@ import org.mozilla.fenix.home.topsites.ui.AddShortcutItem
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
-import org.mozilla.fenix.wallpapers.WallpaperState
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -376,25 +375,6 @@ data class TopSiteColors(
             titleTextColor = titleTextColor,
             faviconCardBackgroundColor = faviconCardBackgroundColor,
         )
-
-        /**
-         * Builder function used to construct an instance of [TopSiteColors] given a
-         * [WallpaperState].
-         */
-        @Composable
-        fun colors(wallpaperState: WallpaperState): TopSiteColors {
-            val textColor: Long? = wallpaperState.currentWallpaper.textColor
-            val titleTextColor = if (textColor == null) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                Color(textColor)
-            }
-
-            return TopSiteColors(
-                titleTextColor = titleTextColor,
-                faviconCardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
-            )
-        }
     }
 }
 

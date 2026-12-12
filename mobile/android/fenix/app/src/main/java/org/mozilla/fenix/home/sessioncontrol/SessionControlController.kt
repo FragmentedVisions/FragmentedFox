@@ -36,10 +36,7 @@ import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.home.HomeFragment
 import org.mozilla.fenix.home.HomeFragmentDirections
-import org.mozilla.fenix.onboarding.WallpaperOnboardingDialogFragment.Companion.THUMBNAILS_SELECTION_COUNT
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.wallpapers.Wallpaper
-import org.mozilla.fenix.wallpapers.WallpaperState
 import java.lang.ref.WeakReference
 import mozilla.components.feature.tab.collections.Tab as ComponentTab
 
@@ -93,11 +90,6 @@ interface SessionControlController {
      * @see [CollectionInteractor.onAddTabsToCollectionTapped]
      */
     fun handleCreateCollection()
-
-    /**
-     * @see [WallpaperInteractor.showWallpapersOnboardingDialog]
-     */
-    fun handleShowWallpapersOnboardingDialog(state: WallpaperState): Boolean
 
     /**
      * @see [SessionControlInteractor.reportSessionMetrics]
@@ -266,26 +258,6 @@ class DefaultSessionControlController(
             selectedTabCollectionId = collection.id,
         )
         Collections.renameButton.record(NoExtras())
-    }
-
-    override fun handleShowWallpapersOnboardingDialog(state: WallpaperState): Boolean {
-        return if (appStore.state.mode.isPrivate) {
-            false
-        } else {
-            state.availableWallpapers.filter { wallpaper ->
-                wallpaper.thumbnailFileState == Wallpaper.ImageFileState.Downloaded
-            }.size.let { downloadedCount ->
-                // We only display the dialog if enough thumbnails have been downloaded for it.
-                downloadedCount >= THUMBNAILS_SELECTION_COUNT
-            }.also { showOnboarding ->
-                if (showOnboarding) {
-                    navController.nav(
-                        R.id.homeFragment,
-                        HomeFragmentDirections.actionGlobalWallpaperOnboardingDialog(),
-                    )
-                }
-            }
-        }
     }
     override fun handleToggleCollectionExpanded(collection: TabCollection, expand: Boolean) {
         appStore.dispatch(AppAction.CollectionExpanded(collection, expand))

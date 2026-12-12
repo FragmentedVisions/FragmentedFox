@@ -14,7 +14,6 @@ import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
 import org.mozilla.fenix.home.sessioncontrol.SetupChecklistInteractor
 import org.mozilla.fenix.home.sessioncontrol.TabSessionInteractor
 import org.mozilla.fenix.home.sessioncontrol.TrackingProtectionInteractor
-import org.mozilla.fenix.home.sessioncontrol.WallpaperInteractor
 import org.mozilla.fenix.home.toolbar.ToolbarInteractor
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
 
@@ -32,6 +31,5 @@ interface HomepageInteractor :
     BookmarksInteractor,
     RecentVisitsInteractor,
     PrivateBrowsingInteractor,
-    WallpaperInteractor,
     SetupChecklistInteractor,
     TrackingProtectionInteractor

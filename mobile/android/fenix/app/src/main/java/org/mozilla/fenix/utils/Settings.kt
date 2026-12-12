@@ -63,7 +63,6 @@ import org.mozilla.fenix.settings.registerOnSharedPreferenceChangeListener
 import org.mozilla.fenix.settings.sitepermissions.AUTOPLAY_BLOCK_ALL
 import org.mozilla.fenix.tabstray.DefaultTabManagementFeatureHelper
 import org.mozilla.fenix.termsofuse.TOU_VERSION
-import org.mozilla.fenix.wallpapers.Wallpaper
 import java.security.InvalidParameterException
 
 private const val AUTOPLAY_USER_SETTING = "AUTOPLAY_USER_SETTING"
@@ -300,66 +299,6 @@ class Settings(
     var nimbusExperimentsFetched by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_nimbus_experiments_fetched),
         default = false,
-    )
-
-    var currentWallpaperName by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper),
-        default = if (enableHomepageEdgeToEdgeBackgroundFeature) {
-            Wallpaper.EdgeToEdge.name
-        } else {
-            Wallpaper.Default.name
-        },
-    )
-
-    /**
-     * A cache of the text color to use on text overlaying the current wallpaper.
-     * The value will be `0` if the color is unavailable.
-     */
-    var currentWallpaperTextColor by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper_text_color),
-        default = 0,
-    )
-
-    /**
-     * A cache of the background color to use on cards overlaying the current wallpaper when the user's
-     * theme is set to Light.
-     */
-    var currentWallpaperCardColorLight by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper_card_color_light),
-        default = 0,
-    )
-
-    /**
-     * A cache of the background color to use on cards overlaying the current wallpaper when the user's
-     * theme is set to Dark.
-     */
-    var currentWallpaperCardColorDark by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper_card_color_dark),
-        default = 0,
-    )
-
-    /**
-     * Indicates if the current legacy wallpaper should be migrated.
-     */
-    var shouldMigrateLegacyWallpaper by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_should_migrate_wallpaper),
-        default = true,
-    )
-
-    /**
-     * Indicates if the current legacy wallpaper card colors should be migrated.
-     */
-    var shouldMigrateLegacyWallpaperCardColors by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_should_migrate_wallpaper_card_colors),
-        default = true,
-    )
-
-    /**
-     * Indicates if the wallpaper onboarding dialog should be shown.
-     */
-    var showWallpaperOnboarding by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_wallpapers_onboarding),
-        default = true,
     )
 
     var openLinksInAPrivateTab by booleanPreference(

@@ -40,21 +40,12 @@
         app:popUpToInclusive="true" />
 
     <action
-        android:id="@+id/action_global_wallpaper_onboarding_dialog"
-        app:destination="@id/wallpaperOnboardingDialogFragment"
-        app:popUpTo="@id/homeFragment" />
-
-    <action
         android:id="@+id/action_global_recently_closed"
         app:destination="@id/recentlyClosedFragment" />
 
     <action
         android:id="@+id/action_global_history_metadata_group"
         app:destination="@id/historyMetadataGroupFragment" />
-
-    <action
-        android:id="@+id/action_global_wallpaperSettingsFragment"
-        app:destination="@id/wallpaperSettingsFragment" />
 
     <action
         android:id="@+id/action_global_shareFragment"
@@ -283,10 +274,6 @@
             app:popUpTo="@id/shortcutsFragment"
             app:popUpToInclusive="true" />
     </fragment>
-
-    <dialog
-        android:id="@+id/wallpaperOnboardingDialogFragment"
-        android:name="org.mozilla.fenix.onboarding.WallpaperOnboardingDialogFragment" />
 
     <fragment
         android:id="@+id/recentlyClosedFragment"
@@ -713,18 +700,7 @@
             android:defaultValue="@null"
             app:argType="string"
             app:nullable="true" />
-        <action
-            android:id="@+id/action_homeSettingsFragment_to_wallpaperSettingsFragment"
-            app:destination="@id/wallpaperSettingsFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
     </fragment>
-    <fragment
-        android:id="@+id/wallpaperSettingsFragment"
-        android:name="org.mozilla.fenix.settings.wallpaper.WallpaperSettingsFragment"
-        android:label="@string/customize_wallpapers"/>
     <fragment
         android:id="@+id/aiControlsFragment"
         android:name="org.mozilla.fenix.settings.ai.AIControlsFragment"

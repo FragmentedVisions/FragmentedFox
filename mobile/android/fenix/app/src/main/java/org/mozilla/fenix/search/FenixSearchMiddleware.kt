@@ -473,6 +473,9 @@ class FenixSearchMiddleware(
                 override fun onDestroy(owner: LifecycleOwner) {
                     // Search providers may keep hard references to lifecycle dependent objects
                     // so we need to reset them when the environment is cleared.
+                    observeSearchEnginesChangeJob?.cancel()
+                    observeSearchEnginesChangeJob = null
+                    suggestionsProvidersBuilder = null
                     store.dispatch(SearchProvidersUpdated(emptyList()))
                 }
             },

@@ -14,9 +14,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -128,7 +126,7 @@ internal sealed class EditPageEndActionsInteractions : BrowserToolbarEvent {
     data object ClearSearchClicked : EditPageEndActionsInteractions()
     data object QrScannerClicked : EditPageEndActionsInteractions()
 
-    data object VoiceSearchButtonClicked : SearchSelectorEvents()
+    data object VoiceSearchButtonClicked : EditPageEndActionsInteractions()
 }
 
 /**
@@ -199,6 +197,7 @@ class BrowserToolbarSearchMiddleware(
                 }
                 observeQRScannerInputJob?.cancel()
                 observeVoiceInputJob?.cancel()
+                updateAutocompleteJob?.cancel()
             }
 
             is CommitUrl -> handleCommitingUrl(action.text)
@@ -444,7 +443,7 @@ class BrowserToolbarSearchMiddleware(
         query: BrowserToolbarQuery,
         shouldAvoidAutocompletions: Boolean = store.state.editState.isQueryPrefilled,
     ) {
-        updateAutocompleteJob?.cancelChildren()
+        updateAutocompleteJob?.cancel()
         if (shouldAvoidAutocompletions) return
 
         // Update suggestions only if feature is not disabled and user is not backspacing.
@@ -452,18 +451,20 @@ class BrowserToolbarSearchMiddleware(
         val isBackspacing = query.previous?.startsWith(query.current) == true &&
                 query.previous?.length == query.current.length + 1
         if (shouldCheckForSuggestions && !isBackspacing) {
+            val input = query.current
+            val isPrivate = browsingModeManager.mode.isPrivate
             updateAutocompleteJob = scope.launch {
+                val suggestion = withContext(autocompleteDispatcher) {
+                    fetchAutocomplete(
+                        buildAutocompleteProvidersList(reconcileSelectedEngine()),
+                        input,
+                    )
+                }
+                if (suggestion != null && !isPrivate) {
+                    components.core.engine.speculativeConnect(suggestion.url)
+                }
                 store.dispatch(
-                    BrowserEditToolbarAction.AutocompleteSuggestionUpdated(
-                        withContext(autocompleteDispatcher) {
-                            fetchAutocomplete(
-                                buildAutocompleteProvidersList(reconcileSelectedEngine()),
-                                store.state.editState.query.current,
-                            )?.also {
-                                components.core.engine.speculativeConnect(it.url)
-                            }
-                        },
-                    ),
+                    BrowserEditToolbarAction.AutocompleteSuggestionUpdated(suggestion),
                 )
             }
         } else {
@@ -703,7 +704,7 @@ class BrowserToolbarSearchMiddleware(
         private const val AUTOCOMPLETE_QUERY_THREADS = 3
         private const val AUTOCOMPLETE_THREADS_FACTORY_NAME = "BrowserToolbarSearchMiddleware"
         private val defaultAutocompleteDispatcher by lazy {
-            SupervisorJob() + Executors.newFixedThreadPool(
+            Executors.newFixedThreadPool(
                 AUTOCOMPLETE_QUERY_THREADS,
                 NamedThreadFactory(AUTOCOMPLETE_THREADS_FACTORY_NAME),
             ).asCoroutineDispatcher() + CoroutineExceptionHandler { _, throwable ->

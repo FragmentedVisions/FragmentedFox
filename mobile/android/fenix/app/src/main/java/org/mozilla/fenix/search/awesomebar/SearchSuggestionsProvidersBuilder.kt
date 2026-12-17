@@ -120,6 +120,7 @@ class SearchSuggestionsProvidersBuilder(
                 icon = searchBitmap,
                 showDescription = false,
                 suggestionsHeader = suggestionsStringsProvider.forSearchEngineSuggestion(),
+                private = browsingModeManager.mode.isPrivate,
             )
 
         searchEngineSuggestionProvider =

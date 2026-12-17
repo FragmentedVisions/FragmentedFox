@@ -25,6 +25,7 @@ class SearchActionProvider(
     private val showDescription: Boolean = true,
     private val searchEngine: SearchEngine? = null,
     private val suggestionsHeader: String? = null,
+    private val private: Boolean = false,
 ) : AwesomeBar.SuggestionProvider {
     override val id: String = java.util.UUID.randomUUID().toString()
 
@@ -37,7 +38,7 @@ class SearchActionProvider(
             return emptyList()
         }
 
-        val searchEngine = searchEngine ?: store.state.search.selectedOrDefaultSearchEngine
+        val searchEngine = searchEngine ?: store.state.search.selectedOrDefaultSearchEngine(private = private)
             ?: return emptyList()
 
         return listOf(

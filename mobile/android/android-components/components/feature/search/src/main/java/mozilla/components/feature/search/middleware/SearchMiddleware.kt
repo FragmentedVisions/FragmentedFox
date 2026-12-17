@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import mozilla.appservices.remotesettings.RemoteSettingsClient
@@ -81,7 +82,7 @@ class SearchMiddleware(
     private val replaceBingWithEcosia: Boolean = false,
 ) : Middleware<BrowserState, BrowserAction> {
     private val logger = Logger("SearchMiddleware")
-    private val scope = CoroutineScope(ioDispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val defaultSearchEngineIcon = BitmapFactory.decodeResource(
         context.resources,
         R.drawable.search_engine_placeholder,

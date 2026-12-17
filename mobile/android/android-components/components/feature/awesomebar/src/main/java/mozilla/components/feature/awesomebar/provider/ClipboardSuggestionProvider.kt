@@ -124,5 +124,5 @@ private fun getTextFromClipboard(clipboardManager: ClipboardManager): String? {
 private fun ClipboardManager.isPrimaryClipPlainText() =
     primaryClipDescription?.hasMimeType(MIME_TYPE_TEXT_PLAIN) ?: false
 
-private val ClipData.firstClipItemText: String
-    get() = getItemAt(0).text.toString()
+private val ClipData.firstClipItemText: String?
+    get() = if (itemCount > 0) getItemAt(0).text?.toString() else null

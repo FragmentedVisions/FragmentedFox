@@ -112,7 +112,11 @@ class SearchSuggestionProvider private constructor(
         private: Boolean = false,
         suggestionsHeader: String? = null,
     ) : this (
-        SearchSuggestionClient(store) { url -> fetch(fetchClient, url, private) },
+        SearchSuggestionClient(
+            store = store,
+            fetcher = { url -> fetch(fetchClient, url, private) },
+            private = private,
+        ),
         searchUseCase,
         limit,
         mode,

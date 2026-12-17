@@ -6,6 +6,7 @@ package mozilla.components.feature.search.storage
 
 import android.content.Context
 import android.graphics.Bitmap
+import kotlinx.coroutines.CancellationException
 import mozilla.appservices.remotesettings.RemoteSettingsClient
 import mozilla.appservices.remotesettings.RemoteSettingsRecord
 import mozilla.appservices.search.RefinedSearchConfig
@@ -92,15 +93,17 @@ class SearchEngineSelectorRepository(
                 iconsList = iconsList,
             )
             val defaultEngineId = searchConfig.appDefaultEngineId
-                ?: searchConfig.engines.first().identifier
+                ?: searchConfig.engines.firstOrNull()?.identifier.orEmpty()
 
             return Bundle(
                 list = searchEngineList,
                 defaultSearchEngineId = defaultEngineId,
                 searchEnvironmentId = computeNewSearchEnvironmentId(config),
             )
-        } catch (_: Exception) {
-            logger.error("exception in SearchEngineSelectorRepository.load")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.error("exception in SearchEngineSelectorRepository.load", e)
         }
         return Bundle(
             list = emptyList(),

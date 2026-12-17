@@ -47,10 +47,6 @@ class BrowserToolbarToFenixSearchMapperMiddleware(
 
         if (action is Init) {
             syncSearchStatus(store)
-
-            if (toolbarStore.state.isEditMode()) {
-                syncUserQuery(store)
-            }
         }
     }
 

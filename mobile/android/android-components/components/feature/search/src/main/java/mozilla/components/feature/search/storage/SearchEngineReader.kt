@@ -110,7 +110,7 @@ internal class SearchEngineReader(
      * Loads [SearchEngine] from a provided [file]
      */
     fun loadFile(identifier: String, file: AtomicFile): SearchEngine {
-        return loadStream(identifier, file.openRead())
+        return file.openRead().use { loadStream(identifier, it) }
     }
 
     /**
@@ -174,6 +174,10 @@ internal class SearchEngineReader(
 
         val type = parser.getAttributeValue(null, "type")
         val template = parser.getAttributeValue(null, "template")
+        if (template == null) {
+            skip(parser)
+            return
+        }
         val rel = parser.getAttributeValue(null, "rel")
 
         val url = buildString {
@@ -258,6 +262,7 @@ internal class SearchEngineReader(
 
         val uri = parser.text
         if (!uri.startsWith(IMAGE_URI_PREFIX)) {
+            parser.nextTag()
             return
         }
 

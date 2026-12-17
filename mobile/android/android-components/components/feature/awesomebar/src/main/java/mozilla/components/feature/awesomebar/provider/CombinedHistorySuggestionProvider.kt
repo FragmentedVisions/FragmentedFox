@@ -180,8 +180,8 @@ class CombinedHistorySuggestionProvider(
      */
     private suspend fun getFilteredHistorySuggestions(query: String, filter: (Uri) -> Boolean) = historyStorage
         .getSuggestions(query, maxNumberOfSuggestions * COMBINED_HISTORY_RESULTS_TO_FILTER_SCALE_FACTOR)
-        .distinctBy { it.id }
         .sortedByDescending { it.score }
+        .distinctBy { it.id }
         .filter {
             filter(it.url.toUri())
         }

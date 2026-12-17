@@ -86,8 +86,8 @@ class SearchTermSuggestionsProvider(
                 .asSequence()
                 .filter { it.totalViewTime > 0 }
                 .filter { it.key.searchTerm?.startsWith(text) ?: false }
-                .distinctBy { it.key.searchTerm }
                 .sortedByDescending { it.createdAt }
+                .distinctBy { it.key.searchTerm }
                 .take(maxNumberOfSuggestions)
                 .toList()
         }

@@ -146,13 +146,11 @@ class AwesomeBarComposable(
         }
 
         if (isSearchActive && shouldShowClipboardBar && orientation == AwesomeBarOrientation.TOP) {
-            val url = components.clipboardHandler.extractURL()
-
             ClipboardSuggestionBar(
                 shouldUseBottomToolbar = components.settings.shouldUseBottomToolbar,
                 backgroundColor = clipboardBarBackground,
                 onClick = {
-                    url?.let {
+                    components.clipboardHandler.extractURL()?.let { url ->
                         toolbarStore.dispatch(
                             SearchQueryUpdated(query = BrowserToolbarQuery(url), isQueryPrefilled = true),
                         )
@@ -186,6 +184,7 @@ class AwesomeBarComposable(
                             newTab = appStore.state.searchState.sourceTabId == null,
                             private = true,
                         )
+                        appStore.dispatch(AppAction.SearchAction.SearchEnded)
                         navController.navigate(R.id.browserFragment)
                     },
                 )
@@ -246,13 +245,11 @@ class AwesomeBarComposable(
         }
 
         if (isSearchActive && shouldShowClipboardBar && orientation == AwesomeBarOrientation.BOTTOM) {
-            val url = components.clipboardHandler.extractURL()
-
             ClipboardSuggestionBar(
                 shouldUseBottomToolbar = components.settings.shouldUseBottomToolbar,
                 backgroundColor = clipboardBarBackground,
                 onClick = {
-                    url?.let {
+                    components.clipboardHandler.extractURL()?.let { url ->
                         toolbarStore.dispatch(
                             SearchQueryUpdated(query = BrowserToolbarQuery(url), isQueryPrefilled = true),
                         )

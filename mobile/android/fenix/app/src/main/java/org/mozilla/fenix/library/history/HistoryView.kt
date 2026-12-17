@@ -60,22 +60,15 @@ class HistoryView(
         onEmptyStateChanged(isEmpty)
     }.apply {
         addLoadStateListener {
-            // First call will always have itemCount == 0, but we want to keep adapterItemCount
-            // as null until we can distinguish an empty list from populated, so updateEmptyState()
-            // could work correctly.
-            if (itemCount > 0) {
-                adapterItemCount = itemCount
-            } else if (it.source.refresh is LoadState.NotLoading &&
+            if (it.source.refresh is LoadState.NotLoading &&
                 it.append.endOfPaginationReached &&
                 itemCount < 1
             ) {
-                adapterItemCount = 0
                 onZeroItemsLoaded.invoke()
             }
         }
     }
     private val layoutManager = LinearLayoutManager(container.context)
-    private var adapterItemCount: Int? = null
 
     init {
         binding.historyList.apply {
@@ -98,14 +91,17 @@ class HistoryView(
             }
             store.dispatch(HistoryFragmentAction.StartSync)
             scope.launch {
-                accountManager.syncNow(
-                    reason = SyncReason.User,
-                    debounce = true,
-                    customEngineSubset = listOf(SyncEngine.History),
-                )
+                try {
+                    accountManager.syncNow(
+                        reason = SyncReason.User,
+                        debounce = true,
+                        customEngineSubset = listOf(SyncEngine.History),
+                    )
+                } finally {
+                    historyAdapter.refresh()
+                    store.dispatch(HistoryFragmentAction.FinishSync)
+                }
             }
-            historyAdapter.refresh()
-            store.dispatch(HistoryFragmentAction.FinishSync)
         }
     }
 
@@ -123,9 +119,15 @@ class HistoryView(
         historyAdapter.updateMode(state.mode)
         // We want to update the one item above the upper border of the screen, because
         // RecyclerView won't redraw it on scroll and onBindViewHolder() method won't be called.
-        val first = layoutManager.findFirstVisibleItemPosition() - 1
-        val last = layoutManager.findLastVisibleItemPosition() + 1
-        historyAdapter.notifyItemRangeChanged(first, last - first)
+        val firstVisible = layoutManager.findFirstVisibleItemPosition()
+        val lastVisible = layoutManager.findLastVisibleItemPosition()
+        if (firstVisible != androidx.recyclerview.widget.RecyclerView.NO_POSITION &&
+            lastVisible != androidx.recyclerview.widget.RecyclerView.NO_POSITION
+        ) {
+            val first = (firstVisible - 1).coerceAtLeast(0)
+            val count = (lastVisible + 1 - first).coerceAtLeast(0)
+            historyAdapter.notifyItemRangeChanged(first, count)
+        }
 
         when (val mode = state.mode) {
             is HistoryFragmentState.Mode.Normal -> {

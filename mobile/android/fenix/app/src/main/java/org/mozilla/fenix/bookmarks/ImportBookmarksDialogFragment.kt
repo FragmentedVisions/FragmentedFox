@@ -38,9 +38,14 @@ internal class ImportBookmarksDialogFragment : DialogFragment() {
             onFinished = { result ->
                 parentFragmentManager.setFragmentResult(
                     REQUEST_KEY,
-                    Bundle().apply { putString(KEY_RESULT, result.encode()) },
+                    Bundle().apply {
+                        putString(KEY_RESULT, result.encode())
+                        if (result is ImporterResult.Success) {
+                            putInt(KEY_IMPORT_COUNT, result.importCount)
+                        }
+                    },
                 )
-                dismiss()
+                dismissAllowingStateLoss()
             },
         )
     }
@@ -48,6 +53,7 @@ internal class ImportBookmarksDialogFragment : DialogFragment() {
     companion object {
         const val REQUEST_KEY = "import_bookmarks_request"
         const val KEY_RESULT = "result"
+        const val KEY_IMPORT_COUNT = "import_count"
         internal const val RESULT_SUCCESS = "success"
         internal const val RESULT_FAILURE = "failure"
         internal const val RESULT_CANCELLED = "cancelled"
@@ -55,7 +61,7 @@ internal class ImportBookmarksDialogFragment : DialogFragment() {
 
         fun decodeResult(bundle: Bundle): ImporterResult? =
             when (bundle.getString(KEY_RESULT)) {
-                RESULT_SUCCESS -> ImporterResult.Success(importCount = 0)
+                RESULT_SUCCESS -> ImporterResult.Success(importCount = bundle.getInt(KEY_IMPORT_COUNT, 0))
                 RESULT_FAILURE -> ImporterResult.Failure
                 RESULT_CANCELLED -> ImporterResult.Canceled
                 else -> null

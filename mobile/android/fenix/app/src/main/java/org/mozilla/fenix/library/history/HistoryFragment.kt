@@ -271,8 +271,9 @@ class HistoryFragment :
 
         GleanHistory.deleteSnackbarShown.record(NoExtras())
 
-        CoroutineScope(Dispatchers.Main).allowUndo(
-            view = requireActivity().getRootView()!!,
+        val rootView = activity?.getRootView() ?: return
+        lifecycleScope.allowUndo(
+            view = rootView,
             settings = requireComponents.settings,
             message = getMultiSelectSnackBarMessage(items),
             undoActionTitle = getString(R.string.snackbar_deleted_undo),
@@ -644,6 +645,7 @@ class HistoryFragment :
     override fun onDestroyView() {
         super.onDestroyView()
         stopStateBindings()
+        searchLayout = null
         _historyView = null
         _binding = null
     }
@@ -797,8 +799,6 @@ class HistoryFragment :
     private fun buildToolbarStore() = fragmentStore(
         BrowserToolbarState(mode = Mode.EDIT),
     ) {
-        val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-
         BrowserToolbarStore(
             initialState = it,
             middleware = listOf(
@@ -833,8 +833,6 @@ class HistoryFragment :
             searchAccessPoint = MetricsUtils.Source.NONE,
         ),
     ) {
-        val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-
         SearchFragmentStore(
             initialState = it,
             middleware = listOf(

@@ -6,6 +6,7 @@ package org.mozilla.fenix.bookmarks
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -22,6 +23,8 @@ internal class BookmarksSyncMiddleware(
     private val syncStore: SyncStore,
     private val scope: CoroutineScope,
 ) : Middleware<BookmarksState, BookmarksAction> {
+    private var syncJob: Job? = null
+
     override fun invoke(
         store: Store<BookmarksState, BookmarksAction>,
         next: (BookmarksAction) -> Unit,
@@ -32,9 +35,10 @@ internal class BookmarksSyncMiddleware(
             is ViewAppeared -> {
                 if (action.bookmarkToLoad != null) return
 
+                syncJob?.cancel()
                 // Observe for the account to become signed-in, and then wait for the first
                 // instance of the Sync Engine to finish so we know it's safe to load bookmarks
-                syncStore.flow()
+                syncJob = syncStore.flow()
                     .map { it.account != null }
                     .distinctUntilChanged()
                     .onEach { isSignedIn ->

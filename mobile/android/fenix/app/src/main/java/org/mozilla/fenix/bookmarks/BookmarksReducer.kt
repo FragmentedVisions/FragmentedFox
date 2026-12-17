@@ -499,7 +499,9 @@ private fun BookmarksState.handleListMenuAction(action: BookmarksListMenuAction)
             selectedItems = listOf(action.folder),
         ).handleMoveClicked()
         BookmarksListMenuAction.MultiSelect.MoveClicked -> this.handleMoveClicked()
-        is BookmarksListMenuAction.SelectAll -> copy(selectedItems = bookmarkItems)
+        is BookmarksListMenuAction.SelectAll -> copy(
+            selectedItems = bookmarkItems.filterNot { it is BookmarkItem.Folder && it.isDesktopFolder },
+        )
         is BookmarksListMenuAction.SortMenu -> handleSortMenuAction(action)
         else -> this
     }.let { updatedState ->

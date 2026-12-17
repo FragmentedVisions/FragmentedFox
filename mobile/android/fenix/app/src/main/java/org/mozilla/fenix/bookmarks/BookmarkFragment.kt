@@ -219,8 +219,6 @@ class BookmarkFragment : Fragment(), SystemInsetsPaddedFragment {
     }
 
     private fun buildToolbarStore() = fragmentStore(BrowserToolbarState(mode = Mode.EDIT)) {
-        val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-
         BrowserToolbarStore(
             initialState = it,
             middleware = listOf(
@@ -254,8 +252,6 @@ class BookmarkFragment : Fragment(), SystemInsetsPaddedFragment {
             searchAccessPoint = MetricsUtils.Source.NONE,
         ),
     ) {
-        val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-
         SearchFragmentStore(
             initialState = it,
             middleware = listOf(

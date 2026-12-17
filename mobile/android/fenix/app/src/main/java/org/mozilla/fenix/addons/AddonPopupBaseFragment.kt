@@ -195,7 +195,7 @@ abstract class AddonPopupBaseFragment :
                                 onAppSelected = onAppSelected.value,
                                 onDismiss = {
                                     downloadDialog = null
-                                    requireContext().components.analytics.crashReporter.recordCrashBreadcrumb(
+                                    context?.components?.analytics?.crashReporter?.recordCrashBreadcrumb(
                                         Breadcrumb("DownloaderAppDialog onDismiss"),
                                     )
                                 },
@@ -334,7 +334,7 @@ abstract class AddonPopupBaseFragment :
     ) {
         when (requestCode) {
             REQUEST_CODE_PROMPT_PERMISSIONS -> promptsFeature.get()?.onPermissionsResult(permissions, grantResults)
-            REQUEST_CODE_DOWNLOAD_PERMISSIONS -> promptsFeature.get()?.onPermissionsResult(permissions, grantResults)
+            REQUEST_CODE_DOWNLOAD_PERMISSIONS -> downloadsFeature.get()?.onPermissionsResult(permissions, grantResults)
         }
     }
 
@@ -439,7 +439,7 @@ abstract class AddonPopupBaseFragment :
                 dialog.dismiss()
             }.setOnDismissListener {
                 downloadDialog = null
-                requireContext().components.analytics.crashReporter.recordCrashBreadcrumb(
+                context?.components?.analytics?.crashReporter?.recordCrashBreadcrumb(
                     Breadcrumb("FirstPartyDownloadDialog onDismiss"),
                 )
             }.show()

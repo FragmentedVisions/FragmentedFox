@@ -248,8 +248,10 @@ class AMOAddonsProvider(
                         if (response.isSuccess) {
                             response.body.useStream {
                                 val icon = BitmapFactory.decodeStream(it)
-                                logger.info("Icon for $addonId fetched from the network")
-                                iconsCache[addonId] = icon
+                                if (icon != null) {
+                                    logger.info("Icon for $addonId fetched from the network")
+                                    iconsCache[addonId] = icon
+                                }
                                 icon
                             }
                         } else {

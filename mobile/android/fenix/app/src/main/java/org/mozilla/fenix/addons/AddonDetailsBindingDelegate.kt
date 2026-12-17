@@ -173,9 +173,7 @@ class AddonDetailsBindingDelegate(
         val flags = spannableStringBuilder.getSpanFlags(link)
         val clickable: ClickableSpan = object : ClickableSpan() {
             override fun onClick(view: View) {
-                view.setOnClickListener {
-                    interactor.openWebsite(link.url.toUri())
-                }
+                interactor.openWebsite(link.url.toUri())
             }
         }
         spannableStringBuilder.setSpan(clickable, start, end, flags)

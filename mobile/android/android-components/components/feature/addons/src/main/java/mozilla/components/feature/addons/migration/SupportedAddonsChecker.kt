@@ -138,6 +138,7 @@ internal class SupportedAddonsWorker(
             if (exception.shouldReport()) {
                 GlobalAddonDependencyProvider.onCrash?.invoke(exception)
             }
+            return@withContext Result.retry()
         }
         Result.success()
     }

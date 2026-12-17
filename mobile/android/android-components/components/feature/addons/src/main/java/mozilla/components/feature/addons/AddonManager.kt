@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.annotation.VisibleForTesting
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -18,7 +19,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.CancellableOperation
 import mozilla.components.concept.engine.webextension.DisabledFlags
@@ -120,6 +121,8 @@ class AddonManager(
                     addonsProvider.getFeaturedAddons(allowCache, readTimeoutInSeconds, language = userLanguage)
                         .filter { addon -> !installedExtensions.containsKey(addon.id) }
                         .map { addon -> addon.filterTranslations(locales) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (throwable: Throwable) {
                 // Do not throw when we fail to fetch the featured add-ons since there can be installed add-ons.
                 logger.warn("Failed to get the featured add-ons", throwable)
@@ -135,6 +138,8 @@ class AddonManager(
                 }
 
             return@withContext featuredAddons + installedAddons
+        } catch (e: CancellationException) {
+            throw e
         } catch (throwable: Throwable) {
             throw AddonManagerException(throwable)
         }
@@ -162,6 +167,8 @@ class AddonManager(
                 Addon.newFromWebExtension(extension, installedState)
             }
             return@withContext addon
+        } catch (e: CancellationException) {
+            throw e
         } catch (throwable: Throwable) {
             throw AddonManagerException(throwable)
         }
@@ -509,10 +516,12 @@ class AddonManager(
         // and load the icon in background.
         return runBlocking(getIconDispatcher()) {
             try {
-                val icon = withTimeoutOrNull(ADDON_ICON_RETRIEVE_TIMEOUT) {
+                val icon = withTimeout(ADDON_ICON_RETRIEVE_TIMEOUT) {
                     extension.loadIcon(ADDON_ICON_SIZE)
                 }
-                logger.info("Icon for extension ${extension.id} loaded successfully")
+                if (icon != null) {
+                    logger.info("Icon for extension ${extension.id} loaded successfully")
+                }
                 icon
             } catch (e: TimeoutCancellationException) {
                 // If the icon is too big, we delegate the task to be done in background.
@@ -539,13 +548,15 @@ class AddonManager(
         }
     }
 
-    @VisibleForTesting
-    internal fun getIconDispatcher(): CoroutineDispatcher {
+    private val iconDispatcher: CoroutineDispatcher by lazy {
         val iconThread = HandlerThread("IconThread").also {
             it.start()
         }
-        return Handler(iconThread.looper).asCoroutineDispatcher("WebExtensionIconDispatcher")
+        Handler(iconThread.looper).asCoroutineDispatcher("WebExtensionIconDispatcher")
     }
+
+    @VisibleForTesting
+    internal fun getIconDispatcher(): CoroutineDispatcher = iconDispatcher
 
     private fun onAddonInstalled(
         ext: WebExtension,

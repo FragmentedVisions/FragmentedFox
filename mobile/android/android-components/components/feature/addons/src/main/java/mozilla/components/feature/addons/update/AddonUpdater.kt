@@ -534,7 +534,8 @@ class DefaultAddonUpdater(
 
         override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
             onHandleIntent(intent)
-            return super.onStartCommand(intent, flags, startId)
+            stopSelf(startId)
+            return START_NOT_STICKY
         }
 
         override fun onBind(intent: Intent?): IBinder? = null

@@ -60,19 +60,24 @@ class NotYetSupportedAddonFragment :
         showToolbar(getString(addonsR.string.mozac_feature_addons_unavailable_section))
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        unsupportedAddonsAdapter = null
+    }
+
     override fun onUninstallError(addonId: String, throwable: Throwable) {
         this@NotYetSupportedAddonFragment.view?.let { view ->
             showSnackBar(view, getString(addonsR.string.mozac_feature_addons_failed_to_remove, ""))
-        }
-
-        if (unsupportedAddonsAdapter?.itemCount == 0) {
-            findNavController().popBackStack()
         }
     }
 
     override fun onUninstallSuccess() {
         this@NotYetSupportedAddonFragment.view?.let { view ->
             showSnackBar(view, getString(addonsR.string.mozac_feature_addons_successfully_removed, ""))
+        }
+
+        if (unsupportedAddonsAdapter?.itemCount == 0) {
+            findNavController().popBackStack()
         }
     }
 }

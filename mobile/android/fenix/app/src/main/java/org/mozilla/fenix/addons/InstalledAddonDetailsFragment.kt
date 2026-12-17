@@ -202,7 +202,11 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
             switch.isEnabled = false
             return
         }
+        var isReverting = false
         switch.setOnCheckedChangeListener { v, isChecked ->
+            if (isReverting) {
+                return@setOnCheckedChangeListener
+            }
             val addonManager = v.context.components.addonManager
             switch.isClickable = false
             disableButtons()
@@ -224,7 +228,9 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                         runIfFragmentIsAttached {
                             switch.isClickable = true
                             enableButtons()
+                            isReverting = true
                             switch.isChecked = addon.isEnabled()
+                            isReverting = false
                             context?.let { ctx ->
                                 showSnackBar(
                                     binding.root,
@@ -252,7 +258,9 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                     onError = {
                         runIfFragmentIsAttached {
                             switch.isClickable = true
+                            isReverting = true
                             switch.isChecked = addon.isEnabled()
+                            isReverting = false
                             enableButtons()
                             context?.let { ctx ->
                                 showSnackBar(
@@ -308,7 +316,11 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
 
         switch.isChecked = addon.isAllowedInPrivateBrowsing()
 
+        var isReverting = false
         switch.setOnCheckedChangeListener { v, isChecked ->
+            if (isReverting) {
+                return@setOnCheckedChangeListener
+            }
             val addonManager = v.context.components.addonManager
             switch.isClickable = false
             disableButtons()
@@ -324,7 +336,9 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                 },
                 onError = {
                     runIfFragmentIsAttached {
+                        isReverting = true
                         switch.isChecked = addon.isAllowedInPrivateBrowsing()
+                        isReverting = false
                         switch.isClickable = true
                         enableButtons()
                     }

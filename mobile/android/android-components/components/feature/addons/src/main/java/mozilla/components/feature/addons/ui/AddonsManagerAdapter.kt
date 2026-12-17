@@ -311,6 +311,7 @@ class AddonsManagerAdapter(
 
         if (addon.translatableSummary.isNotEmpty()) {
             holder.summaryView.text = addon.translateSummary(context)
+            holder.summaryView.visibility = View.VISIBLE
         } else {
             holder.summaryView.visibility = View.GONE
         }
@@ -388,11 +389,11 @@ class AddonsManagerAdapter(
         }
 
         // Add recommended section and addons if available
-        if (recommendedAddons.isNotEmpty()) {
+        val filteredRecommendedAddons = recommendedAddons.filter {
+            it.id !in excludedAddonIDs
+        }
+        if (filteredRecommendedAddons.isNotEmpty()) {
             itemsWithSections.add(Section(R.string.mozac_feature_addons_recommended_section, true))
-            val filteredRecommendedAddons = recommendedAddons.filter {
-                it.id !in excludedAddonIDs
-            }
             itemsWithSections.addAll(filteredRecommendedAddons)
         }
 
@@ -473,7 +474,7 @@ class AddonsManagerAdapter(
 
         internal fun maybeSetSectionsDividerStyle(divider: View) {
             dividerColor?.let {
-                divider.setBackgroundColor(it)
+                divider.setBackgroundColor(ContextCompat.getColor(divider.context, it))
             }
             dividerHeight?.let {
                 divider.layoutParams.height = divider.context.resources.getDimensionPixelOffset(it)
@@ -499,7 +500,7 @@ class AddonsManagerAdapter(
      */
     fun updateAddons(addons: List<Addon>) {
         addonsMap = addons.associateBy({ it.id }, { it }).toMutableMap()
-        submitList(createListWithSections(addons))
+        submitList(createListWithSections(addons, excludedAddonIDs))
     }
 
     @Suppress("UndocumentedPublicClass")
@@ -600,6 +601,8 @@ class AddonsManagerAdapter(
                 oldItem is Addon && newItem is Addon -> oldItem.id == newItem.id
                 oldItem is Section && newItem is Section -> oldItem.title == newItem.title
                 oldItem is NotYetSupportedSection && newItem is NotYetSupportedSection -> oldItem.title == newItem.title
+                oldItem is HeaderSection && newItem is HeaderSection -> true
+                oldItem is FooterSection && newItem is FooterSection -> true
                 else -> false
             }
         }

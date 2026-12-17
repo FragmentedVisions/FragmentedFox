@@ -74,15 +74,18 @@ class AddonPermissionsDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
 
         // Update all of the mutable states when an addon is returned from updating permissions
         val onUpdatePermissionsSuccess: (Addon) -> Unit = { updatedAddon ->
-            optionalPermissions.value =
-                updatedAddon.translateOptionalPermissions(requireContext())
-            originPermissions.value = updatedAddon.optionalOrigins.map {
-                Addon.LocalizedPermission(it.name, it)
+            val currentContext = context
+            if (currentContext != null) {
+                optionalPermissions.value =
+                    updatedAddon.translateOptionalPermissions(currentContext)
+                originPermissions.value = updatedAddon.optionalOrigins.map {
+                    Addon.LocalizedPermission(it.name, it)
+                }
+                optionalDataCollectionPermissions.value =
+                    updatedAddon.translateOptionalDataCollectionPermissions(currentContext)
+                allSitesHostPermissionsList.value =
+                    updatedAddon.optionalOrigins.getAllSitesPermissionsList()
             }
-            optionalDataCollectionPermissions.value =
-                updatedAddon.translateOptionalDataCollectionPermissions((requireContext()))
-            allSitesHostPermissionsList.value =
-                updatedAddon.optionalOrigins.getAllSitesPermissionsList()
         }
 
         FirefoxTheme {

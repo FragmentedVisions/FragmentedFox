@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -283,6 +282,7 @@ private fun LoginsListTopBar(
                         store.dispatch(LoginsListBackClicked)
                     } else {
                         searchActive = false
+                        store.dispatch(SearchLogins(searchText = "", loginItems = store.state.loginItems))
                     }
                 },
                 contentDescription = stringResource(R.string.logins_navigate_back_button_content_description),
@@ -358,7 +358,7 @@ private fun SearchBar(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val focusRequester = remember { FocusRequester() }
-    SideEffect {
+    LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
 
@@ -409,7 +409,7 @@ private fun LoginListSortMenu(
     store: LoginsStore,
 ) {
     val sortOrder by remember {
-        store.stateFlow.map { store.state.sortOrder }
+        store.stateFlow.map { it.sortOrder }
     }.collectAsState(store.state.sortOrder)
     DropdownMenu(
         menuItems = listOf(
@@ -435,7 +435,7 @@ private fun LoginListSortMenu(
 
 @Composable
 private fun ImportPasswordsOverflowMenu(store: LoginsStore) {
-    val showMenu by remember { store.stateFlow.map { store.state.importPasswordsMenuShown } }
+    val showMenu by remember { store.stateFlow.map { it.importPasswordsMenuShown } }
         .collectAsState(initial = store.state.importPasswordsMenuShown)
 
     val menuItems = listOf(

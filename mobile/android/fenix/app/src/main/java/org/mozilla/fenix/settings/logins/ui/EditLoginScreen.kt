@@ -90,10 +90,10 @@ internal fun EditLoginTopBar(store: LoginsStore, loginItem: LoginItem) {
     val username = state?.newUsername ?: loginItem.username
     val password = state?.newPassword ?: loginItem.password
 
-    val validModifiedUser =
-        username.isNotBlank() && username != loginItem.username && updateState != UpdateLoginState.Duplicate
-    val validModifiedPassword = password.isNotBlank() && password != loginItem.password
-    val isLoginValid = validModifiedUser || validModifiedPassword
+    val isUsernameValid = username.isNotBlank() && updateState != UpdateLoginState.Duplicate
+    val isPasswordValid = password.isNotBlank()
+    val isModified = username != loginItem.username || password != loginItem.password
+    val isLoginValid = isUsernameValid && isPasswordValid && isModified
 
     TopAppBar(
         windowInsets = WindowInsets(

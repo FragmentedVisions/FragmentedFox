@@ -81,7 +81,10 @@ fun EditAddressScreen(store: AddressStore) {
         }
 
         LaunchedEffect(structureState) {
-            if (!hasRequestedFocus && structureState is AddressStructureState.Loaded) {
+            if (!hasRequestedFocus &&
+                structureState is AddressStructureState.Loaded &&
+                structureState.structure.fields.any { it is AddressStructure.Field.TextField }
+            ) {
                 focusRequester.requestFocus()
                 hasRequestedFocus = true
             }

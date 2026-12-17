@@ -40,11 +40,18 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val rawBytes = intent.getByteArrayExtra(EXTRA_PARSED_STRUCTURE)
+        if (rawBytes == null) {
+            setResult(RESULT_CANCELED)
+            finish()
+            return
+        }
         val parsedStructure = with(Parcel.obtain()) {
-            val rawBytes = intent.getByteArrayExtra(EXTRA_PARSED_STRUCTURE)
-            unmarshall(rawBytes!!, 0, rawBytes.size)
-            setDataPosition(0)
-            ParsedStructure(this).also {
+            try {
+                unmarshall(rawBytes, 0, rawBytes.size)
+                setDataPosition(0)
+                ParsedStructure(this)
+            } finally {
                 recycle()
             }
         }
@@ -57,14 +64,16 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
             result
         }
 
-        if (authenticator == null) {
+        val currentAuthenticator = authenticator
+        if (currentAuthenticator == null) {
             // If no authenticator is available then we just bail here. Instead we should ask the user to
             // enroll, or show an error message instead.
             // https://github.com/mozilla-mobile/android-components/issues/9756
+            fillResponse?.cancel()
             setResult(RESULT_CANCELED)
             finish()
         } else {
-            authenticator!!.prompt(this, PromptCallback())
+            currentAuthenticator.prompt(this, PromptCallback())
         }
     }
 
@@ -99,10 +108,7 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
             finish()
         }
 
-        override fun onAuthenticationFailed() {
-            setResult(RESULT_CANCELED)
-            finish()
-        }
+        override fun onAuthenticationFailed() = Unit
     }
 
     companion object {

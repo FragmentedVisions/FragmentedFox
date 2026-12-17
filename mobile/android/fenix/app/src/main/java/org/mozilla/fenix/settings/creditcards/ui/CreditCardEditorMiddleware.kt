@@ -103,12 +103,14 @@ internal class CreditCardEditorMiddleware(
 
     private fun updateCreditCard(state: CreditCardEditorState) {
         coroutineScope.launch(ioDispatcher) {
+            val expiryYear = state.expiryYears.getOrNull(state.selectedExpiryYearIndex)?.toLong()
+                ?: return@launch
             val fields = UpdatableCreditCardFields(
                 billingName = state.nameOnCard,
                 cardNumber = CreditCardNumber.Plaintext(state.cardNumber),
                 cardNumberLast4 = state.cardNumber.last4Digits(),
                 expiryMonth = state.selectedExpiryMonthIndex + 1L,
-                expiryYear = state.expiryYears[state.selectedExpiryYearIndex].toLong(),
+                expiryYear = expiryYear,
                 cardType = state.cardNumber.creditCardIIN()?.creditCardIssuerNetwork?.name ?: "",
             )
 
@@ -123,12 +125,14 @@ internal class CreditCardEditorMiddleware(
 
     private fun addCreditCard(state: CreditCardEditorState) {
         coroutineScope.launch(ioDispatcher) {
+            val expiryYear = state.expiryYears.getOrNull(state.selectedExpiryYearIndex)?.toLong()
+                ?: return@launch
             val fields = NewCreditCardFields(
                 billingName = state.nameOnCard,
                 plaintextCardNumber = CreditCardNumber.Plaintext(state.cardNumber),
                 cardNumberLast4 = state.cardNumber.last4Digits(),
                 expiryMonth = state.selectedExpiryMonthIndex + 1L,
-                expiryYear = state.expiryYears[state.selectedExpiryYearIndex].toLong(),
+                expiryYear = expiryYear,
                 cardType = state.cardNumber.creditCardIIN()?.creditCardIssuerNetwork?.name ?: "",
             )
 

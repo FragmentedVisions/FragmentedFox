@@ -45,7 +45,6 @@ internal class LoginsMiddleware(
 ) : Middleware<LoginsState, LoginsAction> {
 
     private val ioScope = CoroutineScope(ioDispatcher)
-    private val mainScope = CoroutineScope(Dispatchers.Main)
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
     override fun invoke(
@@ -160,7 +159,7 @@ internal class LoginsMiddleware(
     }
 
     private fun handleUsernameClicked(username: String) {
-        val usernameClipData = ClipData.newPlainText(username, username)
+        val usernameClipData = ClipData.newPlainText("username", username)
 
         usernameClipData.apply {
             description.extras = PersistableBundle().apply {
@@ -171,7 +170,7 @@ internal class LoginsMiddleware(
     }
 
     private fun handlePasswordClicked(password: String) {
-        val passwordClipData = ClipData.newPlainText(password, password)
+        val passwordClipData = ClipData.newPlainText("password", password)
 
         passwordClipData.apply {
             description.extras = PersistableBundle().apply {
@@ -187,14 +186,14 @@ internal class LoginsMiddleware(
             val newLoginToAdd = LoginEntry(
                 origin = host,
                 formActionOrigin = host,
-                httpRealm = host,
+                httpRealm = null,
                 username = state.loginsAddLoginState?.username ?: "",
                 password = state.loginsAddLoginState?.password ?: "",
             )
 
             try {
                 val loginAdded = loginsStorage.add(newLoginToAdd)
-                mainScope.launch {
+                withContext(Dispatchers.Main) {
                     dispatch(
                         LoginClicked(
                             LoginItem(
@@ -222,14 +221,14 @@ internal class LoginsMiddleware(
             val updatedLogin = LoginEntry(
                 origin = loginItem.url,
                 formActionOrigin = loginItem.url,
-                httpRealm = loginItem.url,
+                httpRealm = null,
                 username = state.loginsEditLoginState?.newUsername ?: loginItem.username,
                 password = state.loginsEditLoginState?.newPassword ?: loginItem.password,
             )
 
             try {
                 val loginEdited = loginsStorage.update(loginItem.guid, updatedLogin)
-                mainScope.launch {
+                withContext(Dispatchers.Main) {
                     dispatch(
                         LoginClicked(
                             LoginItem(

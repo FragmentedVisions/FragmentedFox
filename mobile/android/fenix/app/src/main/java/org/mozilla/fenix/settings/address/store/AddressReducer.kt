@@ -46,9 +46,8 @@ fun addressReducer(state: AddressState, action: AddressAction): AddressState {
                 }
             }
         }
-        is DeleteDialogAction.DeleteTapped, ViewAppeared,
-        is BackTapped, CancelTapped, SaveTapped,
-            -> state
+        is DeleteDialogAction.DeleteTapped -> state.copy(deleteDialog = DialogState.Inert)
+        ViewAppeared, is BackTapped, CancelTapped, SaveTapped -> state
     }
 }
 

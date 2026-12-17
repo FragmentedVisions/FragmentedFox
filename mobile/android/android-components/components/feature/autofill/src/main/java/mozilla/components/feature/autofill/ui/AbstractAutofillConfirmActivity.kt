@@ -99,6 +99,7 @@ abstract class AbstractAutofillConfirmActivity : FragmentActivity() {
 internal class AutofillConfirmFragment : DialogFragment() {
     private val configuration: AutofillConfiguration
         get() = getConfirmActivity().configuration
+    private var hasResponded = false
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         return MaterialAlertDialogBuilder(requireContext())
@@ -120,11 +121,15 @@ internal class AutofillConfirmFragment : DialogFragment() {
     }
 
     private fun confirmRequest() {
+        if (hasResponded) return
+        hasResponded = true
         getConfirmActivity()
             .confirm()
     }
 
     private fun cancelRequest() {
+        if (hasResponded) return
+        hasResponded = true
         getConfirmActivity()
             .cancel()
     }

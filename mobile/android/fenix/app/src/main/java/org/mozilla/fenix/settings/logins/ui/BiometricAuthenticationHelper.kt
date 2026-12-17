@@ -9,7 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 
@@ -47,6 +47,7 @@ internal fun BiometricAuthenticationDialog(
         ShowPinWarningDialog(
             activity = activity,
             onAuthSuccess = onAuthSuccess,
+            onAuthFailure = onAuthFailure,
         )
     }
 }
@@ -58,12 +59,14 @@ private fun ShowBiometricAuthenticationDialog(
     onAuthSuccess: () -> Unit,
     onAuthFailure: () -> Unit,
 ) {
-    DefaultBiometricUtils.showBiometricPromptForCompose(
-        title = title,
-        activity = activity,
-        onAuthSuccess = onAuthSuccess,
-        onAuthFailure = onAuthFailure,
-    )
+    LaunchedEffect(Unit) {
+        DefaultBiometricUtils.showBiometricPromptForCompose(
+            title = title,
+            activity = activity,
+            onAuthSuccess = onAuthSuccess,
+            onAuthFailure = onAuthFailure,
+        )
+    }
 }
 
 @Composable
@@ -84,18 +87,30 @@ private fun ShowPinVerificationDialog(
             }
         }
 
-    SideEffect {
-        DefaultBiometricUtils.getConfirmDeviceCredentialIntent(
+    LaunchedEffect(Unit) {
+        val intent = DefaultBiometricUtils.getConfirmDeviceCredentialIntent(
             title = title,
             activity = activity,
-        )?.also { startForResult.launch(it) }
+        )
+        if (intent != null) {
+            startForResult.launch(intent)
+        } else {
+            onAuthFailure()
+        }
     }
 }
 
 @Composable
-private fun ShowPinWarningDialog(activity: FragmentActivity, onAuthSuccess: () -> Unit) {
-    DefaultBiometricUtils.showPinWarningPrompt(
-        activity = activity,
-        onAuthSuccess = onAuthSuccess,
-    )
+private fun ShowPinWarningDialog(
+    activity: FragmentActivity,
+    onAuthSuccess: () -> Unit,
+    onAuthFailure: () -> Unit,
+) {
+    LaunchedEffect(Unit) {
+        DefaultBiometricUtils.showPinWarningPrompt(
+            activity = activity,
+            onAuthSuccess = onAuthSuccess,
+            onAuthFailure = onAuthFailure,
+        )
+    }
 }

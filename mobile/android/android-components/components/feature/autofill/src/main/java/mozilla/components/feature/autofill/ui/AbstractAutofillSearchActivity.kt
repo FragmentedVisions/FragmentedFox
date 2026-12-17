@@ -7,6 +7,7 @@ package mozilla.components.feature.autofill.ui
 import android.app.assist.AssistStructure
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import android.view.autofill.AutofillManager
 import android.widget.EditText
 import android.widget.inline.InlinePresentationSpec
@@ -18,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -46,11 +48,13 @@ abstract class AbstractAutofillSearchActivity : FragmentActivity() {
     private lateinit var parsedStructure: ParsedStructure
     private lateinit var loginsDeferred: Deferred<List<Login>>
     private val scope = CoroutineScope(Dispatchers.IO)
+    private var searchJob: Job? = null
     private val adapter = LoginsAdapter(::onLoginSelected)
     private var imeSpec: InlinePresentationSpec? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         if (savedInstanceState == null) {
             emitAutofillSearchDisplayedFact()
@@ -110,26 +114,30 @@ abstract class AbstractAutofillSearchActivity : FragmentActivity() {
         scope.cancel()
     }
 
-    private fun performSearch(text: CharSequence) = scope.launch {
-        val logins = loginsDeferred.await()
+    private fun performSearch(text: CharSequence) {
+        searchJob?.cancel()
+        searchJob = scope.launch {
+            val logins = loginsDeferred.await()
 
-        val filteredLogins = logins.filter { login ->
-            login.username.contains(text) ||
-                login.origin.contains(text)
-        }
+            val filteredLogins = logins.filter { login ->
+                login.username.contains(text, ignoreCase = true) ||
+                    login.origin.contains(text, ignoreCase = true)
+            }
 
-        if (filteredLogins.isNotEmpty() &&
-            filteredLogins[0].password.isNotEmpty()
-        ) {
-            emitLoginPasswordDetectedFact()
-        }
+            if (filteredLogins.isNotEmpty() &&
+                filteredLogins[0].password.isNotEmpty()
+            ) {
+                emitLoginPasswordDetectedFact()
+            }
 
-        withContext(Dispatchers.Main) {
-            adapter.submitList(filteredLogins)
+            withContext(Dispatchers.Main) {
+                adapter.submitList(filteredLogins)
+            }
         }
     }
 
     private fun clearResults() {
+        searchJob?.cancel()
         adapter.submitList(emptyList())
     }
 

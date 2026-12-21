@@ -2961,7 +2961,7 @@ this.NoControlsMobileImplWidget = class {
       },
 
       blockedVideoHandler() {
-        if (this.hasError()) {
+        if (this.hasError() || !this.video.paused) {
           this.noControlsOverlay.hidden = true;
           return;
         }

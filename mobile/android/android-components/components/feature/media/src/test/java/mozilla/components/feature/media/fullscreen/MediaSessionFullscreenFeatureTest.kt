@@ -31,7 +31,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.clearInvocations
-import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
@@ -446,7 +445,7 @@ class MediaSessionFullscreenFeatureTest {
     }
 
     @Test
-    fun `GIVEN the selected tab is not in fullscreen mode WHEN it enters fullscreen THEN lock the wake lock of the device`() = runTest {
+    fun `GIVEN the selected tab is playing media inline WHEN the feature runs THEN keep screen on and release on stop`() = runTest {
         val activity: Activity = mock()
         val window: Window = mock()
 
@@ -480,17 +479,23 @@ class MediaSessionFullscreenFeatureTest {
         feature.start()
         testScheduler.advanceUntilIdle()
 
-        verify(activity.window, never()).addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-        store.dispatch(MediaSessionAction.UpdateMediaFullscreenAction("tab1", true, elementMetadata))
-        testScheduler.advanceUntilIdle()
-
         verify(activity.window).addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         clearInvocations(activity.window)
 
-        store.dispatch(MediaSessionAction.UpdateMediaFullscreenAction("tab1", false, elementMetadata))
+        store.dispatch(MediaSessionAction.UpdateMediaPlaybackStateAction("tab1", MediaSession.PlaybackState.PAUSED))
         testScheduler.advanceUntilIdle()
+
+        verify(activity.window).clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        clearInvocations(activity.window)
+
+        store.dispatch(MediaSessionAction.UpdateMediaPlaybackStateAction("tab1", MediaSession.PlaybackState.PLAYING))
+        testScheduler.advanceUntilIdle()
+
+        verify(activity.window).addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        feature.stop()
 
         verify(activity.window).clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }

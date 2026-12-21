@@ -16,6 +16,7 @@ import android.support.v4.media.session.MediaSessionCompat
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -99,6 +100,9 @@ internal class MediaSessionServiceDelegate(
     @VisibleForTesting
     internal var notificationScope: CoroutineScope? = null
 
+    private var notificationJob: Job? = null
+    private var metadataJob: Job? = null
+
     @VisibleForTesting
     internal val intentFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
 
@@ -118,6 +122,10 @@ internal class MediaSessionServiceDelegate(
     }
 
     fun onDestroy() {
+        notificationJob?.cancel()
+        notificationJob = null
+        metadataJob?.cancel()
+        metadataJob = null
         notificationScope?.cancel()
         notificationScope = null
         audioFocus.abandon()
@@ -208,7 +216,8 @@ internal class MediaSessionServiceDelegate(
 
     @VisibleForTesting
     internal fun updateNotification(sessionState: SessionState) {
-        notificationScope?.launch {
+        notificationJob?.cancel()
+        notificationJob = notificationScope?.launch {
             when (sessionState.mediaSessionState?.playbackState) {
                 PLAYING, PAUSED -> {
                     val notification = notificationHelper.create(sessionState, mediaSession)
@@ -230,7 +239,8 @@ internal class MediaSessionServiceDelegate(
         sessionState: SessionState,
         coroutineContext: CoroutineContext = EmptyCoroutineContext,
     ) {
-        notificationScope?.launch(coroutineContext) {
+        notificationJob?.cancel()
+        notificationJob = notificationScope?.launch(coroutineContext) {
             val notification = notificationHelper.create(sessionState, mediaSession)
             try {
                 service.startForeground(notificationId, notification)
@@ -256,7 +266,7 @@ internal class MediaSessionServiceDelegate(
             // Request audio focus only after the foreground service is running. This satisfies
             // the Android 15+ requirement that audio focus requests must come from an app that
             // is either visible or running a foreground service with WIU (While In Use)
-            // capabilities, i.e. one that was started while the app was visible to the user.
+            // capabilities, i.e. one that was started while the app is visible to the user.
             audioFocus.request(sessionState.id)
         }
     }
@@ -265,7 +275,8 @@ internal class MediaSessionServiceDelegate(
     internal fun updateMediaSession(sessionState: SessionState) {
         mediaSession.setPlaybackState(sessionState.mediaSessionState?.toPlaybackState())
         mediaSession.isActive = true
-        notificationScope?.launch {
+        metadataJob?.cancel()
+        metadataJob = notificationScope?.launch {
             mediaSession.setMetadata(
                 MediaMetadataCompat.Builder()
                     .putString(
@@ -288,6 +299,8 @@ internal class MediaSessionServiceDelegate(
 
     @VisibleForTesting
     internal fun stopForeground() {
+        notificationJob?.cancel()
+        notificationJob = null
         service.stopForegroundCompat(false)
         isForegroundService = false
     }
@@ -323,6 +336,10 @@ internal class MediaSessionServiceDelegate(
 
     @VisibleForTesting
     internal fun shutdown() {
+        notificationJob?.cancel()
+        notificationJob = null
+        metadataJob?.cancel()
+        metadataJob = null
         mediaSession.release()
         // Explicitly cancel media notification.
         // Otherwise, when media is paused, with [STOP_FOREGROUND_DETACH] notification behavior,

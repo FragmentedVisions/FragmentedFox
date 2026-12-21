@@ -21,7 +21,8 @@ import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 
 /**
- * Feature that will auto-rotate the device to the correct orientation for the media aspect ratio.
+ * Feature that will auto-rotate the device to the correct orientation for the media aspect ratio
+ * and keep the screen awake while media is playing in the foreground.
  */
 class MediaSessionFullscreenFeature(
     private val activity: Activity,
@@ -34,24 +35,27 @@ class MediaSessionFullscreenFeature(
 
     override fun start() {
         scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
-            flow.map {
-                it.tabs + it.customTabs
-            }.map { tab ->
-                tab.firstOrNull { it.mediaSessionState?.fullscreen == true }
-            }.distinctUntilChanged { old, new ->
-                old.hasSameOrientationInformationAs(new)
-            }.collect { state ->
-                // There should only be one fullscreen session.
-                if (state == null) {
+            flow.map { browserState ->
+                val fullscreenTab = (browserState.tabs + browserState.customTabs)
+                    .firstOrNull { it.mediaSessionState?.fullscreen == true }
+                val activeTab = browserState.findCustomTabOrSelectedTab(tabId)
+                val shouldKeepScreenOn =
+                    activeTab?.mediaSessionState?.playbackState == MediaSession.PlaybackState.PLAYING
+                fullscreenTab to shouldKeepScreenOn
+            }.distinctUntilChanged { (oldTab, oldKeepOn), (newTab, newKeepOn) ->
+                oldTab.hasSameOrientationInformationAs(newTab) && oldKeepOn == newKeepOn
+            }.collect { (fullscreenTab, shouldKeepScreenOn) ->
+                if (fullscreenTab == null) {
                     activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
-                    activity.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    return@collect
+                } else if (store.state.findCustomTabOrSelectedTab(tabId)?.id == fullscreenTab.id) {
+                    setOrientationForTabState(fullscreenTab)
                 }
 
-                if (store.state.findCustomTabOrSelectedTab(tabId)?.id == state.id) {
-                    setOrientationForTabState(state)
+                if (shouldKeepScreenOn) {
+                    activity.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    activity.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
-                setDeviceSleepModeForTabState(state)
             }
         }
     }
@@ -75,20 +79,6 @@ class MediaSessionFullscreenFeature(
         }
     }
 
-    private fun setDeviceSleepModeForTabState(activeTabState: SessionState) {
-        activeTabState.mediaSessionState?.let {
-            when (activeTabState.mediaSessionState?.playbackState) {
-                MediaSession.PlaybackState.PLAYING -> {
-                    activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-
-                else -> {
-                    activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-            }
-        }
-    }
-
     private fun SessionState?.hasSameOrientationInformationAs(other: SessionState?): Boolean =
         this?.mediaSessionState?.fullscreen == other?.mediaSessionState?.fullscreen &&
             this?.mediaSessionState?.playbackState == other?.mediaSessionState?.playbackState &&
@@ -97,5 +87,7 @@ class MediaSessionFullscreenFeature(
 
     override fun stop() {
         scope?.cancel()
+        scope = null
+        activity.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 }

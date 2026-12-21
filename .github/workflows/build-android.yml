@@ -23,6 +23,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 355
+    permissions:
+      contents: write
     env:
       # Java4Shell (CVE-2026-114938): the JDK's AVX-512 Base64 decoder is unsafe. Turn it off for every JVM in the build.
       JAVA_TOOL_OPTIONS: "-XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics"
@@ -187,12 +189,32 @@ jobs:
           APKSIGNER=$(ls ~/.mozbuild/android-sdk-linux/build-tools/*/apksigner | tail -1)
           "$APKSIGNER" verify --print-certs obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/fenix-arm64-v8a-release.apk || true
 
-      - name: Upload APK
+      - name: Upload APK (Stable-Main artifact)
+        if: github.ref_name == 'Stable-Main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fragmentedfox-android
           path: obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/fenix-arm64-v8a-release.apk
           if-no-files-found: error
+
+      - name: Update NonStable pre-release APK
+        if: github.ref_name != 'Stable-Main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SRC=obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/fenix-arm64-v8a-release.apk
+          OUT="$RUNNER_TEMP/FragmentedFox-nonstable-arm64-v8a.apk"
+          cp "$SRC" "$OUT"
+          TAG="nonstable-latest"
+          TITLE="NonStable--test (build $GITHUB_RUN_NUMBER)"
+          NOTES="Rolling test APK from \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA:0:10}\` (run $GITHUB_RUN_ID)."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$OUT" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$OUT" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+          fi
 
       - name: Compile cache statistics
         if: always()
@@ -227,7 +249,7 @@ jobs:
           fi
 
       - name: Upload size analysis
-        if: always()
+        if: always() && github.ref_name == 'Stable-Main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: size-analysis
@@ -235,7 +257,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload build logs
-        if: always()
+        if: always() && github.ref_name == 'Stable-Main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-logs

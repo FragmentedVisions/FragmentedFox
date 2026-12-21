@@ -184,7 +184,7 @@ class AwesomeBarComposable(
                             newTab = appStore.state.searchState.sourceTabId == null,
                             private = true,
                         )
-                        appStore.dispatch(AppAction.SearchAction.SearchEnded)
+                        appStore.dispatch(SearchEnded)
                         navController.navigate(R.id.browserFragment)
                     },
                 )

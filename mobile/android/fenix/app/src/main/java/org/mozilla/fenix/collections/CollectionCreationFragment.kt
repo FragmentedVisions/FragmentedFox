@@ -12,7 +12,6 @@ import android.view.ViewGroup
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.DialogFragment
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.navArgs
 import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.storeProvider
@@ -21,7 +20,7 @@ import org.mozilla.fenix.databinding.FragmentCreateCollectionBinding
 import org.mozilla.fenix.ext.requireComponents
 
 class CollectionCreationFragment : DialogFragment() {
-    private lateinit var collectionCreationView: CollectionCreationView
+    private var collectionCreationView: CollectionCreationView? = null
     private lateinit var collectionCreationStore: CollectionCreationStore
     private lateinit var collectionCreationInteractor: CollectionCreationInteractor
 
@@ -59,9 +58,9 @@ class CollectionCreationFragment : DialogFragment() {
             DefaultCollectionCreationController(
                 collectionCreationStore,
                 requireComponents.core.store,
-                ::dismiss,
+                { dismissAllowingStateLoss() },
                 requireComponents.core.tabCollectionStorage,
-                scope = lifecycleScope,
+                scope = requireComponents.core.tabCollectionStorage.ioScope,
             ),
         )
         collectionCreationView = CollectionCreationView(
@@ -76,18 +75,20 @@ class CollectionCreationFragment : DialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         consumeFrom(collectionCreationStore) { newState ->
-            collectionCreationView.update(newState)
+            collectionCreationView?.update(newState)
         }
     }
 
     override fun onDestroyView() {
+        collectionCreationView?.clearPendingCallbacks()
+        collectionCreationView = null
         super.onDestroyView()
         _binding = null
     }
 
     override fun onResume() {
         super.onResume()
-        collectionCreationView.onResumed()
+        collectionCreationView?.onResumed()
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -96,7 +97,7 @@ class CollectionCreationFragment : DialogFragment() {
                 owner = this,
                 onBackPressedCallback = object : OnBackPressedCallback(true) {
                     override fun handleOnBackPressed() {
-                        collectionCreationView.handleOnBackPressed()
+                        collectionCreationView?.handleOnBackPressed()
                     }
                 },
             )

@@ -45,7 +45,6 @@ import mozilla.components.feature.syncedtabs.view.SyncedTabsView
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.list.ExpandableListHeader
 import org.mozilla.fenix.tabstray.TabsTrayTestTag
-import org.mozilla.fenix.tabstray.syncedtabs.OnSectionExpansionToggled
 import org.mozilla.fenix.tabstray.syncedtabs.SyncedTabsListItem
 import org.mozilla.fenix.tabstray.ui.tabitems.BasicTabListItem
 import org.mozilla.fenix.tabstray.ui.tabitems.TabListBorderMiddleItemShape
@@ -57,6 +56,11 @@ import mozilla.components.browser.storage.sync.Tab as SyncTab
 import mozilla.components.ui.icons.R as iconsR
 
 private val SyncedTabVerticalPadding = 8.dp
+
+/**
+ * A lambda invoked when the user expands or collapses a section in the [SyncedTabsList].
+ */
+typealias OnSectionExpansionToggled = (index: Int) -> Unit
 
 /**
  * A lambda invoked when the user clicks on a synced tab in the [SyncedTabsList].

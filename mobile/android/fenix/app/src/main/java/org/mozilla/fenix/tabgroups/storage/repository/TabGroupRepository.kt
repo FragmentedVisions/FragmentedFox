@@ -216,11 +216,11 @@ class DefaultTabGroupRepository : TabGroupRepository {
     }
 
     override suspend fun deleteTabGroupById(tabGroupId: String) = withContext(Dispatchers.IO) {
-        database.tabGroupOperationsDao.deleteTabGroupById(id = tabGroupId)
+        database.tabGroupOperationsDao.deleteTabGroupWithAssignments(tabGroupId = tabGroupId)
     }
 
     override suspend fun deleteTabGroupsById(ids: List<String>) = withContext(Dispatchers.IO) {
-        database.tabGroupOperationsDao.deleteTabGroupsById(ids = ids)
+        database.tabGroupOperationsDao.deleteTabGroupsWithAssignments(tabGroupIds = ids)
     }
 
     // Tab Group Assignment operations

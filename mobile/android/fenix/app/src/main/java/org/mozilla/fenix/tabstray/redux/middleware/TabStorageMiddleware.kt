@@ -9,12 +9,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.feature.tabs.TabsUseCases.MoveTabsUseCase
 import mozilla.components.feature.tabs.TabsUseCases.RemoveTabsUseCase
@@ -126,24 +128,21 @@ class TabStorageMiddleware(
     ) {
         when (action) {
             InitAction -> {
-                // Set up the tab data observer and set the Flow collection to the lifetime of main scope
                 mainScope.launch {
                     combinedDataFlow
                         .filterNotNull()
-                        .collect { data ->
-                            scope.launch {
-                                val transformedTabData = transformTabData(
+                        .collectLatest { data ->
+                            val transformedTabData = withContext(scope.coroutineContext) {
+                                transformTabData(
                                     tabs = data.tabs,
                                     selectedTabId = data.selectedTabId,
                                     tabGroups = data.tabGroups,
                                     tabGroupAssignments = data.tabGroupAssignments,
                                 )
-
-                                mainScope.launch {
-                                    store.dispatch(TabDataUpdateReceived(tabStorageUpdate = transformedTabData))
-                                }
                             }
-                    }
+
+                            store.dispatch(TabDataUpdateReceived(tabStorageUpdate = transformedTabData))
+                        }
                 }
             }
 
@@ -487,7 +486,7 @@ class TabStorageMiddleware(
         val inactiveTabs: MutableList<TabsTrayItem.Tab> = mutableListOf()
         val privateTabs: MutableList<TabsTrayItem> = mutableListOf()
         val transformedTabGroups = constructTabGroupMaps(tabGroups = tabGroups)
-        val groupsIncludedInNormalTabs = hashSetOf<TabItemId>()
+        val groupsIncludedInNormalTabs = hashMapOf<TabItemId, Int>()
         var normalTabCount = 0
         var selectedNormalTabIndex = 0
         var selectedPrivateTabIndex = 0
@@ -551,7 +550,7 @@ class TabStorageMiddleware(
     private fun addToTabGroup(
         tab: TabsTrayItem.Tab,
         assignedGroup: TabsTrayItem.TabGroup,
-        groupsIncludedInNormalTabs: HashSet<TabItemId>,
+        groupsIncludedInNormalTabs: HashMap<TabItemId, Int>,
         normalTabs: MutableList<TabsTrayItem>,
         updateSelectedTabIndex: (Int) -> Unit,
     ) {
@@ -561,12 +560,14 @@ class TabStorageMiddleware(
         // collection of Normal tab items because normalTabs does not maintain a sort key
         // and cannot be backed by a Map/Set.
         if (!assignedGroup.closed && assignedGroup.id !in groupsIncludedInNormalTabs) {
+            groupsIncludedInNormalTabs[assignedGroup.id] = normalTabs.size
             normalTabs.add(assignedGroup)
-            groupsIncludedInNormalTabs.add(assignedGroup.id)
         }
 
         if (tab.isFocused) {
-            updateSelectedTabIndex(normalTabs.size - 1)
+            if (!assignedGroup.closed) {
+                groupsIncludedInNormalTabs[assignedGroup.id]?.let(updateSelectedTabIndex)
+            }
             assignedGroup.isFocused = true
             assignedGroup.initialScrollIndex = assignedGroup.tabs.lastIndex
         }
@@ -626,7 +627,11 @@ class TabStorageMiddleware(
             }
 
             is TabsTrayState.Mode.Normal, is TabsTrayState.Mode.Select -> {
-                handleSaveFromMultiSelection(formState = formState, selectedTabIds = store.state.mode.selectedTabIds)
+                handleSaveFromMultiSelection(
+                    formState = formState,
+                    selectedTabIds = store.state.mode.selectedTabIds,
+                    selectedTabGroupIds = store.state.mode.selectedTabGroupIds,
+                )
             }
         }
     }
@@ -651,7 +656,11 @@ class TabStorageMiddleware(
         }
     }
 
-    private fun handleSaveFromMultiSelection(formState: TabGroupFormState, selectedTabIds: List<String>) {
+    private fun handleSaveFromMultiSelection(
+        formState: TabGroupFormState,
+        selectedTabIds: List<String>,
+        selectedTabGroupIds: List<String>,
+    ) {
         scope.launch {
             if (formState.tabGroupId == null) {
                 val newTabGroup = TabGroup(
@@ -668,7 +677,7 @@ class TabStorageMiddleware(
                     val sequentiallyFirstTabId = combinedDataFlow
                         .value
                         ?.tabs
-                        ?.first { it.id in selectedTabIds }?.id ?: selectedTabIds.first()
+                        ?.firstOrNull { it.id in selectedTabIds }?.id ?: selectedTabIds.first()
 
                     sequenceGroupedTabsTogether(
                         tabIds = selectedTabIds - sequentiallyFirstTabId,
@@ -679,6 +688,10 @@ class TabStorageMiddleware(
                         tabGroup = newTabGroup,
                         tabIds = selectedTabIds,
                     )
+
+                    if (selectedTabGroupIds.isNotEmpty()) {
+                        tabGroupRepository.deleteTabGroupsById(ids = selectedTabGroupIds)
+                    }
                 } else {
                     tabGroupRepository.addNewTabGroup(newTabGroup)
                 }
@@ -688,6 +701,7 @@ class TabStorageMiddleware(
                         id = formState.tabGroupId,
                         title = formState.name,
                         theme = formState.theme.toStorageValue(),
+                        closed = formState.isClosed,
                         lastModified = dateTimeProvider.currentTimeMillis(),
                     ),
                 )

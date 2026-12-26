@@ -306,9 +306,13 @@ class TabManagementFragment : Fragment() {
                 val resources = LocalResources.current
 
                 // When the TabTray is hidden by an action, if a new tab is being selected, navigate to it.
-                LaunchedEffect(tabTrayVisibilityState.currentState) {
+                LaunchedEffect(
+                    tabTrayVisibilityState.currentState,
+                    tabTrayVisibilityState.targetState,
+                    tabSelectedState.value,
+                ) {
                     tabSelectedState.value?.let {
-                        if (!tabTrayVisibilityState.currentState) {
+                        if (tabTrayVisibilityState.isIdle && !tabTrayVisibilityState.currentState) {
                             performTabClick(tab = it)
                         }
                     }
@@ -570,7 +574,7 @@ class TabManagementFragment : Fragment() {
                 ) ?: createInitialState(args, settings),
                 middlewares = listOf(
                     TabsTrayTelemetryMiddleware(requireComponents.nimbus.events),
-                    TabSearchMiddleware(),
+                    TabSearchMiddleware(mainScope = lifecycleScope),
                     TabSearchNavigationMiddleware(onSearchResultClicked = ::performTabClick),
                     TabStorageMiddleware(
                         inactiveTabsEnabled = requireComponents.settings.inactiveTabsAreEnabled,

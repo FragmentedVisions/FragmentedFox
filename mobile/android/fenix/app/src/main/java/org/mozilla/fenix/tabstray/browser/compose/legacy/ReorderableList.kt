@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,18 +55,22 @@ fun createListReorderState(
     val scope = rememberCoroutineScope()
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val hapticFeedback = LocalHapticFeedback.current
+    val currentOnMove by rememberUpdatedState(onMove)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentOnExitLongPress by rememberUpdatedState(onExitLongPress)
     val state = remember(listState) {
         ListReorderState(
             listState = listState,
-            onMove = onMove,
+            onMove = { from, to -> currentOnMove(from, to) },
             scope = scope,
             touchSlop = touchSlop,
             hapticFeedback = hapticFeedback,
             ignoredItems = ignoredItems,
-            onLongPress = onLongPress,
-            onExitLongPress = onExitLongPress,
+            onLongPress = { item -> currentOnLongPress(item) },
+            onExitLongPress = { key -> currentOnExitLongPress(key) },
         )
     }
+    state.ignoredItems = ignoredItems
     return state
 }
 
@@ -88,7 +93,7 @@ class ListReorderState internal constructor(
     private val hapticFeedback: HapticFeedback,
     private val touchSlop: Float,
     private val onMove: (LazyListItemInfo, LazyListItemInfo) -> Unit,
-    private val ignoredItems: List<Any>,
+    internal var ignoredItems: List<Any>,
     private val onLongPress: (LazyListItemInfo) -> Unit,
     private val onExitLongPress: (sourceKey: Any) -> Unit,
 ) {
@@ -164,6 +169,7 @@ class ListReorderState internal constructor(
 
         if (!moved && abs(draggingItemCumulatedOffset) > touchSlop) {
             draggingItemKey?.let { onExitLongPress(it) }
+            moved = true
         }
         val startOffset = draggingItem.offset + draggingItemOffset
         val endOffset = startOffset + draggingItem.size

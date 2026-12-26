@@ -43,8 +43,12 @@ class CollectionsListAdapter(
         return CollectionItemViewHolder(textView)
     }
 
+    override fun getItemViewType(position: Int): Int =
+        if (position == 0) VIEW_TYPE_ADD_NEW else VIEW_TYPE_COLLECTION
+
     override fun onBindViewHolder(holder: CollectionItemViewHolder, position: Int) {
-        if (position == 0) {
+        if (getItemViewType(position) == VIEW_TYPE_ADD_NEW) {
+            holder.textView.isChecked = false
             holder.textView.updatePaddingRelative(
                 start = holder.textView.pixelSizeFor(R.dimen.tab_tray_new_collection_padding_start),
             )
@@ -86,4 +90,9 @@ class CollectionsListAdapter(
     override fun getItemCount() = collections.size
 
     fun getSelectedCollection() = checkedPosition - 1
+
+    private companion object {
+        const val VIEW_TYPE_ADD_NEW = 0
+        const val VIEW_TYPE_COLLECTION = 1
+    }
 }

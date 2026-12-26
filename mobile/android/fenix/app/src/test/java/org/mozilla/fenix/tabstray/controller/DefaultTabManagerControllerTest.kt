@@ -1248,28 +1248,6 @@ class DefaultTabManagerControllerTest {
     }
 
     @Test
-    fun `GIVEN select mode WHEN handleBackPressed is called THEN exit select mode and return true`() {
-        every { trayStore.state.mode } returns TabsTrayState.Mode.Select()
-
-        val controller = createController()
-        val result = controller.handleBackPressed()
-
-        assertTrue(result)
-        verify { trayStore.dispatch(TabsTrayAction.ExitSelectMode) }
-    }
-
-    @Test
-    fun `GIVEN normal mode WHEN handleBackPressed is called THEN return false and do nothing`() {
-        every { trayStore.state.mode } returns TabsTrayState.Mode.Normal
-
-        val controller = createController()
-        val result = controller.handleBackPressed()
-
-        assertFalse(result)
-        verify(exactly = 0) { trayStore.dispatch(TabsTrayAction.ExitSelectMode) }
-    }
-
-    @Test
     fun `GIVEN one tab is selected WHEN the delete selected tabs button is clicked THEN report the telemetry and delete the tabs`() {
         val controller = spyk(createController())
 

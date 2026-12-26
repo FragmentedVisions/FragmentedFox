@@ -136,7 +136,7 @@ private fun EditTabGroupContent(
     )
     val initialName = formState.getInitialName(defaultName)
 
-    var tabGroupName by remember {
+    var tabGroupName by remember(formState.tabGroupId) {
         mutableStateOf(
             TextFieldValue(
                 text = initialName,
@@ -147,7 +147,7 @@ private fun EditTabGroupContent(
 
     // In create mode, the visible default name is derived from a string resource.
     // Align the tab group form with the same value.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(formState.tabGroupId) {
         if (!formState.inEditState) {
             onTabGroupNameChange(initialName)
         }
@@ -209,10 +209,6 @@ private fun EditTabGroupContent(
 
 @Composable
 private fun TabGroupColorPicker(theme: TabGroupTheme, onTabGroupThemeChange: (TabGroupTheme) -> Unit) {
-    var selectedTheme by remember {
-        mutableStateOf(theme.name)
-    }
-
     Surface(
         shape = formFieldShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -229,13 +225,12 @@ private fun TabGroupColorPicker(theme: TabGroupTheme, onTabGroupThemeChange: (Ta
         ) {
             TabGroupTheme.entries.chunked(COLOR_PICKER_MAX_ITEMS_PER_ROW).forEach { themeRow ->
                 Row(horizontalArrangement = Arrangement.spacedBy(space = FirefoxTheme.layout.space.static200)) {
-                    themeRow.forEach { theme ->
+                    themeRow.forEach { itemTheme ->
                         TabGroupColorPickerItem(
-                            theme = theme,
-                            selected = theme.name == selectedTheme,
-                            onClicked = { theme ->
-                                selectedTheme = theme.name
-                                onTabGroupThemeChange(theme)
+                            theme = itemTheme,
+                            selected = itemTheme == theme,
+                            onClicked = { clickedTheme ->
+                                onTabGroupThemeChange(clickedTheme)
                             },
                         )
                     }

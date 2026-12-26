@@ -58,12 +58,13 @@ data class CollectionsDialog(
 fun CollectionsDialog.show(
     context: Context,
 ) {
-    if (storage.cachedTabCollections.isEmpty()) {
+    val cachedCollections = storage.cachedTabCollections.toList()
+    if (cachedCollections.isEmpty()) {
         showAddNewDialog(context, storage)
         return
     }
 
-    val collections = storage.cachedTabCollections.map { it.title }
+    val collections = cachedCollections.map { it.title }
     val layout = LayoutInflater.from(context).inflate(R.layout.add_new_collection_dialog, null)
     val list = layout.findViewById<RecyclerView>(R.id.recycler_view)
 
@@ -72,7 +73,7 @@ fun CollectionsDialog.show(
         .setPositiveButton(R.string.create_collection_positive) { dialog, _ ->
             val selectedCollection =
                 (list.adapter as CollectionsListAdapter).getSelectedCollection()
-            val collection = storage.cachedTabCollections[selectedCollection]
+            val collection = cachedCollections.getOrNull(selectedCollection) ?: return@setPositiveButton
 
             MainScope().launch {
                 val id = storage.addTabsToCollection(collection, sessionList)

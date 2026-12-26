@@ -7,7 +7,6 @@ package org.mozilla.fenix.collections
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
-import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -25,10 +24,8 @@ class CollectionCreationTabListAdapter(
     private var selectedTabs: MutableSet<Tab> = mutableSetOf()
     private var hideCheckboxes = false
 
-    private lateinit var binding: CollectionTabListRowBinding
-
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TabViewHolder {
-        binding = CollectionTabListRowBinding.inflate(
+        val binding = CollectionTabListRowBinding.inflate(
             LayoutInflater.from(parent.context),
             parent,
             false,
@@ -53,8 +50,8 @@ class CollectionCreationTabListAdapter(
     override fun onBindViewHolder(holder: TabViewHolder, position: Int) {
         val tab = tabs[position]
         val isSelected = selectedTabs.contains(tab)
-        binding.tabSelectedCheckbox.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) {
+        holder.bind(tab, isSelected, hideCheckboxes) { checked ->
+            if (checked) {
                 selectedTabs.add(tab)
                 interactor.addTabToSelection(tab)
             } else {
@@ -62,7 +59,6 @@ class CollectionCreationTabListAdapter(
                 interactor.removeTabFromSelection(tab)
             }
         }
-        holder.bind(tab, isSelected, hideCheckboxes)
     }
 
     override fun getItemCount(): Int = tabs.size
@@ -95,13 +91,20 @@ class TabViewHolder(private val binding: CollectionTabListRowBinding) : ViewHold
         }
     }
 
-    fun bind(tab: Tab, isSelected: Boolean, shouldHideCheckBox: Boolean) {
+    fun bind(
+        tab: Tab,
+        isSelected: Boolean,
+        shouldHideCheckBox: Boolean,
+        onCheckedChanged: (Boolean) -> Unit = {},
+    ) {
         binding.hostname.text = tab.hostname
         binding.tabTitle.text = tab.title
+        binding.tabSelectedCheckbox.setOnCheckedChangeListener(null)
         binding.tabSelectedCheckbox.isInvisible = shouldHideCheckBox
         itemView.isClickable = !shouldHideCheckBox
-        if (binding.tabSelectedCheckbox.isChecked != isSelected) {
-            binding.tabSelectedCheckbox.isChecked = isSelected
+        binding.tabSelectedCheckbox.isChecked = isSelected
+        binding.tabSelectedCheckbox.setOnCheckedChangeListener { _, isChecked ->
+            onCheckedChanged(isChecked)
         }
 
         itemView.context.components.core.icons.loadIntoView(binding.faviconImage, tab.url)
@@ -113,7 +116,8 @@ class TabViewHolder(private val binding: CollectionTabListRowBinding) : ViewHold
      */
     fun updateCheckbox(checkChanged: CheckChanged) {
         binding.tabSelectedCheckbox.isChecked = checkChanged.shouldBeChecked
-        binding.tabSelectedCheckbox.isGone = checkChanged.shouldHideCheckBox
+        binding.tabSelectedCheckbox.isInvisible = checkChanged.shouldHideCheckBox
+        itemView.isClickable = !checkChanged.shouldHideCheckBox
     }
 
     companion object {

@@ -214,7 +214,8 @@ data class TabsTrayState(
      */
     val searchIconEnabled: Boolean
         get() = when {
-            selectedPage == Page.NormalTabs && normalTabsState.items.isNotEmpty() -> true
+            selectedPage == Page.NormalTabs &&
+                (normalTabsState.items.isNotEmpty() || inactiveTabs.tabs.isNotEmpty()) -> true
             selectedPage == Page.PrivateTabs && privateBrowsing.tabs.isNotEmpty() -> true
             else -> false
         }

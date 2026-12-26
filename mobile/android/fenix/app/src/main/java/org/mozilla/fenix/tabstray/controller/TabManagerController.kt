@@ -133,11 +133,6 @@ interface TabManagerController :
     fun handleShareSelectedTabsClicked()
 
     /**
-     * Navigate from the Tab Manager to Recently Closed section in the History fragment.
-     */
-    fun handleNavigateToRecentlyClosed()
-
-    /**
      * Marks all selected tabs' last access timestamp to be 15 days or [numDays];
      * enough time to have a tab considered as inactive.
      *
@@ -162,13 +157,6 @@ interface TabManagerController :
      * Handle the completion of the TabTray transition animation.
      */
     fun handleNavigationRequested()
-
-    /**
-     * Exits multi select mode when the back button was pressed.
-     *
-     * @return true if the button press was consumed.
-     */
-    fun handleBackPressed(): Boolean
 
     /**
      * Navigates to the sign into Sync flow
@@ -370,7 +358,7 @@ class DefaultTabManagerController(
             val privateDownloads = browserStore.state.downloads.filter { map ->
                 map.value.private && map.value.isActiveDownload()
             }
-            if (!isConfirmed && privateDownloads.isNotEmpty()) {
+            if (isPrivate && !isConfirmed && privateDownloads.isNotEmpty()) {
                 showCancelledDownloadWarning(privateDownloads.size, tab.id, source)
                 return
             } else {
@@ -442,7 +430,13 @@ class DefaultTabManagerController(
 
         val closingTabIds = tabs.map { it.id }.toSet()
 
-        if (willTabsRemainAfterDeletion(isPrivate = isPrivate, closingTabIds = closingTabIds)) {
+        val closingAllTabs = if (isPrivate) {
+            !willTabsRemainAfterDeletion(isPrivate = true, closingTabIds = closingTabIds)
+        } else {
+            closingTabIds.containsAll(browserStore.state.normalTabs.map { it.id })
+        }
+
+        if (!closingAllTabs) {
             val excludedTabIds = if (isNormal) getExcludedNormalTabIds() else emptySet()
 
             tabsUseCases.removeTabs(excludedTabIds = excludedTabIds, ids = tabs.map { it.id })
@@ -452,10 +446,6 @@ class DefaultTabManagerController(
                 if (isPrivate) ALL_PRIVATE_TABS else ALL_NORMAL_TABS,
             )
         }
-    }
-
-    override fun handleNavigateToRecentlyClosed() {
-        navController.navigate(R.id.recentlyClosedFragment)
     }
 
     @OptIn(DelicateAction::class)
@@ -636,14 +626,6 @@ class DefaultTabManagerController(
         }
     }
 
-    override fun handleBackPressed(): Boolean {
-        if (tabsTrayStore.state.mode is TabsTrayState.Mode.Select) {
-            tabsTrayStore.dispatch(TabsTrayAction.ExitSelectMode)
-            return true
-        }
-        return false
-    }
-
     override fun handleInactiveTabClicked(tab: TabsTrayItem.Tab) {
         TabsTray.openInactiveTab.add()
         handleTabSelected(tab, INACTIVE_TABS_FEATURE_NAME)
@@ -680,7 +662,7 @@ class DefaultTabManagerController(
     override fun handleDeleteAllInactiveTabsClicked() {
         val numTabs: Int
         TabsTray.closeAllInactiveTabs.record(NoExtras())
-        browserStore.state.potentialInactiveTabs.map { it.id }.let {
+        tabsTrayStore.state.inactiveTabs.tabs.map { it.id }.let {
             tabsUseCases.removeTabs(it, excludedTabIds = emptySet())
             numTabs = it.size
         }

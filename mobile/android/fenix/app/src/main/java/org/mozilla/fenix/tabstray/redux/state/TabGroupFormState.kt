@@ -26,6 +26,7 @@ data class TabGroupFormState(
     val nextTabGroupNumber: Int = 1,
     val theme: TabGroupTheme = TabGroupTheme.default,
     val edited: Boolean = false,
+    val isClosed: Boolean = false,
 ) {
     /**
      * Returns true when editing an existing tab group.
@@ -66,4 +67,5 @@ fun TabGroup.initializeTabGroupForm() = TabGroupFormState(
     tabGroupId = id,
     name = title,
     theme = theme,
+    isClosed = closed,
 )

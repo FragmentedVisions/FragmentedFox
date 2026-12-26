@@ -52,6 +52,9 @@ internal interface TabGroupAssignmentDao {
     @Query("DELETE FROM $TAB_GROUP_ASSIGNMENT_TABLE_NAME WHERE tabGroupId = :tabGroupId")
     suspend fun deleteTabGroupAssignmentsByTabGroupId(tabGroupId: String)
 
+    @Query("DELETE FROM $TAB_GROUP_ASSIGNMENT_TABLE_NAME WHERE tabGroupId IN (:tabGroupIds)")
+    suspend fun deleteTabGroupAssignmentsByTabGroupIds(tabGroupIds: List<String>)
+
     /**
      * Deletes all of the [TabGroupAssignment]s in the database.
      */

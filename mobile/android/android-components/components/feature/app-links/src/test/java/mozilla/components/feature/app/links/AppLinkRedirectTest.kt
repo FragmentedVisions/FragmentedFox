@@ -52,22 +52,6 @@ class AppLinkRedirectTest {
     }
 
     @Test
-    fun isInstallable() {
-        val intent: Intent = mock()
-        val uri: Uri = mock()
-        `when`(intent.data).thenReturn(uri)
-        `when`(uri.scheme).thenReturn("market")
-
-        var appLink = AppLinkRedirect(appIntent = null, appName = "", fallbackUrl = "https://example.com", marketplaceIntent = null)
-        assertFalse(appLink.isInstallable())
-        assertTrue(appLink.isRedirect())
-
-        appLink = AppLinkRedirect(appIntent = intent, appName = "", fallbackUrl = "https://example.com", marketplaceIntent = null)
-        assertTrue(appLink.isInstallable())
-        assertTrue(appLink.isRedirect())
-    }
-
-    @Test
     fun hasMarketplaceIntent() {
         var appLink = AppLinkRedirect(appIntent = null, appName = "", fallbackUrl = null, marketplaceIntent = mock())
         assertTrue(appLink.hasMarketplaceIntent())

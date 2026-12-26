@@ -51,7 +51,6 @@ internal val WALLET_SCHEMES: Array<String> = arrayOf(
  * @property sourceUrl The original URL that triggered the redirect.
  * @property destinationUrl The URL that will be opened in the external app.
  * @property firefoxUrl The URL that would be opened if staying in Firefox.
- * @property uniqueIdentifier The unique identifier for the app/intent.
  * @property packageName The package name of the target app.
  */
 data class RedirectDialogData(
@@ -61,7 +60,6 @@ data class RedirectDialogData(
     val sourceUrl: String = "",
     val destinationUrl: String = "",
     val firefoxUrl: String? = null,
-    val uniqueIdentifier: String = "",
     val packageName: String = "",
 )
 
@@ -131,7 +129,7 @@ class AppLinksFeature(
         }
 
         findPreviousDialogFragment()?.let {
-            fragmentManager.beginTransaction().remove(it).commit()
+            fragmentManager.beginTransaction().remove(it).commitAllowingStateLoss()
         }
     }
 
@@ -286,7 +284,6 @@ class AppLinksFeature(
                 sourceUrl = sourceUrl,
                 destinationUrl = url,
                 firefoxUrl = buildFirefoxUrl(url, fallbackUrl),
-                uniqueIdentifier = targetAppName.orEmpty(),
                 packageName = packageName,
             )
             return dialog.invoke(dialogData)
@@ -315,13 +312,13 @@ class AppLinksFeature(
 
     private fun buildFirefoxUrl(url: String, fallbackUrl: String?): String? = when {
         isSchemeSupported(url) -> url
-        fallbackUrl != null -> fallbackUrl
+        fallbackUrl != null && isSchemeSupported(fallbackUrl) -> fallbackUrl
         else -> null
     }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun isSchemeSupported(url: String): Boolean {
-        return engineSupportedSchemes.contains(url.toUri().scheme)
+        return engineSupportedSchemes.contains(url.toUri().normalizeScheme().scheme)
     }
 
     private fun isADialogAlreadyCreated(): Boolean {

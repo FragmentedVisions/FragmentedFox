@@ -21,23 +21,19 @@ class AppLinksPromptFragmentTest {
         val fragment = AppLinksPromptFragment.create(
             appName = "Firefox",
             title = "Open in YouTube",
-            message = "Would you like to leave Firefox?",
             showCheckbox = true,
             sourceUrl = "https://www.youtube.com/watch?v=abc",
             destinationUrl = "youtube://watch?v=abc",
             firefoxUrl = "https://www.youtube.com/watch?v=abc",
-            uniqueIdentifier = "YouTube",
             packageName = "com.google.android.youtube",
         )
 
         val args = fragment.requireArguments()
         assertEquals("Open in YouTube", args.getString("title"))
-        assertEquals("Would you like to leave Firefox?", args.getString("message"))
         assertTrue(args.getBoolean("show_checkbox"))
         assertEquals("https://www.youtube.com/watch?v=abc", args.getString("source_url"))
         assertEquals("youtube://watch?v=abc", args.getString("destination_url"))
         assertEquals("https://www.youtube.com/watch?v=abc", args.getString("firefox_url"))
-        assertEquals("YouTube", args.getString("unique_identifier"))
         assertEquals("com.google.android.youtube", args.getString("package_name"))
     }
 
@@ -46,7 +42,6 @@ class AppLinksPromptFragmentTest {
         val fragment = AppLinksPromptFragment.create(
             appName = "Firefox",
             title = "title",
-            message = "message",
             showCheckbox = false,
             firefoxUrl = null,
         )
@@ -59,7 +54,6 @@ class AppLinksPromptFragmentTest {
         val fragment = AppLinksPromptFragment.create(
             appName = "Firefox",
             title = "title",
-            message = "message",
             showCheckbox = false,
         )
 
@@ -71,7 +65,6 @@ class AppLinksPromptFragmentTest {
         val fragment = AppLinksPromptFragment.create(
             appName = "Firefox",
             title = "title",
-            message = "message",
             showCheckbox = false,
         )
         var dismissCalled = false

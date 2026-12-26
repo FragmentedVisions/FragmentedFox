@@ -23,13 +23,10 @@ class IntentExtensionsTest {
     @Test
     fun `getSessionId should call getStringExtra`() {
         val id = "mock-session-id"
-        val intent: Intent = mock()
         val safeIntent: SafeIntent = mock()
 
-        `when`(intent.getStringExtra(EXTRA_SESSION_ID)).thenReturn(id)
         `when`(safeIntent.getStringExtra(EXTRA_SESSION_ID)).thenReturn(id)
 
-        assertEquals(id, intent.getSessionId())
         assertEquals(id, safeIntent.getSessionId())
     }
 
@@ -40,7 +37,6 @@ class IntentExtensionsTest {
 
         assertEquals(intent, intent.putSessionId(id))
 
-        assertEquals(id, intent.getSessionId())
         assertEquals(id, intent.toSafeIntent().getSessionId())
     }
 

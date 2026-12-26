@@ -79,7 +79,6 @@ import:
               OPEN_SETTINGS_PRIVACY: ://settings_privacy
               OPEN_SETTINGS_SEARCH_ENGINE: ://settings_search_engine
               OPEN_SETTINGS_TRACKING_PROTECTION: ://settings_tracking_protection
-              OPEN_SETTINGS_WALLPAPERS: ://settings_wallpapers
               OPEN_SETTINGS_APP_ICON: ://settings_app_icon
               OPEN_SETTINGS: ://settings
               OPEN_SHARE_SHEET: ://share_sheet

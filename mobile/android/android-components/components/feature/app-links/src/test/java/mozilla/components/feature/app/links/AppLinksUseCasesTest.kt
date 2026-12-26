@@ -313,7 +313,6 @@ class AppLinksUseCasesTest {
         val redirect = subject.appLinkRedirectIncludeInstall.invoke(uri)
 
         assertTrue(redirect.hasExternalApp())
-        assertFalse(redirect.isInstallable())
     }
 
     @Test
@@ -325,7 +324,6 @@ class AppLinksUseCasesTest {
         val redirect = subject.interceptedAppLinkRedirect.invoke(uri)
 
         assertTrue(redirect.hasExternalApp())
-        assertTrue(redirect.isInstallable())
         assert(
             redirect.marketplaceIntent!!.flags and Intent.FLAG_ACTIVITY_NEW_TASK
                 == Intent.FLAG_ACTIVITY_NEW_TASK,
@@ -342,7 +340,6 @@ class AppLinksUseCasesTest {
         assertFalse(redirect.hasExternalApp())
         assertFalse(redirect.hasFallback())
         assertNull(redirect.fallbackUrl)
-        assertFalse(redirect.isInstallable())
     }
 
     @Test

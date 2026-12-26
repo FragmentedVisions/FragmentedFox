@@ -59,6 +59,7 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import mozilla.components.feature.app.links.RedirectDialogFragment
+import mozilla.components.support.ktx.util.PromptAbuserDetector
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.compose.ExpandableMenuItemAnimation
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
@@ -74,14 +75,13 @@ import mozilla.components.ui.icons.R as iconsR
  */
 class AppLinksPromptFragment : RedirectDialogFragment() {
 
+    private val promptAbuserDetector = PromptAbuserDetector(MAX_SUCCESSIVE_DIALOG_MILLIS_LIMIT)
+
     private val appName: String
         get() = requireArguments().getString(KEY_APP_NAME, "")
 
     private val dialogTitle: String
         get() = requireArguments().getString(KEY_TITLE, "")
-
-    private val dialogMessage: String
-        get() = requireArguments().getString(KEY_MESSAGE, "")
 
     private val showCheckbox: Boolean
         get() = requireArguments().getBoolean(KEY_SHOW_CHECKBOX, false)
@@ -113,6 +113,7 @@ class AppLinksPromptFragment : RedirectDialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
         (super.onCreateDialog(savedInstanceState) as BottomSheetDialog).apply {
             setOnShowListener {
+                promptAbuserDetector.updateJSDialogAbusedState()
                 runIfFragmentIsAttached {
                     val bottomSheet = findViewById<FrameLayout>(materialR.id.design_bottom_sheet)
                     bottomSheet?.let {
@@ -145,7 +146,6 @@ class AppLinksPromptFragment : RedirectDialogFragment() {
             val config = AppLinkRedirectConfig(
                 appName = appName,
                 title = dialogTitle,
-                message = dialogMessage,
                 appIcon = appIcon,
                 sourceUrl = sourceUrl,
                 destinationUrl = destinationUrl,
@@ -156,26 +156,27 @@ class AppLinksPromptFragment : RedirectDialogFragment() {
             AppLinkRedirectBottomSheetContent(
                 config = config,
                 onConfirm = { isChecked ->
-                    onConfirmRedirect(isChecked)
-                    dismiss()
+                    if (!promptAbuserDetector.areDialogsBeingAbused()) {
+                        onConfirmRedirect(isChecked)
+                        dismissAllowingStateLoss()
+                    }
                 },
                 onCancel = {
                     onCancelRedirect()
-                    dismiss()
+                    dismissAllowingStateLoss()
                 },
             )
         }
     }
 
     companion object {
+        private const val MAX_SUCCESSIVE_DIALOG_MILLIS_LIMIT = 500
         private const val KEY_APP_NAME = "app_name"
         private const val KEY_TITLE = "title"
-        private const val KEY_MESSAGE = "message"
         private const val KEY_SHOW_CHECKBOX = "show_checkbox"
         private const val KEY_SOURCE_URL = "source_url"
         private const val KEY_DESTINATION_URL = "destination_url"
         private const val KEY_FIREFOX_URL = "firefox_url"
-        private const val KEY_UNIQUE_IDENTIFIER = "unique_identifier"
         private const val KEY_PACKAGE_NAME = "package_name"
 
         /**
@@ -184,24 +185,20 @@ class AppLinksPromptFragment : RedirectDialogFragment() {
         fun create(
             appName: String,
             title: String,
-            message: String,
             showCheckbox: Boolean,
             sourceUrl: String = "",
             destinationUrl: String = "",
             firefoxUrl: String? = null,
-            uniqueIdentifier: String = "",
             packageName: String = "",
         ): AppLinksPromptFragment {
             return AppLinksPromptFragment().apply {
                 arguments = Bundle().apply {
                     putString(KEY_APP_NAME, appName)
                     putString(KEY_TITLE, title)
-                    putString(KEY_MESSAGE, message)
                     putBoolean(KEY_SHOW_CHECKBOX, showCheckbox)
                     putString(KEY_SOURCE_URL, sourceUrl)
                     putString(KEY_DESTINATION_URL, destinationUrl)
                     putString(KEY_FIREFOX_URL, firefoxUrl)
-                    putString(KEY_UNIQUE_IDENTIFIER, uniqueIdentifier)
                     putString(KEY_PACKAGE_NAME, packageName)
                 }
             }
@@ -214,7 +211,6 @@ private const val WWW_PREFIX = "www."
 private data class AppLinkRedirectConfig(
     val appName: String,
     val title: String,
-    val message: String,
     val appIcon: Drawable?,
     val sourceUrl: String,
     val destinationUrl: String,
@@ -548,7 +544,6 @@ private fun AppLinkRedirectBottomSheetPreview(
             config = AppLinkRedirectConfig(
                 appName = "Firefox",
                 title = "Open in YouTube",
-                message = "Would you like to leave Firefox to view this content?",
                 appIcon = null,
                 sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
                 destinationUrl = "youtube://watch?v=dQw4w9WgXcQ",
@@ -572,7 +567,6 @@ private fun AppLinkRedirectBottomSheetWithCheckboxPreview(
             config = AppLinkRedirectConfig(
                 appName = "Firefox",
                 title = "Open in YouTube",
-                message = "Would you like to leave Firefox to view this content?",
                 appIcon = null,
                 sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
                 destinationUrl = "youtube://watch?v=dQw4w9WgXcQ",
@@ -596,7 +590,6 @@ private fun AppLinkRedirectBottomSheetExpandedPreview(
             config = AppLinkRedirectConfig(
                 appName = "Firefox",
                 title = "Open in YouTube",
-                message = "Would you like to leave Firefox to view this content?",
                 appIcon = null,
                 sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
                 destinationUrl = "youtube://watch?v=dQw4w9WgXcQ",

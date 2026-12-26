@@ -148,7 +148,6 @@ import org.mozilla.fenix.GleanMetrics.EmailMask
 import org.mozilla.fenix.GleanMetrics.MediaState
 import org.mozilla.fenix.GleanMetrics.PullToRefreshInBrowser
 import org.mozilla.fenix.HomeActivity
-import org.mozilla.fenix.IntentReceiverActivity
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.OnLongPressedListener
 import org.mozilla.fenix.OpenInFirefoxBinding
@@ -415,10 +414,15 @@ abstract class BaseBrowserFragment :
                 },
                 failedToLaunchAction = { fallbackUrl ->
                     fallbackUrl?.let {
-                        val appLinksUseCases = requireComponents.useCases.appLinksUseCases
-                        val getRedirect = appLinksUseCases.appLinkRedirect
-                        val redirect = getRedirect.invoke(fallbackUrl)
-                        appLinksUseCases.openAppLink.invoke(redirect.appIntent)
+                        val targetSessionId = customTabSessionId ?: requireComponents.core.store.state.selectedTabId
+                        requireComponents.useCases.sessionUseCases.loadUrl(
+                            url = it,
+                            sessionId = targetSessionId,
+                            flags = mozilla.components.concept.engine.EngineSession.LoadUrlFlags.select(
+                                mozilla.components.concept.engine.EngineSession.LoadUrlFlags.EXTERNAL,
+                                mozilla.components.concept.engine.EngineSession.LoadUrlFlags.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE,
+                            ),
+                        )
                     }
                 },
             ),
@@ -488,7 +492,7 @@ abstract class BaseBrowserFragment :
         val activity = requireActivity() as HomeActivity
         val appStore = context.components.appStore
 
-        val openInFenixIntent = Intent(context, IntentReceiverActivity::class.java).apply {
+        val openInFenixIntent = Intent(context, HomeActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             putExtra(HomeActivity.OPEN_TO_BROWSER, true)
         }
@@ -2322,12 +2326,10 @@ abstract class BaseBrowserFragment :
             AppLinksPromptFragment.create(
                 appName = requireContext().appName,
                 title = redirectDialogData.title,
-                message = redirectDialogData.message,
                 showCheckbox = redirectDialogData.showCheckbox,
                 sourceUrl = redirectDialogData.sourceUrl,
                 destinationUrl = redirectDialogData.destinationUrl,
                 firefoxUrl = redirectDialogData.firefoxUrl,
-                uniqueIdentifier = redirectDialogData.uniqueIdentifier,
                 packageName = redirectDialogData.packageName,
             )
         }

@@ -716,7 +716,7 @@ ${f.text}"""
 
 // Languages shipped in the app, as a comma separated list. Override with -Pfragmentedfox.locales=en,de
 def getFragmentedFoxLocales() {
-    return (project.findProperty("fragmentedfox.locales") ?: "en").tokenize(",").collect { it.trim() }
+    return (project.findProperty("fragmentedfox.locales") ?: "en,es").tokenize(",").collect { it.trim() }
 }
 
 def getSupportedLocales() {

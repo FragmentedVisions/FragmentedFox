@@ -70,7 +70,7 @@
   <!-- Text for the menu button to remove a recently saved bookmark from the user's home screen -->
   <string name="home_bookmarks_menu_item_remove">Eliminar</string>
   <!-- About content. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="about_content" tools:ignore="BrandUsage">%1$s es producido por Mozilla.</string>
+  <string name="about_content" tools:ignore="BrandUsage">%1$s es un fork de Firefox de Fragmented Visions, compilado a partir del código abierto de Mozilla.</string>
   <!-- Private Browsing -->
   <string name="private_browsing_common_myths">Mitos comunes sobre la navegación privada</string>
   <!-- Text to be announced by the accessibility service to inform the user that the private browsing mode is currently active. -->
@@ -457,7 +457,7 @@
   <!-- Title for the usage data option in the privacy preferences dialog shown during onboarding. Note: The word "Mozilla" should NOT be translated. -->
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
-  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Te damos la bienvenida a Firefox</string>
+  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Te damos la bienvenida a FragmentedFox</string>
   <!--
     Terms of use (ToU) first body text. %1$s is replaced by an active link,
     using onboarding_redesign_tou_body_one_link_text as text (“Firefox Terms of Use”).
@@ -492,21 +492,21 @@
     Terms of use (ToU) onboarding body line one.
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_1_link_text as text (“Firefox Terms of Use”).
   -->
-  <string name="nova_onboarding_tou_body_line_1">Al continuar, aceptas los %1$s.</string>
+  <string name="nova_onboarding_tou_body_line_1">FragmentedFox es software libre, proporcionado tal cual bajo la %1$s.</string>
   <!-- Terms of use (ToU) onboarding body line one link text for nova_onboarding_tou_body_line_1. 'Firefox' is intentionally hardcoded. -->
-  <string name="nova_onboarding_tou_body_line_1_link_text" tools:ignore="BrandUsage">Términos de uso de Firefox</string>
+  <string name="nova_onboarding_tou_body_line_1_link_text" tools:ignore="BrandUsage">Mozilla Public License 2.0</string>
   <!--
     Terms of use (ToU) onboarding body line two. 'Firefox' is intentionally hardcoded.
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_2_link_text as text (“Privacy Notice”).
   -->
-  <string name="nova_onboarding_tou_body_line_2" tools:ignore="BrandUsage">Firefox se preocupa de tu privacidad. Conoce más en nuestra %1$s.</string>
+  <string name="nova_onboarding_tou_body_line_2" tools:ignore="BrandUsage">FragmentedFox cuida tu privacidad. Descubre qué es diferente en el %1$s.</string>
   <!-- Terms of use (ToU) onboarding body line two link text for nova_onboarding_tou_body_line_2. -->
-  <string name="nova_onboarding_tou_body_line_2_link_text">Aviso de privacidad</string>
+  <string name="nova_onboarding_tou_body_line_2_link_text">README</string>
   <!--
     Terms of use (ToU) onboarding body line three. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_3_link_text as text (“Manage Settings”).
   -->
-  <string name="nova_onboarding_tou_body_line_3" tools:ignore="BrandUsage">Para ayudar a mejorar el navegador, Firefox envía datos de diagnóstico e interacción a Mozilla. %1$s</string>
+  <string name="nova_onboarding_tou_body_line_3" tools:ignore="BrandUsage">FragmentedFox está configurado para no enviar datos de diagnóstico ni de interacción a Mozilla.</string>
   <!-- Terms of use (ToU) onboarding body line three link text for nova_onboarding_tou_body_line_3. -->
   <!-- "Set to default" onboarding title. -->
   <string name="nova_onboarding_set_to_default_title_2">Abre todos tus enlaces con privacidad incorporada</string>
@@ -3973,4 +3973,16 @@
   <!-- The description text that is displayed in the confirmation dialog on the Firefox Labs screen for toggling "off" experimental features. %s is the name of the app (for example "Firefox Nightly") -->
   <!-- Helper text shown beneath a Firefox Labs item when it is blocked from being turned on. -->
   <!-- Text displayed on the Firefox Labs screen when there are no Labs experimental features present. -->
+  <string name="startup_crash_body">Hubo un problema al abrir %s.</string>
+  <string name="default_extensions_title">¿Bloquear anuncios y rastreadores?</string>
+  <string name="default_extensions_message">FragmentedFox recomienda uBlock Origin y Privacy Badger. Bloquean anuncios y rastreadores en los sitios que visitas. Para hacerlo, cada uno puede leer y modificar datos en los sitios web que abras. Se instalan desde el sitio de complementos de Mozilla, se actualizan automáticamente y se pueden quitar en cualquier momento en Complementos.</string>
+  <string name="default_extensions_install">Instalar ambos</string>
+  <string name="default_extensions_not_now">Ahora no</string>
+  <string name="preference_search_address_bar_fx_suggest">Sugerencias de la barra de direcciones</string>
+  <string name="preferences_background_tabs">Pestañas en segundo plano</string>
+  <string name="preferences_limit_background_tabs_title">Mantener activas solo las 2 pestañas más recientes</string>
+  <string name="preferences_limit_background_tabs_summary">Las pestañas más antiguas se detienen y se recargan al abrirlas. Mientras tanto, no ejecutan scripts ni realizan conexiones.</string>
+  <string name="preferences_keep_media_tabs_active_title">Mantener activas las pestañas que reproducen medios</string>
+  <string name="preferences_keep_media_tabs_active_summary">Una pestaña que reproduce sonido o video sigue ejecutándose cuando cambias a otra.</string>
+  <string name="firefox_suggest_header">Sugerencias</string>
 </resources>

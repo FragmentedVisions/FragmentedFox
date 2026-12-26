@@ -38,6 +38,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 ## On `NonStable--test` but not built yet
 
 - Fixed infinite loading spinner on the Extensions page for new users after installing recommended extensions: changed `DefaultExtensionsPrompt` to install extensions sequentially so their permission prompts don't overwrite each other in `BrowserStore` and strand `pendingAddonActions`, and bounded `pendingAddonActions.awaitAll()` in `AddonManager.getAddons()` / `getAddonByID()` with a 5-second timeout so a stalled action can never hang the Extensions screen forever.
+- Added Spanish (`es`) language support: included `es` in the default `fragmentedfox.locales` list (`en,es`) in `mobile/android/fenix/app/build.gradle`, rebranded 7 FragmentedFox strings and added Spanish translations for 12 custom FragmentedFox strings across all 5 `values-es*/strings.xml` files.
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

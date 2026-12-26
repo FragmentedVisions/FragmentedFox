@@ -288,9 +288,8 @@ class SitePermissionsFeature(
     @Suppress("NestedBlockDepth")
     override fun onPermissionsResult(permissions: Array<String>, grantResults: IntArray) {
         val currentContentState = getCurrentContentState()
-        val appPermissionRequest = findRequestedAppPermission(permissions) ?: return
-
-        if (currentContentState == null) {
+        val appPermissionRequest = findRequestedAppPermission(permissions)
+        if (appPermissionRequest == null || currentContentState == null) {
             store.dispatch(SystemPermissionRequestAction.SystemPermissionStateRequestNotInProgress)
             return
         }

@@ -166,7 +166,10 @@ private fun ObserveLifecycle(
         lifecycle.addObserver(observer)
 
         onDispose {
-            activityContext.window?.unlock()
+            val settings = activityContext.components.settings
+            if (settings.shouldSecureModeBeOverridden || !settings.lastKnownMode.isPrivate) {
+                activityContext.window?.unlock()
+            }
             onDispose()
             lifecycle.removeObserver(observer)
         }

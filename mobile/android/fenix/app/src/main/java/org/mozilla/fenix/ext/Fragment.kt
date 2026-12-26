@@ -28,6 +28,7 @@ import androidx.navigation.NavDirections
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import mozilla.components.concept.base.crash.Breadcrumb
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.NavHostActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
@@ -206,9 +207,14 @@ fun Fragment.secure() {
  * Clears the [WindowManager.LayoutParams.FLAG_SECURE] flag for the current activity window.
  */
 fun Fragment.removeSecure() {
-    this.activity?.window?.clearFlags(
-        WindowManager.LayoutParams.FLAG_SECURE,
-    )
+    val keepSecureForPrivateMode =
+        (activity as? HomeActivity)?.browsingModeManager?.mode?.isPrivate == true &&
+            !requireComponents.settings.shouldSecureModeBeOverridden
+    if (!keepSecureForPrivateMode) {
+        this.activity?.window?.clearFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+        )
+    }
 }
 
 /**

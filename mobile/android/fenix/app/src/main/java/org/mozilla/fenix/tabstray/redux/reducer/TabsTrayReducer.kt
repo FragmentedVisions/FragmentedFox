@@ -9,6 +9,7 @@ import org.mozilla.fenix.tabstray.navigation.TabManagerNavDestination
 import org.mozilla.fenix.tabstray.redux.action.TabGroupAction
 import org.mozilla.fenix.tabstray.redux.action.TabSearchAction
 import org.mozilla.fenix.tabstray.redux.action.TabsTrayAction
+import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.tabstray.redux.state.TabSearchState
 import org.mozilla.fenix.tabstray.redux.state.TabsTrayState
 import org.mozilla.fenix.tabstray.redux.store.TabsTrayStore
@@ -65,8 +66,20 @@ internal object TabsTrayReducer {
             is TabGroupAction -> TabGroupActionReducer.reduce(state, action)
 
             // UI State / No-op Actions
-            is TabsTrayAction.UpdatePbmLockStatus ->
-                state.copy(privateBrowsing = state.privateBrowsing.copy(isLocked = action.isLocked))
+            is TabsTrayAction.UpdatePbmLockStatus -> {
+                val shouldCloseSearch = action.isLocked && state.selectedPage == Page.PrivateTabs
+                val updatedBackStack = if (shouldCloseSearch) {
+                    state.backStack.filterNot { it is TabManagerNavDestination.TabSearch }
+                        .ifEmpty { listOf(TabManagerNavDestination.Root) }
+                } else {
+                    state.backStack
+                }
+                state.copy(
+                    privateBrowsing = state.privateBrowsing.copy(isLocked = action.isLocked),
+                    tabSearchState = if (shouldCloseSearch) TabSearchState() else state.tabSearchState,
+                    backStack = updatedBackStack,
+                )
+            }
 
             // Drag actions
             is TabsTrayAction.TabDragStart,

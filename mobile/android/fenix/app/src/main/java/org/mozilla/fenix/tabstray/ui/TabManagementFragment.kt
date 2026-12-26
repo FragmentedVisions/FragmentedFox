@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.UiThread
@@ -197,6 +198,11 @@ class TabManagementFragment : Fragment() {
                 PrivateBrowsingLocked.authSuccess.record()
                 PrivateBrowsingLocked.featureEnabled.record()
                 requireComponents.settings.privateBrowsingModeLocked = true
+                requireComponents.settings.shouldShowLockPbmBanner = false
+                requireComponents.settings.allowScreenshotsInPrivateMode = false
+                if (!requireComponents.settings.shouldSecureModeBeOverridden) {
+                    activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
             },
             onFailure = {
                 PrivateBrowsingLocked.authFailure.record()
@@ -935,6 +941,10 @@ class TabManagementFragment : Fragment() {
                     PrivateBrowsingLocked.featureEnabled.record()
                     requireComponents.settings.privateBrowsingModeLocked = true
                     requireComponents.settings.shouldShowLockPbmBanner = false
+                    requireComponents.settings.allowScreenshotsInPrivateMode = false
+                    if (!requireComponents.settings.shouldSecureModeBeOverridden) {
+                        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
                 },
                 onAuthFailure = {
                     PrivateBrowsingLocked.authFailure.record()

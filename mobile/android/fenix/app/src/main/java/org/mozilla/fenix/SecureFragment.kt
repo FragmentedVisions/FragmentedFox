@@ -20,17 +20,25 @@ open class SecureFragment(
     @LayoutRes contentLayoutId: Int,
 ) : Fragment(contentLayoutId) {
 
-    constructor() : this(0) {
-        Fragment()
-    }
+    constructor() : this(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         this.secure()
         super.onCreate(savedInstanceState)
     }
 
+    override fun onResume() {
+        super.onResume()
+        this.secure()
+    }
+
     override fun onDestroy() {
-        this.removeSecure()
+        val hasOtherSecureFragment = parentFragmentManager.fragments.any {
+            it !== this && it is SecureFragment && it.isAdded && !it.isRemoving
+        }
+        if (!hasOtherSecureFragment) {
+            this.removeSecure()
+        }
         super.onDestroy()
     }
 }

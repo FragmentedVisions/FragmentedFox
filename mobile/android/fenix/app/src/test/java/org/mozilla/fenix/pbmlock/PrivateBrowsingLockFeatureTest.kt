@@ -534,6 +534,7 @@ class PrivateBrowsingLockFeatureTest {
         var listener: ((Boolean) -> Unit)? = null
 
         var startCalled = false
+        var stopCalled = false
 
         override fun addFeatureStateListener(listener: (Boolean) -> Unit) {
             this.listener = listener
@@ -541,6 +542,10 @@ class PrivateBrowsingLockFeatureTest {
 
         override fun startObservingSharedPrefs() {
             startCalled = true
+        }
+
+        override fun stopObservingSharedPrefs() {
+            stopCalled = true
         }
     }
 

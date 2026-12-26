@@ -775,8 +775,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
 
     override fun onProvideAssistContent(outContent: AssistContent?) {
         super.onProvideAssistContent(outContent)
-        val currentTabUrl = components.core.store.state.selectedTab?.content?.url
-        outContent?.webUri = currentTabUrl?.let { it.toUri() }
+        val selectedTab = components.core.store.state.selectedTab
+        if (selectedTab != null && !selectedTab.content.private && !components.appStore.state.isPrivateScreenLocked) {
+            outContent?.webUri = selectedTab.content.url.toUri()
+        }
     }
 
     @CallSuper

@@ -42,7 +42,7 @@ class TabSearchMiddleware(
                             state.normalTabsState.items + state.inactiveTabs.tabs
                         }
                         Page.PrivateTabs -> {
-                            state.privateBrowsing.tabs
+                            if (state.privateBrowsing.isLocked) emptyList() else state.privateBrowsing.tabs
                         }
                         else -> emptyList()
                     }

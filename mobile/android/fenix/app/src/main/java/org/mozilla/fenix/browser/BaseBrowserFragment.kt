@@ -1877,7 +1877,13 @@ abstract class BaseBrowserFragment :
             else -> null
         }
 
-        feature?.onPermissionsResult(permissions, grantResults)
+        if (feature != null) {
+            feature.onPermissionsResult(permissions, grantResults)
+        } else if (requestCode == REQUEST_CODE_APP_PERMISSIONS) {
+            requireComponents.core.store.dispatch(
+                SystemPermissionRequestAction.SystemPermissionStateRequestNotInProgress,
+            )
+        }
 
         val shouldRemoveBlackScreen =
             !requireComponents.core.store.state.systemPermissionRequestInProgress && blackScreenOverlay != null

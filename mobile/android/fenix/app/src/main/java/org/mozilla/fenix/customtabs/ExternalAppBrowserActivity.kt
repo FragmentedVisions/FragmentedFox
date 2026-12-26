@@ -72,8 +72,11 @@ open class ExternalAppBrowserActivity : HomeActivity() {
 
     override fun onProvideAssistContent(outContent: AssistContent?) {
         super.onProvideAssistContent(outContent)
-        val currentTabUrl = getExternalTab()?.content?.url
-        outContent?.webUri = currentTabUrl?.let { it.toUri() }
+        outContent?.webUri = null
+        val tab = getExternalTab()
+        if (tab != null && !tab.content.private) {
+            outContent?.webUri = tab.content.url.toUri()
+        }
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {

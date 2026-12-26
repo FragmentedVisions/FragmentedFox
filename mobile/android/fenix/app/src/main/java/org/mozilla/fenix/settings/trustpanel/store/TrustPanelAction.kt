@@ -8,6 +8,7 @@ import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.lib.state.Action
 import org.mozilla.fenix.settings.PhoneFeature
+import org.mozilla.fenix.trackingprotection.TrackerBuckets
 import org.mozilla.fenix.trackingprotection.TrackingProtectionCategory
 import java.security.cert.X509Certificate
 
@@ -54,7 +55,10 @@ sealed class TrustPanelAction : Action {
      *
      * @property newNumberOfTrackersBlocked Updated number of trackers that have been blocked
      */
-    data class UpdateNumberOfTrackersBlocked(val newNumberOfTrackersBlocked: Int) : TrustPanelAction()
+    data class UpdateNumberOfTrackersBlocked(
+        val newNumberOfTrackersBlocked: Int,
+        val bucketedTrackers: TrackerBuckets? = null,
+    ) : TrustPanelAction()
 
     /**
      * [TrustPanelAction] dispatched when the list of trackers is changed.

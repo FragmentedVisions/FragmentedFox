@@ -33,21 +33,31 @@ class TrackingProtectionPolicyFactory(
         normalMode: Boolean = settings.shouldUseTrackingProtection,
         privateMode: Boolean = settings.shouldUseTrackingProtection,
     ): TrackingProtectionPolicy {
+        if (!normalMode && !privateMode) {
+            return TrackingProtectionPolicy.none()
+        }
+
         val trackingProtectionPolicy =
             when {
                 settings.useStrictTrackingProtection -> TrackingProtectionPolicy.strict(
                     getAllowBaselineTrackingProtection(),
                     getAllowConvenienceTrackingProtection(),
                 )
-                settings.useCustomTrackingProtection -> return createCustomTrackingProtectionPolicy()
+                settings.useCustomTrackingProtection -> {
+                    val customPolicy = createCustomTrackingProtectionPolicy()
+                    return when {
+                        normalMode && privateMode -> customPolicy
+                        normalMode && !privateMode -> customPolicy.forRegularSessionsOnly()
+                        else -> customPolicy.forPrivateSessionsOnly()
+                    }
+                }
                 else -> TrackingProtectionPolicy.recommended()
             }
 
         return when {
             normalMode && privateMode -> trackingProtectionPolicy.applyTCPIfNeeded()
             normalMode && !privateMode -> trackingProtectionPolicy.applyTCPIfNeeded().forRegularSessionsOnly()
-            !normalMode && privateMode -> trackingProtectionPolicy.applyTCPIfNeeded().forPrivateSessionsOnly()
-            else -> TrackingProtectionPolicy.none()
+            else -> trackingProtectionPolicy.applyTCPIfNeeded().forPrivateSessionsOnly()
         }
     }
 

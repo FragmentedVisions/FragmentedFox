@@ -9,16 +9,8 @@ plugins {
 
 apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
-apply plugin: 'com.google.devtools.ksp'
 
 android {
-    defaultConfig {
-        ksp {
-            arg("room.schemaLocation", "$projectDir/schemas".toString())
-            arg("room.generateKotlin", "true")
-        }
-    }
-
     buildFeatures {
         compose = true
     }
@@ -35,8 +27,6 @@ dependencies {
     implementation project(':components:ui-icons')
     implementation libs.androidx.core.ktx
 
-    implementation libs.androidx.room.runtime
-    ksp libs.androidx.room.compiler
     implementation libs.kotlinx.coroutines
 
     implementation platform(libs.androidx.compose.bom)

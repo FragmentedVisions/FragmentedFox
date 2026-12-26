@@ -224,6 +224,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             // Start loading the SharedPreferences file from disk on a background thread immediately.
             applicationScope.launch(IO) {
                 applicationContext.getSharedPreferences(Settings.FENIX_PREFERENCES, MODE_PRIVATE)
+                applicationContext.deleteDatabase("mozac_protection_dashboard_database")
             }
 
             // Initialization is split into two phases based on if libmegazord is fully initialized.

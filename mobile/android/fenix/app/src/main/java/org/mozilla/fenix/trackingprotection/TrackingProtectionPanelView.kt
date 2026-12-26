@@ -276,7 +276,7 @@ class TrackingProtectionPanelView(
         return when (mode) {
             is ProtectionsState.Mode.Details -> {
                 mode = ProtectionsState.Mode.Normal
-                interactor.onBackPressed()
+                interactor.onExitDetailMode()
                 true
             }
             else -> false

@@ -153,6 +153,7 @@ private fun reducer(state: TrustPanelState, action: TrustPanelAction): TrustPane
         )
         is TrustPanelAction.UpdateNumberOfTrackersBlocked -> state.copy(
             numberOfTrackersBlocked = action.newNumberOfTrackersBlocked,
+            bucketedTrackers = action.bucketedTrackers ?: state.bucketedTrackers,
         )
         is TrustPanelAction.UpdateSitePermissions -> state.copy(
             sitePermissions = action.sitePermissions,

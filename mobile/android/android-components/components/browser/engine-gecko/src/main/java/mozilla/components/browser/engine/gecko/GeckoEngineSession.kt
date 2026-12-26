@@ -119,6 +119,9 @@ class GeckoEngineSession(
     private val logger = Logger("GeckoEngineSession")
 
     internal lateinit var geckoSession: GeckoSession
+
+    internal val privateMode: Boolean
+        get() = geckoSession.settings.usePrivateMode
     internal var currentUrl: String? = null
     internal var currentTitle: String? = null
     internal var lastLoadRequestUri: String? = null

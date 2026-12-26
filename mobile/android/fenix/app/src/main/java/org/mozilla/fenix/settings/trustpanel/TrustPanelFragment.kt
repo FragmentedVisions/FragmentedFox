@@ -108,23 +108,32 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { isGranted: Map<String, Boolean> -> permissionsCallback.invoke(isGranted) }
 
-    private val store by fragmentStore(TrustPanelState()) {
+    private val store: TrustPanelStore by lazy {
+        storeProvider.get { restoredState: TrustPanelState? ->
         val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-        TrustPanelStore(
+        val initialState = restoredState ?: TrustPanelState(
             isTrackingProtectionEnabled = args.isTrackingProtectionEnabled,
+            numberOfTrackersBlocked = requireComponents.core.store.state
+                .findTabOrCustomTab(args.sessionId)?.trackingProtection?.blockedTrackers?.size ?: 0,
+            sessionState = requireComponents.core.store.state.findTabOrCustomTab(args.sessionId),
+            sitePermissions = args.sitePermissions,
             websiteInfoState = WebsiteInfoState(
                 isSecured = args.isSecured,
                 websiteUrl = args.url,
                 websiteTitle = args.title,
                 certificate = args.certificate,
             ),
-            sessionState = requireComponents.core.store.state.findTabOrCustomTab(args.sessionId),
-            settings = requireComponents.settings,
-            sitePermissions = args.sitePermissions,
-            permissionHighlights = args.permissionHighlights,
-            isPermissionBlockedByAndroid = { phoneFeature ->
-                !phoneFeature.isAndroidPermissionGranted(requireContext())
-            },
+            websitePermissionsState = TrustPanelStore.createWebsitePermissionState(
+                settings = requireComponents.settings,
+                sitePermissions = args.sitePermissions,
+                permissionHighlights = args.permissionHighlights,
+                isPermissionBlockedByAndroid = { phoneFeature ->
+                    !phoneFeature.isAndroidPermissionGranted(requireContext())
+                },
+            ),
+        )
+        TrustPanelStore(
+            initialState = initialState,
             middleware = listOf(
                 TrustPanelMiddleware(
                     engine = requireComponents.core.engine,
@@ -153,6 +162,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 TrustPanelTelemetryMiddleware(),
             ),
         )
+        }
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =

@@ -900,12 +900,17 @@ class Settings(
 
     val fingerprintingProtectionEnabled: Boolean
         get() = when {
+            !shouldUseTrackingProtection -> false
             useCustomTrackingProtection -> blockSuspectedFingerprinters
             else -> useStrictTrackingProtection
         }
 
     val fingerprintingProtectionPrivateBrowsingEnabled: Boolean
-        get() = if (useCustomTrackingProtection) blockSuspectedFingerprintersPrivateBrowsing else true
+        get() = when {
+            !shouldUseTrackingProtection -> false
+            useCustomTrackingProtection -> blockSuspectedFingerprintersPrivateBrowsing
+            else -> true
+        }
 
     var strictAllowListBaselineTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_allow_list_baseline),

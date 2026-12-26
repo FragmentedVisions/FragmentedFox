@@ -117,6 +117,7 @@ class TrackingProtectionFragment : PreferenceFragmentCompat(), SystemInsetsPadde
             with(preference.context.components) {
                 val policy = core.trackingProtectionPolicyFactory.createTrackingProtectionPolicy()
                 useCases.settingsUseCases.updateTrackingProtection(policy)
+                updateFingerprintingProtection()
                 useCases.sessionUseCases.reload()
             }
             true

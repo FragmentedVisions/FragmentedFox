@@ -345,21 +345,6 @@ interface Engine :
     )
 
     /**
-     * Get the total count of all content blocking events ever recorded.
-     *
-     * @param onSuccess callback invoked with the total count.
-     * @param onError callback invoked if fetching failed.
-     */
-    fun sumAllTrackingProtectionEvents(
-        onSuccess: (Int) -> Unit,
-        onError: (Throwable) -> Unit = { },
-    ): Unit = onError(
-        UnsupportedOperationException(
-            "sumAllTrackingProtectionEvents is not supported by this engine.",
-        ),
-    )
-
-    /**
      * Get the earliest recorded date in the content blocking database.
      *
      * @param onSuccess callback invoked with the earliest date as milliseconds since epoch,

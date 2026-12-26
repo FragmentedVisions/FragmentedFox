@@ -236,22 +236,6 @@ class GeckoEngine(
         )
     }
 
-    override fun sumAllTrackingProtectionEvents(
-        onSuccess: (Int) -> Unit,
-        onError: (Throwable) -> Unit,
-    ) {
-        runtime.contentBlockingController.sumAllTrackingDbEvents().then(
-            { sum ->
-                onSuccess(sum ?: 0)
-                GeckoResult<Void>()
-            },
-            { throwable ->
-                onError(throwable)
-                GeckoResult<Void>()
-            },
-        )
-    }
-
     override fun getEarliestTrackingProtectionDate(
         onSuccess: (Long?) -> Unit,
         onError: (Throwable) -> Unit,

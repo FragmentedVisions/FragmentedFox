@@ -91,10 +91,9 @@ object GeckoProvider {
                     queryParameterStrippingPrivateBrowsing = true,
                     queryParameterStrippingAllowList = "",
                     queryParameterStrippingStripList = "",
-                    allowListBaselineTrackingProtection =
-                    context.components.settings.strictAllowListBaselineTrackingProtection,
-                    allowListConvenienceTrackingProtection =
-                    context.components.settings.strictAllowListConvenienceTrackingProtection,
+                    bounceTrackingProtectionMode = policy.bounceTrackingProtectionMode,
+                    allowListBaselineTrackingProtection = policy.allowListBaselineTrackingProtection,
+                    allowListConvenienceTrackingProtection = policy.allowListConvenienceTrackingProtection,
                     safeBrowsingGlobalCacheEnabled = false,
                     safeBrowsingRealTimeEnabled = false,
                     safeBrowsingRealTimeSimulationEnabled = false,

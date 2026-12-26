@@ -5,6 +5,7 @@
 package mozilla.components.feature.webauthn
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.IntentSender
 import mozilla.components.concept.engine.Engine
@@ -48,22 +49,34 @@ class WebAuthnFeature(
                 "and original request code: $requestCodeCounter",
         )
 
-        if (requestCode != requestCodeCounter) {
+        val callback = callbackRef
+        if (callback == null || requestCode != requestCodeCounter) {
             return false
         }
 
+        callbackRef = null
         requestCodeCounter++
-
-        callbackRef?.invoke(data)
+        callback.invoke(if (resultCode == Activity.RESULT_OK) data else null)
 
         return true
     }
 
     override fun startIntentSenderForResult(intent: IntentSender, onResult: (Intent?) -> Unit) {
         logger.info("Received activity delegate request with code: $requestCodeCounter")
-        exitFullScreen(currentTab())
-        activity.startIntentSenderForResult(intent, requestCodeCounter, null, 0, 0, 0)
+        callbackRef?.invoke(null)
         callbackRef = onResult
+        exitFullScreen(currentTab())
+        try {
+            activity.startIntentSenderForResult(intent, requestCodeCounter, null, 0, 0, 0)
+        } catch (e: IntentSender.SendIntentException) {
+            logger.error("Failed to launch WebAuthn intent sender", e)
+            callbackRef = null
+            onResult(null)
+        } catch (e: ActivityNotFoundException) {
+            logger.error("No activity found to handle WebAuthn intent sender", e)
+            callbackRef = null
+            onResult(null)
+        }
     }
 
     companion object {

@@ -75,6 +75,7 @@ class PrivateNotificationService : AbstractPrivateNotificationService() {
         // Trigger use case directly for now (instead of calling super.erasePrivateTabs)
         // as otherwise SessionManager and the store will be out of sync.
         components.useCases.tabsUseCases.removePrivateTabs()
+        components.core.webNotificationFeature?.cancelPrivateNotifications()
 
         // If the app is in private mode we launch to the private mode home screen as a
         // confirmation that all private tabs have been deleted. If we don't do this the user
@@ -102,6 +103,11 @@ class PrivateNotificationService : AbstractPrivateNotificationService() {
         ExternalAppBrowserActivity::class.qualifiedName!!,
         IntentReceiverActivity::class.qualifiedName!!,
     )
+
+    override fun onDestroy() {
+        components.core.webNotificationFeature?.cancelPrivateNotifications()
+        super.onDestroy()
+    }
 
     override fun ignoreTaskActions(): List<String> = listOf()
 }

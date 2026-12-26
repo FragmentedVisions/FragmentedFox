@@ -116,7 +116,6 @@ class ProfilerService : Service() {
                     val updated = createNotification()
                     startForeground(PROFILING_NOTIFICATION_ID, updated)
                 },
-                showPermissionRationale = false,
             )
         }
     }

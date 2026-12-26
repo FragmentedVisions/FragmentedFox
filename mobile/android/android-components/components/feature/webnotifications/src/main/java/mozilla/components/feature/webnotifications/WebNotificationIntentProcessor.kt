@@ -21,16 +21,37 @@ class WebNotificationIntentProcessor(
      * If such information is available this will inform the web notification about it being clicked.
      */
     override fun process(intent: Intent): Boolean {
-        @Suppress("MoveVariableDeclarationIntoWhen")
-        val engineNotification =
-            intent.extras?.getParcelableCompat(NativeNotificationBridge.EXTRA_ON_CLICK, Parcelable::class.java)
+        val extras = intent.extras ?: return false
+        val token = extras.getString(NativeNotificationBridge.EXTRA_TOKEN)
+        if (token != NativeNotificationBridge.processToken) {
+            return false
+        }
 
-        return when (engineNotification) {
-            null -> false
-            else -> {
-                engine.handleWebNotificationClick(engineNotification, intent.action)
-                true
-            }
+        val engineNotification = try {
+            extras.getParcelableCompat(NativeNotificationBridge.EXTRA_ON_CLICK, Parcelable::class.java)
+        } catch (_: RuntimeException) {
+            return false
+        } ?: return false
+
+        val action = extras.getString(NativeNotificationBridge.EXTRA_ACTION)
+        intent.removeExtra(NativeNotificationBridge.EXTRA_ON_CLICK)
+        intent.removeExtra(NativeNotificationBridge.EXTRA_ACTION)
+        intent.removeExtra(NativeNotificationBridge.EXTRA_TOKEN)
+        intent.removeExtra(NativeNotificationBridge.EXTRA_PRIVATE_BROWSING)
+
+        engine.handleWebNotificationClick(engineNotification, action)
+        return true
+    }
+
+    companion object {
+        fun isWebNotificationIntent(intent: Intent): Boolean {
+            return intent.getStringExtra(NativeNotificationBridge.EXTRA_TOKEN) ==
+                NativeNotificationBridge.processToken &&
+                intent.hasExtra(NativeNotificationBridge.EXTRA_ON_CLICK)
+        }
+
+        fun isPrivateWebNotification(intent: Intent): Boolean {
+            return intent.getBooleanExtra(NativeNotificationBridge.EXTRA_PRIVATE_BROWSING, false)
         }
     }
 }

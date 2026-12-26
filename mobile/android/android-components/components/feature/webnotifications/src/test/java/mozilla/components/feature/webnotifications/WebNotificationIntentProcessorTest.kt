@@ -23,11 +23,23 @@ class WebNotificationIntentProcessorTest {
     @Test
     fun `GIVEN an Intent WHEN it contains a parcelable with our private key THEN processing is successful`() {
         val notification = mock<Parcelable>()
-        val intent = Intent().putExtra(NativeNotificationBridge.EXTRA_ON_CLICK, notification)
+        val intent = Intent()
+            .putExtra(NativeNotificationBridge.EXTRA_ON_CLICK, notification)
+            .putExtra(NativeNotificationBridge.EXTRA_TOKEN, NativeNotificationBridge.processToken)
 
         val result = processor.process(intent)
 
         assertTrue(result)
+    }
+
+    @Test
+    fun `GIVEN an Intent WHEN it does not contain a matching process token THEN fail at processing the intent`() {
+        val notification = mock<Parcelable>()
+        val intent = Intent().putExtra(NativeNotificationBridge.EXTRA_ON_CLICK, notification)
+
+        val result = processor.process(intent)
+
+        assertFalse(result)
     }
 
     @Test
@@ -42,7 +54,9 @@ class WebNotificationIntentProcessorTest {
     @Test
     fun `GIVEN an Intent WHEN it contains a parcelable with our private key THEN delegate the engine to handle it`() {
         val notification = mock<Parcelable>()
-        val intent = Intent().putExtra(NativeNotificationBridge.EXTRA_ON_CLICK, notification)
+        val intent = Intent()
+            .putExtra(NativeNotificationBridge.EXTRA_ON_CLICK, notification)
+            .putExtra(NativeNotificationBridge.EXTRA_TOKEN, NativeNotificationBridge.processToken)
 
         processor.process(intent)
 
@@ -54,7 +68,8 @@ class WebNotificationIntentProcessorTest {
         val notification = mock<Parcelable>()
         val intent = Intent().apply {
             putExtra(NativeNotificationBridge.EXTRA_ON_CLICK, notification)
-            action = "foo"
+            putExtra(NativeNotificationBridge.EXTRA_ACTION, "foo")
+            putExtra(NativeNotificationBridge.EXTRA_TOKEN, NativeNotificationBridge.processToken)
         }
 
         processor.process(intent)

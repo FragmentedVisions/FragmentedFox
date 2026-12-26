@@ -15,6 +15,7 @@ import androidx.annotation.VisibleForTesting
 import mozilla.components.feature.intent.ext.sanitize
 import mozilla.components.feature.intent.processing.IntentProcessor
 import mozilla.components.feature.intent.processing.TabIntentProcessor.Companion.EXTRA_APP_LINK_LAUNCH_TYPE
+import mozilla.components.feature.webnotifications.WebNotificationIntentProcessor
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.EXTRA_ACTIVITY_REFERRER_CATEGORY
 import mozilla.components.support.utils.EXTRA_ACTIVITY_REFERRER_PACKAGE
@@ -75,8 +76,13 @@ class IntentReceiverActivity : Activity() {
     fun processIntent(intent: Intent) {
         // Call process for side effects, short on the first that returns true
 
-        var private = components.settings.openLinksInAPrivateTab
-        if (!private) {
+        val isWebNotification = WebNotificationIntentProcessor.isWebNotificationIntent(intent)
+        var private = if (isWebNotification) {
+            WebNotificationIntentProcessor.isPrivateWebNotification(intent)
+        } else {
+            components.settings.openLinksInAPrivateTab
+        }
+        if (!isWebNotification && !private) {
             // if PRIVATE_BROWSING_MODE is already set to true, honor that
             private = intent.getBooleanExtra(PRIVATE_BROWSING_MODE, false)
         }

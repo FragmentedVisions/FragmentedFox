@@ -350,7 +350,7 @@ class Core(
             // Install the "icons" WebExtension to automatically load icons for every visited website.
             icons.install(engine, this)
 
-            WebNotificationFeature(
+            webNotificationFeature = WebNotificationFeature(
                 context,
                 engine,
                 icons,
@@ -363,6 +363,9 @@ class Core(
             MediaSessionFeature(context, MediaSessionService::class.java, this).start()
         }
     }
+
+    var webNotificationFeature: WebNotificationFeature? = null
+        private set
 
     /**
      * The [CustomTabsServiceStore] holds global custom tabs related data.

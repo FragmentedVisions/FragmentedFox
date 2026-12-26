@@ -87,7 +87,7 @@ class WebAuthnFeatureTest {
         assertFalse(callbackInvoked)
 
         feature.startIntentSenderForResult(intentSender, callback)
-        feature.onActivityResult(ACTIVITY_REQUEST_CODE + 1, Intent(), 0)
+        feature.onActivityResult(ACTIVITY_REQUEST_CODE, Intent(), Activity.RESULT_OK)
 
         assertTrue(callbackInvoked)
     }

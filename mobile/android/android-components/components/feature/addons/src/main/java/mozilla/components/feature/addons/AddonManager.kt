@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.CancellableOperation
 import mozilla.components.concept.engine.webextension.DisabledFlags
@@ -93,9 +94,11 @@ class AddonManager(
             // Make sure extension support is initialized, i.e. the state of all installed extensions is known.
             WebExtensionSupport.awaitInitialization()
 
-            // Make sure all pending actions are completed.
+            // Make sure all pending actions are completed, without hanging forever if one stalls.
             if (waitForPendingActions) {
-                pendingAddonActions.awaitAll()
+                withTimeoutOrNull(PENDING_ACTIONS_TIMEOUT_MS) {
+                    pendingAddonActions.awaitAll()
+                }
             }
 
             val readTimeoutInSeconds = if (installedExtensions.any { !it.value.isBuiltIn() }) {
@@ -159,8 +162,10 @@ class AddonManager(
             WebExtensionSupport.awaitInitialization()
 
             // If there was a way to wait for a specific add-on, we would, but for now just await
-            // all pending add-on actions.
-            pendingAddonActions.awaitAll()
+            // all pending add-on actions, without hanging forever if one stalls.
+            withTimeoutOrNull(PENDING_ACTIONS_TIMEOUT_MS) {
+                pendingAddonActions.awaitAll()
+            }
 
             val addon = installedExtensions[addonId]?.let { extension ->
                 val installedState = toInstalledState(extension)
@@ -576,6 +581,7 @@ class AddonManager(
         const val ADDON_ICON_SIZE = 48
 
         private const val ADDON_ICON_RETRIEVE_TIMEOUT = 1000L
+        private const val PENDING_ACTIONS_TIMEOUT_MS = 5000L
     }
 }
 

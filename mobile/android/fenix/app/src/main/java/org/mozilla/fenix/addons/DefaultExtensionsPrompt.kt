@@ -36,21 +36,30 @@ class DefaultExtensionsPrompt(
         settings.hasSeenDefaultExtensionsPrompt = true
     }
 
-    private fun install() {
-        EXTENSION_URLS.forEach { url ->
-            addonManager.installAddon(
-                url = url,
-                installationMethod = InstallationMethod.MANAGER,
-                onSuccess = { addon ->
-                    addonManager.setAddonAllowedInPrivateBrowsing(
-                        addon = addon,
-                        allowed = true,
-                        onError = { logger.error("Failed to allow ${addon.id} in private tabs", it) },
-                    )
-                },
-                onError = { logger.error("Failed to install $url", it) },
-            )
+    private fun install(index: Int = 0) {
+        if (index >= EXTENSION_URLS.size) {
+            return
         }
+        val url = EXTENSION_URLS[index]
+        addonManager.installAddon(
+            url = url,
+            installationMethod = InstallationMethod.MANAGER,
+            onSuccess = { addon ->
+                addonManager.setAddonAllowedInPrivateBrowsing(
+                    addon = addon,
+                    allowed = true,
+                    onSuccess = { install(index + 1) },
+                    onError = {
+                        logger.error("Failed to allow ${addon.id} in private tabs", it)
+                        install(index + 1)
+                    },
+                )
+            },
+            onError = {
+                logger.error("Failed to install $url", it)
+                install(index + 1)
+            },
+        )
     }
 
     private companion object {

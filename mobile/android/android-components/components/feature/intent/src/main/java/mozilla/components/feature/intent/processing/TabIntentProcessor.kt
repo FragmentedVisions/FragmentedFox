@@ -95,7 +95,7 @@ class TabIntentProcessor(
                 -> rawType
                 else -> APP_LINK_LAUNCH_TYPE_UNKNOWN
             }
-            LoadUrlFlags(LoadUrlFlags.EXTERNAL or validLaunchType)
+            LoadUrlFlags.select(LoadUrlFlags.EXTERNAL, validLaunchType)
         } else {
             LoadUrlFlags.external()
         }

@@ -6,6 +6,7 @@
 - [network](./network.md): what the Android app can and cannot contact
 - [telemetry](./telemetry.md): how telemetry is compiled out and kept out
 - [memory](./memory.md): processes, tab limits and behaviour under memory pressure
+- [../CHANGELOG.md](../CHANGELOG.md): user-facing release notes for each update
 - [../PRIVACY.md](../PRIVACY.md): the privacy statement for users
 
 ## Working on it

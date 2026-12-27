@@ -208,12 +208,23 @@ jobs:
           cp "$SRC" "$OUT"
           TAG="nonstable-latest"
           TITLE="NonStable--test (build $GITHUB_RUN_NUMBER)"
-          NOTES="Rolling test APK from \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA:0:10}\` (run $GITHUB_RUN_ID)."
+          SECTION=$(python3 .github/scripts/extract-release-notes.py CHANGELOG.md Unreleased || true)
+          {
+            echo "Rolling test APK from \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA:0:10}\` (run $GITHUB_RUN_ID)."
+            echo ""
+            if [ -n "$SECTION" ]; then
+              echo "## What's new"
+              echo ""
+              echo "$SECTION"
+              echo ""
+            fi
+            echo "Full release history: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md"
+          } > "$RUNNER_TEMP/notes.md"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$OUT" --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$TAG" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" "$OUT" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" "$OUT" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
           fi
 
       - name: Compile cache statistics

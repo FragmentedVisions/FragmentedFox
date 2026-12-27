@@ -74,14 +74,46 @@ jobs:
       - name: Create the release
         run: |
           set -euo pipefail
-          cat > notes.md <<EOF
-          FragmentedFox for Android (arm64 phones), build $BUILD, made from \`Stable-Main\` at commit $SHA.
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=Stable-Main" --jq '.content' | base64 -d > CHANGELOG.md || true
+          SECTION=""
+          if [ -s CHANGELOG.md ]; then
+            SECTION=$(python3 - "$TAG" <<'PY'
+          import re, sys
+          from pathlib import Path
 
-          Download \`$APK\` on the phone and open it. Android asks to allow installs from your browser or file manager the first time. It installs as an update over an earlier FragmentedFox that was signed with the same key.
-
-          Signing certificate SHA-256: \`$CERT_SHA256\`
-
-          APK SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\`
-          EOF
+          tag = sys.argv[1]
+          pattern = re.compile(rf"^## {re.escape(tag)}(?:\s|\(|$)")
+          collecting = False
+          out = []
+          for line in Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines():
+              if line.startswith("## "):
+                  if collecting:
+                      break
+                  if pattern.match(line):
+                      collecting = True
+                  continue
+              if collecting:
+                  out.append(line)
+          print("\n".join(out).strip())
+          PY
+            )
+          fi
+          {
+            echo "FragmentedFox for Android (arm64 phones), build $BUILD, made from \`Stable-Main\` at commit $SHA."
+            echo ""
+            if [ -n "$SECTION" ]; then
+              echo "## What's new"
+              echo ""
+              echo "$SECTION"
+              echo ""
+            fi
+            echo "Download \`$APK\` on the phone and open it. Android asks to allow installs from your browser or file manager the first time. It installs as an update over an earlier FragmentedFox that was signed with the same key."
+            echo ""
+            echo "Full release history: https://github.com/$GITHUB_REPOSITORY/blob/Stable-Main/CHANGELOG.md"
+            echo ""
+            echo "Signing certificate SHA-256: \`$CERT_SHA256\`"
+            echo ""
+            echo "APK SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\`"
+          } > notes.md
           gh release create "$TAG" "$APK" "$APK.sha256" --repo "$GITHUB_REPOSITORY" \
             --target "Stable-Main" --title "FragmentedFox $TAG" --notes-file notes.md --latest

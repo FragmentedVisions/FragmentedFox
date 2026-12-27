@@ -1,0 +1,98 @@
+# FragmentedFox Changelog
+
+User-facing release notes for FragmentedFox for Android. Each release on GitHub includes its section from this file so you can see what changed before installing an update.
+
+For the technical build log (workflow runs, commit hashes, and branches), see [fragmentedfox-docs/status.md](./fragmentedfox-docs/status.md). For the full list of how FragmentedFox differs from Firefox, see [fragmentedfox-docs/changes.md](./fragmentedfox-docs/changes.md).
+
+## Unreleased
+
+Changes currently on `NonStable--test` that have not been built into an APK yet.
+
+### Privacy & Security
+
+- **Private browsing & lock screen protection:** Blocked private and locked tab URLs from leaking through Android assist content, closed a bypass that let locked private tabs show up in Tab Search, and kept screen-capture protection enabled across nested private screens, banners, and PIN lock setup.
+- **Stop saving unused tracker logs:** Removed a hidden database that recorded blocked tracker hostnames and was never cleared or shown anywhere in the app, and added a startup cleanup to delete any leftover copy on existing phones.
+- **Cleaner browsing data wipes:** Fixed a bug that skipped clearing HSTS security state when clearing site data, waited for engine and permission wipes to finish before returning, cleared tab groups, icons, recent history, and recently closed tabs more thoroughly, and deleted tabs first when using Delete on Quit.
+- **Stricter Private vs. Normal separation:** Isolated tracking protection exceptions so private-tab entries are never mixed into normal lists, kept private tabs out of shortcuts, PWA onboarding, home-screen actions, and icon caches, and marked copies from private tabs as sensitive on Android 13 and newer.
+- **Safer HTTPS & DNS over HTTPS (DoH):** Turned off plaintext HTTP background probes in HTTPS-Only mode, fixed the HTTPS-Only toggle when switching from Private-Only to All Tabs, defaulted DoH to Quad9 while keeping your custom choice, and stopped private bad-certificate exceptions from being saved permanently.
+- **Hardened web notifications & passkeys:** Secured internal notification intents with a per-process token and locked-screen redaction so private notification details stay hidden, fixed notification click routing, and enabled WebAuthn / passkeys on FragmentedFox builds instead of restricting them to official Mozilla builds.
+- **Safer links, intents & autofill:** Fixed URI injection and spoofable referrer extras on incoming links, blocked authentication bypasses in private sessions, prevented unvalidated PWA launch overrides, stopped trusting unverified app-link origins, protected Address management screens against screenshots, and gated saved credit card management behind your device lock.
+- **Safer HTML & Reader View handling:** Updated Reader View's HTML sanitizer to a safe default, removed an unnecessary background request when opening Reader View, escaped URLs and filenames in error pages, privacy-policy dialogs, and download prompts, and disabled an extension telemetry helper in the engine.
+
+### Fixes & Improvements
+
+- **Tabs, groups & collections:** Fixed recycling and callback leaks in Collections, preserved closed state when editing tab groups, cleaned up orphaned group entries, fixed tab search and tab switcher animation races, enabled searching inactive-only tabs, and fixed reorder gestures in the tabs tray.
+- **Home screen & widgets:** Fixed default top sites failing to load in builds without Mozilla Location Service, stopped background jobs cleanly when leaving the home screen, ignored blank voice-search results, and prevented observer leaks on Home.
+- **Addresses & credit cards:** Extended card expiration year options, allowed spaces and hyphens in card numbers, fixed editor reloads and double-submission races, guarded card saving behind the autofill setting, and fixed several potential crashes.
+- **PWAs & content processing:** Kept PWA shortcut updates from overwriting creation dates or adding unpinned sites, improved manifest and cursor cleanup, fixed Reader View scroll tracking and port leaks, fixed certificate transparency settings and cookie policy handling in the engine, fixed crash recovery view inflation, and fixed `data:` URL encoding issues.
+- **DoH & Trust Panel polish:** Prevented saving a blank Custom DoH URL on cancel, trimmed and normalized DoH exception hostnames, preserved DoH settings across screen recreation, kept private icons isolated in the Trust Panel, and hid blank certificate issuer labels.
+
+### Removed & Cleaned Up
+
+- Removed unused legacy code, obsolete screens, and dead helpers across Intents, Tabs Tray, Tracking Protection, Delete Browsing Data, Home Screen, Top Sites, Autofill, PWAs, Content Processing, Trust Panel, and HTML Base64 helpers.
+
+## v153.8.0-build57 (NonStable--test pre-release, 2026-12-26)
+
+Test build published to the rolling `nonstable-latest` pre-release from `NonStable--test` (`fae6d7e048`).
+
+### Fixes & Improvements
+
+- **Fixed Extensions infinite loading:** Resolved a bug where opening the Extensions page right after installing extensions during first-run setup could spin forever until the app was force-closed.
+- **Spanish language support:** Added Spanish (`es`) language support, including FragmentedFox's own translated strings.
+
+## v153.8.0-build56 (2026-12-25)
+
+Stable release based on Firefox ESR 153.8.0.
+
+### Privacy & Security
+
+- **TLS & HTTPS-Only fixes:** Fixed bugs in the TLS certificate picker, certificate distinguished name parsing, and HTTPS-Only settings.
+- **Search & Awesomebar privacy:** Fixed privacy, concurrency, and crash issues in search and the address bar.
+- **Logins, passwords & autofill security:** Fixed security and correctness bugs across saved logins, password manager, credit cards, addresses, and autofill.
+
+### Fixes & Improvements
+
+- **Better video playback on mobile:** Fixed the play button overlay staying on screen while videos were already playing, stopped the screen from turning off during inline video playback, and fixed a media notification playback race.
+- **Add-ons, bookmarks & history:** Fixed bugs, memory leaks, and removed dead menu code across extensions, bookmarks, and history.
+
+### Removed & Cleaned Up
+
+- **Lighter app:** Removed Mozilla crash report uploaders and UI, cleaned up leftover Mozilla artwork and links, removed the wallpapers feature, and removed dead push and MLS modules.
+
+## v153.8.0-build53 (2026-12-12)
+
+Stable release based on Firefox ESR 153.8.0.
+
+### Privacy & Security
+
+- **Site isolation & stricter defaults:** Enabled high-value Fission site isolation (`ISOLATE_HIGH_VALUE`), turned on Certificate Transparency enforcement, enabled active Bounce Tracking Protection, disabled `navigator.sendBeacon`, and restored `fdlibm` math behavior to reduce fingerprinting differences.
+- **Site permissions & prompts:** Fixed bugs across site permissions, permission prompts, file pickers, and quick settings.
+
+### Fixes & Improvements
+
+- **PWAs & caches:** Fixed PWA lifecycle, manifest, and shortcut handling, and fixed disk, memory, thumbnail, and share cache bugs.
+- **Cookie banners & sessions:** Fixed cookie banner storage and panel issues, session restore and auto-save behavior, and window handling bugs.
+- **Downloads:** Fixed multiple reliability issues in downloads.
+
+### Removed & Cleaned Up
+
+- Removed 17 unused Nimbus feature flags (11 in the engine and 6 in the app), dead tabs-tray and custom-tab toolbar code, and legacy Fennec bookmark shortcut handling.
+
+## v153.8.0-build49 (2026-12-09)
+
+First stable release on Firefox ESR 153.8.0.
+
+### Privacy & Security
+
+- **Upgraded to ESR 153.8.0:** Moved up from ESR 153.6 (and skipped ESR 153.7), picking up upstream security fixes and resolving a page hang triggered after switching tabs from Google Store links.
+- **No sponsored or online suggestions:** Removed Contile, Ads Client, Merino, Firefox Suggest, and the cards and crates built on them.
+- **No native crash reporter:** Compiled out the native crash reporter to make the browser lighter and avoid sending crash data.
+
+### Fixes & Improvements
+
+- **Memory tuning:** Tuned engine and app memory usage by removing a duplicate memory-pressure listener, capping decoded image memory to 1/8 of RAM, and fixing app memory leaks.
+- **Crash & UI fixes:** Fixed crashes involving custom search engines and manifest entries for deleted classes, fixed a PWA delegate bug, and fixed pull-to-refresh in settings search.
+
+### Removed & Cleaned Up
+
+- Left WebDriver out of the engine build, renamed leftover Firefox Suggest labels, and removed "Sent from Firefox", Japan guide cards, Nimbus debug screens, and unused Mozilla CI and developer files.

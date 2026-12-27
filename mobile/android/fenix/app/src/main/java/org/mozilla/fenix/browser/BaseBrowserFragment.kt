@@ -2085,6 +2085,7 @@ abstract class BaseBrowserFragment :
         emailMaskBar = null
 
         _findInPageLauncher = null
+        pipFeature = null
 
         _browserToolbar = null
         awesomeBarComposable = null

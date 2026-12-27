@@ -47,10 +47,12 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 @VisibleForTesting
-internal class BecomingNoisyReceiver(private val controller: MediaSession.Controller?) : BroadcastReceiver() {
+internal class BecomingNoisyReceiver(
+    private val controllerProvider: () -> MediaSession.Controller?,
+) : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent) {
         if (AudioManager.ACTION_AUDIO_BECOMING_NOISY == intent.action) {
-            controller?.pause()
+            controllerProvider()?.pause()
         }
     }
 
@@ -128,6 +130,8 @@ internal class MediaSessionServiceDelegate(
         metadataJob = null
         notificationScope?.cancel()
         notificationScope = null
+        unregisterBecomingNoisyListenerIfNeeded()
+        mediaSession.release()
         audioFocus.abandon()
         logger.debug("Service destroyed")
     }
@@ -311,7 +315,7 @@ internal class MediaSessionServiceDelegate(
             return
         }
 
-        noisyAudioStreamReceiver = BecomingNoisyReceiver(state.mediaSessionState?.controller)
+        noisyAudioStreamReceiver = BecomingNoisyReceiver { this.controller ?: state.mediaSessionState?.controller }
         noisyAudioStreamReceiver?.let {
             registerBecomingNoisyListener(it)
         }
@@ -346,6 +350,7 @@ internal class MediaSessionServiceDelegate(
         // the notification will persist even after service is stopped and destroyed.
         notificationsDelegate.notificationManagerCompat.cancel(notificationId)
         unregisterBecomingNoisyListenerIfNeeded()
+        audioFocus.abandon()
         service.stopSelf()
     }
 

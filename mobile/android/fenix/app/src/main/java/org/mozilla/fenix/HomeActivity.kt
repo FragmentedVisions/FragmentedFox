@@ -55,6 +55,7 @@ import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.ActiveOptionsPage
+import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.WebExtensionState
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineView
@@ -1183,11 +1184,13 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             }
 
             components.core.store.state.findActiveMediaTab()?.let {
-                components.core.store.dispatch(
-                    MediaSessionAction.DeactivatedMediaSessionAction(
-                        it.id,
-                    ),
-                )
+                if (it is TabSessionState) {
+                    components.core.store.dispatch(
+                        MediaSessionAction.DeactivatedMediaSessionAction(
+                            it.id,
+                        ),
+                    )
+                }
             }
         }
     }

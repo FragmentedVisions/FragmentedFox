@@ -62,6 +62,9 @@ class WebAppShortcutManager(
 ) {
 
     internal val icons = webAppIcons(context, httpClient)
+    private val privateIcons by lazy {
+        webAppIcons(context.applicationContext, httpClient, useMemoryCache = false)
+    }
 
     private val fallbackLabel = context.getString(R.string.mozac_feature_pwa_default_shortcut_label)
 
@@ -80,7 +83,11 @@ class WebAppShortcutManager(
             val manifest = session.installableManifest()
             val shortcut = if (supportWebApps && manifest != null) {
                 emitPwaInstallFact()
-                buildWebAppShortcut(context, manifest)
+                buildWebAppShortcut(
+                    context = context,
+                    manifest = manifest,
+                    isPrivate = session.content.private,
+                )
             } else {
                 buildBasicShortcut(context, session, overrideShortcutName)
             }
@@ -108,7 +115,9 @@ class WebAppShortcutManager(
      */
     suspend fun updateShortcuts(context: Context, manifests: List<WebAppManifest>) {
         context.getSystemService<ShortcutManager>()?.apply {
-            val shortcuts = manifests.mapNotNull { buildWebAppShortcut(context, it)?.toShortcutInfo() }
+            val shortcuts = manifests.mapNotNull {
+                buildWebAppShortcut(context, it, saveManifest = false)?.toShortcutInfo()
+            }
             updateShortcuts(shortcuts)
         }
     }
@@ -141,7 +150,7 @@ class WebAppShortcutManager(
             .setIntent(shortcutIntent)
 
         val icon = if (manifest != null && manifest.hasLargeIcons()) {
-            buildIconFromManifest(manifest)
+            buildIconFromManifest(manifest, isPrivate = session.content.private)
         } else {
             session.content.icon?.takeUnless { it.isRecycled }?.let {
                 val bitmapCopy =
@@ -163,6 +172,8 @@ class WebAppShortcutManager(
     suspend fun buildWebAppShortcut(
         context: Context,
         manifest: WebAppManifest,
+        isPrivate: Boolean = false,
+        saveManifest: Boolean = true,
     ): ShortcutInfoCompat? {
         val shortcutIntent = Intent(context, WebAppLauncherActivity::class.java).apply {
             action = ACTION_PWA_LAUNCHER
@@ -172,14 +183,16 @@ class WebAppShortcutManager(
         }
 
         val shortLabel = manifest.shortName ?: manifest.name
-        storage.saveManifest(manifest)
+        if (saveManifest) {
+            storage.saveManifest(manifest)
+        }
 
         val builder = ShortcutInfoCompat.Builder(context, manifest.startUrl)
             .setLongLabel(manifest.name)
             .setShortLabel(shortLabel.ifBlank { fallbackLabel })
             .setIntent(shortcutIntent)
 
-        buildIconFromManifest(manifest)?.let {
+        buildIconFromManifest(manifest, isPrivate = isPrivate)?.let {
             builder.setIcon(it)
         }
 
@@ -187,9 +200,13 @@ class WebAppShortcutManager(
     }
 
     @VisibleForTesting
-    internal suspend fun buildIconFromManifest(manifest: WebAppManifest): IconCompat? {
-        val request = manifest.toIconRequest()
-        val icon = icons.loadIcon(request).await()
+    internal suspend fun buildIconFromManifest(
+        manifest: WebAppManifest,
+        isPrivate: Boolean = false,
+    ): IconCompat? {
+        val request = manifest.toIconRequest(isPrivate = isPrivate)
+        val iconLoader = if (isPrivate) privateIcons else icons
+        val icon = iconLoader.loadIcon(request).await()
 
         if (icon.bitmap.isRecycled) {
             return null
@@ -268,26 +285,33 @@ class WebAppShortcutManager(
 private fun webAppIcons(
     context: Context,
     httpClient: Client,
+    useMemoryCache: Boolean = true,
 ) = BrowserIcons(
     context = context,
     httpClient = httpClient,
     generator = DefaultIconGenerator(cornerRadiusDimen = null),
-    preparers = listOf(
-        MemoryIconPreparer(pwaIconMemoryCache),
-    ),
-    loaders = listOf(
-        MemoryIconLoader(pwaIconMemoryCache),
-        HttpIconLoader(httpClient, DefaultMemoryInfoProvider(context)),
-        DataUriIconLoader(),
-    ),
+    preparers = if (useMemoryCache) {
+        listOf(MemoryIconPreparer(pwaIconMemoryCache))
+    } else {
+        emptyList()
+    },
+    loaders = buildList {
+        if (useMemoryCache) {
+            add(MemoryIconLoader(pwaIconMemoryCache))
+        }
+        add(HttpIconLoader(httpClient, DefaultMemoryInfoProvider(context)))
+        add(DataUriIconLoader())
+    },
     decoders = listOf(
         AndroidImageDecoder(),
         ICOIconDecoder(),
     ),
-    processors = listOf(
-        MemoryIconProcessor(pwaIconMemoryCache),
-        ResizingProcessor(),
-        ColorProcessor(),
-        AdaptiveIconProcessor(),
-    ),
+    processors = buildList {
+        if (useMemoryCache) {
+            add(MemoryIconProcessor(pwaIconMemoryCache))
+        }
+        add(ResizingProcessor())
+        add(ColorProcessor())
+        add(AdaptiveIconProcessor())
+    },
 )

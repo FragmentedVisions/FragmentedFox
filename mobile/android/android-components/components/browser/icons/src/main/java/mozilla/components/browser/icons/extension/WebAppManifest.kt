@@ -14,13 +14,14 @@ import mozilla.components.concept.engine.manifest.WebAppManifest.Icon.Purpose
 /**
  * Creates an [IconRequest] for retrieving the icon specified in the manifest.
  */
-fun WebAppManifest.toIconRequest() = IconRequest(
+fun WebAppManifest.toIconRequest(isPrivate: Boolean = false) = IconRequest(
     url = startUrl,
     size = LAUNCHER_ADAPTIVE,
     resources = icons
         .filter { Purpose.MASKABLE in it.purpose || Purpose.ANY in it.purpose }
         .map { it.toIconResource() },
     color = backgroundColor,
+    isPrivate = isPrivate,
 )
 
 /**

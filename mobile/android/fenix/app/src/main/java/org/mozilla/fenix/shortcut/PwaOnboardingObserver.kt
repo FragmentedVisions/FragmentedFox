@@ -47,12 +47,16 @@ class PwaOnboardingObserver(
                     it.content.webAppManifest
                 }
                 .collect {
+                    val manifestUrl = it.content.webAppManifest?.startUrl.orEmpty()
+                    val visitKey = "${it.id}:$manifestUrl"
                     if (
                         !it.content.private &&
+                        visitKey != lastCountedVisitKey &&
                         webAppUseCases.isInstallable() &&
                         !settings.userKnowsAboutPwas &&
                         settings.lastKnownMode == BrowsingMode.Normal
                     ) {
+                        lastCountedVisitKey = visitKey
                         settings.incrementVisitedInstallableCount()
                         if (settings.shouldShowPwaCfr) {
                             navigateToPwaOnboarding()
@@ -74,5 +78,9 @@ class PwaOnboardingObserver(
             R.id.browserFragment,
             BrowserFragmentDirections.actionBrowserFragmentToPwaOnboardingDialogFragment(),
         )
+    }
+
+    companion object {
+        private var lastCountedVisitKey: String? = null
     }
 }

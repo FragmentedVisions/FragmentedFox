@@ -59,16 +59,25 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
         val activity = requireActivity()
         val components = activity.components
 
-        val manifest = args.webAppManifestUrl?.ifEmpty { null }?.let { url ->
-            requireComponents.core.webAppManifestStorage.getManifestCache(url)
-        } ?: tab.content.webAppManifest
+        val customTabSession = (tab as? CustomTabSessionState)
+        val isPwaTab = customTabSession?.config?.externalAppType == ExternalAppType.PROGRESSIVE_WEB_APP
+        val isPwaTabOrTwaTab = isPwaTab ||
+            customTabSession?.config?.externalAppType == ExternalAppType.TRUSTED_WEB_ACTIVITY
+
+        val manifest = if (isPwaTab) {
+            args.webAppManifestUrl?.ifEmpty { null }?.let { url ->
+                requireComponents.core.webAppManifestStorage.getManifestCache(url)
+            } ?: tab.content.webAppManifest
+        } else {
+            null
+        }
 
         val browserStore = requireComponents.core.store
         if (browserStore.state.findCustomTab(customTabSessionId)?.content?.private == false) {
             val settings = requireComponents.settings
             browserScreenStore.updateCustomTabsColors(
                 context = requireContext(),
-                customTab = (tab as? CustomTabSessionState),
+                customTab = customTabSession,
                 deviceUIMode = requireContext().resources.configuration.uiMode,
                 shouldFollowDeviceTheme = settings.shouldFollowDeviceTheme,
                 shouldUseLightTheme = settings.shouldUseLightTheme,
@@ -89,10 +98,6 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
             owner = this,
             view = view,
         )
-
-        val customTabSession = (tab as? CustomTabSessionState)
-        val isPwaTabOrTwaTab = customTabSession?.config?.externalAppType == ExternalAppType.PROGRESSIVE_WEB_APP ||
-            customTabSession?.config?.externalAppType == ExternalAppType.TRUSTED_WEB_ACTIVITY
 
         // Only set hideToolbarFeature if isPwaTabOrTwaTab
         if (isPwaTabOrTwaTab) {
@@ -115,7 +120,7 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
             )
         }
 
-        if (manifest != null) {
+        if (isPwaTab && manifest != null) {
             viewLifecycleOwner.lifecycle.addObservers(
                 WebAppActivityFeature(
                     activity,

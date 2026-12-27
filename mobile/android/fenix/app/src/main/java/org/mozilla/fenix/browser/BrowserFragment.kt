@@ -230,7 +230,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
         if (!settings.userKnowsAboutPwas) {
             pwaOnboardingObserver = PwaOnboardingObserver(
                 store = context.components.core.store,
-                lifecycleOwner = this,
+                lifecycleOwner = viewLifecycleOwner,
                 navController = findNavController(),
                 settings = settings,
                 webAppUseCases = context.components.useCases.webAppUseCases,
@@ -248,6 +248,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
         updateLastBrowseActivity()
         updateHistoryMetadata()
         pwaOnboardingObserver?.stop()
+        pwaOnboardingObserver = null
     }
 
     private fun updateHistoryMetadata() {

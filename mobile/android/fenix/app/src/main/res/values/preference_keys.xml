@@ -277,6 +277,13 @@
     <!-- Key for the enabling compose autofill preference in settings -->
     <string name="pref_key_enable_compose_autofill_settings" translatable="false">pref_key_enable_compose_autofill_settings</string>
 
+    <!-- Settings Category Keys -->
+    <string name="pref_key_browsing_category" translatable="false">pref_key_browsing_category</string>
+    <string name="pref_key_appearance_category" translatable="false">pref_key_appearance_category</string>
+    <string name="pref_key_passwords_autofill_category" translatable="false">pref_key_passwords_autofill_category</string>
+    <string name="pref_key_extensions_app_category" translatable="false">pref_key_extensions_app_category</string>
+    <string name="pref_key_about_category" translatable="false">pref_key_about_category</string>
+
     <!-- Privacy Settings -->
     <string name="pref_key_privacy_security_category" translatable="false">pref_key_privacy_security_category</string>
     <string name="pref_key_open_links_in_a_private_tab" translatable="false">pref_key_open_links_in_a_private_tab</string>

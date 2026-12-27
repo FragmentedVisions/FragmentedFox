@@ -21,6 +21,7 @@ Changes currently on `NonStable--test` that have not been built into an APK yet.
 - **Sync & Account settings fixes:** Stopped Settings from losing its coroutine scope after leaving the screen, fixed a parcel crash on unknown account entry points, avoided reporting "just synced" when sync failed before ever succeeding, and cancelled background synced-tab jobs when closing the view.
 - **Toolbar, gestures & browser chrome:** Fixed closing the last normal tab navigating twice or showing a private-download prompt, reduced redundant toolbar updates, fixed stale URL overwrites during fast redirects, fixed duplicate tab-collection observers on resume, kept the Tab Strip synced with browsing mode changes, fixed tab-swipe animation races, fixed the vertical swipe distance calculation, and caught cancelled Custom Tab action buttons without crashing.
 - **Custom Tabs session cleanup:** Cleaned up closed Custom Tab sessions in the service store so memory does not grow over time.
+- **Redesigned Settings screen:** Replaced the long flat list with grouped rounded cards, icons, trailing chevrons, concise row summaries, smaller categories (Browsing, Appearance & language, Passwords & autofill, Privacy and security, Extensions & app, Advanced, and About), and a scrollable quick-jump chip bar at the top. Both English and Spanish labels are included.
 
 ### Removed & Cleaned Up
 

@@ -593,6 +593,32 @@
   <string name="preferences_category_general">General</string>
   <!-- Preference category for all links about Fenix -->
   <string name="preferences_category_about">Acerca de</string>
+  <!-- Preference category for browsing settings -->
+  <string name="preferences_category_browsing">Navegación</string>
+  <!-- Preference category for appearance and language settings -->
+  <string name="preferences_category_appearance">Apariencia e idioma</string>
+  <!-- Preference category for passwords and autofill settings -->
+  <string name="preferences_category_passwords_autofill">Contraseñas y autocompletado</string>
+  <!-- Preference category for extensions and app settings -->
+  <string name="preferences_category_extensions_app">Extensiones y aplicación</string>
+  <!-- Short quick-jump chip labels at the top of Settings -->
+  <string name="settings_chip_browsing">Navegación</string>
+  <string name="settings_chip_appearance">Apariencia</string>
+  <string name="settings_chip_passwords">Contraseñas</string>
+  <string name="settings_chip_privacy">Privacidad</string>
+  <string name="settings_chip_extensions">Extensiones</string>
+  <string name="settings_chip_about">Acerca de</string>
+  <!-- Concise summaries for Settings rows -->
+  <string name="preferences_customize_summary">Tema, barra de herramientas e icono</string>
+  <string name="preferences_accessibility_summary">Tamaño de texto y zoom</string>
+  <string name="preferences_language_summary">Idioma de la aplicación</string>
+  <string name="preferences_passwords_summary">Inicios de sesión guardados</string>
+  <string name="preferences_autofill_summary">Métodos de pago y direcciones</string>
+  <string name="preferences_private_browsing_summary">Bloqueo, accesos directos y capturas</string>
+  <string name="preferences_site_settings_summary">Cámara, ubicación, reproducción y más</string>
+  <string name="preferences_delete_browsing_data_summary">Borrar historial, pestañas y cookies</string>
+  <string name="preferences_extensions_summary">Administrar complementos instalados</string>
+  <string name="preferences_downloads_summary">Ubicación y comportamiento de descargas</string>
   <!-- Preference category for settings related to changing the default search engine -->
   <string name="preferences_category_select_default_search_engine_2">Buscador predeterminado para la navegación normal</string>
   <!-- Preference category for settings related to changing the private browsing search engine -->

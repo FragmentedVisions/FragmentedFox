@@ -27,6 +27,7 @@ class DefaultTopSitesStorage private constructor(
     private val logger = Logger("DefaultTopSitesStorage")
 
     // Cache of the last retrieved top sites
+    @Volatile
     var cachedTopSites = listOf<TopSite>()
 
     companion object {

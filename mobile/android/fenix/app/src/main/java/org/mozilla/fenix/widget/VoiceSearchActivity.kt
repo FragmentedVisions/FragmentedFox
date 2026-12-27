@@ -38,13 +38,15 @@ class VoiceSearchActivity : AppCompatActivity() {
     internal fun handleActivityResult(result: ActivityResult) {
         if (result.resultCode == RESULT_OK) {
             val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            val context = this
+            if (!spokenText.isNullOrBlank()) {
+                val context = this
 
-            previousIntent?.apply {
-                component = ComponentName(context, IntentReceiverActivity::class.java)
-                putExtra(SPEECH_PROCESSING, spokenText)
-                putExtra(HomeActivity.OPEN_TO_BROWSER_AND_LOAD, true)
-                startActivity(this)
+                previousIntent?.apply {
+                    component = ComponentName(context, IntentReceiverActivity::class.java)
+                    putExtra(SPEECH_PROCESSING, spokenText)
+                    putExtra(HomeActivity.OPEN_TO_BROWSER_AND_LOAD, true)
+                    startActivity(this)
+                }
             }
         }
 

@@ -12,10 +12,10 @@ import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import mozilla.components.browser.icons.IconRequest
 import mozilla.components.browser.state.selector.selectedTab
 import org.mozilla.fenix.R
 import org.mozilla.fenix.databinding.FragmentCreateShortcutBinding
-import org.mozilla.fenix.ext.loadIntoView
 import org.mozilla.fenix.ext.requireComponents
 
 class CreateShortcutFragment : DialogFragment() {
@@ -45,7 +45,10 @@ class CreateShortcutFragment : DialogFragment() {
         if (tab == null) {
             dismiss()
         } else {
-            requireComponents.core.icons.loadIntoView(binding.faviconImage, tab.content.url)
+            requireComponents.core.icons.loadIntoView(
+                binding.faviconImage,
+                IconRequest(url = tab.content.url, isPrivate = tab.content.private),
+            )
 
             binding.cancelButton.setOnClickListener { dismiss() }
             binding.addButton.setOnClickListener {

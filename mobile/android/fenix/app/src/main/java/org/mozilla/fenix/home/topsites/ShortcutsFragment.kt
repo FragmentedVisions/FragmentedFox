@@ -48,7 +48,7 @@ class ShortcutsFragment : Fragment(), SystemInsetsPaddedFragment {
                     appStore = requireComponents.appStore,
                     topSitesUseCases = requireComponents.useCases.topSitesUseCase,
                     settings = requireComponents.settings,
-                    scope = viewLifecycleOwner.lifecycleScope,
+                    scope = lifecycleScope,
                 ),
             ),
         )

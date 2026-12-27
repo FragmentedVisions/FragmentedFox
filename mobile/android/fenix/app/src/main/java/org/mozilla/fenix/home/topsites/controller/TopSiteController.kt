@@ -19,6 +19,7 @@ import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.search.SearchEngine
+import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.state.availableSearchEngines
 import mozilla.components.browser.state.state.searchEngines
 import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
@@ -220,9 +221,7 @@ class DefaultTopSiteController(
         }
 
         viewLifecycleScope.launch {
-            with(activity.components.useCases.topSitesUseCase) {
-                removeTopSites(topSite)
-            }
+            topSitesUseCases.removeTopSites(topSite)
         }
     }
 
@@ -260,7 +259,7 @@ class DefaultTopSiteController(
         } else {
             val existingTabForUrl = when (topSite) {
                 is TopSite.Frecent, is TopSite.Pinned -> {
-                    store.state.tabs.firstOrNull { topSite.url == it.content.url }
+                    store.state.normalTabs.firstOrNull { topSite.url == it.content.url }
                 }
 
                 else -> null

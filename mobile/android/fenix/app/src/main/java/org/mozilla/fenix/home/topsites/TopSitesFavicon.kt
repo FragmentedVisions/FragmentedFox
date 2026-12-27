@@ -4,7 +4,6 @@
 
 package org.mozilla.fenix.home.topsites
 
-import androidx.annotation.DrawableRes
 import mozilla.components.feature.top.sites.TopSite
 
 /**
@@ -18,15 +17,6 @@ sealed class TopSitesFavicon {
      * fetched using the top site URL.
      */
     data class ImageUrl(val imageUrl: String?) : TopSitesFavicon()
-
-    /**
-     * A drawable background.
-     *
-     * @property drawableResId The drawable resource ID to use.
-     */
-    data class Drawable(
-        @param:DrawableRes val drawableResId: Int,
-    ) : TopSitesFavicon()
 }
 
 internal fun getTopSitesFavicon(topSite: TopSite): TopSitesFavicon {

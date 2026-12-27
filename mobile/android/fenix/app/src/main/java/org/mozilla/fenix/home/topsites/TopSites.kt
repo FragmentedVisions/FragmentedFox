@@ -540,11 +540,6 @@ private fun TopSiteFavicon(topSite: TopSite) {
             size = TOP_SITES_FAVICON_SIZE.dp,
             imageUrl = favicon.imageUrl,
         )
-
-        is TopSitesFavicon.Drawable -> Favicon(
-            size = TOP_SITES_FAVICON_SIZE.dp,
-            imageResource = favicon.drawableResId,
-        )
     }
 }
 

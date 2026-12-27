@@ -7,11 +7,13 @@ package mozilla.components.feature.top.sites.presenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.feature.top.sites.TopSitesConfig
 import mozilla.components.feature.top.sites.TopSitesStorage
 import mozilla.components.feature.top.sites.view.TopSitesView
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -30,8 +32,8 @@ class DefaultTopSitesPresenter(
     coroutineContext: CoroutineContext = Dispatchers.IO,
 ) : TopSitesPresenter, TopSitesStorage.Observer {
 
-    private val scope = CoroutineScope(coroutineContext)
-    private var job: Job? = null
+    private val scope = CoroutineScope(SupervisorJob() + coroutineContext)
+    private val job = AtomicReference<Job?>(null)
 
     override fun start() {
         onStorageUpdated()
@@ -41,7 +43,7 @@ class DefaultTopSitesPresenter(
 
     override fun stop() {
         storage.unregister(this)
-        job?.cancel()
+        job.getAndSet(null)?.cancel()
     }
 
     override fun onStorageUpdated() {
@@ -49,9 +51,7 @@ class DefaultTopSitesPresenter(
 
         // Cancel any existing job before starting a new one since onStorageUpdated can be called
         // multiple times in quick succession. Ensure only the latest job is running.
-        job?.cancel()
-
-        job = scope.launch {
+        val newJob = scope.launch {
             val topSites = storage.getTopSites(
                 totalSites = innerConfig.totalSites,
                 frecencyConfig = innerConfig.frecencyConfig,
@@ -61,5 +61,6 @@ class DefaultTopSitesPresenter(
                 view.displayTopSites(topSites)
             }
         }
+        job.getAndSet(newJob)?.cancel()
     }
 }

@@ -48,6 +48,7 @@ class PwaOnboardingObserver(
                 }
                 .collect {
                     if (
+                        !it.content.private &&
                         webAppUseCases.isInstallable() &&
                         !settings.userKnowsAboutPwas &&
                         settings.lastKnownMode == BrowsingMode.Normal

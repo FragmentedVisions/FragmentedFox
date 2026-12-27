@@ -367,6 +367,31 @@ class HomeFragment : Fragment() {
         initController()
         initInteractor()
 
+        subscribeToTabCollections()
+        requireComponents.backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
+            // By the time this code runs, we may not be attached to a context or have a view lifecycle owner.
+            if ((this@HomeFragment).view?.context == null) {
+                return@runIfReadyOrQueue
+            }
+
+            requireComponents.backgroundServices.accountManager.register(
+                object : AccountObserver {
+                    override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
+                        if (authType != AuthType.Existing) {
+                            showComposeSnackbar(
+                                SnackbarState(
+                                    message = requireContext().getString(
+                                        R.string.onboarding_firefox_account_sync_is_on,
+                                    ),
+                                ),
+                            )
+                        }
+                    }
+                },
+                owner = this@HomeFragment.viewLifecycleOwner,
+            )
+        }
+
         // DO NOT MOVE ANYTHING BELOW THIS addMarker CALL!
         requireComponents.core.engine.profiler?.addMarker(
             MarkersFragmentLifecycleCallbacks.MARKER_NAME,
@@ -559,32 +584,7 @@ class HomeFragment : Fragment() {
     override fun onStart() {
         super.onStart()
 
-        subscribeToTabCollections()
         updateLastHomeActivity()
-
-        requireComponents.backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
-            // By the time this code runs, we may not be attached to a context or have a view lifecycle owner.
-            if ((this@HomeFragment).view?.context == null) {
-                return@runIfReadyOrQueue
-            }
-
-            requireComponents.backgroundServices.accountManager.register(
-                object : AccountObserver {
-                    override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
-                        if (authType != AuthType.Existing) {
-                            showComposeSnackbar(
-                                SnackbarState(
-                                    message = requireContext().getString(
-                                        R.string.onboarding_firefox_account_sync_is_on,
-                                    ),
-                                ),
-                            )
-                        }
-                    }
-                },
-                owner = this@HomeFragment.viewLifecycleOwner,
-            )
-        }
 
         // We only want this observer live just before we navigate away to the collection creation screen
         requireComponents.core.tabCollectionStorage.unregister(collectionStorageObserver)
@@ -636,7 +636,7 @@ class HomeFragment : Fragment() {
             requireComponents.core.tabCollectionStorage.cachedTabCollections = it
             requireComponents.appStore.dispatch(AppAction.CollectionsChange(it))
         }.also { observer ->
-            requireComponents.core.tabCollectionStorage.getCollections().observe(this, observer)
+            requireComponents.core.tabCollectionStorage.getCollections().observe(viewLifecycleOwner, observer)
         }
     }
 

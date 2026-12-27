@@ -4,12 +4,10 @@
 
 package org.mozilla.fenix.home.store
 
-import android.content.res.Configuration
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.ui.icons.R
@@ -83,8 +81,6 @@ internal sealed class HomepageState {
      * @property showPrivacyReport Whether to show the privacy report section.
      * @property trackersBlockedCount The number of trackers blocked for the privacy report.
      * @property headerState State related to the header of the homepage.
-     * @property searchBarVisible Whether the middle search bar should be visible or not.
-     * @property searchBarEnabled Whether the middle search bar is enabled or not.
      * @property firstFrameDrawn Flag indicating whether the first frame of the homescreen has been drawn.
      * @property setupChecklistState Optional state of the setup checklist feature.
      * @property topSiteColors The color set defined by [TopSiteColors] used to style a top site.
@@ -111,8 +107,6 @@ internal sealed class HomepageState {
         val showPrivacyReport: Boolean,
         val trackersBlockedCount: Int,
         override val headerState: HeaderState,
-        val searchBarVisible: Boolean,
-        val searchBarEnabled: Boolean,
         override val firstFrameDrawn: Boolean = false,
         val setupChecklistState: SetupChecklistState?,
         val topSiteColors: TopSiteColors,
@@ -211,10 +205,6 @@ internal sealed class HomepageState {
                         getAttr(R.attr.mozac_ic_private_mode_circle_fill_icon_color),
                     ),
                 ),
-                searchBarVisible = shouldShowSearchBar(appState = appState),
-                searchBarEnabled = settings.enableHomepageSearchBar &&
-                    settings.toolbarPosition == ToolbarPosition.TOP &&
-                    LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT,
                 firstFrameDrawn = firstFrameDrawn,
                 setupChecklistState = setupChecklistState,
                 topSiteColors = TopSiteColors.colors(),
@@ -271,13 +261,3 @@ internal sealed class HeaderState {
         val privateBrowsingButtonColor: Color,
     ) : HeaderState()
 }
-
-/**
- * Returns whether the search bar should be shown. Only show if search is not active, and the user
- * does not have their toolbar set to be on the bottom, and the screen is not in landscape mode.
- * This is in addition to logic in the view layer which hides the middle search bar when the users
- * scrolls down. This is separate from the middle search bar being enabled in settings since the
- * toolbar address bar needs to react to the middle search bar's visibility.
- */
-private fun shouldShowSearchBar(appState: AppState) =
-    !appState.searchState.isSearchActive

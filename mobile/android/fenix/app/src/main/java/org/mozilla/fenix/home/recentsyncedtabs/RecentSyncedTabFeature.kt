@@ -8,6 +8,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -59,16 +60,25 @@ class RecentSyncedTabFeature(
 
     private var syncStartId: GleanTimerId? = null
     private var lastSyncedTabs: List<RecentSyncedTab>? = null
+    private var accountJob: Job? = null
+    private var statusJob: Job? = null
 
     override fun start() {
+        accountJob?.cancel()
+        statusJob?.cancel()
         collectAccountUpdates()
         collectStatusUpdates()
     }
 
-    override fun stop() = Unit
+    override fun stop() {
+        accountJob?.cancel()
+        accountJob = null
+        statusJob?.cancel()
+        statusJob = null
+    }
 
     private fun collectAccountUpdates() {
-        syncStore.flow()
+        accountJob = syncStore.flow()
             .distinctUntilChangedBy { state ->
                 state.account != null
             }.onEach { state ->
@@ -87,7 +97,7 @@ class RecentSyncedTabFeature(
     }
 
     private fun collectStatusUpdates() {
-        syncStore.flow()
+        statusJob = syncStore.flow()
             .distinctUntilChangedBy { state ->
                 state.status
             }.onEach { state ->
@@ -119,53 +129,59 @@ class RecentSyncedTabFeature(
             return
         }
 
-        val syncedTabs = storage.getSyncedDeviceTabs()
+        val recentDeviceTabs = storage.getSyncedDeviceTabs()
             .filterNot { it.device.isCurrentDevice || it.tabs.isEmpty() }
             .flatMap {
                 it.tabs.map { tab ->
                     SyncedDeviceTab(it.device, tab)
                 }
             }
-            .ifEmpty { return }
             // We want to get the last device used based on the most recent accessed tab,
             // as described here: https://github.com/mozilla-mobile/fenix/issues/26398
             .sortedByDescending { deviceTab -> deviceTab.tab.lastUsed }
             .take(MAX_RECENT_SYNCED_TABS)
-            .map { deviceTab ->
-                val activeTabEntry = deviceTab.tab.active()
 
-                val currentTime = System.currentTimeMillis()
-                val maxAgeInMs = TimeUnit.DAYS.toMillis(DAYS_HISTORY_FOR_PREVIEW_IMAGE)
-                val history = historyStorage.getDetailedVisits(
-                    start = currentTime - maxAgeInMs,
-                    end = currentTime,
-                )
-
-                // Searching history entries for any that share a top level domain and have a
-                // preview image URL available casts a wider net for finding a suitable image.
-                val previewImageUrl = history.find { entry ->
-                    entry.url.contains(activeTabEntry.url.tryGetHostFromUrl()) && entry.previewImageUrl != null
-                }?.previewImageUrl
-
-                RecentSyncedTab(
-                    deviceDisplayName = deviceTab.device.displayName,
-                    deviceType = deviceTab.device.deviceType,
-                    title = activeTabEntry.title,
-                    url = activeTabEntry.url,
-                    previewImageUrl = previewImageUrl,
-                )
-            }
-        if (syncedTabs.isEmpty()) {
+        if (recentDeviceTabs.isEmpty()) {
             appStore.dispatch(
                 AppAction.RecentSyncedTabStateChange(RecentSyncedTabState.None),
             )
-        } else {
-            recordMetrics(syncedTabs.first(), lastSyncedTabs?.first())
-            appStore.dispatch(
-                AppAction.RecentSyncedTabStateChange(RecentSyncedTabState.Success(syncedTabs)),
-            )
-            lastSyncedTabs = syncedTabs
+            return
         }
+
+        val currentTime = System.currentTimeMillis()
+        val maxAgeInMs = TimeUnit.DAYS.toMillis(DAYS_HISTORY_FOR_PREVIEW_IMAGE)
+        val history = historyStorage.getDetailedVisits(
+            start = currentTime - maxAgeInMs,
+            end = currentTime,
+        )
+
+        val syncedTabs = recentDeviceTabs.map { deviceTab ->
+            val activeTabEntry = deviceTab.tab.active()
+            val host = activeTabEntry.url.tryGetHostFromUrl()
+
+            // Searching history entries for any that share a top level domain and have a
+            // preview image URL available casts a wider net for finding a suitable image.
+            val previewImageUrl = if (host.isNotEmpty()) {
+                history.find { entry ->
+                    entry.url.contains(host) && entry.previewImageUrl != null
+                }?.previewImageUrl
+            } else {
+                null
+            }
+
+            RecentSyncedTab(
+                deviceDisplayName = deviceTab.device.displayName,
+                deviceType = deviceTab.device.deviceType,
+                title = activeTabEntry.title,
+                url = activeTabEntry.url,
+                previewImageUrl = previewImageUrl,
+            )
+        }
+        recordMetrics(syncedTabs.first(), lastSyncedTabs?.first())
+        appStore.dispatch(
+            AppAction.RecentSyncedTabStateChange(RecentSyncedTabState.Success(syncedTabs)),
+        )
+        lastSyncedTabs = syncedTabs
     }
 
     private fun onError() {

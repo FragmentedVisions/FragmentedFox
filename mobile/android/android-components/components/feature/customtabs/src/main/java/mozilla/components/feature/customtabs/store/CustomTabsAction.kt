@@ -38,3 +38,7 @@ data class ValidateRelationshipAction(
     val origin: Uri,
     val status: VerificationStatus,
 ) : CustomTabsAction()
+
+data class RemoveCustomTabSessionAction(
+    override val token: CustomTabsSessionToken,
+) : CustomTabsAction()

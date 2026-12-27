@@ -32,7 +32,6 @@ class CustomTabIntentProcessor(
     }
 
     @VisibleForTesting
-    @Suppress("UseRequire")
     internal fun getAdditionalHeaders(intent: SafeIntent): Map<String, String>? {
         val pairs = intent.getBundleExtra(Browser.EXTRA_HEADERS)
         val headers = mutableMapOf<String, String>()
@@ -40,8 +39,6 @@ class CustomTabIntentProcessor(
             val header = pairs.getString(key)
             if (header != null) {
                 headers[key] = header
-            } else {
-                throw IllegalArgumentException("getAdditionalHeaders() intent bundle contains wrong key value pair")
             }
         }
         return if (headers.isEmpty()) {

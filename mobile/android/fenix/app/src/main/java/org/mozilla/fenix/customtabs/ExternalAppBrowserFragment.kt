@@ -26,6 +26,7 @@ import mozilla.components.feature.pwa.feature.WebAppSiteControlsFeature
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.arch.lifecycle.addObservers
 import mozilla.components.support.ktx.kotlin.isContentUrl
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.BaseBrowserFragment
 import org.mozilla.fenix.browser.ContextMenuSnackbarDelegate
@@ -94,7 +95,19 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
         }
 
         windowFeature.set(
-            feature = CustomTabWindowFeature(activity, components.core.store, customTabSessionId),
+            feature = CustomTabWindowFeature(
+                activity = activity,
+                store = components.core.store,
+                sessionId = customTabSessionId,
+                customizeIntent = { intent, state ->
+                    if (state.content.private) {
+                        intent.putExtra(HomeActivity.PRIVATE_BROWSING_MODE, true)
+                    }
+                    if (isSandboxCustomTab) {
+                        intent.putExtra(EXTRA_IS_SANDBOX_CUSTOM_TAB, true)
+                    }
+                },
+            ),
             owner = this,
             view = view,
         )
@@ -153,15 +166,6 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
                         manifest,
                     ),
                     notificationsDelegate = requireComponents.notificationsDelegate,
-                ),
-            )
-        } else {
-            viewLifecycleOwner.lifecycle.addObserver(
-                PoweredByNotification(
-                    activity.applicationContext,
-                    requireComponents.core.store,
-                    customTabSessionId,
-                    requireComponents.notificationsDelegate,
                 ),
             )
         }

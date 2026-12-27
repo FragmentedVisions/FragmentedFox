@@ -17,11 +17,12 @@ import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.customtabs.feature.OriginVerifierFeature
 import mozilla.components.feature.customtabs.store.CustomTabsServiceStore
+import mozilla.components.feature.customtabs.store.RemoveCustomTabSessionAction
 import mozilla.components.feature.customtabs.store.SaveCreatorPackageNameAction
 import mozilla.components.service.digitalassetlinks.RelationChecker
 import mozilla.components.support.base.log.logger.Logger
-import mozilla.components.support.utils.ext.getParcelableCompat
 import mozilla.components.support.utils.ext.packageManagerCompatHelper
+import mozilla.components.support.utils.toSafeBundle
 
 /**
  * Maximum number of speculative connections we will open when an app calls into
@@ -80,6 +81,11 @@ abstract class AbstractCustomTabsService : CustomTabsService() {
         return true
     }
 
+    override fun cleanUpSession(sessionToken: CustomTabsSessionToken): Boolean {
+        customTabsServiceStore.dispatch(RemoveCustomTabSessionAction(sessionToken))
+        return super.cleanUpSession(sessionToken)
+    }
+
     override fun extraCommand(commandName: String, args: Bundle?): Bundle? = null
 
     override fun mayLaunchUrl(
@@ -91,17 +97,20 @@ abstract class AbstractCustomTabsService : CustomTabsService() {
         logger.debug("Opening speculative connections")
 
         // Most likely URL for a future navigation: Open a speculative connection.
-        url?.let { engine.speculativeConnect(it.toString()) }
+        url?.takeIf { it.isHttpOrHttpsScheme() }?.let { engine.speculativeConnect(it.toString()) }
 
         // A list of other likely URLs. Let's open a speculative connection for them up to a limit.
         otherLikelyBundles?.take(MAX_SPECULATIVE_URLS)?.forEach { bundle ->
-            bundle.getParcelableCompat(KEY_URL, Uri::class.java)?.let { uri ->
-                engine.speculativeConnect(uri.toString())
-            }
+            bundle.toSafeBundle().getParcelable(KEY_URL, Uri::class.java)
+                ?.takeIf { it.isHttpOrHttpsScheme() }
+                ?.let { uri -> engine.speculativeConnect(uri.toString()) }
         }
 
         return true
     }
+
+    private fun Uri.isHttpOrHttpsScheme(): Boolean =
+        scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
 
     override fun postMessage(sessionToken: CustomTabsSessionToken, message: String, extras: Bundle?) =
         RESULT_FAILURE_DISALLOWED

@@ -27,6 +27,9 @@ class SafeBundle(val unsafe: Bundle) {
     fun keySet(): Set<String>? =
         safeAccess { keySet() }
 
+    fun containsKey(name: String): Boolean =
+        safeAccess(false) { containsKey(name) }!!
+
     /**
      * Returns the value associated with the given key or null.
      * @param name the key name.

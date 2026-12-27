@@ -56,6 +56,12 @@ abstract class AbstractAutofillSearchActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
+        if (!configuration.lock.keepUnlocked()) {
+            setResult(RESULT_CANCELED)
+            finish()
+            return
+        }
+
         if (savedInstanceState == null) {
             emitAutofillSearchDisplayedFact()
         }

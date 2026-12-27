@@ -51,9 +51,16 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
                 unmarshall(rawBytes, 0, rawBytes.size)
                 setDataPosition(0)
                 ParsedStructure(this)
+            } catch (_: RuntimeException) {
+                null
             } finally {
                 recycle()
             }
+        }
+        if (parsedStructure == null) {
+            setResult(RESULT_CANCELED)
+            finish()
+            return
         }
         val imeSpec = intent.getImeSpec()
         val maxSuggestionCount = intent.getIntExtra(EXTRA_MAX_SUGGESTION_COUNT, MAX_LOGINS)
@@ -96,10 +103,23 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
         override fun onAuthenticationSucceeded() {
             configuration.lock.unlock()
 
-            val replyIntent = Intent().apply {
+            val result = try {
                 // At this point it should be safe to block since the fill response should be ready once
                 // the user has authenticated.
-                runBlocking { putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, fillResponse?.await()) }
+                runBlocking { fillResponse?.await() }
+            } catch (_: Exception) {
+                null
+            }
+
+            if (result == null) {
+                emitAutofillLock(unlocked = true)
+                setResult(RESULT_CANCELED)
+                finish()
+                return
+            }
+
+            val replyIntent = Intent().apply {
+                putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
             }
 
             emitAutofillLock(unlocked = true)

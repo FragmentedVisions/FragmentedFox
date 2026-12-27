@@ -14,14 +14,3 @@ internal sealed class AutofillStorageException(reason: Exception? = null) : Runt
      */
     class TriedToPersistPlaintextCardNumber : AutofillStorageException()
 }
-
-/**
- * Unrecoverable errors related to [AutofillCrypto].
- * Do not catch these.
- */
-internal sealed class AutofillCryptoException(cause: Exception? = null) : RuntimeException(cause) {
-    /**
-     * Thrown if [AutofillCrypto] encounters an unexpected, unrecoverable state.
-     */
-    class IllegalState : AutofillCryptoException()
-}

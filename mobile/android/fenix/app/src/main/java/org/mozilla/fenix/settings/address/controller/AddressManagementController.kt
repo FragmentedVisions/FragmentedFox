@@ -6,6 +6,8 @@ package org.mozilla.fenix.settings.address.controller
 
 import androidx.navigation.NavController
 import mozilla.components.concept.storage.Address
+import org.mozilla.fenix.R
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.settings.address.AddressManagementFragment
 import org.mozilla.fenix.settings.address.AddressManagementFragmentDirections
 import org.mozilla.fenix.settings.address.interactor.AddressManagementInteractor
@@ -45,7 +47,8 @@ class DefaultAddressManagementController(
     }
 
     private fun navigateToAddressEditor(address: Address? = null) {
-        navController.navigate(
+        navController.nav(
+            R.id.addressManagementFragment,
             AddressManagementFragmentDirections
                 .actionAddressManagementFragmentToAddressEditorFragment(
                     address = address,

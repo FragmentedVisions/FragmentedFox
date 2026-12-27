@@ -71,10 +71,23 @@ abstract class AbstractAutofillConfirmActivity : FragmentActivity() {
      * Confirms the autofill request and returns the credentials to the autofill framework.
      */
     internal fun confirm() {
-        val replyIntent = Intent().apply {
+        val result = try {
             // At this point it should be safe to block since the fill response should be ready once
             // the user has authenticated.
-            runBlocking { putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset?.await()) }
+            runBlocking { dataset?.await() }
+        } catch (_: Exception) {
+            null
+        }
+
+        if (result == null) {
+            emitAutofillConfirmationFact(confirmed = false)
+            setResult(RESULT_CANCELED)
+            finish()
+            return
+        }
+
+        val replyIntent = Intent().apply {
+            putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
         }
 
         emitAutofillConfirmationFact(confirmed = true)

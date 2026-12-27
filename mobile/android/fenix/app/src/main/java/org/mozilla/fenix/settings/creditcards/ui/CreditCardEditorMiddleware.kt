@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.settings.creditcards.ui
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,9 @@ import mozilla.components.support.utils.creditCardIIN
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.CreditCards
 import org.mozilla.fenix.settings.creditcards.last4Digits
+import org.mozilla.fenix.settings.creditcards.toCreditCardNumber
 import org.mozilla.fenix.settings.creditcards.ui.CreditCardEditorAction.DeleteDialogAction
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Middleware for the credit card editor feature
@@ -40,6 +43,8 @@ internal class CreditCardEditorMiddleware(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : Middleware<CreditCardEditorState, CreditCardEditorAction> {
+
+    private val isSubmitting = AtomicBoolean(false)
 
     override fun invoke(
         store: Store<CreditCardEditorState, CreditCardEditorAction>,
@@ -65,13 +70,22 @@ internal class CreditCardEditorMiddleware(
     ) {
         when (this) {
             DeleteDialogAction.Confirm -> {
+                if (!isSubmitting.compareAndSet(false, true)) return
                 coroutineScope.launch(ioDispatcher) {
-                    storage.deleteCreditCard(store.state.guid)
+                    try {
+                        storage.deleteCreditCard(store.state.guid)
 
-                    withContext(mainDispatcher) {
-                        navigateBack()
+                        withContext(mainDispatcher) {
+                            navigateBack()
+                        }
+                        CreditCards.deleted.add()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Ignore deletion failures rather than crashing or navigating back prematurely
+                    } finally {
+                        isSubmitting.set(false)
                     }
-                    CreditCards.deleted.add()
                 }
             }
 
@@ -102,46 +116,66 @@ internal class CreditCardEditorMiddleware(
     }
 
     private fun updateCreditCard(state: CreditCardEditorState) {
+        if (!isSubmitting.compareAndSet(false, true)) return
         coroutineScope.launch(ioDispatcher) {
-            val expiryYear = state.expiryYears.getOrNull(state.selectedExpiryYearIndex)?.toLong()
-                ?: return@launch
-            val fields = UpdatableCreditCardFields(
-                billingName = state.nameOnCard,
-                cardNumber = CreditCardNumber.Plaintext(state.cardNumber),
-                cardNumberLast4 = state.cardNumber.last4Digits(),
-                expiryMonth = state.selectedExpiryMonthIndex + 1L,
-                expiryYear = expiryYear,
-                cardType = state.cardNumber.creditCardIIN()?.creditCardIssuerNetwork?.name ?: "",
-            )
+            try {
+                val expiryYear = state.expiryYears.getOrNull(state.selectedExpiryYearIndex)?.toLong()
+                    ?: return@launch
+                val cardNumber = state.cardNumber.toCreditCardNumber()
+                val fields = UpdatableCreditCardFields(
+                    billingName = state.nameOnCard.trim(),
+                    cardNumber = CreditCardNumber.Plaintext(cardNumber),
+                    cardNumberLast4 = cardNumber.last4Digits(),
+                    expiryMonth = state.selectedExpiryMonthIndex + 1L,
+                    expiryYear = expiryYear,
+                    cardType = cardNumber.creditCardIIN()?.creditCardIssuerNetwork?.name ?: "",
+                )
 
-            storage.updateCreditCard(state.guid, fields)
+                storage.updateCreditCard(state.guid, fields)
 
-            withContext(mainDispatcher) {
-                navigateBack()
+                withContext(mainDispatcher) {
+                    navigateBack()
+                }
+                CreditCards.modified.record(NoExtras())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep user on editor if encryption or storage write fails
+            } finally {
+                isSubmitting.set(false)
             }
-            CreditCards.modified.record(NoExtras())
         }
     }
 
     private fun addCreditCard(state: CreditCardEditorState) {
+        if (!isSubmitting.compareAndSet(false, true)) return
         coroutineScope.launch(ioDispatcher) {
-            val expiryYear = state.expiryYears.getOrNull(state.selectedExpiryYearIndex)?.toLong()
-                ?: return@launch
-            val fields = NewCreditCardFields(
-                billingName = state.nameOnCard,
-                plaintextCardNumber = CreditCardNumber.Plaintext(state.cardNumber),
-                cardNumberLast4 = state.cardNumber.last4Digits(),
-                expiryMonth = state.selectedExpiryMonthIndex + 1L,
-                expiryYear = expiryYear,
-                cardType = state.cardNumber.creditCardIIN()?.creditCardIssuerNetwork?.name ?: "",
-            )
+            try {
+                val expiryYear = state.expiryYears.getOrNull(state.selectedExpiryYearIndex)?.toLong()
+                    ?: return@launch
+                val cardNumber = state.cardNumber.toCreditCardNumber()
+                val fields = NewCreditCardFields(
+                    billingName = state.nameOnCard.trim(),
+                    plaintextCardNumber = CreditCardNumber.Plaintext(cardNumber),
+                    cardNumberLast4 = cardNumber.last4Digits(),
+                    expiryMonth = state.selectedExpiryMonthIndex + 1L,
+                    expiryYear = expiryYear,
+                    cardType = cardNumber.creditCardIIN()?.creditCardIssuerNetwork?.name ?: "",
+                )
 
-            storage.addCreditCard(fields)
+                storage.addCreditCard(fields)
 
-            withContext(mainDispatcher) {
-                navigateBack()
+                withContext(mainDispatcher) {
+                    navigateBack()
+                }
+                CreditCards.saved.add()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep user on editor if encryption or storage write fails
+            } finally {
+                isSubmitting.set(false)
             }
-            CreditCards.saved.add()
         }
     }
 
@@ -185,14 +219,22 @@ internal class CreditCardEditorMiddleware(
     ) {
         coroutineScope.launch(ioDispatcher) {
             val state = store.state
-            val crypto = storage.getCreditCardCrypto()
-
-            val plainTextCardNumber = crypto.decrypt(
-                key = crypto.getOrGenerateKey(),
-                encryptedCardNumber = creditCard.encryptedCardNumber,
-            )
+            val plainTextCardNumber = try {
+                val crypto = storage.getCreditCardCrypto()
+                crypto.decrypt(
+                    key = crypto.getOrGenerateKey(),
+                    encryptedCardNumber = creditCard.encryptedCardNumber,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
 
             val years = calendarDataProvider.years(creditCard.expiryYear)
+            val yearIndex = years.indexOfFirst { year ->
+                year == creditCard.expiryYear.toString()
+            }.coerceAtLeast(0)
 
             store.dispatch(
                 CreditCardEditorAction.Initialization.InitCompleted(
@@ -201,11 +243,9 @@ internal class CreditCardEditorMiddleware(
                         nameOnCard = creditCard.billingName,
                         cardNumber = plainTextCardNumber?.number ?: "",
                         expiryMonths = calendarDataProvider.months(),
-                        selectedExpiryMonthIndex = creditCard.expiryMonth.toInt() - 1,
+                        selectedExpiryMonthIndex = (creditCard.expiryMonth.toInt() - 1).coerceAtLeast(0),
                         expiryYears = years,
-                        selectedExpiryYearIndex = years.indexOfFirst { year ->
-                            year == creditCard.expiryYear.toString()
-                        },
+                        selectedExpiryYearIndex = yearIndex,
                         inEditMode = true,
                         showDeleteDialog = false,
                     ),

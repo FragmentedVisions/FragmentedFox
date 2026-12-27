@@ -51,16 +51,6 @@ internal class BiometricAuthenticator(
             return biometricManager.canAuthenticate(AUTHENTICATORS) ==
                 BiometricManager.BIOMETRIC_SUCCESS
         }
-
-        /**
-         * Returns `true` if biometric authentication with [BiometricAuthenticator] is not possible
-         * yet, but the user can enroll and create credentials for it.
-         */
-        fun canEnroll(context: Context): Boolean {
-            val biometricManager = BiometricManager.from(context)
-            return biometricManager.canAuthenticate(AUTHENTICATORS) ==
-                BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
-        }
     }
 }
 

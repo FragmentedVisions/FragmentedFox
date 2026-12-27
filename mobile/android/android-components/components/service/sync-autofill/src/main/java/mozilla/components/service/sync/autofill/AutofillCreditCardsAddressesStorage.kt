@@ -72,8 +72,8 @@ class AutofillCreditCardsAddressesStorage(
     ): CreditCard = withContext(coroutineContext) {
         val key = crypto.getOrGenerateKey()
 
-        // Assume our key is good, and that this operation shouldn't fail.
-        val encryptedCardNumber = crypto.encrypt(key, creditCardFields.plaintextCardNumber)!!
+        val encryptedCardNumber = crypto.encrypt(key, creditCardFields.plaintextCardNumber)
+            ?: throw IllegalStateException("Failed to encrypt credit card number")
         val updatableCreditCardFields = UpdatableCreditCardFields(
             billingName = creditCardFields.billingName,
             cardNumber = encryptedCardNumber,
@@ -94,11 +94,10 @@ class AutofillCreditCardsAddressesStorage(
             // If credit card number changed, we need to encrypt it.
             is CreditCardNumber.Plaintext -> {
                 val key = crypto.getOrGenerateKey()
-                // Assume our key is good, and that this operation shouldn't fail.
                 val encryptedCardNumber = crypto.encrypt(
                     key,
                     creditCardFields.cardNumber as CreditCardNumber.Plaintext,
-                )!!
+                ) ?: throw IllegalStateException("Failed to encrypt credit card number")
                 UpdatableCreditCardFields(
                     billingName = creditCardFields.billingName,
                     cardNumber = encryptedCardNumber,

@@ -7,6 +7,7 @@ package org.mozilla.fenix.settings.autofill.ui
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import mozilla.components.concept.sync.AccountObserver
 import mozilla.components.concept.sync.AuthType
@@ -40,7 +41,7 @@ internal class AutofillSettingsMiddleware(
 ) : Middleware<AutofillSettingsState, AutofillSettingsAction> {
 
     private val scope = CoroutineScope(ioDispatcher)
-    private lateinit var observer: AccountObserver
+    private var observer: AccountObserver? = null
 
     override fun invoke(
         store: Store<AutofillSettingsState, AutofillSettingsAction>,
@@ -91,7 +92,9 @@ internal class AutofillSettingsMiddleware(
                 goToScreen(AutofillScreenDestination.MANAGE_CREDIT_CARDS)
             }
             is ViewDisposed -> {
-                accountManager.unregister(observer)
+                observer?.let { accountManager.unregister(it) }
+                observer = null
+                scope.cancel()
             }
             is UpdateAddresses,
             is UpdateCreditCards,
@@ -115,7 +118,7 @@ internal class AutofillSettingsMiddleware(
         accountManager: FxaAccountManager,
     ) =
         scope.launch {
-            observer = object : AccountObserver {
+            val newObserver = object : AccountObserver {
                 override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
                     dispatch(AccountAuthenticationAction.Authenticated)
                 }
@@ -128,7 +131,8 @@ internal class AutofillSettingsMiddleware(
                     dispatch(AccountAuthenticationAction.Failed)
                 }
             }
+            observer = newObserver
 
-            accountManager.register(observer)
+            accountManager.register(newObserver)
         }
 }

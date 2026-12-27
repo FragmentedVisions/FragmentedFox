@@ -59,10 +59,15 @@ class CrashContentIntegration(
      * which will be shown if the current tab is marked as crashed.
      */
     internal var viewProvider: (() -> CrashContentView)? = null
+    internal var existingViewProvider: (() -> CrashContentView?)? = null
 
     private lateinit var scope: CoroutineScope
     private val crashReporterView: CrashContentView?
         get() = viewProvider?.invoke()
+    private val existingCrashReporterView: CrashContentView?
+        get() = existingViewProvider?.let { it.invoke() }
+            .takeIf { existingViewProvider != null }
+            ?: if (existingViewProvider == null) viewProvider?.invoke() else null
 
     override fun start() {
         scope = CoroutineScope(dispatcher + SupervisorJob())
@@ -91,7 +96,7 @@ class CrashContentIntegration(
                             updateVerticalMargins()
                         }
                     } else {
-                        crashReporterView?.hide()
+                        existingCrashReporterView?.hide()
                     }
                 }
         }
@@ -107,12 +112,11 @@ class CrashContentIntegration(
     }
 
     override fun stop() {
-        viewProvider = null
         scope.cancel()
     }
 
     @VisibleForTesting
-    internal fun updateVerticalMargins() = crashReporterView?.apply {
+    internal fun updateVerticalMargins() = existingCrashReporterView?.apply {
         with(layoutParams as MarginLayoutParams) {
             // TabStrip and navBar are not used in custom tabs
             topMargin = getTopToolbarHeightValue(customTabSessionId == null)

@@ -13,6 +13,7 @@ import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.TabSessionState
+import mozilla.components.feature.readerview.ReaderViewFeature.Companion.READER_VIEW_ACTIVE_CONTENT_PORT
 import mozilla.components.feature.readerview.ReaderViewFeature.Companion.READER_VIEW_CONTENT_PORT
 import mozilla.components.feature.readerview.ReaderViewFeature.Companion.READER_VIEW_EXTENSION_ID
 import mozilla.components.feature.readerview.ReaderViewFeature.Companion.READER_VIEW_EXTENSION_URL
@@ -63,7 +64,8 @@ class ReaderViewMiddleware : Middleware<BrowserState, BrowserAction> {
             // early as possible it's best to do it here directly.
             is EngineAction.UnlinkEngineSessionAction -> {
                 store.state.findTab(action.tabId)?.engineState?.engineSession?.let {
-                    extensionController.disconnectPort(it, READER_VIEW_EXTENSION_ID)
+                    extensionController.disconnectPort(it, READER_VIEW_CONTENT_PORT)
+                    extensionController.disconnectPort(it, READER_VIEW_ACTIVE_CONTENT_PORT)
                 }
                 true
             }

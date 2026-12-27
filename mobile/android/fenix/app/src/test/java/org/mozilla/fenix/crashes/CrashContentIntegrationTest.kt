@@ -185,7 +185,7 @@ class CrashContentIntegrationTest {
     }
 
     @Test
-    fun `GIVEN integration was stopped and then restarted without view provider THEN crash reporter view is not updated`() = runTest(testDispatcher) {
+    fun `GIVEN integration was stopped and then restarted WHEN tab crashes THEN crash reporter view is still shown`() = runTest(testDispatcher) {
         val crashReporterLayoutParams: MarginLayoutParams = mockk(relaxed = true)
         val crashReporterView: CrashContentView = mockk(relaxed = true) {
             every { layoutParams } returns crashReporterLayoutParams
@@ -209,13 +209,13 @@ class CrashContentIntegrationTest {
         integration.viewProvider = { crashReporterView }
         integration.start()
 
-        integration.stop() // viewProvider becomes null here
-        integration.start() // Starts with a new scope, but viewProvider is null
+        integration.stop()
+        integration.start()
 
         browserStore.dispatch(CrashAction.SessionCrashedAction(sessionId))
         testScheduler.advanceUntilIdle()
 
-        verify(exactly = 0) {
+        verify(exactly = 1) {
             crashReporterView.show(capture(controllerCaptor))
         }
     }

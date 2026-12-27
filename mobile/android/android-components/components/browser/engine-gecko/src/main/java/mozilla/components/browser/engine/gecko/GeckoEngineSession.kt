@@ -111,11 +111,6 @@ class GeckoEngineSession(
     openGeckoSession: Boolean = true,
 ) : EngineSession() {
 
-    // This logger is temporary and parsed by FNPRMS for performance measurements. It can be
-    // removed once FNPRMS is replaced: https://github.com/mozilla-mobile/android-components/issues/8662
-    // It mimics GeckoView debug log statements, hence the unintuitive tag and messages.
-    private val fnprmsLogger = Logger("GeckoSession")
-
     private val logger = Logger("GeckoEngineSession")
 
     internal lateinit var geckoSession: GeckoSession
@@ -1083,6 +1078,7 @@ class GeckoEngineSession(
                 GeckoEngineSession(
                     runtime = runtime,
                     privateMode = privateMode,
+                    contextId = geckoSession.settings.contextId,
                     defaultSettings = defaultSettings,
                     openGeckoSession = false,
                 )
@@ -1195,10 +1191,6 @@ class GeckoEngineSession(
         }
 
         override fun onPageStart(session: GeckoSession, url: String) {
-            // This log statement is temporary and parsed by FNPRMS for performance measurements. It can be
-            // removed once FNPRMS is replaced: https://github.com/mozilla-mobile/android-components/issues/8662
-            fnprmsLogger.info("handleMessage GeckoView:PageStart uri=") // uri intentionally blank
-
             pageLoadingUrl = url
 
             // Ignore initial load of about:blank (see https://github.com/mozilla-mobile/android-components/issues/403)
@@ -1213,9 +1205,6 @@ class GeckoEngineSession(
         }
 
         override fun onPageStop(session: GeckoSession, success: Boolean) {
-            // This log statement is temporary and parsed by FNPRMS for performance measurements. It can be
-            // removed once FNPRMS is replaced: https://github.com/mozilla-mobile/android-components/issues/8662
-            fnprmsLogger.info("handleMessage GeckoView:PageStop uri=null") // uri intentionally hard-coded to null
             // by the time we reach here, any new request will come from web content.
             // If it comes from the chrome, loadUrl(url) or loadData(string) will set it to
             // false.
@@ -1547,29 +1536,21 @@ class GeckoEngineSession(
     }
 
     private fun ContentBlocking.BlockEvent.getCookiePolicies(): List<TrackingProtectionPolicy.CookiePolicy> {
-        val cookiesPolicies = mutableListOf<TrackingProtectionPolicy.CookiePolicy>()
-
-        if (cookieBehaviorCategory == ContentBlocking.CookieBehavior.ACCEPT_ALL) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ALL)
+        return when (cookieBehaviorCategory) {
+            ContentBlocking.CookieBehavior.ACCEPT_ALL ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ALL)
+            ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ONLY_FIRST_PARTY)
+            ContentBlocking.CookieBehavior.ACCEPT_NONE ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NONE)
+            ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NON_TRACKERS)
+            ContentBlocking.CookieBehavior.ACCEPT_VISITED ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_VISITED)
+            ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS)
+            else -> emptyList()
         }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ONLY_FIRST_PARTY)
-        }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_NONE)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NONE)
-        }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NON_TRACKERS)
-        }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_VISITED)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_VISITED)
-        }
-
-        return cookiesPolicies
     }
 
     private operator fun Int.contains(mask: Int): Boolean {
@@ -1799,15 +1780,10 @@ private fun EngineSession.LoadUrlFlags.getGeckoAppLinkLaunchType(): Int {
  **/
 @VisibleForTesting
 internal fun EngineSession.LoadUrlFlags.getGeckoFlags(): Int {
-    var newValue = value
-
-    if (contains(ALLOW_ADDITIONAL_HEADERS)) {
-        newValue -= ALLOW_ADDITIONAL_HEADERS
-    }
-
-    if (contains(ALLOW_JAVASCRIPT_URL)) {
-        newValue -= ALLOW_JAVASCRIPT_URL
-    }
-
-    return newValue
+    val acOnlyFlags = ALLOW_ADDITIONAL_HEADERS or
+        ALLOW_JAVASCRIPT_URL or
+        APP_LINK_LAUNCH_TYPE_COLD or
+        APP_LINK_LAUNCH_TYPE_WARM or
+        APP_LINK_LAUNCH_TYPE_HOT
+    return value and acOnlyFlags.inv()
 }

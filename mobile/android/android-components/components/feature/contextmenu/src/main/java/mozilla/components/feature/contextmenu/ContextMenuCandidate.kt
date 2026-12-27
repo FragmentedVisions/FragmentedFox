@@ -6,9 +6,12 @@ package mozilla.components.feature.contextmenu
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.PersistableBundle
 import android.view.View
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
@@ -285,7 +288,7 @@ data class ContextMenuCandidate(
                     hitResult.isMailto() &&
                     additionalValidation(tab, hitResult)
             },
-            action = { _, hitResult ->
+            action = { tab, hitResult ->
                 val email = hitResult.getLink().stripMailToProtocol()
                 clipPlainText(
                     context,
@@ -294,6 +297,7 @@ data class ContextMenuCandidate(
                     R.string.mozac_feature_contextmenu_snackbar_email_address_copied,
                     snackBarParentView,
                     snackbarDelegate,
+                    isPrivate = tab.content.private,
                 )
             },
         )
@@ -318,7 +322,7 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.open_image_in_new_tab",
             label = context.getString(R.string.mozac_feature_contextmenu_open_image_in_new_tab),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.src) &&
                     hitResult.isImage() &&
                     additionalValidation(tab, hitResult)
             },
@@ -360,7 +364,7 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.save_image",
             label = context.getString(R.string.mozac_feature_contextmenu_save_image),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.src) &&
                     hitResult.isImage() &&
                     additionalValidation(tab, hitResult)
             },
@@ -394,7 +398,7 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.copy_image",
             label = context.getString(R.string.mozac_feature_contextmenu_copy_image),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.src) &&
                     hitResult.isImage() &&
                     additionalValidation(tab, hitResult)
             },
@@ -428,7 +432,7 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.save_video",
             label = context.getString(R.string.mozac_feature_contextmenu_save_file_to_device),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.src) &&
                     hitResult.isVideoAudio() &&
                     additionalValidation(tab, hitResult)
             },
@@ -541,7 +545,7 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.share_image",
             label = context.getString(R.string.mozac_feature_contextmenu_share_image),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.src) &&
                     hitResult.isImage() &&
                     additionalValidation(tab, hitResult)
             },
@@ -579,7 +583,7 @@ data class ContextMenuCandidate(
                     (hitResult.isUri() || hitResult.isImage() || hitResult.isVideoAudio()) &&
                     additionalValidation(tab, hitResult)
             },
-            action = { _, hitResult ->
+            action = { tab, hitResult ->
                 clipPlainText(
                     context,
                     hitResult.getLink(),
@@ -587,6 +591,7 @@ data class ContextMenuCandidate(
                     R.string.mozac_feature_contextmenu_snackbar_link_copied,
                     snackBarParentView,
                     snackbarDelegate,
+                    isPrivate = tab.content.private,
                 )
             },
         )
@@ -613,7 +618,7 @@ data class ContextMenuCandidate(
                     hitResult.isUri() && hitResult.hasLinkText() &&
                     additionalValidation(tab, hitResult)
             },
-            action = { _, hitResult ->
+            action = { tab, hitResult ->
                 val innerText = (hitResult as? HitResult.UNKNOWN)?.linkText ?: return@ContextMenuCandidate
                 clipPlainText(
                     context,
@@ -622,6 +627,7 @@ data class ContextMenuCandidate(
                     displayTextId = R.string.mozac_feature_contextmenu_snackbar_link_text_copied,
                     snackBarParentView,
                     snackbarDelegate,
+                    isPrivate = tab.content.private,
                 )
             },
         )
@@ -644,11 +650,11 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.copy_image_location",
             label = context.getString(R.string.mozac_feature_contextmenu_copy_image_location),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.src) &&
                     hitResult.isImage() &&
                     additionalValidation(tab, hitResult)
             },
-            action = { _, hitResult ->
+            action = { tab, hitResult ->
                 clipPlainText(
                     context,
                     hitResult.getLink(),
@@ -656,6 +662,7 @@ data class ContextMenuCandidate(
                     R.string.mozac_feature_contextmenu_snackbar_link_copied,
                     snackBarParentView,
                     snackbarDelegate,
+                    isPrivate = tab.content.private,
                 )
             },
         )
@@ -667,10 +674,16 @@ data class ContextMenuCandidate(
             displayTextId: Int,
             snackBarParentView: View,
             snackbarDelegate: SnackbarDelegate = DefaultSnackbarDelegate(),
+            isPrivate: Boolean = false,
         ) {
             val clipboardManager =
                 context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val clip = ClipData.newPlainText(label, plainText)
+            if (isPrivate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                clip.description.extras = PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
             clipboardManager.setPrimaryClip(clip)
 
             snackbarDelegate.show(

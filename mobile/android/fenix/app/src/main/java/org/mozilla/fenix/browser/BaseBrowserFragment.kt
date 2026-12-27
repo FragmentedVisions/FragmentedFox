@@ -1140,6 +1140,9 @@ abstract class BaseBrowserFragment :
                     )
                 },
             ).apply {
+                existingViewProvider = {
+                    view.findViewById(R.id.crash_reporter_view)
+                }
                 viewProvider = {
                     view.findViewById(R.id.crash_reporter_view)
                         ?: binding.crashReporterViewStub.inflate() as CrashContentView

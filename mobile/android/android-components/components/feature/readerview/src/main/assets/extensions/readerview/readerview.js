@@ -358,17 +358,10 @@ function connectNativePort() {
         async function showAsync(options) {
           try {
             let doc;
-            if (typeof Promise.any === "function") {
-              doc = await Promise.any([
-                fetchDocument(articleUrl),
-                getPreparedDocument(id, articleUrl),
-              ]);
-            } else {
-              try {
-                doc = await getPreparedDocument(id, articleUrl);
-              } catch (e) {
-                doc = await fetchDocument(articleUrl);
-              }
+            try {
+              doc = await getPreparedDocument(id, articleUrl);
+            } catch (e) {
+              doc = await fetchDocument(articleUrl);
             }
             readerView.show(doc, articleUrl, options);
           } catch (e) {

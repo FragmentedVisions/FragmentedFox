@@ -53,7 +53,8 @@
     "network.tickle-wifi.enabled": "false",
     "security.remote_settings.intermediates.enabled": "false",
     "privacy.bounceTrackingProtection.mode": "1",
-    "beacon.enabled": "false"
+    "beacon.enabled": "false",
+    "extensions.telemetry.EnvironmentAddonBuilder": "false"
   },
   "modules/libpref/init/all.js": {
     "datareporting.policy.dataSubmissionEnabled": "false",

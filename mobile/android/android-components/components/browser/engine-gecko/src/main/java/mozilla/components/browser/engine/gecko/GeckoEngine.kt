@@ -137,7 +137,8 @@ class GeckoEngine(
         }
 
         override fun onToggleActionPopup(extension: WebExtension, action: Action): EngineSession? {
-            return webExtensionDelegate?.onToggleActionPopup(
+            val delegate = webExtensionDelegate ?: return null
+            return delegate.onToggleActionPopup(
                 extension,
                 GeckoEngineSession(
                     runtime = runtime,
@@ -1873,11 +1874,11 @@ class GeckoEngine(
             set(value) { runtime.settings.setCookieBehaviorOptInPartitioningPBM(value) }
 
         override var certificateTransparencyMode: Int?
-            get() = runtime.settings.certificateTransparencyMode.or(2)
+            get() = runtime.settings.certificateTransparencyMode
             set(value) { value?.let { runtime.settings.setCertificateTransparencyMode(value) } }
 
         override var postQuantumKeyExchangeEnabled: Boolean?
-            get() = runtime.settings.postQuantumKeyExchangeEnabled.or(false)
+            get() = runtime.settings.postQuantumKeyExchangeEnabled
             set(value) { value?.let { runtime.settings.setPostQuantumKeyExchangeEnabled(value) } }
 
         override var dohAutoselectEnabled: Boolean
@@ -1905,7 +1906,7 @@ class GeckoEngine(
             set(value) { value?.let { runtime.settings.setCrliteChannel(value) } }
 
         override var safeBrowsingV5Enabled: Boolean?
-            get() = runtime.settings.contentBlocking.safeBrowsingV5Enabled.or(false)
+            get() = runtime.settings.contentBlocking.safeBrowsingV5Enabled
             set(value) { value?.let { runtime.settings.contentBlocking.setSafeBrowsingV5Enabled(value) } }
 
         override var safeBrowsingGlobalCacheEnabled: Boolean?

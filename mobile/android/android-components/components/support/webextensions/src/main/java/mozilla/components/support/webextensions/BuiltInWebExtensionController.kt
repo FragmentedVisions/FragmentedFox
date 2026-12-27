@@ -31,7 +31,7 @@ class BuiltInWebExtensionController(
     private val defaultPort: String,
 ) {
     private val logger = Logger("mozac-webextensions")
-    private var registerContentMessageHandler: (WebExtension) -> Unit? = { }
+    private val pendingContentMessageHandlers = mutableListOf<(WebExtension) -> Unit>()
     private var registerBackgroundMessageHandler: (WebExtension) -> Unit? = { }
 
     /**
@@ -58,7 +58,8 @@ class BuiltInWebExtensionController(
                 onSuccess = {
                     logger.debug("Installed extension: ${it.id}")
                     synchronized(this@BuiltInWebExtensionController) {
-                        registerContentMessageHandler(it)
+                        pendingContentMessageHandlers.forEach { register -> register(it) }
+                        pendingContentMessageHandlers.clear()
                         registerBackgroundMessageHandler(it)
                         installedBuiltInExtensions[extensionId] = it
                         onSuccess(it)
@@ -119,11 +120,15 @@ class BuiltInWebExtensionController(
         name: String = defaultPort,
     ) {
         synchronized(this) {
-            registerContentMessageHandler = {
+            val registration: (WebExtension) -> Unit = {
                 it.registerContentMessageHandler(engineSession, name, messageHandler)
             }
-
-            installedBuiltInExtensions[extensionId]?.let { registerContentMessageHandler(it) }
+            val installed = installedBuiltInExtensions[extensionId]
+            if (installed != null) {
+                registration(installed)
+            } else {
+                pendingContentMessageHandlers.add(registration)
+            }
         }
     }
 

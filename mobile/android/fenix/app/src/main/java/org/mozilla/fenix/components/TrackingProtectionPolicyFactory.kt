@@ -44,12 +44,10 @@ class TrackingProtectionPolicyFactory(
                     getAllowConvenienceTrackingProtection(),
                 )
                 settings.useCustomTrackingProtection -> {
-                    val customPolicy = createCustomTrackingProtectionPolicy()
-                    return when {
-                        normalMode && privateMode -> customPolicy
-                        normalMode && !privateMode -> customPolicy.forRegularSessionsOnly()
-                        else -> customPolicy.forPrivateSessionsOnly()
-                    }
+                    return createCustomTrackingProtectionPolicy(
+                        normalMode = normalMode,
+                        privateMode = privateMode,
+                    )
                 }
                 else -> TrackingProtectionPolicy.recommended()
             }
@@ -61,7 +59,10 @@ class TrackingProtectionPolicyFactory(
         }
     }
 
-    private fun createCustomTrackingProtectionPolicy(): TrackingProtectionPolicy {
+    private fun createCustomTrackingProtectionPolicy(
+        normalMode: Boolean,
+        privateMode: Boolean,
+    ): TrackingProtectionPolicy {
         val cookiePurging = getCustomCookiePurgingPolicy()
         return TrackingProtectionPolicy.select(
             cookiePolicy = getCustomCookiePolicy(),
@@ -76,10 +77,13 @@ class TrackingProtectionPolicyFactory(
             allowListBaselineTrackingProtection = getAllowBaselineTrackingProtection(),
             allowListConvenienceTrackingProtection = getAllowConvenienceTrackingProtection(),
         ).let {
-            if (settings.blockTrackingContentSelectionInCustomTrackingProtection == "private") {
-                it.forPrivateSessionsOnly()
-            } else {
-                it
+            val useNormal = normalMode &&
+                settings.blockTrackingContentSelectionInCustomTrackingProtection != "private"
+            when {
+                useNormal && privateMode -> it
+                useNormal -> it.forRegularSessionsOnly()
+                privateMode -> it.forPrivateSessionsOnly()
+                else -> TrackingProtectionPolicy.none()
             }
         }
     }

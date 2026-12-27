@@ -55,6 +55,7 @@ import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.lib.state.ext.consumeFlow
 import mozilla.components.lib.state.ext.observeAsComposableState
+import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlinx.coroutines.flow.ifAnyChanged
@@ -106,30 +107,33 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { isGranted: Map<String, Boolean> -> permissionsCallback.invoke(isGranted) }
 
-    private val store: TrustPanelStore by lazy {
-        storeProvider.get { restoredState: TrustPanelState? ->
+    private val store by fragmentStore(TrustPanelState()) { restoredState ->
         val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-        val initialState = restoredState ?: TrustPanelState(
-            isTrackingProtectionEnabled = args.isTrackingProtectionEnabled,
-            numberOfTrackersBlocked = requireComponents.core.store.state
-                .findTabOrCustomTab(args.sessionId)?.trackingProtection?.blockedTrackers?.size ?: 0,
-            sessionState = requireComponents.core.store.state.findTabOrCustomTab(args.sessionId),
-            sitePermissions = args.sitePermissions,
-            websiteInfoState = WebsiteInfoState(
-                isSecured = args.isSecured,
-                websiteUrl = args.url,
-                websiteTitle = args.title,
-                certificate = args.certificate,
-            ),
-            websitePermissionsState = TrustPanelStore.createWebsitePermissionState(
-                settings = requireComponents.settings,
+        val initialState = if (restoredState != TrustPanelState()) {
+            restoredState
+        } else {
+            TrustPanelState(
+                isTrackingProtectionEnabled = args.isTrackingProtectionEnabled,
+                numberOfTrackersBlocked = requireComponents.core.store.state
+                    .findTabOrCustomTab(args.sessionId)?.trackingProtection?.blockedTrackers?.size ?: 0,
+                sessionState = requireComponents.core.store.state.findTabOrCustomTab(args.sessionId),
                 sitePermissions = args.sitePermissions,
-                permissionHighlights = args.permissionHighlights,
-                isPermissionBlockedByAndroid = { phoneFeature ->
-                    !phoneFeature.isAndroidPermissionGranted(requireContext())
-                },
-            ),
-        )
+                websiteInfoState = WebsiteInfoState(
+                    isSecured = args.isSecured,
+                    websiteUrl = args.url,
+                    websiteTitle = args.title,
+                    certificate = args.certificate,
+                ),
+                websitePermissionsState = TrustPanelStore.createWebsitePermissionState(
+                    settings = requireComponents.settings,
+                    sitePermissions = args.sitePermissions,
+                    permissionHighlights = args.permissionHighlights,
+                    isPermissionBlockedByAndroid = { phoneFeature ->
+                        !phoneFeature.isAndroidPermissionGranted(requireContext())
+                    },
+                ),
+            )
+        }
         TrustPanelStore(
             initialState = initialState,
             middleware = listOf(
@@ -160,7 +164,6 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 TrustPanelTelemetryMiddleware(),
             ),
         )
-        }
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =

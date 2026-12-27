@@ -197,7 +197,7 @@ abstract class AbstractPrivateNotificationService(
         return START_NOT_STICKY
     }
 
-    final override fun onDestroy() {
+    override fun onDestroy() {
         notificationScope.coroutineContext.cancelChildren()
         privateTabsScope?.cancel()
         localeScope?.cancel()

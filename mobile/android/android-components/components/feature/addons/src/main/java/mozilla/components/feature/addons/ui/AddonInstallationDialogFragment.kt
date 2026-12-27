@@ -221,9 +221,7 @@ class AddonInstallationDialogFragment : AddonDialogFragment() {
         val linkFlags = spannableString.getSpanFlags(link)
         val linkClickListener: ClickableSpan = object : ClickableSpan() {
             override fun onClick(view: View) {
-                view.setOnClickListener {
-                    onLinkClicked()
-                }
+                onLinkClicked()
             }
         }
         spannableString.setSpan(linkClickListener, linkStart, linkEnd, linkFlags)

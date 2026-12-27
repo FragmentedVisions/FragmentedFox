@@ -59,36 +59,7 @@ class ReaderView {
       { title: this.getTitle(result) }
     );
 
-    const sanitizer = new Sanitizer({
-      allowAttributes: {
-        class: ["*"],
-        id: ["*"],
-        src: ["img", "audio", "video", "source"],
-        srcset: ["img", "source"],
-        sizes: ["img", "source"],
-        alt: ["img"],
-        href: ["a"],
-        rel: ["a"],
-        dir: ["*"],
-        lang: ["*"],
-        title: ["*"],
-        width: ["img", "video", "table", "td", "th", "col", "colgroup"],
-        height: ["img", "video"],
-        colspan: ["td", "th"],
-        rowspan: ["td", "th"],
-        scope: ["th"],
-        datetime: ["del", "ins", "time"],
-        cite: ["blockquote", "del", "ins", "q"],
-        start: ["ol"],
-        reversed: ["ol"],
-        value: ["li"],
-        open: ["details"],
-        type: ["a", "ol", "li", "source"],
-        target: ["a"],
-      },
-    });
-
-    document.body.setHTML(this.createHtmlBody(article), { sanitizer });
+    document.body.setHTML(this.createHtmlBody(article));
 
     this.setFontSize(options.fontSize);
     this.setFontType(options.fontType);
@@ -170,28 +141,28 @@ class ReaderView {
    */
   createHtmlBody(article) {
     const safeDir = this.escapeHTML(article.dir);
+    const safeHref = this.escapeHTML(article.url.href);
+    const safeHostname = this.escapeHTML(article.url.hostname);
     const safeTitle = this.escapeHTML(article.title);
     const safeByline = this.escapeHTML(article.byline);
     const safeReadingTime = this.escapeHTML(article.readingTime);
     return `
-      <body class="mozac-readerview-body">
-        <div id="mozac-readerview-container" class="container" dir="${safeDir}">
-          <div class="header">
-            <a class="domain" href="${article.url.href}">${article.url.hostname}</a>
-            <div class="domain-border"></div>
-            <h1>${safeTitle}</h1>
-            <div class="credits">${safeByline}</div>
-            <div>
-              <div>${safeReadingTime}</div>
-            </div>
-          </div>
-          <hr>
-
-          <div class="content">
-            <div class="mozac-readerview-content">${article.content}</div>
+      <div id="mozac-readerview-container" class="container" dir="${safeDir}">
+        <div class="header">
+          <a class="domain" href="${safeHref}">${safeHostname}</a>
+          <div class="domain-border"></div>
+          <h1>${safeTitle}</h1>
+          <div class="credits">${safeByline}</div>
+          <div>
+            <div>${safeReadingTime}</div>
           </div>
         </div>
-      </body>
+        <hr>
+
+        <div class="content">
+          <div class="mozac-readerview-content">${article.content}</div>
+        </div>
+      </div>
     `;
   }
 
@@ -410,6 +381,8 @@ function prepareBody() {
   let colorScheme = url.searchParams.get("colorScheme");
   let body = document.createElement("body");
   body.classList.add("mozac-readerview-body");
-  body.classList.add(colorScheme);
+  if (["light", "sepia", "dark"].includes(colorScheme)) {
+    body.classList.add(colorScheme);
+  }
   document.body = body;
 }

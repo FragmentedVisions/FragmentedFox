@@ -27,18 +27,18 @@ function injectValues(queryMap) {
 
   // Go through each element and inject the values
   document.title = queryMap.title;
-  tryAgainButton.innerHTML = queryMap.button;
-  continueHttpButton.innerHTML = queryMap.continueHttpButton;
-  backFromHttpButton.innerHTML = queryMap.badCertGoBack;
-  document.getElementById("errorTitleText").innerHTML = queryMap.title;
+  tryAgainButton.textContent = queryMap.button;
+  continueHttpButton.textContent = queryMap.continueHttpButton;
+  backFromHttpButton.textContent = queryMap.badCertGoBack;
+  document.getElementById("errorTitleText").textContent = queryMap.title;
   document.getElementById("errorShortDesc").innerHTML = queryMap.description;
-  document.getElementById("advancedButton").innerHTML =
+  document.getElementById("advancedButton").textContent =
     queryMap.badCertAdvanced;
   document.getElementById("badCertTechnicalInfo").innerHTML =
     queryMap.badCertTechInfo;
-  document.getElementById("advancedPanelBackButton").innerHTML =
+  document.getElementById("advancedPanelBackButton").textContent =
     queryMap.badCertGoBack;
-  document.getElementById("advancedPanelAcceptButton").innerHTML =
+  document.getElementById("advancedPanelAcceptButton").textContent =
     queryMap.badCertAcceptTemporary;
   document.getElementById("advancedPanelAcceptButton").dataset.isPrivate =
     queryMap.isPrivate;
@@ -159,8 +159,8 @@ document.addEventListener("DOMContentLoaded", function () {
   document
     .getElementById("advancedPanelAcceptButton")
     .addEventListener("click", e => {
-      const isPrivate = e.currentTarget.dataset.isPrivate;
-      acceptAndContinue(!isPrivate);
+      const isPrivate = e.currentTarget.dataset.isPrivate === "true";
+      acceptAndContinue(isPrivate);
     });
   document
     .getElementById("continueHttp")

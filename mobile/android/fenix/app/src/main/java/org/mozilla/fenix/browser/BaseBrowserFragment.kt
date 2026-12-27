@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.storage.StorageManager
 import android.provider.Settings
+import android.text.TextUtils
 import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -801,7 +802,7 @@ abstract class BaseBrowserFragment :
                         HtmlCompat.fromHtml(
                             getString(
                                 R.string.download_file_has_not_enough_storage_dialog_message,
-                                filename.value,
+                                TextUtils.htmlEncode(filename.value),
                             ),
                             HtmlCompat.FROM_HTML_MODE_COMPACT,
                         ),

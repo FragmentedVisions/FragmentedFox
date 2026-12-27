@@ -7,6 +7,7 @@ package mozilla.components.feature.prompts
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.text.TextUtils
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.fragment.app.DialogFragment
@@ -1290,13 +1291,21 @@ class PromptFeature private constructor(
                         R.string.mozac_feature_prompts_identity_credentials_privacy_policy_title,
                         promptRequest.providerDomain,
                     )
+                val safePrivacyUrl = promptRequest.privacyPolicyUrl.takeIf {
+                    it.startsWith("https://", ignoreCase = true) ||
+                        it.startsWith("http://", ignoreCase = true)
+                }.orEmpty()
+                val safeTosUrl = promptRequest.termsOfServiceUrl.takeIf {
+                    it.startsWith("https://", ignoreCase = true) ||
+                        it.startsWith("http://", ignoreCase = true)
+                }.orEmpty()
                 val message =
                     container.getString(
                         R.string.mozac_feature_prompts_identity_credentials_privacy_policy_description,
-                        promptRequest.host,
-                        promptRequest.providerDomain,
-                        promptRequest.privacyPolicyUrl,
-                        promptRequest.termsOfServiceUrl,
+                        TextUtils.htmlEncode(promptRequest.host),
+                        TextUtils.htmlEncode(promptRequest.providerDomain),
+                        TextUtils.htmlEncode(safePrivacyUrl),
+                        TextUtils.htmlEncode(safeTosUrl),
                     )
                 PrivacyPolicyDialogFragment.newInstance(
                     sessionId = session.id,

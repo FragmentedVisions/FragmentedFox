@@ -239,8 +239,10 @@ class GeckoEngineSession(
      */
     override fun loadData(data: String, mimeType: String, encoding: String) {
         when (encoding) {
-            "base64" -> geckoSession.load(GeckoSession.Loader().data(data.toByteArray(), mimeType))
-            else -> geckoSession.load(GeckoSession.Loader().data(data, mimeType))
+            "base64" -> geckoSession.load(GeckoSession.Loader().uri("data:$mimeType;base64,$data"))
+            else -> geckoSession.load(
+                GeckoSession.Loader().data(data.toByteArray(Charsets.UTF_8), "$mimeType;charset=utf-8"),
+            )
         }
         notifyObservers { onLoadData() }
     }

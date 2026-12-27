@@ -6,6 +6,7 @@ package mozilla.components.browser.errorpages
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.text.TextUtils
 import androidx.annotation.StringRes
 import mozilla.components.support.ktx.android.content.appName
 import mozilla.components.support.ktx.kotlin.urlEncode
@@ -35,9 +36,10 @@ object ErrorPages {
         descriptionOverride: (ErrorType) -> String? = { null },
         isPrivate: Boolean = false,
     ): String {
+        val safeUri = uri?.let { TextUtils.htmlEncode(it) }
         val title = titleOverride(errorType) ?: context.getString(errorType.titleRes)
         val button = context.getString(errorType.refreshButtonRes)
-        val description = descriptionOverride(errorType) ?: context.getString(errorType.messageRes, uri)
+        val description = descriptionOverride(errorType) ?: context.getString(errorType.messageRes, safeUri)
         val imageName = if (errorType.imageNameRes != null) context.getString(errorType.imageNameRes) + ".svg" else ""
         val errorCode = if (errorType.errorCode != null) context.getString(errorType.errorCode) else ""
         val continueHttpButton = context.getString(R.string.mozac_browser_errorpages_httpsonly_button)
@@ -47,11 +49,11 @@ object ErrorPages {
                 context.getString(
                     R.string.mozac_browser_errorpages_security_bad_cert_techInfo,
                     context.appName,
-                    uri.toString(),
+                    safeUri.toString(),
                 )
             ErrorType.ERROR_BAD_HSTS_CERT -> context.getString(
                 R.string.mozac_browser_errorpages_security_bad_hsts_cert_techInfo2,
-                uri.toString().trim('/'),
+                safeUri.toString().trim('/'),
                 context.appName,
             )
             else -> ""

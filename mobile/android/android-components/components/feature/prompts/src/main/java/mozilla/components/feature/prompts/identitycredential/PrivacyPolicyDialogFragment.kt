@@ -52,14 +52,12 @@ internal class PrivacyPolicyDialogFragment : AbstractPromptTextDialogFragment() 
         val inflater = LayoutInflater.from(requireContext())
         val view = inflater.inflate(R.layout.mozac_feature_prompt_simple_text, null)
         val textView = view.findViewById<TextView>(R.id.labelView)
-        val truncatedMessage = if (message.length > Truncation.MAX_MESSAGE_LENGTH) {
-            message.substring(0, Truncation.MAX_MESSAGE_LENGTH) + "…"
-        } else {
-            message
-        }
-        val text = HtmlCompat.fromHtml(truncatedMessage, HtmlCompat.FROM_HTML_MODE_COMPACT)
-
+        val text = HtmlCompat.fromHtml(message, HtmlCompat.FROM_HTML_MODE_COMPACT)
         val spannableStringBuilder = SpannableStringBuilder(text)
+        if (spannableStringBuilder.length > Truncation.MAX_MESSAGE_LENGTH) {
+            spannableStringBuilder.delete(Truncation.MAX_MESSAGE_LENGTH, spannableStringBuilder.length)
+            spannableStringBuilder.append("…")
+        }
         spannableStringBuilder.getSpans<URLSpan>().forEach { link ->
             addActionToLinks(spannableStringBuilder, link)
         }
@@ -85,10 +83,8 @@ internal class PrivacyPolicyDialogFragment : AbstractPromptTextDialogFragment() 
         val flags = spannableStringBuilder.getSpanFlags(link)
         val clickable: ClickableSpan = object : ClickableSpan() {
             override fun onClick(view: View) {
-                view.setOnClickListener {
-                    dismiss()
-                    feature?.onOpenLink(link.url)
-                }
+                dismiss()
+                feature?.onOpenLink(link.url)
             }
         }
         spannableStringBuilder.setSpan(clickable, start, end, flags)

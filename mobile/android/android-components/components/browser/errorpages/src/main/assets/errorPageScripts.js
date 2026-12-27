@@ -26,19 +26,17 @@ function injectValues(queryMap) {
 
   // Go through each element and inject the values
   document.title = queryMap.title;
-  tryAgainButton.innerHTML = queryMap.button;
-  continueHttpButton.innerHTML = queryMap.continueHttpButton;
-  document.getElementById("errorTitleText").innerHTML = queryMap.title;
+  tryAgainButton.textContent = queryMap.button;
+  continueHttpButton.textContent = queryMap.continueHttpButton;
+  document.getElementById("errorTitleText").textContent = queryMap.title;
   document.getElementById("errorShortDesc").innerHTML = queryMap.description;
-  document.getElementById("advancedButton").innerHTML =
+  document.getElementById("advancedButton").textContent =
     queryMap.badCertAdvanced;
   document.getElementById("badCertTechnicalInfo").innerHTML =
     queryMap.badCertTechInfo;
-  document.getElementById("advancedPanelBackButton").innerHTML =
+  document.getElementById("advancedPanelBackButton").textContent =
     queryMap.badCertGoBack;
-  document.getElementById("advancedPanelAcceptButton").innerHTML =
-    queryMap.badCertAcceptTemporary;
-  document.getElementById("advancedPanelAcceptButton").s =
+  document.getElementById("advancedPanelAcceptButton").textContent =
     queryMap.badCertAcceptTemporary;
 
   // If no image is passed in, remove the element so as not to leave an empty iframe

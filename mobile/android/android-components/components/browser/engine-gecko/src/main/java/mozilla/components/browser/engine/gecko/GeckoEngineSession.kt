@@ -97,7 +97,7 @@ import org.mozilla.geckoview.TranslationsController.SessionTranslation as GeckoV
 @Suppress("TooManyFunctions", "LargeClass")
 class GeckoEngineSession(
     private val runtime: GeckoRuntime,
-    private val privateMode: Boolean = false,
+    internal val privateMode: Boolean = false,
     private val defaultSettings: Settings? = null,
     contextId: String? = null,
     private val geckoSessionProvider: () -> GeckoSession = {
@@ -114,9 +114,6 @@ class GeckoEngineSession(
     private val logger = Logger("GeckoEngineSession")
 
     internal lateinit var geckoSession: GeckoSession
-
-    internal val privateMode: Boolean
-        get() = geckoSession.settings.usePrivateMode
     internal var currentUrl: String? = null
     internal var currentTitle: String? = null
     internal var lastLoadRequestUri: String? = null

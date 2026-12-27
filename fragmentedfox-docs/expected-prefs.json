@@ -54,7 +54,8 @@
     "security.remote_settings.intermediates.enabled": "false",
     "privacy.bounceTrackingProtection.mode": "1",
     "beacon.enabled": "false",
-    "extensions.telemetry.EnvironmentAddonBuilder": "false"
+    "extensions.telemetry.EnvironmentAddonBuilder": "false",
+    "dom.security.https_only_mode_send_http_background_request": "false"
   },
   "modules/libpref/init/all.js": {
     "datareporting.policy.dataSubmissionEnabled": "false",

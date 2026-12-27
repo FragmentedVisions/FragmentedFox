@@ -37,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -107,6 +105,7 @@ internal fun ProtectionPanel(
     onToggleablePermissionClick: (WebsitePermission.Toggleable) -> Unit,
     onViewCertificateClick: () -> Unit,
     onViewQWACClick: () -> Unit,
+    isPrivate: Boolean = false,
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
     MenuScaffold(
@@ -114,6 +113,7 @@ internal fun ProtectionPanel(
             ProtectionPanelHeader(
                 websiteInfoState = websiteInfoState,
                 icon = icon,
+                isPrivate = isPrivate,
             )
         },
     ) {
@@ -269,10 +269,12 @@ private fun ConnectionSecurityMenuGroup(
             MenuItem(
                 label = stringResource(id = R.string.connection_security_panel_secure),
                 beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lock_24),
-                description = stringResource(
-                    id = R.string.connection_security_panel_verified_by,
-                    CertificateUtils.issuerOrganization(websiteInfoState.certificate) ?: "",
-                ),
+                description = CertificateUtils.issuerOrganization(websiteInfoState.certificate)?.let {
+                    stringResource(
+                        id = R.string.connection_security_panel_verified_by,
+                        it,
+                    )
+                },
                 onClick = onViewCertificateClick,
             )
             websiteInfoState.qwac?.let {
@@ -573,9 +575,7 @@ private fun AutoplayDropdownMenu(
     websitePermission: WebsitePermission.Autoplay,
     onAutoplayValueClick: (AutoplayValue) -> Unit,
 ) {
-    val density = LocalDensity.current
     var expanded by remember { mutableStateOf(false) }
-    var contextMenuWidthDp by remember { mutableStateOf(0.dp) }
 
     val dropdownItems = AutoplayValue.entries.map { autoplayValueEntry ->
         CheckableItem(
@@ -617,12 +617,6 @@ private fun AutoplayDropdownMenu(
                     DropdownMenu(
                         expanded = true,
                         menuItems = dropdownItems,
-                        modifier = Modifier
-                            .onGloballyPositioned { coordinates ->
-                                contextMenuWidthDp = with(density) {
-                                    coordinates.size.width.toDp()
-                                }
-                            },
                         onDismissRequest = { expanded = false },
                     )
                 }

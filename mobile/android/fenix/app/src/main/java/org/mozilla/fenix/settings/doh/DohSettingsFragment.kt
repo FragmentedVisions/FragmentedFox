@@ -39,6 +39,7 @@ internal class DohSettingsFragment : Fragment(), SystemInsetsPaddedFragment {
 
             val store by fragmentStore(DohSettingsState()) {
                 DohSettingsStore(
+                    initialState = it,
                     middleware = listOf(
                         DohSettingsMiddleware(
                             getSettingsProvider = { settingsProvider },

@@ -22,13 +22,14 @@ object DohUrlValidator {
      */
     @Suppress("ThrowsCount")
     fun validate(url: String): String {
+        val trimmed = url.trim()
         // This check is necessary because urls starting with "https:/" or "https:\"
         // would be considered "invalid" in java.net.URI
-        if (!url.startsWith("https://")) {
+        if (!trimmed.startsWith("https://")) {
             throw UrlValidationException.NonHttpsUrlException
         }
         return try {
-            val uri = URI.create(url.trim())
+            val uri = URI.create(trimmed)
             when {
                 uri.scheme != "https" -> throw UrlValidationException.NonHttpsUrlException
                 uri.host.isNullOrBlank() || !uri.isAbsolute -> throw UrlValidationException.InvalidUrlException
@@ -55,18 +56,19 @@ object DohUrlValidator {
      */
     @Suppress("TooGenericExceptionCaught")
     fun dropScheme(url: String): String {
+        val trimmed = url.trim()
         // Only drop the scheme if the url is valid
         return try {
-            val uri = URI.create(url)
+            val uri = URI.create(trimmed)
             val prefix = "${uri.scheme}://"
             uri.toString().removePrefix(prefix)
         } catch (e: NullPointerException) {
             // a scheme does not exist
-            url
+            trimmed
         } catch (e: URISyntaxException) {
-            url
+            trimmed
         } catch (e: IllegalArgumentException) {
-            url
+            trimmed
         }
     }
 }

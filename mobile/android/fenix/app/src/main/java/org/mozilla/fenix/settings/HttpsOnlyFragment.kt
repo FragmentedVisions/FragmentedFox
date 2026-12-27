@@ -56,8 +56,7 @@ class HttpsOnlyFragment : Fragment(), SystemInsetsPaddedFragment {
             }
         }
 
-        // Since the http-only modes are in a RadioGroup we only need one listener to know of all their changes.
-        binding.httpsOnlyAllTabs.setOnCheckedChangeListener { _, _ ->
+        binding.httpsOnlyModes.setOnCheckedChangeListener { _, _ ->
             updateEngineHttpsOnlyMode()
         }
 

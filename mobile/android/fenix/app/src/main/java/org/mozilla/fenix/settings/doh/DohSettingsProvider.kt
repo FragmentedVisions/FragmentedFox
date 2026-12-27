@@ -35,10 +35,15 @@ internal class DefaultDohSettingsProvider(
     // Bug 1946867 - Load DoH Provider List from Gecko instead of hardcoding
     private val dohDefaultProviderUrl = settings.dohDefaultProviderUrl
 
+    private val quad9 = Provider.BuiltIn(
+        url = quad9Uri,
+        name = "Quad9",
+        default = dohDefaultProviderUrl.isBlank() || dohDefaultProviderUrl == quad9Uri,
+    )
     private val cloudflare = Provider.BuiltIn(
         url = cloudflareUri,
         name = "Cloudflare",
-        default = dohDefaultProviderUrl.isBlank() || dohDefaultProviderUrl == cloudflareUri,
+        default = dohDefaultProviderUrl == cloudflareUri,
     )
     private val nextDns = Provider.BuiltIn(
         url = nextDnsUri,
@@ -47,7 +52,7 @@ internal class DefaultDohSettingsProvider(
     )
     private val providerUrl = settings.dohProviderUrl
     private val custom = Provider.Custom(
-        url = if (providerUrl != cloudflareUri && providerUrl != nextDnsUri) {
+        url = if (providerUrl != quad9Uri && providerUrl != cloudflareUri && providerUrl != nextDnsUri) {
             providerUrl
         } else {
             ""
@@ -55,6 +60,7 @@ internal class DefaultDohSettingsProvider(
     )
 
     override fun getDefaultProviders(): List<Provider> = listOf(
+        quad9,
         cloudflare,
         nextDns,
         custom,
@@ -77,6 +83,7 @@ internal class DefaultDohSettingsProvider(
 
             else -> {
                 when (settings.dohProviderUrl) {
+                    quad9Uri -> quad9
                     cloudflareUri -> cloudflare
                     nextDnsUri -> nextDns
                     "" -> getDefaultProviders().first()
@@ -117,6 +124,9 @@ internal class DefaultDohSettingsProvider(
     }
 
     companion object {
+        @VisibleForTesting
+        val quad9Uri = "https://dns.quad9.net/dns-query"
+
         @VisibleForTesting
         val cloudflareUri = "https://mozilla.cloudflare-dns.com/dns-query"
 

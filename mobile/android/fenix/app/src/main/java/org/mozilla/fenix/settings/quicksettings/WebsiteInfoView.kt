@@ -9,10 +9,10 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.VisibleForTesting
 import mozilla.components.browser.icons.BrowserIcons
+import mozilla.components.browser.icons.IconRequest
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import org.mozilla.fenix.databinding.QuicksettingsWebsiteInfoBinding
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.loadIntoView
 
 /**
  * MVI View that knows to display a whether the current website uses a secure connection or not.
@@ -40,7 +40,10 @@ class WebsiteInfoView(
      * @param state [WebsiteInfoState] to be rendered.
      */
     fun update(state: WebsiteInfoState) {
-        icons.loadIntoView(binding.faviconImage, state.websiteUrl)
+        icons.loadIntoView(
+            binding.faviconImage,
+            IconRequest(url = state.websiteUrl, isPrivate = state.isPrivate),
+        )
         bindUrl(state.websiteUrl)
         bindSecurityInfo(state.websiteInfoUiValues)
     }

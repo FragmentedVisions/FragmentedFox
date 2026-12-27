@@ -93,6 +93,7 @@ class QuickSettingsSheetDialogFragment : FenixDialogFragment() {
             sessionId = args.sessionId,
             isTrackingProtectionEnabled = args.isTrackingProtectionEnabled,
             cookieBannerUIMode = args.cookieBannerUIMode,
+            isPrivate = components.core.store.state.findTabOrCustomTab(args.sessionId)?.content?.private == true,
         )
 
         quickSettingsController = DefaultQuickSettingsController(

@@ -2147,11 +2147,10 @@ class Settings(
 
     /**
      * Stores the URI of the default DoH provider.
-     * Bug 1946867 - Currently "hardcoded" to "https://mozilla.cloudflare-dns.com/dns-query"
      */
     val dohDefaultProviderUrl by stringPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_doh_default_provider_uri),
-        default = CLOUDFLARE_URI,
+        default = QUAD9_URI,
     )
 
     /**

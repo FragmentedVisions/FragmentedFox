@@ -44,6 +44,7 @@ internal fun ProtectionPanelHeader(
     websiteInfoState: WebsiteInfoState,
     icon: Bitmap?,
     modifier: Modifier = Modifier,
+    isPrivate: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -51,7 +52,7 @@ internal fun ProtectionPanelHeader(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProtectionPanelIcon(url = websiteInfoState.websiteUrl, icon = icon)
+        ProtectionPanelIcon(url = websiteInfoState.websiteUrl, icon = icon, isPrivate = isPrivate)
 
         Spacer(modifier = Modifier.width(16.dp))
 
@@ -91,6 +92,7 @@ internal fun ProtectionPanelHeader(
 private fun ProtectionPanelIcon(
     url: String,
     icon: Bitmap?,
+    isPrivate: Boolean,
 ) {
     if (icon != null && !icon.isRecycled) {
         Image(
@@ -114,6 +116,7 @@ private fun ProtectionPanelIcon(
                 )
                 .padding(all = ICON_PADDING),
             size = ICON_SIZE,
+            isPrivate = isPrivate,
             shape = INNER_ICON_SHAPE,
         )
     }

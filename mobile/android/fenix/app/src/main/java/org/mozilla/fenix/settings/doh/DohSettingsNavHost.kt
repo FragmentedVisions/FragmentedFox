@@ -7,6 +7,7 @@ package org.mozilla.fenix.settings.doh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -30,7 +31,7 @@ internal fun DohSettingsNavHost(
     onUpdateToolbar: (Int) -> Unit,
 ) {
     val navController = rememberNavController()
-    val store = buildStore(navController)
+    val store = remember(navController) { buildStore(navController) }
 
     UpdateToolbar(navController = navController, onUpdateToolbar = onUpdateToolbar)
 

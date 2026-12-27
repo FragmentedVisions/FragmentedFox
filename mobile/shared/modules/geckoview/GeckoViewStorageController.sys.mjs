@@ -89,7 +89,7 @@ const ClearFlags = [
   [
     // SITE_DATA
     1 << 8,
-    Ci.nsIClearDataService.CLEAR_EME,
+    Ci.nsIClearDataService.CLEAR_EME |
     // former a part of SECURITY_SETTINGS_CLEANER
     Ci.nsIClearDataService.CLEAR_HSTS,
   ],

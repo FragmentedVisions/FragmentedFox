@@ -8,7 +8,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import mozilla.components.browser.icons.BrowserIcons
+import mozilla.components.browser.session.storage.SessionStorage
 import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.store.BrowserStore
@@ -18,12 +22,17 @@ import mozilla.components.concept.engine.translate.ModelOperation
 import mozilla.components.concept.engine.translate.OperationLevel
 import mozilla.components.concept.storage.HistoryStorage
 import mozilla.components.feature.downloads.DownloadsUseCases
+import mozilla.components.feature.recentlyclosed.RecentlyClosedTabsStorage
 import mozilla.components.feature.tabs.TabsUseCases
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.PermissionStorage
 import org.mozilla.fenix.components.appstate.AppAction
+import org.mozilla.fenix.tabgroups.storage.repository.TabGroupRepository
 import org.mozilla.fenix.utils.Settings
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
+
+private const val CLEAR_DATA_TIMEOUT_MS = 5_000L
 
 /**
  * A controller responsible for handling the deletion of different categories of browsing data.
@@ -135,15 +144,27 @@ class DefaultDeleteBrowsingDataController(
      *
      * @property history The storage handler for browsing history.
      * @property permissions The storage handler for site permissions.
+     * @property tabGroupRepository Optional repository for wiping tab group data when deleting tabs.
+     * @property icons Optional icon cache for wiping cached favicons.
+     * @property recentlyClosedTabsStorage Optional storage for awaiting recently closed tab wipes.
+     * @property sessionStorage Optional session storage to flush after closing tabs.
      */
     data class DataStorage(
         val history: HistoryStorage,
         val permissions: PermissionStorage,
+        val tabGroupRepository: TabGroupRepository? = null,
+        val icons: BrowserIcons? = null,
+        val recentlyClosedTabsStorage: RecentlyClosedTabsStorage? = null,
+        val sessionStorage: SessionStorage? = null,
     )
 
     override suspend fun deleteTabs() {
         withContext(coroutineContext) {
             deleteDataUseCases.removeAllTabs.invoke(false)
+        }
+        dataStorage.tabGroupRepository?.deleteAllTabGroupData()
+        withContext(IO) {
+            dataStorage.sessionStorage?.save(stores.browserStore.state)
         }
     }
 
@@ -151,44 +172,77 @@ class DefaultDeleteBrowsingDataController(
         dataStorage.history.deleteEverything()
         stores.browserStore.dispatch(EngineAction.PurgeHistoryAction)
         stores.browserStore.dispatch(RecentlyClosedAction.RemoveAllClosedTabAction)
+        stores.appStore.dispatch(AppAction.RecentHistoryChange(emptyList()))
+        dataStorage.recentlyClosedTabsStorage?.removeAllTabs()
+        withContext(IO) {
+            dataStorage.icons?.clear()
+        }
         withContext(coroutineContext) {
-            engine.clearTrackingProtectionData()
+            awaitCallback { onDone ->
+                engine.clearTrackingProtectionData(
+                    onSuccess = onDone,
+                    onError = { onDone() },
+                )
+            }
         }
     }
 
     override suspend fun deleteCookiesAndSiteData() {
         withContext(coroutineContext) {
-            engine.clearData(
-                Engine.BrowsingData.select(
-                    Engine.BrowsingData.COOKIES,
-                    Engine.BrowsingData.AUTH_SESSIONS,
-                ),
-            )
-            engine.clearData(Engine.BrowsingData.select(Engine.BrowsingData.DOM_STORAGES))
+            awaitCallback { onDone ->
+                engine.clearData(
+                    data = Engine.BrowsingData.select(
+                        Engine.BrowsingData.COOKIES,
+                        Engine.BrowsingData.AUTH_SESSIONS,
+                    ),
+                    onSuccess = onDone,
+                    onError = { onDone() },
+                )
+            }
+            awaitCallback { onDone ->
+                engine.clearData(
+                    data = Engine.BrowsingData.select(Engine.BrowsingData.DOM_STORAGES),
+                    onSuccess = onDone,
+                    onError = { onDone() },
+                )
+            }
         }
     }
 
     override suspend fun deleteCachedFiles() {
         withContext(coroutineContext) {
-            engine.manageTranslationsLanguageModel(
-                options = ModelManagementOptions(
-                    operation = ModelOperation.DELETE,
-                    operationLevel = OperationLevel.CACHE,
-                ),
-                onSuccess = { },
-                onError = { },
-            )
-            engine.clearData(
-                Engine.BrowsingData.select(Engine.BrowsingData.ALL_CACHES),
-            )
+            awaitCallback { onDone ->
+                engine.manageTranslationsLanguageModel(
+                    options = ModelManagementOptions(
+                        operation = ModelOperation.DELETE,
+                        operationLevel = OperationLevel.CACHE,
+                    ),
+                    onSuccess = onDone,
+                    onError = { onDone() },
+                )
+            }
+            awaitCallback { onDone ->
+                engine.clearData(
+                    data = Engine.BrowsingData.select(Engine.BrowsingData.ALL_CACHES),
+                    onSuccess = onDone,
+                    onError = { onDone() },
+                )
+            }
+        }
+        withContext(IO) {
+            dataStorage.icons?.clear()
         }
     }
 
     override suspend fun deleteSitePermissions() {
         withContext(coroutineContext) {
-            engine.clearData(
-                Engine.BrowsingData.select(Engine.BrowsingData.ALL_SITE_SETTINGS),
-            )
+            awaitCallback { onDone ->
+                engine.clearData(
+                    data = Engine.BrowsingData.select(Engine.BrowsingData.ALL_SITE_SETTINGS),
+                    onSuccess = onDone,
+                    onError = { onDone() },
+                )
+            }
         }
         dataStorage.permissions.deleteAllSitePermissions()
     }
@@ -226,8 +280,12 @@ class DefaultDeleteBrowsingDataController(
         stores.appStore.dispatch(AppAction.DeleteAndQuitStarted)
 
         try {
+            if (DeleteBrowsingDataOnQuitType.TABS in typesToDelete) {
+                deleteTabs()
+            }
+            val remaining = typesToDelete.filter { it != DeleteBrowsingDataOnQuitType.TABS }
             supervisorScope {
-                typesToDelete.forEach { type ->
+                remaining.forEach { type ->
                     launch {
                         deleteType(type)
                     }
@@ -235,6 +293,21 @@ class DefaultDeleteBrowsingDataController(
             }
         } finally {
             onDeletionComplete()
+        }
+    }
+
+    private suspend fun awaitCallback(
+        timeoutMs: Long = CLEAR_DATA_TIMEOUT_MS,
+        block: (onComplete: () -> Unit) -> Unit,
+    ) {
+        withTimeoutOrNull(timeoutMs) {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                block {
+                    if (continuation.isActive) {
+                        continuation.resume(Unit)
+                    }
+                }
+            }
         }
     }
 

@@ -149,6 +149,10 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
             dataStorage = DataStorage(
                 history = requireComponents.core.historyStorage,
                 permissions = requireComponents.core.permissionStorage,
+                tabGroupRepository = requireComponents.core.tabGroupRepository,
+                icons = requireComponents.core.icons,
+                recentlyClosedTabsStorage = requireComponents.core.recentlyClosedTabsStorage.value,
+                sessionStorage = requireComponents.core.sessionStorage,
             ),
             stores = Stores(
                 appStore = requireComponents.appStore,

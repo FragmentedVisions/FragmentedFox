@@ -64,6 +64,8 @@ class HistoryMetadataMiddleware(
                         updateHistoryMetadata(it)
                     }
                 }
+                directLoadTriggeredSet.remove(action.tabId)
+                historyMetadataService.removeTracking(listOf(action.tabId))
             }
             is TabListAction.RemoveTabsAction -> {
                 action.tabIds.find { it == store.state.selectedTabId }?.let {
@@ -71,6 +73,15 @@ class HistoryMetadataMiddleware(
                         updateHistoryMetadata(tab)
                     }
                 }
+                directLoadTriggeredSet.removeAll(action.tabIds.toSet())
+                historyMetadataService.removeTracking(action.tabIds)
+            }
+            is TabListAction.RemoveAllTabsAction,
+            TabListAction.RemoveAllNormalTabsAction,
+            EngineAction.PurgeHistoryAction,
+            -> {
+                directLoadTriggeredSet.clear()
+                historyMetadataService.clearTracking()
             }
             is ContentAction.UpdateUrlAction -> {
                 store.state.findNormalTab(action.sessionId)?.let { tab ->

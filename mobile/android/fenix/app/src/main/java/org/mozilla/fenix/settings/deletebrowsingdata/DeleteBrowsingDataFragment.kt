@@ -58,6 +58,10 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
             dataStorage = DefaultDeleteBrowsingDataController.DataStorage(
                 history = requireComponents.core.historyStorage,
                 permissions = requireComponents.core.permissionStorage,
+                tabGroupRepository = requireComponents.core.tabGroupRepository,
+                icons = requireComponents.core.icons,
+                recentlyClosedTabsStorage = requireComponents.core.recentlyClosedTabsStorage.value,
+                sessionStorage = requireComponents.core.sessionStorage,
             ),
             stores = DefaultDeleteBrowsingDataController.Stores(
                 appStore = requireComponents.appStore,
@@ -65,7 +69,6 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
             ),
             engine = requireComponents.core.engine,
             settings = requireComponents.settings,
-            coroutineContext = requireActivity().lifecycleScope.coroutineContext,
         )
         settings = requireComponents.settings
 
@@ -140,7 +143,6 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
         runIfFragmentIsAttached {
             getCheckboxes().forEach {
                 it.isEnabled = !deleteInProgress
-                binding.deleteData.alpha = if (!deleteInProgress) ENABLED_ALPHA else DISABLED_ALPHA
             }
         }
     }
@@ -170,18 +172,21 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
 
     private fun deleteSelected() {
         runIfFragmentIsAttached {
+            val selectedIndices = getCheckboxes()
+                .mapIndexedNotNull { i, v -> if (v.isChecked) i else null }
+            val activeController = controller
             startDeletion()
-            lifecycleScope.launch(IO) {
-                getCheckboxes().mapIndexed { i, v ->
-                    if (v.isChecked) {
-                        when (i) {
-                            OPEN_TABS_INDEX -> controller.deleteTabs()
-                            HISTORY_INDEX -> controller.deleteBrowsingHistory()
-                            COOKIES_INDEX -> controller.deleteCookiesAndSiteData()
-                            CACHED_INDEX -> controller.deleteCachedFiles()
-                            PERMS_INDEX -> controller.deleteSitePermissions()
-                            DOWNLOADS_INDEX -> controller.deleteDownloads()
-                        }
+            requireActivity().lifecycleScope.launch(IO) {
+                if (OPEN_TABS_INDEX in selectedIndices) {
+                    activeController.deleteTabs()
+                }
+                selectedIndices.forEach { i ->
+                    when (i) {
+                        HISTORY_INDEX -> activeController.deleteBrowsingHistory()
+                        COOKIES_INDEX -> activeController.deleteCookiesAndSiteData()
+                        CACHED_INDEX -> activeController.deleteCachedFiles()
+                        PERMS_INDEX -> activeController.deleteSitePermissions()
+                        DOWNLOADS_INDEX -> activeController.deleteDownloads()
                     }
                 }
 
@@ -202,6 +207,7 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
     }
 
     private fun finishDeletion() {
+        if (_binding == null || !isAdded) return
         updateDeleteButton(deleteInProgress = false)
         updateCheckboxes(deleteInProgress = false)
         binding.progressBar.visibility = View.GONE
@@ -237,9 +243,6 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
     private fun updateItemCounts() {
         updateTabCount()
         updateHistoryCount()
-        updateCookies()
-        updateCachedImagesAndFiles()
-        updateSitePermissions()
     }
 
     private fun updateTabCount(openTabs: Int = requireComponents.core.store.state.tabs.size) {
@@ -266,18 +269,6 @@ class DeleteBrowsingDataFragment : Fragment(R.layout.fragment_delete_browsing_da
                 }
             }
         }
-    }
-
-    private fun updateCookies() {
-        // NO OP until we have GeckoView methods to count cookies
-    }
-
-    private fun updateCachedImagesAndFiles() {
-        // NO OP until we have GeckoView methods to count cached images and files
-    }
-
-    private fun updateSitePermissions() {
-        // NO OP until we have GeckoView methods for cookies and cached files, for consistency
     }
 
     private fun getCheckboxes(): List<DeleteBrowsingDataItem> {

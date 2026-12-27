@@ -27,9 +27,6 @@ class DeleteBrowsingDataItem @JvmOverloads constructor(
 
     private var binding: DeleteBrowsingDataItemBinding
 
-    val titleView: TextView
-        get() = binding.title
-
     val subtitleView: TextView
         get() = binding.subtitle
 

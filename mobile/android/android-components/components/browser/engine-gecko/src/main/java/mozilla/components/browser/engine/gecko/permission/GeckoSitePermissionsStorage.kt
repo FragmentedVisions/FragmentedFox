@@ -383,8 +383,10 @@ class GeckoSitePermissionsStorage(
     }
 
     @VisibleForTesting
-    internal fun clearAllPermissionsGeckoCache() {
-        geckoStorage.clearData(ClearFlags.PERMISSIONS)
+    internal suspend fun clearAllPermissionsGeckoCache() {
+        withContext(mainScope.coroutineContext) {
+            geckoStorage.clearData(ClearFlags.PERMISSIONS).await()
+        }
     }
 
     @VisibleForTesting
@@ -420,6 +422,7 @@ class GeckoSitePermissionsStorage(
         findAllGeckoContentPermissions()?.forEach { geckoPermissions ->
             removeGeckoContentPermission(geckoPermissions)
         }
+        geckoTemporaryPermissions.clear()
         clearAllPermissionsGeckoCache()
     }
 

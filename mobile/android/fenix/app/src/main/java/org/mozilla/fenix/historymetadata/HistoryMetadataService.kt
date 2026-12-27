@@ -5,6 +5,7 @@
 package org.mozilla.fenix.historymetadata
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.state.TabSessionState
@@ -49,12 +50,16 @@ interface HistoryMetadataService {
      * @param olderThan timestamp indicating which records to delete.
      */
     fun cleanup(olderThan: Long)
+
+    fun removeTracking(tabIds: Collection<String>) = Unit
+
+    fun clearTracking() = Unit
 }
 
 class DefaultHistoryMetadataService(
     private val storage: HistoryMetadataStorage,
     private val scope: CoroutineScope = CoroutineScope(
-        Executors.newSingleThreadExecutor(
+        SupervisorJob() + Executors.newSingleThreadExecutor(
             NamedThreadFactory("HistoryMetadataService"),
         ).asCoroutineDispatcher(),
     ),
@@ -83,7 +88,11 @@ class DefaultHistoryMetadataService(
         )
 
         scope.launch {
-            storage.noteHistoryMetadataObservation(metadataKey, documentTypeObservation)
+            try {
+                storage.noteHistoryMetadataObservation(metadataKey, documentTypeObservation)
+            } catch (e: Exception) {
+                logger.error("Failed to create history metadata observation", e)
+            }
         }
 
         return metadataKey
@@ -115,8 +124,12 @@ class DefaultHistoryMetadataService(
             val viewTimeObservation = HistoryMetadataObservation.ViewTimeObservation(
                 viewTime = (now - lastAccess).toInt(),
             )
-            storage.noteHistoryMetadataObservation(key, viewTimeObservation)
-            tabsLastUpdated[tab.id] = now
+            try {
+                storage.noteHistoryMetadataObservation(key, viewTimeObservation)
+                tabsLastUpdated[tab.id] = now
+            } catch (e: Exception) {
+                logger.error("Failed to update history metadata observation", e)
+            }
         }
     }
 
@@ -124,7 +137,23 @@ class DefaultHistoryMetadataService(
         logger.debug("Deleting metadata last updated before $olderThan")
 
         scope.launch {
-            storage.deleteHistoryMetadataOlderThan(olderThan)
+            try {
+                storage.deleteHistoryMetadataOlderThan(olderThan)
+            } catch (e: Exception) {
+                logger.error("Failed to clean up history metadata", e)
+            }
+        }
+    }
+
+    override fun removeTracking(tabIds: Collection<String>) {
+        scope.launch {
+            tabIds.forEach { tabsLastUpdated.remove(it) }
+        }
+    }
+
+    override fun clearTracking() {
+        scope.launch {
+            tabsLastUpdated.clear()
         }
     }
 }

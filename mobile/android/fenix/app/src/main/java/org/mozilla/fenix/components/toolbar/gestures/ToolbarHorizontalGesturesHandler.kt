@@ -77,6 +77,7 @@ class ToolbarHorizontalGesturesHandler(
     private val minimumFlingVelocity = ViewConfiguration.get(activity).scaledMinimumFlingVelocity
 
     private var gestureDirection = GestureDirection.LEFT_TO_RIGHT
+    private var activeAnimator: ValueAnimator? = null
 
     override fun onSwipeStarted(start: PointF, next: PointF): Boolean {
         val dx = next.x - start.x
@@ -198,6 +199,10 @@ class ToolbarHorizontalGesturesHandler(
             return
         }
 
+        activeAnimator?.cancel()
+        activeAnimator = null
+        tabPreview.animate().setListener(null).cancel()
+
         tabPreview.loadDestinationPreview(destination.tab)
 
         tabPreview.translationX = when (gestureDirection) {
@@ -257,8 +262,10 @@ class ToolbarHorizontalGesturesHandler(
         }
 
         // Finish animating the contentLayout off screen and tabPreview on screen
-        getAnimator(browserFinalXCoordinate, FINISHED_GESTURE_ANIMATION_DURATION).apply {
+        activeAnimator?.cancel()
+        activeAnimator = getAnimator(browserFinalXCoordinate, FINISHED_GESTURE_ANIMATION_DURATION).apply {
             doOnEnd {
+                activeAnimator = null
                 contentLayout.translationX = 0f
                 selectTabUseCase(tab.id)
                 onTabSwitched.invoke(tab)
@@ -278,7 +285,8 @@ class ToolbarHorizontalGesturesHandler(
                         },
                     )
             }
-        }.start()
+            start()
+        }
     }
 
     private fun animateCanceledGesture(velocityX: Float) {
@@ -288,11 +296,14 @@ class ToolbarHorizontalGesturesHandler(
             CANCELED_GESTURE_ANIMATION_DURATION
         }
 
-        getAnimator(0f, duration).apply {
+        activeAnimator?.cancel()
+        activeAnimator = getAnimator(0f, duration).apply {
             doOnEnd {
+                activeAnimator = null
                 tabPreview.isVisible = false
             }
-        }.start()
+            start()
+        }
     }
 
     private fun PointF.isInToolbar(): Boolean {

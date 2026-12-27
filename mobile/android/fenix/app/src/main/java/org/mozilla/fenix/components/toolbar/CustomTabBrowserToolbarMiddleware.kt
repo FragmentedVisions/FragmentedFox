@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.toolbar
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -52,6 +53,7 @@ import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.State
 import mozilla.components.lib.state.Store
 import mozilla.components.lib.state.ext.flow
+import mozilla.components.support.ktx.android.net.isHttpOrHttps
 import mozilla.components.support.ktx.kotlin.applyRegistrableDomainSpan
 import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.isContentUrl
@@ -134,6 +136,7 @@ class CustomTabBrowserToolbarMiddleware(
     private val customTab
         get() = browserStore.state.findCustomTab(customTabId)
     private var wasTitleShown = false
+    private var originUpdateJob: Job? = null
 
     @Suppress("LongMethod")
     override fun invoke(
@@ -233,11 +236,15 @@ class CustomTabBrowserToolbarMiddleware(
                     Toolbar.ButtonTappedExtra(source = SOURCE_CUSTOM_BAR, item = ACTION_SITE_CUSTOM_CLICKED),
                 )
                 val customTab = customTab
-                customTab?.config?.actionButtonConfig?.pendingIntent?.send(
-                    uiContext,
-                    CUSTOM_BUTTON_CLICK_RETURN_CODE,
-                    Intent(null, customTab.content.url.toUri()),
-                )
+                try {
+                    customTab?.config?.actionButtonConfig?.pendingIntent?.send(
+                        uiContext,
+                        CUSTOM_BUTTON_CLICK_RETURN_CODE,
+                        Intent(null, customTab.content.url.toUri()),
+                    )
+                } catch (_: PendingIntent.CanceledException) {
+                    // Ignore cancelled PendingIntent from calling app.
+                }
             }
 
             is ShareClicked -> {
@@ -367,7 +374,8 @@ class CustomTabBrowserToolbarMiddleware(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
         customTab: CustomTabSessionState?,
     ) {
-        scope.launch {
+        originUpdateJob?.cancel()
+        originUpdateJob = scope.launch {
             store.dispatch(
                 BrowserDisplayToolbarAction.PageOriginUpdated(
                     PageOrigin(
@@ -513,13 +521,27 @@ class CustomTabBrowserToolbarMiddleware(
      * If this cannot be done, the original URL is returned.
      */
     private suspend fun getHostFromUrl(): CharSequence? {
-        val url = customTab?.content?.url
-        val host = url?.toUri()?.host
+        val url = customTab?.content?.url ?: return null
+        val uri = url.toUri()
+        if (!uri.isHttpOrHttps) {
+            return url
+        }
+        val host = uri.host
         return when {
             host.isNullOrEmpty() -> url
             host.isIpv4OrIpv6() -> host
             else -> {
-                val hostStart = url.indexOf(host)
+                val schemeSep = url.indexOf("://")
+                if (schemeSep == -1) return host
+                val authorityStart = schemeSep + 3
+                val authorityEnd = url.indexOfAny(charArrayOf('/', '?', '#'), startIndex = authorityStart)
+                    .let { if (it == -1) url.length else it }
+                val userInfoEnd = url.lastIndexOf('@', startIndex = (authorityEnd - 1).coerceAtLeast(authorityStart))
+                    .let { if (it >= authorityStart) it + 1 else authorityStart }
+                val hostStart = url.indexOf(host, startIndex = userInfoEnd, ignoreCase = true)
+                if (hostStart == -1 || hostStart + host.length > authorityEnd) {
+                    return host
+                }
                 try {
                     url.applyRegistrableDomainSpan(publicSuffixList)
                         .subSequence(

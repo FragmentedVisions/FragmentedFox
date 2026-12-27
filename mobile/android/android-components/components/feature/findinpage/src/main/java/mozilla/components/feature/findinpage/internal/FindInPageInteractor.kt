@@ -76,7 +76,7 @@ internal class FindInPageInteractor(
 
     override fun onFindAll(query: String) {
         currentEngineSession?.findAll(query)
-        emitCommitFact(query)
+        emitCommitFact()
     }
 
     override fun onClearMatches() {

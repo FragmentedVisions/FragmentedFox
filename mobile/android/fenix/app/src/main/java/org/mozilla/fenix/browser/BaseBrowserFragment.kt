@@ -63,7 +63,6 @@ import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.thumbnails.BrowserThumbnails
-import mozilla.components.browser.toolbar.BrowserToolbar
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.engine.permission.SitePermissions
@@ -1890,11 +1889,6 @@ abstract class BaseBrowserFragment :
             removeBlackScreen()
         }
     }
-
-    protected abstract fun navToQuickSettingsSheet(
-        tab: SessionState,
-        sitePermissions: SitePermissions?,
-    )
 
     /**
      * Returns the layout [android.view.Gravity] for the quick settings and ETP dialog.

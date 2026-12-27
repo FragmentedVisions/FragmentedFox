@@ -42,5 +42,5 @@ private fun emitFindInPageFact(
 internal fun emitCloseFact() = emitFindInPageFact(Action.CLICK, FindInPageFacts.Items.CLOSE)
 internal fun emitNextFact() = emitFindInPageFact(Action.CLICK, FindInPageFacts.Items.NEXT)
 internal fun emitPreviousFact() = emitFindInPageFact(Action.CLICK, FindInPageFacts.Items.PREVIOUS)
-internal fun emitCommitFact(value: String) =
-    emitFindInPageFact(Action.COMMIT, FindInPageFacts.Items.INPUT, value)
+internal fun emitCommitFact() =
+    emitFindInPageFact(Action.COMMIT, FindInPageFacts.Items.INPUT)

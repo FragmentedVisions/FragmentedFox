@@ -231,6 +231,8 @@ class BrowserToolbarMiddleware(
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Middleware<BrowserToolbarState, BrowserToolbarAction> {
+    private var originUpdateJob: Job? = null
+
     @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount", "CognitiveComplexMethod")
     override fun invoke(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
@@ -324,6 +326,7 @@ class BrowserToolbarMiddleware(
                                 sessionToDelete = selectedTab.id,
                             ),
                         )
+                        return@let
                     }
 
                     val privateDownloads = browserStore.state.downloads.filter {
@@ -910,34 +913,37 @@ class BrowserToolbarMiddleware(
 
     private fun updateCurrentPageOrigin(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
-    ) = scope.launch {
-        val url = browserStore.state.selectedTab?.content?.url?.let {
-            it.applyRegistrableDomainSpan(publicSuffixList)
-        }
-        val searchTerms = browserStore.state.selectedTab?.content?.searchTerms ?: ""
-
-        val displayUrl = url?.let { originalUrl ->
-            if (originalUrl.toString() == ABOUT_HOME_URL) {
-                // Default to showing the toolbar hint when the URL is ABOUT_HOME.
-                ""
-            } else if (searchTerms.isNotBlank()) {
-                searchTerms
-            } else {
-                URLStringUtils.toDisplayUrl(originalUrl)
+    ) {
+        originUpdateJob?.cancel()
+        originUpdateJob = scope.launch {
+            val url = browserStore.state.selectedTab?.content?.url?.let {
+                it.applyRegistrableDomainSpan(publicSuffixList)
             }
-        }
+            val searchTerms = browserStore.state.selectedTab?.content?.searchTerms ?: ""
 
-        store.dispatch(
-            BrowserDisplayToolbarAction.PageOriginUpdated(
-                PageOrigin(
-                    hint = R.string.search_hint,
-                    title = null,
-                    url = displayUrl,
-                    contextualMenuOptions = ContextualMenuOption.entries,
-                    onClick = OriginClicked,
+            val displayUrl = url?.let { originalUrl ->
+                if (originalUrl.toString() == ABOUT_HOME_URL) {
+                    // Default to showing the toolbar hint when the URL is ABOUT_HOME.
+                    ""
+                } else if (searchTerms.isNotBlank()) {
+                    searchTerms
+                } else {
+                    URLStringUtils.toDisplayUrl(originalUrl)
+                }
+            }
+
+            store.dispatch(
+                BrowserDisplayToolbarAction.PageOriginUpdated(
+                    PageOrigin(
+                        hint = R.string.search_hint,
+                        title = null,
+                        url = displayUrl,
+                        contextualMenuOptions = ContextualMenuOption.entries,
+                        onClick = OriginClicked,
+                    ),
                 ),
-            ),
-        )
+            )
+        }
     }
 
     private fun observePageSecurityUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
@@ -990,10 +996,7 @@ class BrowserToolbarMiddleware(
     private fun observePageNavigationStatus(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         browserStore.observeWhileActive {
             distinctUntilChangedBy {
-                arrayOf(
-                    it.selectedTab?.content?.canGoBack,
-                    it.selectedTab?.content?.canGoForward,
-                )
+                it.selectedTab?.content?.canGoBack to it.selectedTab?.content?.canGoForward
             }.collect {
                 updateStartBrowserActions(store)
                 if (ShortcutType.fromValue(settings.toolbarSimpleShortcutKey) == ShortcutType.BACK) {

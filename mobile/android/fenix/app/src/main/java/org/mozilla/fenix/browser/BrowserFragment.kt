@@ -122,6 +122,8 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
                 view = view,
             )
         }
+
+        subscribeToTabCollections()
     }
 
     private fun setupToolbarSwipeBehavior(settings: Settings, components: Components) {
@@ -239,7 +241,6 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
             }
         }
 
-        subscribeToTabCollections()
         updateLastBrowseActivity()
     }
 
@@ -275,56 +276,6 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
 
     override fun onBackPressed(): Boolean {
         return readerViewFeature.onBackPressed() || super.onBackPressed()
-    }
-
-    override fun navToQuickSettingsSheet(tab: SessionState, sitePermissions: SitePermissions?) {
-        val useCase = requireComponents.useCases.trackingProtectionUseCases
-        FxNimbus.features.cookieBanners.recordExposure()
-        useCase.containsException(tab.id) { hasTrackingProtectionException ->
-            lifecycleScope.launch {
-                val cookieBannersStorage = requireComponents.core.cookieBannersStorage
-                val cookieBannerUIMode = cookieBannersStorage.getCookieBannerUIMode(
-                    tab = tab,
-                    isFeatureEnabledInPrivateMode = requireComponents.settings.shouldUseCookieBannerPrivateMode,
-                    publicSuffixList = requireComponents.publicSuffixList,
-                )
-                withContext(Dispatchers.Main) {
-                    runIfFragmentIsAttached {
-                        val isTrackingProtectionEnabled =
-                            tab.trackingProtection.enabled && !hasTrackingProtectionException
-                        val directions = if (requireComponents.settings.enableUnifiedTrustPanel) {
-                            BrowserFragmentDirections.actionBrowserFragmentToTrustPanelFragment(
-                                sessionId = tab.id,
-                                url = tab.content.url,
-                                title = tab.content.title,
-                                isLocalPdf = tab.content.url.isContentUrl(),
-                                isSecured = tab.content.securityInfo.isSecure,
-                                sitePermissions = sitePermissions,
-                                certificate = tab.content.securityInfo.certificate,
-                                permissionHighlights = tab.content.permissionHighlights,
-                                isTrackingProtectionEnabled = isTrackingProtectionEnabled,
-                                cookieBannerUIMode = cookieBannerUIMode,
-                            )
-                        } else {
-                            BrowserFragmentDirections.actionBrowserFragmentToQuickSettingsSheetDialogFragment(
-                                sessionId = tab.id,
-                                url = tab.content.url,
-                                title = tab.content.title,
-                                isLocalPdf = tab.content.url.isContentUrl(),
-                                isSecured = tab.content.securityInfo.isSecure,
-                                sitePermissions = sitePermissions,
-                                gravity = getAppropriateLayoutGravity(),
-                                certificateName = tab.content.securityInfo.issuer,
-                                permissionHighlights = tab.content.permissionHighlights,
-                                isTrackingProtectionEnabled = isTrackingProtectionEnabled,
-                                cookieBannerUIMode = cookieBannerUIMode,
-                            )
-                        }
-                        nav(R.id.browserFragment, directions)
-                    }
-                }
-            }
-        }
     }
 
     private val collectionStorageObserver = object : TabCollectionStorage.Observer {

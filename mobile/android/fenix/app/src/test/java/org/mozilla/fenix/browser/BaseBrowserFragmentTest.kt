@@ -471,8 +471,4 @@ private class TestBaseBrowserFragment : BaseBrowserFragment() {
         // no-op
         return emptyList()
     }
-
-    override fun navToQuickSettingsSheet(tab: SessionState, sitePermissions: SitePermissions?) {
-        // no-op
-    }
 }

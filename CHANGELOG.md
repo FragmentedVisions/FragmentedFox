@@ -10,6 +10,28 @@ Changes currently on `NonStable--test` that have not been built into an APK yet.
 
 ### Privacy & Security
 
+- **Media & recording notification safety:** Restricted camera/microphone recording notification broadcasts to the app itself, stopped leaking broadcast receivers, and fixed Custom Tabs not showing the recording indicator when using the camera or microphone.
+- **Sync & Accounts in Private Browsing:** Stopped normal Private Browsing tabs from responding to Firefox Account web-channel requests (preventing signed-in account details and session tokens from leaking into private tabs), made Send Tab URL filtering case-insensitive, and kept logout/delete web commands from closing unrelated tabs or the main browser window.
+- **URL highlighting & Find-in-Page privacy:** Fixed domain-highlighting checks so userinfo or non-HTTP(S) URLs cannot mislead the displayed origin, stopped broadcasting raw Find-in-Page search terms, and prevented Android from saving Find-in-Page queries in instance state.
+- **Custom Tabs isolation & crash hardening:** Preserved Private Browsing and sandbox mode when a Custom Tab opens a popup window, ignored malformed non-string header extras and broken nested bundles from external apps instead of crashing, and restricted `mayLaunchUrl` warm-up hints to `http`/`https` URLs.
+
+### Fixes & Improvements
+
+- **PiP, fullscreen & audio controls:** Fixed Picture-in-Picture notifying the wrong tab when used in Custom Tabs or PWAs, stopped audio play/pause from clearing screen orientation locks, fixed unplugging headphones pausing the wrong tab after switching media tabs, released media session and audio-focus resources cleanly, and prevented closing the main window from stopping a Custom Tab's media session.
+- **Sync & Account settings fixes:** Stopped Settings from losing its coroutine scope after leaving the screen, fixed a parcel crash on unknown account entry points, avoided reporting "just synced" when sync failed before ever succeeding, and cancelled background synced-tab jobs when closing the view.
+- **Toolbar, gestures & browser chrome:** Fixed closing the last normal tab navigating twice or showing a private-download prompt, reduced redundant toolbar updates, fixed stale URL overwrites during fast redirects, fixed duplicate tab-collection observers on resume, kept the Tab Strip synced with browsing mode changes, fixed tab-swipe animation races, fixed the vertical swipe distance calculation, and caught cancelled Custom Tab action buttons without crashing.
+- **Custom Tabs session cleanup:** Cleaned up closed Custom Tab sessions in the service store so memory does not grow over time.
+
+### Removed & Cleaned Up
+
+- Removed unused legacy code and helpers across Media (`AudioFocusController`, unused `playing()` helper), Sync & Accounts (unused auth interceptor/redirect parameter, unused onboarding entry point, unused flush cancel helper), Toolbar (`BrowserFragmentStore`, old `ToolbarFeature` stack, unused `navToQuickSettingsSheet`), and Custom Tabs (`PoweredByNotification` and dead menu/TWA/color helpers).
+
+## v153.8.0-build61 (NonStable--test pre-release, 2026-12-27)
+
+Test build published to the rolling `nonstable-latest` pre-release from `NonStable--test` (`dc2e8173fa`).
+
+### Privacy & Security
+
 - **Private browsing & lock screen protection:** Blocked private and locked tab URLs from leaking through Android assist content, closed a bypass that let locked private tabs show up in Tab Search, and kept screen-capture protection enabled across nested private screens, banners, and PIN lock setup.
 - **Stop saving unused tracker logs:** Removed a hidden database that recorded blocked tracker hostnames and was never cleared or shown anywhere in the app, and added a startup cleanup to delete any leftover copy on existing phones.
 - **Cleaner browsing data wipes:** Fixed a bug that skipped clearing HSTS security state when clearing site data, waited for engine and permission wipes to finish before returning, cleared tab groups, icons, recent history, and recently closed tabs more thoroughly, and deleted tabs first when using Delete on Quit.

@@ -42,6 +42,7 @@ import mozilla.components.support.webextensions.BuiltInWebExtensionController
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.net.MalformedURLException
 import java.net.URL
 
 /**
@@ -94,8 +95,11 @@ class FxaWebChannelFeature(
         scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.mapNotNull { state -> state.findCustomTabOrSelectedTab(customTabSessionId) }
                 .distinctUntilChangedBy { it.engineState.engineSession }
-                .collect {
-                    it.engineState.engineSession?.let { engineSession ->
+                .collect { tab ->
+                    if (customTabSessionId == null && tab.content.private) {
+                        return@collect
+                    }
+                    tab.engineState.engineSession?.let { engineSession ->
                         registerFxaContentMessageHandler(engineSession)
                     }
                 }
@@ -537,7 +541,11 @@ class FxaWebChannelFeature(
          * Rejects URLs that are deemed "unsafe" (not expected).
          */
         private fun isSafeUrl(urlStr: String): Boolean {
-            val url = URL(urlStr)
+            val url = try {
+                URL(urlStr)
+            } catch (_: MalformedURLException) {
+                return false
+            }
             return url.userInfo.isNullOrEmpty() &&
                 (url.protocol == "https" || url.host == "localhost" || url.host == "127.0.0.1")
         }

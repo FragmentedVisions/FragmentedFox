@@ -26,7 +26,7 @@ class Services(
     private val accountManager: FxaAccountManager,
 ) {
     val accountsAuthFeature by lazyMonitored {
-        FirefoxAccountsAuthFeature(accountManager, FxaServer.REDIRECT_URL) { context, authUrl ->
+        FirefoxAccountsAuthFeature(accountManager) { context, authUrl ->
             var url = authUrl
             if (context.components.settings.useReactFxAServer) {
                 url = url.toUri()

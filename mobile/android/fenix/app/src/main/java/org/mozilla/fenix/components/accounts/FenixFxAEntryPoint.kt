@@ -18,11 +18,6 @@ enum class FenixFxAEntryPoint(override val entryName: String) : FxAEntryPoint, P
     NewUserOnboarding("newuser-onboarding"),
 
     /**
-     * Manual sign in from the onboarding menu
-     */
-    OnboardingManualSignIn("onboarding-manual-sign-in"),
-
-    /**
      * User used a deep link to get to firefox accounts authentication
      */
     DeepLink("deep-link"),
@@ -108,8 +103,8 @@ enum class FenixFxAEntryPoint(override val entryName: String) : FxAEntryPoint, P
      */
     companion object CREATOR : Parcelable.Creator<FenixFxAEntryPoint> {
         override fun createFromParcel(parcel: Parcel): FenixFxAEntryPoint {
-            val parcelEntryName = parcel.readString() ?: Unknown
-            return entries.first { it.entryName == parcelEntryName }
+            val parcelEntryName = parcel.readString()
+            return entries.firstOrNull { it.entryName == parcelEntryName } ?: Unknown
         }
 
         override fun newArray(size: Int): Array<FenixFxAEntryPoint?> {

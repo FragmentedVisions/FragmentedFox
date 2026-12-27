@@ -5,23 +5,17 @@
 package mozilla.components.feature.accounts
 
 import android.content.Context
-import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import mozilla.components.concept.engine.EngineSession
-import mozilla.components.concept.engine.request.RequestInterceptor
 import mozilla.components.concept.sync.FxAEntryPoint
-import mozilla.components.service.fxa.FxaAuthData
 import mozilla.components.service.fxa.manager.FxaAccountManager
-import mozilla.components.service.fxa.toAuthType
 import kotlin.coroutines.CoroutineContext
 
 /**
  * Ties together an account manager with a session manager/tabs implementation, facilitating an
  * authentication flow.
  * @property accountManager [FxaAccountManager].
- * @property redirectUrl This is the url that will be reached at the final authentication state.
  * @property coroutineContext The context which will be used to execute network requests necessary
  * to initiate authentication. Note that [onBeginAuthentication] will be executed using this context.
  * @property onBeginAuthentication A lambda function that receives the authentication url.
@@ -29,7 +23,6 @@ import kotlin.coroutines.CoroutineContext
  */
 class FirefoxAccountsAuthFeature(
     private val accountManager: FxaAccountManager,
-    private val redirectUrl: String,
     private val coroutineContext: CoroutineContext = Dispatchers.IO,
     private val onBeginAuthentication: (Context, String) -> Unit = { _, _ -> },
 ) {
@@ -83,44 +76,6 @@ class FirefoxAccountsAuthFeature(
             // loads, resulting in a confusing experience.
 
             onBeginAuthentication(context, authUrl)
-        }
-    }
-
-    val interceptor = object : RequestInterceptor {
-        override fun onLoadRequest(
-            engineSession: EngineSession,
-            uri: String,
-            lastUri: String?,
-            hasUserGesture: Boolean,
-            isSameDomain: Boolean,
-            isRedirect: Boolean,
-            isDirectNavigation: Boolean,
-            isSubframeRequest: Boolean,
-        ): RequestInterceptor.InterceptionResponse? {
-            if (uri.startsWith(redirectUrl)) {
-                val parsedUri = uri.toUri()
-                val code = parsedUri.getQueryParameter("code")
-
-                if (code != null) {
-                    val authType = parsedUri.getQueryParameter("action").toAuthType()
-                    val state = parsedUri.getQueryParameter("state") as String
-
-                    // Notify the state machine about our success.
-                    CoroutineScope(Dispatchers.Main).launch {
-                        accountManager.finishAuthentication(
-                            FxaAuthData(
-                                authType = authType,
-                                code = code,
-                                state = state,
-                            ),
-                        )
-                    }
-
-                    return RequestInterceptor.InterceptionResponse.Url(redirectUrl)
-                }
-            }
-
-            return null
         }
     }
 }

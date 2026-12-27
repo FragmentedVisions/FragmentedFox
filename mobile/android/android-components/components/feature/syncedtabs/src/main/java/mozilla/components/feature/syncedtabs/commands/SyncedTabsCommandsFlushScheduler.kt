@@ -38,11 +38,6 @@ class SyncedTabsCommandsFlushScheduler(
         )
     }
 
-    /** Cancels a previously-scheduled flush. */
-    fun cancelFlush() {
-        WorkManager.getInstance(context).cancelAllWorkByTag(SyncedTabsCommandsFlushWorker.WORK_TAG)
-    }
-
     internal fun createFlushWorkRequest(): OneTimeWorkRequest {
         val constraints = Constraints.Builder().apply {
             setRequiredNetworkType(NetworkType.CONNECTED)

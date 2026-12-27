@@ -523,7 +523,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
                 accountSettingsStore.dispatch(
                     AccountSettingsFragmentAction.SyncFailed(
-                        lastSavedSyncTime(),
+                        getLastSynced(requireContext()),
                     ),
                 )
             }

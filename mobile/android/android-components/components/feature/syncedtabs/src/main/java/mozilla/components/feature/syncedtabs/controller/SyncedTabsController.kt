@@ -27,4 +27,9 @@ interface SyncedTabsController {
      * Requests for the account on the [FxaAccountManager] to perform a sync.
      */
     fun syncAccount()
+
+    /**
+     * Cancels any in-flight work started by this controller.
+     */
+    fun stop() {}
 }

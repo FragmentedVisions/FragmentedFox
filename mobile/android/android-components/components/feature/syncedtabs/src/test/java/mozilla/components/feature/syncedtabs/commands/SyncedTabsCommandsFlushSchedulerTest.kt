@@ -59,18 +59,6 @@ class SyncedTabsCommandsFlushSchedulerTest {
     }
 
     @Test
-    fun `GIVEN a scheduler WHEN a flush is cancelled THEN work should be cancelled`() = runTest {
-        val scheduler = SyncedTabsCommandsFlushScheduler(testContext)
-        scheduler.requestFlush()
-
-        scheduler.cancelFlush()
-
-        val workInfos = workManager.getWorkInfosForUniqueWork(SyncedTabsCommandsFlushWorker.WORK_TAG).await()
-        assertEquals(1, workInfos.size)
-        assertEquals(WorkInfo.State.CANCELLED, workInfos.first().state)
-    }
-
-    @Test
     fun `GIVEN a scheduler without a flush delay WHEN a flush work request is created THEN the request should be configured`() = runTest {
         val scheduler = SyncedTabsCommandsFlushScheduler(testContext)
         val workRequest = scheduler.createFlushWorkRequest()

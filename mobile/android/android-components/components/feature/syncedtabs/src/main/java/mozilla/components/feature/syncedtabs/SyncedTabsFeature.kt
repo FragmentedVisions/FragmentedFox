@@ -75,5 +75,6 @@ class SyncedTabsFeature(
     override fun stop() {
         presenter.stop()
         interactor.stop()
+        controller.stop()
     }
 }

@@ -8,6 +8,14 @@ For the technical build log (workflow runs, commit hashes, and branches), see [f
 
 Changes currently on `NonStable--test` that have not been built into an APK yet.
 
+### Fixes & Improvements
+
+- **Dark mode text contrast in Customize & Accessibility:** Fixed "Select App Icon" and the "Font size" slider title rendering in dark text on dark cards.
+
+## v153.8.0-build64 (2026-12-28)
+
+Stable release promoted from `NonStable--test` (`26dfe5244e`, run `52306778233`). Supersedes `v153.8.0-build56` and also includes all changes from pre-release builds 57, 61, and 62 below (Spanish language support, Extensions first-run fix, Private Browsing/App Links/Tabs/Tracking Protection/WebAuthn/Delete Data/Home/Autofill/PWA/HTTPS/DoH/HTML/Media/Sync/Toolbar/Custom Tabs fixes, and the redesigned Settings screen).
+
 ### Privacy & Security
 
 - **Stopped unused background list updates and pings:** Turned off Safe Browsing malware, phishing, and harmful-addon list downloads that were still running despite Safe Browsing being disabled (tracker, cryptomining, and fingerprinting protection lists stay enabled). Also turned off daily Mozilla system add-on update pings to `aus5.mozilla.org` (regular extension installs and updates from `addons.mozilla.org` still work normally).

@@ -40,8 +40,6 @@ import mozilla.components.browser.engine.gecko.util.SpeculativeSessionFactory
 import mozilla.components.browser.engine.gecko.webextension.GeckoWebExtension
 import mozilla.components.browser.engine.gecko.webextension.GeckoWebExtensionException
 import mozilla.components.browser.engine.gecko.webnotifications.GeckoWebNotificationDelegate
-import mozilla.components.browser.engine.gecko.webpush.GeckoWebPushDelegate
-import mozilla.components.browser.engine.gecko.webpush.GeckoWebPushHandler
 import mozilla.components.concept.engine.CancellableOperation
 import mozilla.components.concept.engine.DownloadDelegate
 import mozilla.components.concept.engine.Engine
@@ -84,8 +82,6 @@ import mozilla.components.concept.engine.webextension.WebExtensionDelegate
 import mozilla.components.concept.engine.webextension.WebExtensionInstallException
 import mozilla.components.concept.engine.webextension.WebExtensionRuntime
 import mozilla.components.concept.engine.webnotifications.WebNotificationDelegate
-import mozilla.components.concept.engine.webpush.WebPushDelegate
-import mozilla.components.concept.engine.webpush.WebPushHandler
 import mozilla.components.support.ktx.kotlin.isResourceUrl
 import mozilla.components.support.utils.ThreadUtils
 import org.json.JSONObject
@@ -138,14 +134,19 @@ class GeckoEngine(
 
         override fun onToggleActionPopup(extension: WebExtension, action: Action): EngineSession? {
             val delegate = webExtensionDelegate ?: return null
-            return delegate.onToggleActionPopup(
+            val session = GeckoEngineSession(
+                runtime = runtime,
+                defaultSettings = defaultSettings,
+            )
+            val result = delegate.onToggleActionPopup(
                 extension,
-                GeckoEngineSession(
-                    runtime = runtime,
-                    defaultSettings = defaultSettings,
-                ),
+                session,
                 action,
             )
+            if (result !== session) {
+                session.close()
+            }
+            return result
         }
     }
     private val webExtensionTabHandler = object : TabHandler {
@@ -157,8 +158,6 @@ class GeckoEngine(
             webExtensionDelegate?.onOpenOptionsPage(extension)
         }
     }
-
-    private var webPushHandler: WebPushHandler? = null
 
     init {
         runtime.delegate = GeckoRuntime.Delegate {
@@ -356,8 +355,12 @@ class GeckoEngine(
 
         val geckoResult = runtime.webExtensionController.ensureBuiltIn(url, id).apply {
             then(
-                {
-                    onExtensionInstalled(it!!, onSuccess)
+                { ext ->
+                    if (ext == null) {
+                        onError(IllegalStateException("Gecko extension was not returned after ensureBuiltIn for $id"))
+                    } else {
+                        onExtensionInstalled(ext, onSuccess)
+                    }
                     GeckoResult<Void>()
                 },
                 { throwable ->
@@ -385,8 +388,12 @@ class GeckoEngine(
             installationMethod?.toGeckoInstallationMethod(),
         ).apply {
             then(
-                {
-                    onExtensionInstalled(it!!, onSuccess)
+                { ext ->
+                    if (ext == null) {
+                        onError(IllegalStateException("Gecko extension was not returned after install from $url"))
+                    } else {
+                        onExtensionInstalled(ext, onSuccess)
+                    }
                     GeckoResult<Void>()
                 },
                 { throwable ->
@@ -663,12 +670,16 @@ class GeckoEngine(
         onError: (Throwable) -> Unit,
     ) {
         runtime.webExtensionController.enable((extension as GeckoWebExtension).nativeExtension, source.id).then(
-            {
-                val enabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(enabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(IllegalStateException("Gecko extension was not returned after enable for ${extension.id}"))
+                } else {
+                    val enabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(enabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -704,12 +715,20 @@ class GeckoEngine(
             origins.toTypedArray(),
             dataCollectionPermissions.toTypedArray(),
         ).then(
-            {
-                val enabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(enabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(
+                        IllegalStateException(
+                            "Gecko extension was not returned after addOptionalPermissions for $extensionId",
+                        ),
+                    )
+                } else {
+                    val enabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(enabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -745,12 +764,20 @@ class GeckoEngine(
             origins.toTypedArray(),
             dataCollectionPermissions.toTypedArray(),
         ).then(
-            {
-                val enabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(enabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(
+                        IllegalStateException(
+                            "Gecko extension was not returned after removeOptionalPermissions for $extensionId",
+                        ),
+                    )
+                } else {
+                    val enabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(enabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -770,12 +797,16 @@ class GeckoEngine(
         onError: (Throwable) -> Unit,
     ) {
         runtime.webExtensionController.disable((extension as GeckoWebExtension).nativeExtension, source.id).then(
-            {
-                val disabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(disabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(IllegalStateException("Gecko extension was not returned after disable for ${extension.id}"))
+                } else {
+                    val disabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(disabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -844,21 +875,6 @@ class GeckoEngine(
         webNotificationDelegate: WebNotificationDelegate,
     ) {
         runtime.webNotificationDelegate = GeckoWebNotificationDelegate(webNotificationDelegate)
-    }
-
-    /**
-     * See [Engine.registerWebPushDelegate].
-     */
-    override fun registerWebPushDelegate(
-        webPushDelegate: WebPushDelegate,
-    ): WebPushHandler {
-        runtime.webPushController.setDelegate(GeckoWebPushDelegate(webPushDelegate))
-
-        if (webPushHandler == null) {
-            webPushHandler = GeckoWebPushHandler(runtime)
-        }
-
-        return requireNotNull(webPushHandler)
     }
 
     /**

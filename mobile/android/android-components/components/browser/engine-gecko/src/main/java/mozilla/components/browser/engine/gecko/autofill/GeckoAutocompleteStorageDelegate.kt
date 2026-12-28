@@ -33,48 +33,58 @@ class GeckoAutocompleteStorageDelegate(
     private val loginStorageDelegate: LoginStorageDelegate,
 ) : Autocomplete.StorageDelegate {
 
+    @Suppress("TooGenericExceptionCaught")
     override fun onAddressFetch(): GeckoResult<Array<Autocomplete.Address>>? {
         val result = GeckoResult<Array<Autocomplete.Address>>()
 
         @OptIn(DelicateCoroutinesApi::class)
         GlobalScope.launch(IO) {
-            val addresses = creditCardsAddressesStorageDelegate.onAddressesFetch()
-                .map { it.toAutocompleteAddress() }
-                .toTypedArray()
+            try {
+                val addresses = creditCardsAddressesStorageDelegate.onAddressesFetch()
+                    .map { it.toAutocompleteAddress() }
+                    .toTypedArray()
 
-            result.complete(addresses)
+                result.complete(addresses)
+            } catch (e: Throwable) {
+                result.completeExceptionally(e)
+            }
         }
 
         return result
     }
 
+    @Suppress("TooGenericExceptionCaught")
     override fun onCreditCardFetch(): GeckoResult<Array<Autocomplete.CreditCard>> {
         val result = GeckoResult<Array<Autocomplete.CreditCard>>()
 
         @OptIn(DelicateCoroutinesApi::class)
         GlobalScope.launch(IO) {
-            val key = creditCardsAddressesStorageDelegate.getOrGenerateKey()
+            try {
+                val key = creditCardsAddressesStorageDelegate.getOrGenerateKey()
 
-            val creditCards = creditCardsAddressesStorageDelegate.onCreditCardsFetch()
-                .mapNotNull {
-                    val plaintextCardNumber =
-                        creditCardsAddressesStorageDelegate.decrypt(key, it.encryptedCardNumber)?.number
+                val creditCards = creditCardsAddressesStorageDelegate.onCreditCardsFetch()
+                    .mapNotNull {
+                        val plaintextCardNumber =
+                            creditCardsAddressesStorageDelegate.decrypt(key, it.encryptedCardNumber)?.number
 
-                    if (plaintextCardNumber == null) {
-                        null
-                    } else {
-                        Autocomplete.CreditCard.Builder()
-                            .guid(it.guid)
-                            .name(it.billingName)
-                            .number(plaintextCardNumber)
-                            .expirationMonth(it.expiryMonth.toString())
-                            .expirationYear(it.expiryYear.toString())
-                            .build()
+                        if (plaintextCardNumber == null) {
+                            null
+                        } else {
+                            Autocomplete.CreditCard.Builder()
+                                .guid(it.guid)
+                                .name(it.billingName)
+                                .number(plaintextCardNumber)
+                                .expirationMonth(it.expiryMonth.toString())
+                                .expirationYear(it.expiryYear.toString())
+                                .build()
+                        }
                     }
-                }
-                .toTypedArray()
+                    .toTypedArray()
 
-            result.complete(creditCards)
+                result.complete(creditCards)
+            } catch (e: Throwable) {
+                result.completeExceptionally(e)
+            }
         }
 
         return result
@@ -91,18 +101,23 @@ class GeckoAutocompleteStorageDelegate(
         loginStorageDelegate.onLoginSave(login.toLoginEntry())
     }
 
+    @Suppress("TooGenericExceptionCaught")
     override fun onLoginFetch(domain: String): GeckoResult<Array<Autocomplete.LoginEntry>> {
         val result = GeckoResult<Array<Autocomplete.LoginEntry>>()
 
         @OptIn(DelicateCoroutinesApi::class)
         GlobalScope.launch(IO) {
-            val storedLogins = loginStorageDelegate.onLoginFetch(domain)
+            try {
+                val storedLogins = loginStorageDelegate.onLoginFetch(domain)
 
-            val logins = storedLogins.await()
-                .map { it.toLoginEntry() }
-                .toTypedArray()
+                val logins = storedLogins.await()
+                    .map { it.toLoginEntry() }
+                    .toTypedArray()
 
-            result.complete(logins)
+                result.complete(logins)
+            } catch (e: Throwable) {
+                result.completeExceptionally(e)
+            }
         }
 
         return result

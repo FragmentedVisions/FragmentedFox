@@ -18,7 +18,6 @@ import mozilla.components.browser.engine.gecko.ext.isExcludedForTrackingProtecti
 import mozilla.components.browser.engine.gecko.fetch.toResponse
 import mozilla.components.browser.engine.gecko.media.GeckoMediaDelegate
 import mozilla.components.browser.engine.gecko.mediasession.GeckoMediaSessionDelegate
-import mozilla.components.browser.engine.gecko.pageextraction.intoPageExtractionError
 import mozilla.components.browser.engine.gecko.permission.GeckoPermissionRequest
 import mozilla.components.browser.engine.gecko.prompt.GeckoPromptDelegate
 import mozilla.components.browser.engine.gecko.translate.GeckoTranslateSessionDelegate
@@ -37,9 +36,6 @@ import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.history.HistoryTrackingDelegate
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.concept.engine.manifest.WebAppManifestParser
-import mozilla.components.concept.engine.pageextraction.ContentParams
-import mozilla.components.concept.engine.pageextraction.PageExtractionError
-import mozilla.components.concept.engine.pageextraction.PageMetadata
 import mozilla.components.concept.engine.request.RequestInterceptor
 import mozilla.components.concept.engine.request.RequestInterceptor.InterceptionResponse
 import mozilla.components.concept.engine.translate.TranslationError
@@ -72,7 +68,6 @@ import mozilla.components.support.utils.DownloadUtils.makePdfContentDisposition
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.ContentBlocking
-import org.mozilla.geckoview.ExperimentalGeckoViewApi
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
@@ -83,7 +78,6 @@ import org.mozilla.geckoview.GeckoSession.APP_LINK_LAUNCH_TYPE_WARM
 import org.mozilla.geckoview.GeckoSession.NavigationDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
-import org.mozilla.geckoview.PageExtractionController
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 import java.security.cert.X509Certificate
@@ -852,67 +846,6 @@ class GeckoEngineSession(
             onException(throwable.intoTranslationError())
             GeckoResult()
         })
-    }
-
-    /**
-     * See [EngineSession.getPageContent]
-     */
-    @OptIn(ExperimentalGeckoViewApi::class)
-    override fun getPageContent(
-        options: ContentParams,
-        onResult: (String) -> Unit,
-        onException: (Throwable) -> Unit,
-    ) {
-        val geckoViewOptions = PageExtractionController.ContentParams(
-            options.removeBoilerplate,
-        )
-        geckoSession.sessionPageExtractor.getPageContent(geckoViewOptions)
-            .then(
-                { content ->
-                    if (content == null) {
-                        onException(PageExtractionError.UnexpectedNull())
-                        return@then GeckoResult()
-                    }
-                    onResult(content)
-                    GeckoResult<Unit>()
-                },
-                { error ->
-                    onException(error.intoPageExtractionError())
-                    GeckoResult()
-                },
-            )
-    }
-
-    /**
-     * See [EngineSession.getPageMetadata]
-     */
-    @OptIn(ExperimentalGeckoViewApi::class)
-    override fun getPageMetadata(
-        onResult: (PageMetadata) -> Unit,
-        onException: (Throwable) -> Unit,
-    ) {
-        geckoSession.sessionPageExtractor.pageMetadata
-            .then(
-                { metadata ->
-                    if (metadata == null) {
-                        onException(PageExtractionError.UnexpectedNull())
-                        return@then GeckoResult()
-                    }
-                    onResult(
-                        PageMetadata(
-                            structuredDataTypes = metadata.structuredDataTypes.toList(),
-                            wordCount = metadata.wordCount,
-                            language = metadata.language,
-                            isReaderable = metadata.isReaderable,
-                        ),
-                    )
-                    GeckoResult<Unit>()
-                },
-                { error ->
-                    onException(error.intoPageExtractionError())
-                    GeckoResult()
-                },
-            )
     }
 
     /**

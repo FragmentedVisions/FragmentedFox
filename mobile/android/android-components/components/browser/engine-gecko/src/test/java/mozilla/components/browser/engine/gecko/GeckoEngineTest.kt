@@ -108,7 +108,6 @@ import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_UNEX
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_USER_CANCELED
 import org.mozilla.geckoview.WebExtensionController
 import org.mozilla.geckoview.WebNotification
-import org.mozilla.geckoview.WebPushController
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import java.io.IOException
@@ -3285,22 +3284,6 @@ class GeckoEngineTest {
         engine.registerWebNotificationDelegate(mock())
 
         verify(runtime).webNotificationDelegate = any()
-    }
-
-    @Test
-    fun `registerWebPushDelegate sets delegate and returns same handler`() {
-        val runtime = mock<GeckoRuntime>()
-        val controller: WebPushController = mock()
-        val engine = GeckoEngine(context, runtime = runtime)
-
-        whenever(runtime.webPushController).thenReturn(controller)
-
-        val handler1 = engine.registerWebPushDelegate(mock())
-        val handler2 = engine.registerWebPushDelegate(mock())
-
-        verify(controller, times(2)).setDelegate(any())
-
-        assert(handler1 == handler2)
     }
 
     @Test

@@ -10,6 +10,9 @@ abstract class SettingUpdater<T> {
      */
     var enabled: Boolean = false
         set(value) {
+            if (field == value) {
+                return
+            }
             if (value) {
                 updateValue()
                 registerForUpdates()

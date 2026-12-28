@@ -96,16 +96,20 @@ class TabHistoryDialogFragment : BottomSheetDialogFragment() {
         }
 
         requireComponents.core.store.flowScoped(viewLifecycleOwner, Dispatchers.Main) { flow ->
-            flow.mapNotNull { state -> state.findCustomTabOrSelectedTab(customTabSessionId)?.content?.history }
+            flow.mapNotNull { state ->
+                state.findCustomTabOrSelectedTab(customTabSessionId)?.let {
+                    it.content.history to it.content.private
+                }
+            }
                 .distinctUntilChanged()
-                .collect { historyState ->
-                    tabHistoryView.updateState(historyState)
+                .collect { (historyState, isPrivate) ->
+                    tabHistoryView.updateState(historyState, isPrivate)
                 }
         }
     }
 
     private fun expand() {
-        (dialog as BottomSheetDialog).behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        (dialog as? BottomSheetDialog)?.behavior?.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
     companion object {

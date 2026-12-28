@@ -26,8 +26,9 @@ import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStor
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.RecentlyClosedTabs
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
-import org.mozilla.fenix.components.appstate.AppAction
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.databinding.FragmentRecentlyClosedTabsBinding
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.openToBrowser
@@ -89,11 +90,11 @@ class RecentlyClosedFragment :
                 true
             }
             R.id.open_history_in_new_tabs_multi_select -> {
-                recentlyClosedController.handleOpen(selectedTabs)
+                recentlyClosedController.handleOpen(selectedTabs, BrowsingMode.Normal)
                 true
             }
             R.id.open_history_in_private_tabs_multi_select -> {
-                recentlyClosedController.handleOpen(selectedTabs)
+                recentlyClosedController.handleOpen(selectedTabs, BrowsingMode.Private)
                 true
             }
             // other options are not handled by this menu provider
@@ -127,7 +128,7 @@ class RecentlyClosedFragment :
             recentlyClosedTabsStorage = requireComponents.core.recentlyClosedTabsStorage.value,
             shareUseCases = requireComponents.useCases.shareUseCases,
             lifecycleScope = lifecycleScope,
-            openToBrowser = { url -> openItem(url) },
+            openToBrowser = { url, mode -> openItem(url, mode) },
         )
         recentlyClosedInteractor = RecentlyClosedFragmentInteractor(recentlyClosedController)
         _recentlyClosedFragmentView = RecentlyClosedFragmentView(
@@ -142,17 +143,13 @@ class RecentlyClosedFragment :
         _recentlyClosedFragmentView = null
     }
 
-    private fun openItem(url: String) {
-        requireComponents.appStore.dispatch(
-            AppAction.BrowsingModeManagerModeChanged(
-                mode =
-            requireComponents.appStore.state.mode,
-            ),
-        )
+    private fun openItem(url: String, mode: BrowsingMode) {
+        (activity as? HomeActivity)?.browsingModeManager?.mode = mode
         findNavController().openToBrowser()
         requireComponents.useCases.fenixBrowserUseCases.loadUrlOrSearch(
             searchTermOrURL = url,
             newTab = true,
+            private = mode.isPrivate,
         )
     }
 

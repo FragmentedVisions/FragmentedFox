@@ -35,7 +35,6 @@ enum class BrowserDirection(
     FromAddonDetailsFragment(R.id.addonDetailsFragment),
     FromAddonPermissionsDetailsFragment(R.id.addonPermissionsDetailFragment),
     FromTabManager(R.id.tabManagementFragment),
-    FromRecentlyClosed(R.id.recentlyClosedFragment),
     FromAddonsManagementFragment(R.id.addonsManagementFragment),
     FromTranslationsDialogFragment(R.id.translationsDialogFragment),
     FromDownloadLanguagesPreferenceFragment(R.id.downloadLanguagesPreferenceFragment),

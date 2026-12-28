@@ -21,7 +21,7 @@ import org.mozilla.fenix.utils.Settings
  * Includes an automatic font sizing toggle. When turned on, font sizing follows the Android device settings.
  * When turned off, the font sizing can be controlled manually within the app.
  */
-class AccessibilityFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class AccessibilityFragment : SettingsCardPreferenceFragment() {
 
     private val args by navArgs<AccessibilityFragmentArgs>()
 

@@ -35,7 +35,7 @@ import org.mozilla.fenix.utils.view.addToRadioGroup
  */
 
 @Suppress("TooManyFunctions")
-class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class CustomizationFragment : SettingsCardPreferenceFragment() {
     private lateinit var radioLightTheme: RadioButtonPreference
     private lateinit var radioDarkTheme: RadioButtonPreference
     private lateinit var radioAutoBatteryTheme: RadioButtonPreference

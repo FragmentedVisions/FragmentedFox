@@ -21,7 +21,7 @@ import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.launch
@@ -63,7 +63,7 @@ import com.google.android.material.R as materialR
  * Settings screen allowing users to manage their Firefox account and what data to sync through it.
  */
 @SuppressWarnings("TooManyFunctions", "LargeClass")
-class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class AccountSettingsFragment : SettingsCardPreferenceFragment() {
     private lateinit var accountManager: FxaAccountManager
     private lateinit var accountSettingsStore: AccountSettingsFragmentStore
     private lateinit var accountSettingsInteractor: AccountSettingsInteractor

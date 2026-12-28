@@ -28,7 +28,7 @@ import org.mozilla.fenix.utils.view.addToRadioGroup
  * User interactions with these preferences are persisted in [Settings] and may trigger
  * telemetry events via [CustomizeHome] metrics.
  */
-class HomeSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class HomeSettingsFragment : SettingsCardPreferenceFragment() {
 
     private val args by navArgs<HomeSettingsFragmentArgs>()
 

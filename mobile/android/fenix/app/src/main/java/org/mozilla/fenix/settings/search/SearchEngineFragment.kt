@@ -12,7 +12,7 @@ import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
 import androidx.preference.CheckBoxPreference
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import androidx.preference.SwitchPreferenceCompat
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.state.selectedOrDefaultPrivateSearchEngine
@@ -34,7 +34,8 @@ import org.mozilla.gecko.search.SearchWidgetProvider
 /**
  * Settings screen allowing users to configure the browser search functionality.
  */
-class SearchEngineFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class SearchEngineFragment : SettingsCardPreferenceFragment() {
+    override val attachNavigationChevrons: Boolean = true
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(

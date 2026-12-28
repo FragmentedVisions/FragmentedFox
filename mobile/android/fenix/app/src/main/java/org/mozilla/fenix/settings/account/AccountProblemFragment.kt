@@ -9,7 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import mozilla.components.concept.sync.AccountObserver
@@ -29,7 +29,7 @@ import org.mozilla.fenix.ext.showToolbar
 /**
  * Settings screen allowing users to choose what to do in case of problems with their Firefox account.
  */
-class AccountProblemFragment : PreferenceFragmentCompat(), AccountObserver, SystemInsetsPaddedFragment {
+class AccountProblemFragment : SettingsCardPreferenceFragment(), AccountObserver {
     private val args by navArgs<AccountProblemFragmentArgs>()
 
     private val signInClickListener = Preference.OnPreferenceClickListener {

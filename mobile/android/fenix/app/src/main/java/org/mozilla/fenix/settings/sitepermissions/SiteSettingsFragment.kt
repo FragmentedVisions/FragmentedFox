@@ -9,7 +9,7 @@ import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.Preference.OnPreferenceClickListener
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.color.MaterialColors
 import mozilla.components.browser.state.action.DefaultDesktopModeAction
@@ -31,7 +31,8 @@ import com.google.android.material.R as materialR
  * Screen for managing settings related to site permissions and content defaults.
  */
 @SuppressWarnings("TooManyFunctions")
-class SiteSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class SiteSettingsFragment : SettingsCardPreferenceFragment() {
+    override val attachNavigationChevrons: Boolean = true
 
     val args by navArgs<SiteSettingsFragmentArgs>()
 

@@ -209,7 +209,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
 
     @SuppressLint("RestrictedApi")
     override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> =
-        SettingsCardPreferenceAdapter(preferenceScreen, getPreferenceKey(R.string.pref_key_sign_in))
+        SettingsCardPreferenceAdapter(preferenceScreen, setOf(getPreferenceKey(R.string.pref_key_sign_in)))
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -287,7 +287,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             addItemDecoration(
                 SettingsCardDividerDecoration(
                     requireContext(),
-                    getPreferenceKey(R.string.pref_key_sign_in),
+                    setOf(getPreferenceKey(R.string.pref_key_sign_in)),
                 ),
             )
         }

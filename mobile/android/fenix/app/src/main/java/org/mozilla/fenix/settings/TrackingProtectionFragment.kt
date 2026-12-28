@@ -34,7 +34,8 @@ import org.mozilla.fenix.utils.view.addToRadioGroup
  * Displays the toggle for tracking protection, options for tracking protection policy and a button
  * to open info about the tracking protection [org.mozilla.fenix.settings.TrackingProtectionFragment].
  */
-class TrackingProtectionFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class TrackingProtectionFragment : SettingsCardPreferenceFragment() {
+    override val cardTopPaddingDp: Int = 0
     private val args by navArgs<TrackingProtectionFragmentArgs>()
 
     private val exceptionsClickListener = Preference.OnPreferenceClickListener {

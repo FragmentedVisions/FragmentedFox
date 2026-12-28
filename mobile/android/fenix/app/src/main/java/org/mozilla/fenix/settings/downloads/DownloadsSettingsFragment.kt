@@ -12,7 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlin.ifNullOrEmpty
 import org.mozilla.fenix.R
@@ -25,7 +25,7 @@ import org.mozilla.fenix.settings.scrollToPreferenceWithHighlight
 /**
  * A [androidx.preference.PreferenceFragmentCompat] that displays settings related to downloads.
  */
-class DownloadsSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class DownloadsSettingsFragment : SettingsCardPreferenceFragment() {
     private val logger = Logger("DownloadsSettingsFragment")
     private val args by navArgs<DownloadsSettingsFragmentArgs>()
     private lateinit var downloadLocationFormatter: DownloadLocationFormatter

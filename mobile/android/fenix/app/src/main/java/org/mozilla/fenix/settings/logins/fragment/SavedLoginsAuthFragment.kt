@@ -8,7 +8,7 @@ import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import androidx.preference.SwitchPreferenceCompat
 import mozilla.components.feature.autofill.preference.AutofillPreference
 import mozilla.components.service.fxa.SyncEngine
@@ -31,7 +31,13 @@ import org.mozilla.fenix.settings.requirePreference
  * Settings screen allowing users to configure the passwords manager functionality of the application.
  */
 @Suppress("TooManyFunctions")
-class SavedLoginsAuthFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class SavedLoginsAuthFragment : SettingsCardPreferenceFragment() {
+    override val chevronPreferenceKeys: Set<String>
+        get() = setOf(
+            getString(R.string.pref_key_save_logins_settings),
+            getString(R.string.pref_key_saved_logins),
+            getString(R.string.pref_key_login_exceptions),
+        )
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.logins_preferences, rootKey)

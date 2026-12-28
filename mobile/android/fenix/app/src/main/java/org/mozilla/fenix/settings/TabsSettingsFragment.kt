@@ -23,7 +23,7 @@ import org.mozilla.fenix.utils.view.addToRadioGroup
 /**
  * Lets the user customize auto closing tabs.
  */
-class TabsSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class TabsSettingsFragment : SettingsCardPreferenceFragment() {
     private lateinit var listRadioButton: RadioButtonPreference
     private lateinit var gridRadioButton: RadioButtonPreference
     private lateinit var radioManual: RadioButtonPreference

@@ -7,7 +7,7 @@ package org.mozilla.fenix.settings.deletebrowsingdata
 import android.os.Bundle
 import androidx.preference.CheckBoxPreference
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import androidx.preference.SwitchPreferenceCompat
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
@@ -20,7 +20,7 @@ import org.mozilla.fenix.settings.requirePreference
  * Settings screen allowing users to configure what browsing data to automatically delete when
  * choosing the Quit options in the main menu.
  */
-class DeleteBrowsingDataOnQuitFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class DeleteBrowsingDataOnQuitFragment : SettingsCardPreferenceFragment() {
 
     private val checkboxes by lazy {
         val context = requireContext()

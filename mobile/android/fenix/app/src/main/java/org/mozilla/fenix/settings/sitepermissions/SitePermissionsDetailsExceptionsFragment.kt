@@ -11,7 +11,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers.IO
@@ -46,7 +46,7 @@ import com.google.android.material.R as materialR
  * Settings screen allowing users to manage the status of all browser permissions.
  */
 @SuppressWarnings("TooManyFunctions")
-class SitePermissionsDetailsExceptionsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class SitePermissionsDetailsExceptionsFragment : SettingsCardPreferenceFragment() {
     @VisibleForTesting
     internal lateinit var sitePermissions: SitePermissions
 

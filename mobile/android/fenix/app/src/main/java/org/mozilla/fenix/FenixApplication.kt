@@ -230,9 +230,11 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
 
             // [TIMER] Record the end of the `PerfStartup.applicationOnCreate` metric. Note that
             // glean will queue this if the backend is still starting up.
-            val stop = SystemClock.elapsedRealtimeNanos()
-            val durationMillis = TimeUnit.NANOSECONDS.toMillis(stop - start)
-            PerfStartup.applicationOnCreate.accumulateSamples(listOf(durationMillis))
+            if (BuildConfig.TELEMETRY) {
+                val stop = SystemClock.elapsedRealtimeNanos()
+                val durationMillis = TimeUnit.NANOSECONDS.toMillis(stop - start)
+                PerfStartup.applicationOnCreate.accumulateSamples(listOf(durationMillis))
+            }
         }
     }
 
@@ -362,7 +364,9 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         registerActivityLifecycleCallbacks(MarkersActivityLifecycleCallbacks(components.core.engine))
 
         components.appStartReasonProvider.registerInAppOnCreate(this)
-        components.startupActivityLog.registerInAppOnCreate(this)
+        if (BuildConfig.TELEMETRY) {
+            components.startupActivityLog.registerInAppOnCreate(this)
+        }
         components.appLinkIntentLaunchTypeProvider.registerInAppOnCreate(this)
 
         initVisualCompletenessQueueAndQueueTasks()
@@ -517,7 +521,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
     @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage
     private fun queueCollectProcessExitInfo(queue: RunWhenReadyQueue) =
         runOnVisualCompleteness(queue) {
-            if (SDK_INT >= Build.VERSION_CODES.R && components.settings.isTelemetryEnabled) {
+            if (BuildConfig.TELEMETRY && SDK_INT >= Build.VERSION_CODES.R && components.settings.isTelemetryEnabled) {
                 GlobalScope.launch(IO) {
                     ApplicationExitInfoMetrics.recordProcessExits(applicationContext)
                 }
@@ -650,19 +654,10 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                     AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
                 )
             }
-            // First run of app no default set, set the default to Follow System for 28+ and Normal Mode otherwise
+            // First run of app with no theme saved: default to dark theme to match customization_preferences.xml.
             else -> {
-                if (SDK_INT >= Build.VERSION_CODES.P) {
-                    AppCompatDelegate.setDefaultNightMode(
-                        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-                    )
-                    settings.shouldFollowDeviceTheme = true
-                } else {
-                    AppCompatDelegate.setDefaultNightMode(
-                        AppCompatDelegate.MODE_NIGHT_NO,
-                    )
-                    settings.shouldUseLightTheme = true
-                }
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+                settings.shouldUseDarkTheme = true
             }
         }
     }

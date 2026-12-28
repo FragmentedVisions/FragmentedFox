@@ -87,7 +87,6 @@ import org.mozilla.fenix.GleanMetrics.AppIcon
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.Metrics
 import org.mozilla.fenix.GleanMetrics.NativeShareSheet
-import org.mozilla.fenix.GleanMetrics.SplashScreen
 import org.mozilla.fenix.GleanMetrics.StartOnHome
 import org.mozilla.fenix.addons.ExtensionsProcessDisabledBackgroundController
 import org.mozilla.fenix.addons.ExtensionsProcessDisabledForegroundController
@@ -150,12 +149,6 @@ import org.mozilla.fenix.perf.StartupTypeTelemetry
 import org.mozilla.fenix.session.PrivateNotificationService
 import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.shortcut.NewTabShortcutIntentProcessor.Companion.ACTION_OPEN_PRIVATE_TAB
-import org.mozilla.fenix.splashscreen.ApplyExperimentsOperation
-import org.mozilla.fenix.splashscreen.DefaultExperimentsOperationStorage
-import org.mozilla.fenix.splashscreen.DefaultSplashScreenStorage
-import org.mozilla.fenix.splashscreen.FetchExperimentsOperation
-import org.mozilla.fenix.splashscreen.SplashScreenManager
-import org.mozilla.fenix.splashscreen.SplashScreenOperation
 import org.mozilla.fenix.tabhistory.TabHistoryDialogFragment
 import org.mozilla.fenix.theme.DefaultThemeManager
 import org.mozilla.fenix.theme.StatusBarColorManager
@@ -320,7 +313,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
     private var actionMode: ActionMode? = null
 
     private val startupPathProvider: StartupPathProvider = DefaultStartupPathProvider()
-    private lateinit var startupTypeTelemetry: StartupTypeTelemetry
+    private var startupTypeTelemetry: StartupTypeTelemetry? = null
 
     private val onBackPressedCallback = object : UserInteractionOnBackPressedCallback(
         fragmentManager = supportFragmentManager,
@@ -346,6 +339,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
 
         override fun handleOnBackStarted(backEvent: BackEventCompat) {
             if (shouldUsePredictiveBackLongPress() && isButtonPress(backEvent)) {
+                backLongPressJob?.cancel()
                 backLongPressJob = lifecycleScope.launch {
                     delay(ViewConfiguration.getLongPressTimeout().toLong())
                     handleBackLongPress()
@@ -407,27 +401,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
                 settings.shouldShowOnboarding(fenixOnboarding.userHasBeenOnboarded())
             }
 
-        SplashScreenManager(
-            splashScreenOperation = createSplashScreenOperation(),
-            scope = lifecycleScope,
-            splashScreenTimeout = FxNimbus.features.splashScreen.value().maximumDurationMs.toLong(),
-            storage = DefaultSplashScreenStorage(components.settings),
-            showSplashScreen = { installSplashScreen().setKeepOnScreenCondition(it) },
-            onSplashScreenFinished = { result ->
-                // Before the splashscreen ends the application has a different theme not supporting edge to edge.
-                EdgeToEdgeFragmentLifecycleCallbacks.register(supportFragmentManager, window)
-
-                if (result.sendTelemetry) {
-                    SplashScreen.firstLaunchExtended.record(
-                        SplashScreen.FirstLaunchExtendedExtra(dataFetched = result.wasDataFetched),
-                    )
-                }
-
-                if (savedInstanceState == null && shouldShowOnboarding) {
-                    navHost.navController.navigate(NavGraphDirections.actionGlobalOnboarding())
-                }
-            },
-        ).showSplashScreen()
+        installSplashScreen()
+        EdgeToEdgeFragmentLifecycleCallbacks.register(supportFragmentManager, window)
 
         lifecycleScope.launch {
             val debugSettingsRepository = DefaultDebugSettingsRepository(
@@ -485,6 +460,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             } else {
                 StartOnHome.enterHomeScreen.record(NoExtras())
             }
+        } else if (savedInstanceState == null) {
+            navHost.navController.navigate(NavGraphDirections.actionGlobalOnboarding())
         }
 
         // This will record an event in Nimbus' internal event store. Used for behavioral targeting
@@ -540,13 +517,13 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
 
         if (BuildConfig.TELEMETRY) {
             captureSnapshotTelemetryMetrics()
+            startupTelemetryOnCreateCalled(intent.toSafeIntent())
+            startupTypeTelemetry = StartupTypeTelemetry(components.startupStateProvider, startupPathProvider).apply {
+                attachOnHomeActivityOnCreate(lifecycle)
+            }
         }
 
-        startupTelemetryOnCreateCalled(intent.toSafeIntent())
         startupPathProvider.attachOnActivityOnCreate(lifecycle, intent)
-        startupTypeTelemetry = StartupTypeTelemetry(components.startupStateProvider, startupPathProvider).apply {
-            attachOnHomeActivityOnCreate(lifecycle)
-        }
 
         components.core.requestInterceptor.setNavigationController(navHost.navController)
 
@@ -743,16 +720,18 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
         components.settings.shouldReturnToBrowser =
             components.core.store.state.getNormalOrPrivateTabs(private = false).isNotEmpty()
 
-        lifecycleScope.launch(IO) {
-            val desktopFolders = DesktopFolders(
-                applicationContext,
-                showMobileRoot = false,
-            )
-            components.settings.desktopBookmarksSize = desktopFolders.count()
+        if (BuildConfig.TELEMETRY) {
+            lifecycleScope.launch(IO) {
+                val desktopFolders = DesktopFolders(
+                    applicationContext,
+                    showMobileRoot = false,
+                )
+                components.settings.desktopBookmarksSize = desktopFolders.count()
 
-            components.settings.mobileBookmarksSize = components.core.bookmarksStorage.countBookmarksInTrees(
-                listOf(BookmarkRoot.Mobile.id),
-            ).toInt()
+                components.settings.mobileBookmarksSize = components.core.bookmarksStorage.countBookmarksInTrees(
+                    listOf(BookmarkRoot.Mobile.id),
+                ).toInt()
+            }
         }
 
         super.onPause()
@@ -1061,6 +1040,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
         if (shouldUseCustomBackLongPress() && keyCode == KeyEvent.KEYCODE_BACK &&
             !shouldUsePredictiveBackLongPress()
         ) {
+            backLongPressJob?.cancel()
             backLongPressJob = lifecycleScope.launch {
                 delay(ViewConfiguration.getLongPressTimeout().toLong())
                 handleBackLongPress()
@@ -1149,22 +1129,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             return it.getBooleanExtra(START_IN_RECENTS_SCREEN, false)
         }
         return false
-    }
-
-    private fun createSplashScreenOperation(): SplashScreenOperation {
-        val nimbusOperation = if (FxNimbus.features.splashScreen.value().offTrainOnboarding) {
-            ApplyExperimentsOperation(
-                storage = DefaultExperimentsOperationStorage(components.settings),
-                nimbus = components.nimbus.sdk,
-            )
-        } else {
-            FetchExperimentsOperation(
-                storage = DefaultExperimentsOperationStorage(components.settings),
-                nimbus = components.nimbus.sdk,
-            )
-        }
-
-        return nimbusOperation
     }
 
     private fun setupTheme() {

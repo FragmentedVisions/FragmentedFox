@@ -122,7 +122,7 @@ class DefaultHistoryMetadataService(
             }
 
             val viewTimeObservation = HistoryMetadataObservation.ViewTimeObservation(
-                viewTime = (now - lastAccess).toInt(),
+                viewTime = (now - lastAccess).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
             )
             try {
                 storage.noteHistoryMetadataObservation(key, viewTimeObservation)

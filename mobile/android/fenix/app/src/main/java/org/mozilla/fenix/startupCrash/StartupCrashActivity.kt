@@ -37,8 +37,7 @@ class StartupCrashActivity : AppCompatActivity() {
     }
 
     private fun restartFenix() {
-        val restartIntent = packageManager.getLaunchIntentForPackage(packageName)
-        startActivity(restartIntent)
+        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
         // Kill the existing process to ensure we get a clean start of the application
         Process.killProcess(Process.myPid())
     }

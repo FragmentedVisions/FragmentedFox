@@ -20,7 +20,6 @@ import android.os.IBinder
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.SupervisorJob
 import mozilla.components.support.base.log.Log
 import mozilla.components.support.utils.ext.stopForegroundCompat
 import org.mozilla.fenix.R
@@ -56,7 +55,6 @@ class ProfilerService : Service() {
         const val IS_PROFILER_ACTIVE = "isActive"
     }
 
-    private val serviceJob = SupervisorJob()
     private val notificationsDelegate by lazy {
         components.notificationsDelegate
     }
@@ -90,7 +88,6 @@ class ProfilerService : Service() {
     }
 
     override fun onDestroy() {
-        serviceJob.cancel()
         stateReceiver?.let { receiver ->
             applicationContext.unregisterReceiver(receiver)
             stateReceiver = null

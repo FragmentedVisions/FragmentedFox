@@ -67,7 +67,7 @@ class DownloadLanguagesFeature(
 
     override fun stop() {
         connectivityManager = null
-        wifiConnectionMonitor.stop()
         removeWifiConnectedListener()
+        wifiConnectionMonitor.stop()
     }
 }

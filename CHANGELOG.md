@@ -13,15 +13,21 @@ Changes currently on `NonStable--test` that have not been built into an APK yet.
 - **Stopped unused background list updates and pings:** Turned off Safe Browsing malware, phishing, and harmful-addon list downloads that were still running despite Safe Browsing being disabled (tracker, cryptomining, and fingerprinting protection lists stay enabled). Also turned off daily Mozilla system add-on update pings to `aus5.mozilla.org` (regular extension installs and updates from `addons.mozilla.org` still work normally).
 - **Disabled `window.dump()` in release builds:** Turned off the non-standard `browser.dom.window.dump.enabled` API exposed to engine code.
 - **Accurate Private Browsing certificate warnings:** Fixed the engine's certificate-override check to use the ASCII hostname and the tab's origin attributes so security-exception status matches Private Browsing and IDN domains accurately.
+- **Private tab history & Recently Closed privacy fixes:** Stopped private tab history favicons from being cached to disk or fetched over non-private connections. Fixed multi-select "Open in private tab" and "Open in new tab" in Recently Closed so they open tabs in the mode you actually picked instead of the current mode, and stopped private tab closes from waking the recently closed database.
 
 ### Fixes & Improvements
 
 - **Engine bridge leak, race, and crash fixes:** Made coroutine waits on `GeckoResult` properly cancellable, closed unused popup extension sessions when rejected, replaced unsafe non-null assertions in extension management callbacks with proper error handling, prevented hanging autofill fetches on storage errors, cancelled timed-out engine fetch requests, guarded duplicate certificate prompt completions, prevented scroll listener races and leaks on tab switches, and avoided redundant setting listener re-registrations.
 - **GeckoView stability fixes:** Fixed an observer leak when opening a new session is denied or fails, guarded null window state when saving a page to PDF, handled missing or failed PDF-save responses cleanly instead of hanging, and guarded null Android content cursors in file pickers.
+- **Startup, dark theme & WiFi monitor fixes:** Fixed first launch defaulting to system/light theme instead of dark theme, stopped unnecessary startup and background-pause work when telemetry and remote experiments are off, fixed WiFi monitoring thread-safety races and cross-feature listener wipeouts, clamped history view-time calculations against integer overflow, cancelled overlapping back long-press jobs, and guarded null launch intents during crash restarts.
+- **Recently Closed & Tab History reliability:** Serialized recently closed storage writes to prevent race conditions, handled corrupted database recovery safely, fixed list update ordering in Recently Closed, and guarded a nullable dialog cast in Tab History.
+- **Sub-settings redesign:** Extended the grouped rounded-card layout, inset dividers, header styling, and navigation chevrons from the main Settings screen across 17 sub-settings screens (Customize, Tabs, Site settings, Tracking Protection, Search, Homepage, Accessibility, Private browsing, Downloads, Delete on quit, Open links in apps, Logins, and Account).
+- **Home screen polish:** Unified Home cards, collections, shortcut circles, and the Privacy Report pill with flatter borders and matching rounded corners, tightened spacing between sections, improved section header hierarchy, added ripple feedback on shortcut taps, placed the Private Browsing notice in a cleaner card without the Mozilla help link, added spacing between recent tab titles and URLs, and opened the Add Shortcut dialog directly without an extra bottom sheet.
 
 ### Removed & Cleaned Up
 
 - Removed unused `webpush` and `pageextraction` bridge code and their tests from `engine-gecko` and `concept-engine`.
+- Removed leftover Mozilla Glean debug tools (`about:glean`), debug drawer telemetry middleware, unused `TelemetryMiddleware`, `RecordedNimbusContext` / background experiment fetching, unused `SplashScreenManager` startup wrapper, `MarketingNotificationHelper`, unused `Surface` enum, unused `ProfilerService` job, dead `BrowserDirection.FromRecentlyClosed`, and the single-option `AddShortcutBottomSheet`.
 
 ## v153.8.0-build62 (NonStable--test pre-release, 2026-12-27)
 

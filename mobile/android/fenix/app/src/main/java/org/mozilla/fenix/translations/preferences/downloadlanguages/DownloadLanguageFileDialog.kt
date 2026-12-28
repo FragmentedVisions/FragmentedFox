@@ -60,7 +60,7 @@ fun DownloadLanguageFileDialog(
     onConfirmDownload: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Dialog(onDismissRequest = {}) {
+    Dialog(onDismissRequest = onCancel) {
         Column(
             modifier = Modifier
                 .background(

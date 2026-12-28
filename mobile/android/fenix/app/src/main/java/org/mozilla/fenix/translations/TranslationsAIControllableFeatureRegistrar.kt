@@ -8,9 +8,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.ai.controls.AIFeatureRegistry
@@ -31,24 +30,17 @@ class TranslationsAIControllableFeatureRegistrar(
         super.onResume(owner)
 
         job = scope.launch {
-            browserStore.stateFlow
-                .distinctUntilChangedBy { it.translationEngine.isEngineSupported }
-                .onEach { state ->
-                    if (state.translationEngine.isEngineSupported != false) {
-                        val isFeatureRegistered = aiRegistry
-                            .getFeatures()
-                            .any { it.id == TranslationsAIControllableFeature.id }
-                        if (!isFeatureRegistered) {
-                            aiRegistry.register(
-                                TranslationsAIControllableFeature(
-                                    settings = translationsEnabledSettings,
-                                    browserStore = browserStore,
-                                ),
-                            )
-                        }
-                    }
-                }
+            val isSupported = browserStore.stateFlow
+                .mapNotNull { it.translationEngine.isEngineSupported }
                 .first()
+            if (isSupported && aiRegistry.getFeatures().none { it.id == TranslationsAIControllableFeature.id }) {
+                aiRegistry.register(
+                    TranslationsAIControllableFeature(
+                        settings = translationsEnabledSettings,
+                        browserStore = browserStore,
+                    ),
+                )
+            }
         }
     }
 

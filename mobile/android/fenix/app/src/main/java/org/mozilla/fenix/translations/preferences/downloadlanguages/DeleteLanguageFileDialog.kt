@@ -40,7 +40,7 @@ fun DeleteLanguageFileDialog(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onCancel,
         title = {
             val title: String? = if (isAllLanguagesItemType) {
                 stringResource(

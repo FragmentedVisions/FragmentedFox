@@ -23,8 +23,8 @@ import org.mozilla.fenix.R
 data class TranslationSwitchItem(
     val type: TranslationSettingsOption,
     val textLabel: String,
-    var isChecked: Boolean,
-    var isEnabled: Boolean = true,
+    val isChecked: Boolean,
+    val isEnabled: Boolean = true,
     val onStateChange: (TranslationSettingsOption, Boolean) -> Unit,
 )
 

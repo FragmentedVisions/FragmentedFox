@@ -68,7 +68,6 @@ class TranslationsBannerIntegration(
         flow.distinctUntilChangedBy { it.pageTranslationStatus.isTranslated }
             .collect {
                 if (it.pageTranslationStatus.isTranslated) {
-                    observeFullScreenMediaState()
                     getViewOrInflate().let { banner ->
                         banner.isVisible = true
                         banner.behavior = TranslationsBannerBehavior(
@@ -77,6 +76,7 @@ class TranslationsBannerIntegration(
                             isNavBarShown = settings.shouldUseExpandedToolbar,
                         )
                     }
+                    observeFullScreenMediaState()
                 } else {
                     closeBrowserFlowScope()
                     // Ensure we're not inflating the stub just to hide it.
@@ -86,17 +86,18 @@ class TranslationsBannerIntegration(
     }
 
     private fun observeFullScreenMediaState() {
+        closeBrowserFlowScope()
         browserFlowScope = browserStore.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.map { state -> state.selectedTab?.mediaSessionState }
                 .distinctUntilChangedBy { it?.fullscreen }
                 .collect { mediaSessionState ->
                     val isInFullScreen = mediaSessionState?.fullscreen == true
                     translationsBanner?.apply {
-                            isVisible = !isInFullScreen
-                            if (!isInFullScreen) {
-                                (behavior as TranslationsBannerBehavior).forceExpand(this)
-                            }
+                        isVisible = !isInFullScreen
+                        if (!isInFullScreen) {
+                            (behavior as? TranslationsBannerBehavior)?.forceExpand(this)
                         }
+                    }
                 }
         }
     }
@@ -110,7 +111,6 @@ class TranslationsBannerIntegration(
         translationsBanner?.apply {
             isVisible = false
             behavior = null
-            disposeComposition()
         }
     }
 

@@ -27,6 +27,7 @@ class DownloadLanguagesFeature(
     private val onDataSaverAndWifiChanged: (Boolean) -> Unit,
 ) : LifecycleAwareFeature {
 
+    @Volatile
     @VisibleForTesting
     internal var connectivityManager: ConnectivityManager? = null
 

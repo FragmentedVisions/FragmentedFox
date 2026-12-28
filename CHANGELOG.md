@@ -23,11 +23,14 @@ Changes currently on `NonStable--test` that have not been built into an APK yet.
 - **Recently Closed & Tab History reliability:** Serialized recently closed storage writes to prevent race conditions, handled corrupted database recovery safely, fixed list update ordering in Recently Closed, and guarded a nullable dialog cast in Tab History.
 - **Sub-settings redesign:** Extended the grouped rounded-card layout, inset dividers, header styling, and navigation chevrons from the main Settings screen across 17 sub-settings screens (Customize, Tabs, Site settings, Tracking Protection, Search, Homepage, Accessibility, Private browsing, Downloads, Delete on quit, Open links in apps, Logins, and Account).
 - **Home screen polish:** Unified Home cards, collections, shortcut circles, and the Privacy Report pill with flatter borders and matching rounded corners, tightened spacing between sections, improved section header hierarchy, added ripple feedback on shortcut taps, placed the Private Browsing notice in a cleaner card without the Mozilla help link, added spacing between recent tab titles and URLs, and opened the Add Shortcut dialog directly without an extra bottom sheet.
+- **Translations fixes:** Fixed translations in Custom Tabs, retrying failed language model downloads (instead of triggering a delete), deleting English when it is the only downloaded model, premature AI-control registration before engine support is known, blank/crashing translation banners on re-show or fullscreen exit, back-button dismissal on translation dialogs, dialog dismissal and Data Saver checkbox state bugs, stale download sizes when switching languages, and safe fragment navigation against double-taps.
 
 ### Removed & Cleaned Up
 
 - Removed unused `webpush` and `pageextraction` bridge code and their tests from `engine-gecko` and `concept-engine`.
 - Removed leftover Mozilla Glean debug tools (`about:glean`), debug drawer telemetry middleware, unused `TelemetryMiddleware`, `RecordedNimbusContext` / background experiment fetching, unused `SplashScreenManager` startup wrapper, `MarketingNotificationHelper`, unused `Surface` enum, unused `ProfilerService` job, dead `BrowserDirection.FromRecentlyClosed`, and the single-option `AddShortcutBottomSheet`.
+- Removed the dead `SetupChecklist` feature and unused `enableHomepageSearchBar` / `BrowserSimpleToolbar` code path (16 files, over 3,300 lines).
+- Removed unused AndroidX dependencies (`exifinterface`, `lifecycle-service`, `viewpager2`, unused Compose adaptive/window-size-class libraries), redundant `concept-tabstray` declaration, an unreferenced drawable, and extra JAR metadata files (`DebugProbesKt.bin`, `META-INF/AL2.0`, `META-INF/LGPL2.1`) from APK packaging.
 
 ## v153.8.0-build62 (NonStable--test pre-release, 2026-12-27)
 

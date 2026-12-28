@@ -73,7 +73,7 @@ pref("browser.chrome.toolbar_tips", false);
 // $ adb shell stop
 // $ adb shell setprop log.redirect-stdio true
 // $ adb shell start
-pref("browser.dom.window.dump.enabled", true);
+pref("browser.dom.window.dump.enabled", false);
 
 // Default to ~/Downloads (bug 437954)
 pref("browser.download.folderList", 1);
@@ -104,11 +104,11 @@ pref("browser.meta_refresh_when_inactive.disabled", true);
 // The download protection UI is not implemented yet (bug 1239094).
 pref("browser.safebrowsing.downloads.enabled", false);
 
-pref("browser.safebrowsing.features.harmfuladdon.update", true);
+pref("browser.safebrowsing.features.harmfuladdon.update", false);
 pref("browser.safebrowsing.features.cryptomining.update", true);
 pref("browser.safebrowsing.features.fingerprinting.update", true);
-pref("browser.safebrowsing.features.malware.update", true);
-pref("browser.safebrowsing.features.phishing.update", true);
+pref("browser.safebrowsing.features.malware.update", false);
+pref("browser.safebrowsing.features.phishing.update", false);
 pref("browser.safebrowsing.features.trackingAnnotation.update", true);
 pref("browser.safebrowsing.features.trackingProtection.update", true);
 
@@ -230,8 +230,8 @@ pref("extensions.manifestV2.actionsPopupURLRestricted", true);
 pref("extensions.strictCompatibility", false);
 
 // Allow system add-on updates (bug 1260213)
-pref("extensions.systemAddon.update.enabled", true);
-pref("extensions.systemAddon.update.url", "https://aus5.mozilla.org/update/3/SystemAddons/%VERSION%/%BUILD_ID%/%BUILD_TARGET%/%LOCALE%/%CHANNEL%/%OS_VERSION%/%DISTRIBUTION%/%DISTRIBUTION_VERSION%/update.xml");
+pref("extensions.systemAddon.update.enabled", false);
+pref("extensions.systemAddon.update.url", "");
 
 // Enable the EnvironmentAddonBuilder collecting the Glean
 // activeAddons/theme/GMPlugins metrics.

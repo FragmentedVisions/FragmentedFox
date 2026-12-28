@@ -279,6 +279,13 @@ android {
                 useLegacyPackaging = true
             }
         }
+        resources {
+            excludes += [
+                "DebugProbesKt.bin",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+            ]
+        }
     }
 
     buildFeatures {
@@ -435,7 +442,6 @@ dependencies {
     implementation project(':components:concept-menu')
     implementation project(':components:concept-storage')
     implementation project(':components:concept-sync')
-    implementation project(':components:concept-tabstray')
     implementation project(':components:concept-toolbar')
     implementation project(':components:browser-domains')
     implementation project(':components:browser-icons')
@@ -522,11 +528,6 @@ dependencies {
     implementation libs.androidx.compose.foundation
     implementation libs.androidx.compose.material.icons
     implementation libs.androidx.compose.material3
-    implementation libs.androidx.compose.material3.adaptive
-    implementation libs.androidx.compose.material3.adaptivelayout
-    implementation libs.androidx.compose.material3.adaptivenavigation
-    implementation libs.androidx.compose.material3.adaptivenavigationsuite
-    implementation libs.androidx.compose.material3.windowsizeclass
     implementation libs.androidx.compose.ui
     implementation libs.androidx.compose.ui.tooling.preview
     implementation libs.androidx.constraintlayout
@@ -537,14 +538,12 @@ dependencies {
     implementation libs.androidx.datastore
     implementation libs.androidx.datastore.preferences
     implementation libs.androidx.emoji2
-    implementation libs.androidx.exifinterface
     implementation libs.androidx.fragment
     implementation libs.androidx.fragment.compose
     implementation libs.androidx.lifecycle.common
     implementation libs.androidx.lifecycle.livedata
     implementation libs.androidx.lifecycle.process
     implementation libs.androidx.lifecycle.runtime
-    implementation libs.androidx.lifecycle.service
     implementation libs.androidx.lifecycle.viewmodel
     implementation libs.androidx.navigation.compose
     implementation libs.androidx.navigation.fragment
@@ -557,7 +556,6 @@ dependencies {
     implementation libs.androidx.recyclerview
     implementation libs.androidx.swiperefreshlayout
     implementation libs.androidx.transition
-    implementation libs.androidx.viewpager2
     implementation libs.androidx.work.runtime
     implementation libs.google.material
     implementation libs.kotlinx.coroutines

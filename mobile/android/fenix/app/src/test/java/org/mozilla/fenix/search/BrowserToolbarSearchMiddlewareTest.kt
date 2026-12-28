@@ -891,18 +891,6 @@ class BrowserToolbarSearchMiddlewareTest {
     }
 
     @Test
-    fun `WHEN about glean is searched THEN navigate to glean debug tools fragment`() {
-        val captorMiddleware = CaptureActionsMiddleware<AppState, AppAction>()
-        val appStore = AppStore(middlewares = listOf(captorMiddleware))
-        val (_, store) = buildMiddlewareAndAddToStore(appStore = appStore)
-
-        store.dispatch(CommitUrl("about:glean"))
-
-        verify { navController.navigate(NavGraphDirections.actionGlobalGleanDebugToolsFragment()) }
-        captorMiddleware.assertLastAction(SearchEnded::class) {}
-    }
-
-    @Test
     fun `WHEN mozilla manifesto URL is searched THEN navigate to mozilla manifesto page`() {
         val manifestoUrl = SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.MANIFESTO)
         val captorMiddleware = CaptureActionsMiddleware<AppState, AppAction>()

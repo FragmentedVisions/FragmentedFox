@@ -40,5 +40,4 @@ enum class BrowserDirection(
     FromTranslationsDialogFragment(R.id.translationsDialogFragment),
     FromDownloadLanguagesPreferenceFragment(R.id.downloadLanguagesPreferenceFragment),
     FromMenuDialogFragment(R.id.menuDialogFragment),
-    FromGleanDebugToolsFragment(R.id.gleanDebugToolsFragment),
 }

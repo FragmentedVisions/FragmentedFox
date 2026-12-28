@@ -229,12 +229,6 @@ class BrowserToolbarSearchMiddleware(
                 browserStore.dispatch(EngagementFinished(abandoned = false))
             }
 
-            "about:glean" -> {
-                navController.navigate(
-                    NavGraphDirections.actionGlobalGleanDebugToolsFragment(),
-                )
-            }
-
             "moz://a" -> openSearchOrUrl(
                 SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.MANIFESTO),
                 navController,

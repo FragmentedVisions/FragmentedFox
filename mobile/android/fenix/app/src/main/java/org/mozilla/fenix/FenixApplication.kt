@@ -85,7 +85,6 @@ import org.mozilla.fenix.GleanMetrics.AndroidAutofill
 import org.mozilla.fenix.GleanMetrics.Browser
 import org.mozilla.fenix.GleanMetrics.CreditCards
 import org.mozilla.fenix.GleanMetrics.CustomizeHome
-import org.mozilla.fenix.GleanMetrics.Events.marketingNotificationAllowed
 import org.mozilla.fenix.GleanMetrics.GenaiAiControls
 import org.mozilla.fenix.GleanMetrics.Logins
 import org.mozilla.fenix.GleanMetrics.Metrics
@@ -99,7 +98,6 @@ import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.Core
 import org.mozilla.fenix.components.initializeGlean
 import org.mozilla.fenix.components.startMetricsIfEnabled
-import org.mozilla.fenix.experiments.maybeFetchExperiments
 import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.containsQueryParameters
@@ -108,7 +106,6 @@ import org.mozilla.fenix.ext.isKnownSearchDomain
 import org.mozilla.fenix.lifecycle.StoreLifecycleObserver
 import org.mozilla.fenix.lifecycle.VisibilityLifecycleObserver
 import org.mozilla.fenix.nimbus.FxNimbus
-import org.mozilla.fenix.onboarding.MARKETING_CHANNEL_ID
 import org.mozilla.fenix.perf.ApplicationExitInfoMetrics
 import org.mozilla.fenix.perf.MarkersActivityLifecycleCallbacks
 import org.mozilla.fenix.perf.ProfilerMarkerFactProcessor
@@ -409,7 +406,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         queueIncrementNumberOfAppLaunches(queue)
         queueRestoreLocale(queue)
         queueStorageMaintenance(queue)
-        queueNimbusFetchInForeground(queue)
 
         queueCollectProcessExitInfo(queue)
     }
@@ -517,16 +513,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         components.core.passwordsStorage.registerStorageMaintenanceWorker()
         components.core.autofillStorage.registerStorageMaintenanceWorker()
     }
-
-    @OptIn(DelicateCoroutinesApi::class, ExperimentalAndroidComponentsApi::class) // GlobalScope usage
-    private fun queueNimbusFetchInForeground(queue: RunWhenReadyQueue) =
-        runOnVisualCompleteness(queue) {
-            GlobalScope.launch(IO) {
-                components.nimbus.sdk.maybeFetchExperiments(
-                    settings = components.settings,
-                )
-            }
-        }
 
     @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage
     private fun queueCollectProcessExitInfo(queue: RunWhenReadyQueue) =
@@ -834,9 +820,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
 
             val notificationManagerCompat = NotificationManagerCompat.from(applicationContext)
             notificationsAllowed.set(notificationManagerCompat.areNotificationsEnabledSafe())
-            marketingNotificationAllowed.set(
-                notificationManagerCompat.isNotificationChannelEnabled(MARKETING_CHANNEL_ID),
-            )
 
             ramMoreThanThreshold.set(isDeviceRamAboveThreshold)
             deviceTotalRam.set(deviceTotalRAM)

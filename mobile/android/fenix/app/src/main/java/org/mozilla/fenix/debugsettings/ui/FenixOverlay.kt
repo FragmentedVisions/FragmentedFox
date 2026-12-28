@@ -4,19 +4,14 @@
 
 package org.mozilla.fenix.debugsettings.ui
 
-import android.content.Intent
 import android.os.StrictMode
-import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
@@ -28,8 +23,6 @@ import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.storage.CreditCardsAddressesStorage
 import mozilla.components.concept.storage.LoginsStorage
-import mozilla.telemetry.glean.Glean
-import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.components
@@ -42,17 +35,12 @@ import org.mozilla.fenix.debugsettings.cfrs.CfrToolsPreferencesMiddleware
 import org.mozilla.fenix.debugsettings.cfrs.CfrToolsState
 import org.mozilla.fenix.debugsettings.cfrs.CfrToolsStore
 import org.mozilla.fenix.debugsettings.cfrs.DefaultCfrPreferencesRepository
-import org.mozilla.fenix.debugsettings.gleandebugtools.DefaultGleanDebugToolsStorage
-import org.mozilla.fenix.debugsettings.gleandebugtools.GleanDebugToolsMiddleware
-import org.mozilla.fenix.debugsettings.gleandebugtools.GleanDebugToolsState
-import org.mozilla.fenix.debugsettings.gleandebugtools.GleanDebugToolsStore
 import org.mozilla.fenix.debugsettings.logins.FakeLoginsStorage
 import org.mozilla.fenix.debugsettings.logins.LoginsTools
 import org.mozilla.fenix.debugsettings.navigation.DebugDrawerRoute
 import org.mozilla.fenix.debugsettings.store.DebugDrawerAction
 import org.mozilla.fenix.debugsettings.store.DebugDrawerNavigationMiddleware
 import org.mozilla.fenix.debugsettings.store.DebugDrawerStore
-import org.mozilla.fenix.debugsettings.store.DebugDrawerTelemetryMiddleware
 import org.mozilla.fenix.debugsettings.store.DrawerStatus
 import org.mozilla.fenix.debugsettings.tabs.TabGroupTools
 import org.mozilla.fenix.ext.components
@@ -96,28 +84,6 @@ fun FenixOverlay(
                 ),
             ),
         ),
-        gleanDebugToolsStore = GleanDebugToolsStore(
-            initialState = GleanDebugToolsState(
-                logPingsToConsoleEnabled = Glean.getLogPings(),
-                debugViewTag = Glean.getDebugViewTag() ?: "",
-            ),
-            middlewares = listOf(
-                GleanDebugToolsMiddleware(
-                    gleanDebugToolsStorage = DefaultGleanDebugToolsStorage(),
-                    clipboardHandler = context.components.clipboardHandler,
-                    openDebugView = { debugViewLink ->
-                        val intent = Intent(Intent.ACTION_VIEW)
-                        intent.data = debugViewLink.toUri()
-                        context.startActivity(intent)
-                    },
-                    showToast = stringResource(R.string.glean_debug_tools_send_ping_toast_message).let { template ->
-                        { pingType: String ->
-                            Toast.makeText(context, template.format(pingType), Toast.LENGTH_LONG).show()
-                        }
-                    },
-                ),
-            ),
-        ),
         loginsStorage = loginsStorage,
         addressesDebugRegionRepository =
             context.components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
@@ -135,7 +101,6 @@ fun FenixOverlay(
  * @param appStore [AppStore] used to dispatch [AppAction] actions.
  * @param browserStore [BrowserStore] used to access [BrowserState].
  * @param cfrToolsStore [CfrToolsStore] used to access [CfrToolsState].
- * @param gleanDebugToolsStore [GleanDebugToolsStore] used to access [GleanDebugToolsState].
  * @param loginsStorage [LoginsStorage] used to access logins for [LoginsTools].
  * @param addressesDebugRegionRepository used to control storage for [AddressesTools].
  * @param creditCardsAddressesStorage used to access addresses for [AddressesTools].
@@ -148,7 +113,6 @@ private fun FenixOverlay(
     appStore: AppStore,
     browserStore: BrowserStore,
     cfrToolsStore: CfrToolsStore,
-    gleanDebugToolsStore: GleanDebugToolsStore,
     loginsStorage: LoginsStorage,
     addressesDebugRegionRepository: AddressesDebugRegionRepository,
     creditCardsAddressesStorage: CreditCardsAddressesStorage,
@@ -165,13 +129,8 @@ private fun FenixOverlay(
                     navController = navController,
                     scope = coroutineScope,
                 ),
-                DebugDrawerTelemetryMiddleware(),
             ),
         )
-    }
-
-    LaunchedEffect(Unit) {
-        debugDrawerStore.dispatch(DebugDrawerAction.ViewAppeared)
     }
 
     val debugDrawerDestinations = remember {
@@ -180,7 +139,6 @@ private fun FenixOverlay(
             appStore = appStore,
             browserStore = browserStore,
             cfrToolsStore = cfrToolsStore,
-            gleanDebugToolsStore = gleanDebugToolsStore,
             inactiveTabsEnabled = inactiveTabsEnabled,
             loginsStorage = loginsStorage,
             addressesDebugRegionRepository = addressesDebugRegionRepository,
@@ -243,18 +201,6 @@ private fun FenixOverlayPreview() {
         ),
         appStore = org.mozilla.fenix.components.AppStore(),
         cfrToolsStore = CfrToolsStore(),
-        gleanDebugToolsStore = GleanDebugToolsStore(
-            initialState = GleanDebugToolsState(
-                logPingsToConsoleEnabled = false,
-                debugViewTag = "",
-                pingTypes = listOf(
-                    "metrics",
-                    "baseline",
-                    "ping type 3",
-                    "ping type 4",
-                ),
-            ),
-        ),
         inactiveTabsEnabled = true,
         loginsStorage = FakeLoginsStorage(),
         addressesDebugRegionRepository = FakeAddressesDebugRegionRepository(),

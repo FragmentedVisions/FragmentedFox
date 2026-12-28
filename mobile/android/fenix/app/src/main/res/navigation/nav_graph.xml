@@ -92,9 +92,6 @@
     <action
         android:id="@+id/action_global_crashListFragment"
         app:destination="@id/crashListFragment" />
-    <action
-        android:id="@+id/action_global_gleanDebugToolsFragment"
-        app:destination="@id/gleanDebugToolsFragment" />
 
     <action
         android:id="@+id/action_global_downloadsFragment"
@@ -1193,10 +1190,6 @@
             android:name="addon"
             app:argType="mozilla.components.feature.addons.Addon" />
     </fragment>
-
-    <fragment
-        android:id="@+id/gleanDebugToolsFragment"
-        android:name="org.mozilla.fenix.debugsettings.gleandebugtools.GleanDebugToolsFragment" />
 
     <fragment
         android:id="@+id/unlockPrivateTabsFragment"

@@ -9,10 +9,7 @@ import mozilla.appservices.remotesettings.RemoteSettingsService
 import mozilla.components.service.nimbus.NimbusApi
 import mozilla.components.service.nimbus.NimbusAppInfo
 import mozilla.components.service.nimbus.NimbusBuilder
-import mozilla.components.service.nimbus.messaging.FxNimbusMessaging
-import mozilla.components.service.nimbus.messaging.NimbusSystem
 import mozilla.components.support.base.log.logger.Logger
-import org.mozilla.experiments.nimbus.NimbusInterface
 import org.mozilla.experiments.nimbus.internal.NimbusException
 import org.mozilla.experiments.nimbus.internal.NimbusServerSettings
 import org.mozilla.fenix.BuildConfig
@@ -48,11 +45,6 @@ fun createNimbus(
     if (isAppFirstRun) {
         settings.isFirstNimbusRun = false
     }
-
-    val recordedNimbusContext = RecordedNimbusContext.create(
-        context = context,
-        isFirstRun = isAppFirstRun,
-    )
 
     val serverSettings: NimbusServerSettings? = remoteSettingsService?.let { service ->
         NimbusServerSettings(
@@ -91,7 +83,6 @@ fun createNimbus(
         onFetchCallback = {
             settings.nimbusExperimentsFetched = true
         }
-        recordedContext = recordedNimbusContext
     }.build(appInfo, serverSettings)
 }
 
@@ -119,31 +110,5 @@ fun NimbusException.isReportableError(): Boolean {
     return when (this) {
         is NimbusException.ClientException -> false
         else -> true
-    }
-}
-
-/**
- * Call `fetchExperiments` if the time since the last fetch is over a threshold.
- *
- * The threshold is given by the [NimbusSystem] feature object, defined in the
- * `nimbus.fml.yaml` file.
- */
-fun NimbusInterface.maybeFetchExperiments(
-    settings: Settings,
-    feature: NimbusSystem = FxNimbusMessaging.features.nimbusSystem.value(),
-    currentTimeMillis: Long = System.currentTimeMillis(),
-) {
-    if (settings.nimbusUsePreview) {
-        settings.nimbusLastFetchTime = 0L
-        fetchExperiments()
-    } else {
-        val minimumPeriodMinutes = feature.refreshIntervalForeground
-        val lastFetchTimeMillis = settings.nimbusLastFetchTime
-        val minimumPeriodMillis = minimumPeriodMinutes * Settings.ONE_MINUTE_MS
-
-        if (currentTimeMillis - lastFetchTimeMillis >= minimumPeriodMillis) {
-            settings.nimbusLastFetchTime = currentTimeMillis
-            fetchExperiments()
-        }
     }
 }

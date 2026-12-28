@@ -35,7 +35,6 @@ class DebugDrawerNavigationMiddleware(
                 is DebugDrawerAction.OnBackPressed -> navController.popBackStack()
                 is DebugDrawerAction.DrawerOpened,
                 DebugDrawerAction.DrawerClosed,
-                DebugDrawerAction.ViewAppeared,
                 -> Unit // no-op
             }
         }
@@ -59,8 +58,6 @@ class DebugDrawerNavigationMiddleware(
                 navController.navigate(route = DebugDrawerRoute.Autofill.route)
             is DebugDrawerAction.NavigateTo.CfrTools ->
                 navController.navigate(route = DebugDrawerRoute.CfrTools.route)
-            is DebugDrawerAction.NavigateTo.GleanDebugTools ->
-                navController.navigate(route = DebugDrawerRoute.GleanDebugTools.route)
             is DebugDrawerAction.NavigateTo.RegionDebugTools ->
                 navController.navigate(route = DebugDrawerRoute.RegionDebugTools.route)
             is DebugDrawerAction.NavigateTo.AddonsDebugTools ->

@@ -10,7 +10,6 @@ import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.GleanMetrics.TermsOfUse
 import org.mozilla.fenix.onboarding.view.OnboardingPageUiData
 import org.mozilla.fenix.termsofuse.TOU_VERSION
-import org.mozilla.fenix.termsofuse.store.Surface
 
 /**
  * Abstraction responsible for recording telemetry events for Onboarding.
@@ -196,7 +195,7 @@ class OnboardingTelemetryRecorder(
         )
         TermsOfUse.accepted.record(
             TermsOfUse.AcceptedExtra(
-                surface = Surface.ONBOARDING.metricLabel,
+                surface = "onboarding",
                 touVersion = TOU_VERSION,
             ),
         )

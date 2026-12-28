@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.home.collections
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,7 +50,7 @@ private val MIDDLE_TAB_SHAPE = RectangleShape
  */
 private val BOTTOM_TAB_SHAPE: Shape
     @Composable
-    get() = MaterialTheme.shapes.small.copy(
+    get() = MaterialTheme.shapes.large.copy(
         topStart = CornerSize(0.dp),
         topEnd = CornerSize(0.dp),
     )
@@ -112,7 +113,8 @@ fun CollectionItem(
                 .fillMaxWidth(),
             shape = if (isLastInCollection) BOTTOM_TAB_SHAPE else MIDDLE_TAB_SHAPE,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
         ) {
             FaviconListItem(
                 label = tab.title,

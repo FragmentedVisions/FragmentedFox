@@ -84,10 +84,7 @@ fun RecentlyVisited(
                 modifier = Modifier.horizontalScroll(state = rememberScrollState()),
                 predicate = { !isSingleColumn },
             )
-            .padding(
-                horizontal = contentPadding,
-                vertical = 8.dp,
-            ),
+            .padding(horizontal = contentPadding),
     ) {
         HomepageCard(
             modifier = Modifier.fillMaxWidth(),

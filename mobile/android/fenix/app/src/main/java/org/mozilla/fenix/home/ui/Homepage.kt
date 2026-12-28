@@ -78,7 +78,6 @@ import org.mozilla.fenix.home.topsites.TopSiteColors
 import org.mozilla.fenix.home.topsites.TopSites
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
 import org.mozilla.fenix.home.topsites.store.DialogState
-import org.mozilla.fenix.home.topsites.ui.AddShortcutBottomSheet
 import org.mozilla.fenix.home.topsites.ui.AddShortcutDialog
 import org.mozilla.fenix.home.ui.HomepageTestTag.HOMEPAGE
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -160,7 +159,7 @@ internal fun Homepage(
                                     showAddShortcut = components.settings.enableAddShortcutsImprovement &&
                                         topSites.size < TOP_SITES_TO_SHOW,
                                     onAddShortcutClicked = {
-                                        shortcutsDialogState = DialogState.AddShortcutBottomSheet
+                                        shortcutsDialogState = DialogState.AddShortcut
                                     },
                                 )
                             }
@@ -233,15 +232,6 @@ internal fun Homepage(
                             Spacer(Modifier.height(bottomPadding.dp))
 
                             when (shortcutsDialogState) {
-                                DialogState.AddShortcutBottomSheet -> {
-                                    AddShortcutBottomSheet(
-                                        onDismiss = { shortcutsDialogState = DialogState.Closed },
-                                        onAddWebsiteClicked = {
-                                            shortcutsDialogState = DialogState.AddShortcut
-                                        },
-                                    )
-                                }
-
                                 DialogState.AddShortcut -> {
                                     AddShortcutDialog(
                                         onDismiss = { shortcutsDialogState = DialogState.Closed },
@@ -294,7 +284,7 @@ internal fun TopSitesSection(
             onButtonClick = interactor::onShowAllTopSitesClicked,
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
     }
 
     TopSites(
@@ -313,10 +303,8 @@ private fun RecentTabsSection(
     interactor: RecentTabInteractor,
     cardBackgroundColor: Color,
     recentTabs: List<RecentTab>,
-    reducedTopSpacing: Boolean = false,
 ) {
-    val topSpacing = if (reducedTopSpacing) 16.dp else 40.dp
-    Spacer(modifier = Modifier.height(topSpacing))
+    Spacer(modifier = Modifier.height(24.dp))
 
     Column(modifier = Modifier.padding(horizontal = horizontalMargin)) {
         HomeSectionHeader(
@@ -325,7 +313,7 @@ private fun RecentTabsSection(
             onButtonClick = interactor::onRecentTabShowAllClicked,
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         RecentTabs(
             recentTabs = recentTabs,
@@ -351,7 +339,7 @@ private fun BookmarksSection(
         HomeBookmarks.shown.record(NoExtras())
     }
 
-    Spacer(modifier = Modifier.height(40.dp))
+    Spacer(modifier = Modifier.height(24.dp))
 
     HomeSectionHeader(
         headerText = stringResource(R.string.home_bookmarks_title),
@@ -360,7 +348,7 @@ private fun BookmarksSection(
         onButtonClick = interactor::onShowAllBookmarksClicked,
     )
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
 
     Bookmarks(
         bookmarks = bookmarks,
@@ -381,7 +369,7 @@ private fun RecentlyVisitedSection(
     cardBackgroundColor: Color,
     interactor: RecentVisitsInteractor,
 ) {
-    Spacer(modifier = Modifier.height(40.dp))
+    Spacer(modifier = Modifier.height(24.dp))
 
     Box(modifier = Modifier.padding(horizontal = horizontalMargin)) {
         HomeSectionHeader(
@@ -391,7 +379,7 @@ private fun RecentlyVisitedSection(
         )
     }
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
 
     RecentlyVisited(
         recentVisits = recentVisits,
@@ -438,11 +426,11 @@ private fun CollectionsSection(
     when (collectionsState) {
         is CollectionsState.Content -> {
             Column(modifier = Modifier.padding(horizontal = horizontalMargin)) {
-                Spacer(Modifier.height(56.dp))
+                Spacer(Modifier.height(24.dp))
 
                 HomeSectionHeader(headerText = stringResource(R.string.collections_header))
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
 
                 with(collectionsState) {
                     Collections(

@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.home.topsites.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,7 +75,8 @@ internal fun AddShortcutItem(
                 modifier = Modifier.size(TOP_SITES_FAVICON_CARD_SIZE.dp),
                 shape = CircleShape,
                 colors = CardDefaults.cardColors(containerColor = topSiteColors.faviconCardBackgroundColor),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),

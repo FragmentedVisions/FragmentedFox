@@ -45,8 +45,10 @@ fun Collections(
     interactor: CollectionInteractor,
 ) {
     Column(modifier = modifier) {
-        for (collection in collections) {
-            Spacer(Modifier.height(12.dp))
+        collections.forEachIndexed { index, collection ->
+            if (index > 0) {
+                Spacer(Modifier.height(12.dp))
+            }
 
             Collection(
                 collection = collection,

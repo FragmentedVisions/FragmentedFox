@@ -94,14 +94,13 @@ fun ShortcutsScreen(
             state = state,
             paddingValues = paddingValues,
             interactor = interactor,
-            onAddShortcutClicked = { store.dispatch(ShortcutsAction.ShowAddShortcutBottomSheet) },
+            onAddShortcutClicked = { store.dispatch(ShortcutsAction.ShowAddShortcutDialog) },
         )
     }
 
     ShortcutsDialog(
         dialogState = state.dialogState,
         onDismiss = { store.dispatch(ShortcutsAction.CloseDialog) },
-        onAddWebsiteClicked = { store.dispatch(ShortcutsAction.ShowAddShortcutDialog) },
         onSaveShortcut = { title, url ->
             store.dispatch(ShortcutsAction.SaveShortcut(title = title, url = url))
         },
@@ -134,17 +133,9 @@ private fun ShortcutsScreenContent(
 private fun ShortcutsDialog(
     dialogState: DialogState,
     onDismiss: () -> Unit,
-    onAddWebsiteClicked: () -> Unit,
     onSaveShortcut: (title: String, url: String) -> Unit,
 ) {
     when (dialogState) {
-        DialogState.AddShortcutBottomSheet -> {
-            AddShortcutBottomSheet(
-                onDismiss = onDismiss,
-                onAddWebsiteClicked = onAddWebsiteClicked,
-            )
-        }
-
         DialogState.AddShortcut -> {
             AddShortcutDialog(
                 onDismiss = onDismiss,

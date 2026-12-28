@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.home.topsites
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -418,8 +419,6 @@ fun TopSiteItem(
         Column(
             modifier = Modifier
                 .combinedClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
                     onClick = { onTopSiteClick(topSite) },
                     onLongClick = onLongClick,
                 )
@@ -450,7 +449,7 @@ fun TopSiteItem(
                     ) {
                         Image(
                             painter = painterResource(id = iconsR.drawable.mozac_ic_pin_8),
-                            colorFilter = ColorFilter.tint(PhotonColors.LightGrey80),
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
                             contentDescription = null,
                         )
                     }
@@ -515,7 +514,8 @@ private fun TopSiteFaviconCard(
             .size(TOP_SITES_FAVICON_CARD_SIZE.dp),
         shape = CircleShape,
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

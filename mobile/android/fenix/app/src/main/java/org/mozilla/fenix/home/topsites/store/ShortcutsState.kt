@@ -29,11 +29,6 @@ data class ShortcutsState(
  */
 sealed interface DialogState {
     /**
-     * The bottom sheet for adding a shortcut.
-     */
-    data object AddShortcutBottomSheet : DialogState
-
-    /**
      * The dialog for entering a new website shortcut's details.
      */
     data object AddShortcut : DialogState

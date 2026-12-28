@@ -34,11 +34,6 @@ sealed class ShortcutsAction : Action {
     data class UpdateShowAddShortcut(val showAddShortcut: Boolean) : ShortcutsAction()
 
     /**
-     * [ShortcutsAction] dispatched to show the bottom sheet for adding a new shortcut.
-     */
-    data object ShowAddShortcutBottomSheet : ShortcutsAction()
-
-    /**
      * [ShortcutsAction] dispatched to show the dialog for adding a new shortcut.
      */
     data object ShowAddShortcutDialog : ShortcutsAction()

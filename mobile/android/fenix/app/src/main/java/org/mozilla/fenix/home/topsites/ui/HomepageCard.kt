@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
-private val cardElevation = 6.dp
+private val cardElevation = 0.dp
 
 private val homepageCardShape: Shape
     @Composable
@@ -43,7 +43,7 @@ internal fun HomepageCard(
     modifier: Modifier = Modifier,
     shape: Shape = homepageCardShape,
     elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    border: BorderStroke? = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     HomepageCard(
@@ -75,7 +75,7 @@ internal fun HomepageCard(
     shape: Shape = homepageCardShape,
     colors: CardColors = CardDefaults.cardColors(),
     elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    border: BorderStroke? = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(

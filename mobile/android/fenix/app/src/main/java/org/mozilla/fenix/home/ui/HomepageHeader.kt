@@ -53,7 +53,7 @@ fun HomepageHeader(
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight()
-            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 32.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WordmarkLogo()

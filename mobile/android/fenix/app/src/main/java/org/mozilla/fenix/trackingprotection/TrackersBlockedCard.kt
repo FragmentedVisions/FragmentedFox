@@ -4,7 +4,9 @@
 
 package org.mozilla.fenix.trackingprotection
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -52,6 +54,10 @@ fun TrackersBlockedCard(
                 color = MaterialTheme.colorScheme.surfaceBright,
                 shape = shape,
             )
+            .border(
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                shape = shape,
+            )
             .clip(shape)
             .thenConditional(
                 Modifier.clickable { onPrivacyReportTapped?.invoke() },
@@ -81,6 +87,15 @@ fun TrackersBlockedCard(
             style = FirefoxTheme.typography.body2,
             color = MaterialTheme.colorScheme.onSurface,
         )
+
+        if (onPrivacyReportTapped != null) {
+            Icon(
+                painter = painterResource(iconsR.drawable.mozac_ic_chevron_right_16),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

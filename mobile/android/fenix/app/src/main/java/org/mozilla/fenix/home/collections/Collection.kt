@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.home.collections
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,7 +49,7 @@ import mozilla.components.ui.icons.R as iconsR
  */
 private val collapsedCollectionShape: Shape
     @Composable
-    get() = MaterialTheme.shapes.small
+    get() = MaterialTheme.shapes.large
 
 /**
  * Rectangular shape with only the top corners rounded used to display an expanded collection with other views
@@ -56,7 +57,7 @@ private val collapsedCollectionShape: Shape
  */
 private val expandedCollectionShape: Shape
     @Composable
-    get() = MaterialTheme.shapes.small.copy(
+    get() = MaterialTheme.shapes.large.copy(
         bottomStart = CornerSize(0.dp),
         bottomEnd = CornerSize(0.dp),
     )
@@ -96,7 +97,8 @@ fun Collection(
             .height(48.dp),
         shape = if (isExpanded) expandedCollectionShape else collapsedCollectionShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {
         Row(
             modifier = Modifier

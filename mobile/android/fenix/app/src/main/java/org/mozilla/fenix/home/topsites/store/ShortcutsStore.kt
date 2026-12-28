@@ -37,10 +37,6 @@ private fun reducer(state: ShortcutsState, action: ShortcutsAction): ShortcutsSt
             showAddShortcut = action.showAddShortcut,
         )
 
-        is ShortcutsAction.ShowAddShortcutBottomSheet -> state.copy(
-            dialogState = DialogState.AddShortcutBottomSheet,
-        )
-
         is ShortcutsAction.ShowAddShortcutDialog -> state.copy(
             dialogState = DialogState.AddShortcut,
         )

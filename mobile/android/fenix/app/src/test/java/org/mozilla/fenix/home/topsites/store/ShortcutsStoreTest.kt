@@ -62,20 +62,9 @@ class ShortcutsStoreTest {
     }
 
     @Test
-    fun `WHEN ShowAddShortcutBottomSheet action is dispatched THEN dialogState is updated`() = runTest {
-        val store = ShortcutsStore(initialState = ShortcutsState.INITIAL)
-
-        assertEquals(DialogState.Closed, store.state.dialogState)
-
-        store.dispatch(ShortcutsAction.ShowAddShortcutBottomSheet)
-
-        assertEquals(DialogState.AddShortcutBottomSheet, store.state.dialogState)
-    }
-
-    @Test
     fun `WHEN ShowAddShortcutDialog action is dispatched THEN dialogState is updated`() = runTest {
         val store = ShortcutsStore(
-            initialState = ShortcutsState.INITIAL.copy(dialogState = DialogState.AddShortcutBottomSheet),
+            initialState = ShortcutsState.INITIAL.copy(dialogState = DialogState.Closed),
         )
 
         store.dispatch(ShortcutsAction.ShowAddShortcutDialog)

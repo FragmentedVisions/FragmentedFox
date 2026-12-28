@@ -168,6 +168,8 @@ private fun RecentTabItem(
                     overflow = TextOverflow.Ellipsis,
                 )
 
+                Spacer(modifier = Modifier.height(6.dp))
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RecentTabIcon(
                         url = tab.state.content.url,

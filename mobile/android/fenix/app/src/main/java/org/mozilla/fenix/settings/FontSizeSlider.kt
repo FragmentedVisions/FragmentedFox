@@ -70,7 +70,10 @@ fun FontSizePreference(
     // The values used to align with the top bar
     val paddingFontSizeSection = PaddingValues(start = 72.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)
 
-    Surface(color = Color.Transparent) {
+    Surface(
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
         Column(
             modifier = Modifier
                 .alpha(alpha)

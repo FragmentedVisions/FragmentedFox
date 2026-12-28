@@ -76,7 +76,10 @@ private fun SelectAppIcon(
     appIcon: AppIcon,
     onClick: (AppIcon) -> Unit,
 ) {
-    Surface(color = Color.Transparent) {
+    Surface(
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

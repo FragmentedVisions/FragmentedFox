@@ -8,13 +8,11 @@ For the technical build log (workflow runs, commit hashes, and branches), see [f
 
 Changes currently on `NonStable--test` that have not been built into an APK yet.
 
-### Fixes & Improvements
+None yet.
 
-- **Dark mode text contrast in Customize & Accessibility:** Fixed "Select App Icon" and the "Font size" slider title rendering in dark text on dark cards.
+## v153.8.0-build65 (2026-12-28)
 
-## v153.8.0-build64 (2026-12-28)
-
-Stable release promoted from `NonStable--test` (`26dfe5244e`, run `52306778233`). Supersedes `v153.8.0-build56` and also includes all changes from pre-release builds 57, 61, and 62 below (Spanish language support, Extensions first-run fix, Private Browsing/App Links/Tabs/Tracking Protection/WebAuthn/Delete Data/Home/Autofill/PWA/HTTPS/DoH/HTML/Media/Sync/Toolbar/Custom Tabs fixes, and the redesigned Settings screen).
+Stable release promoted from `NonStable--test` (`656b60bdf1`, run `52351711943`, bundling builds 64 and 65). Supersedes `v153.8.0-build56` and also includes all changes from pre-release builds 57, 61, and 62 below (Spanish language support, Extensions first-run fix, Private Browsing/App Links/Tabs/Tracking Protection/WebAuthn/Delete Data/Home/Autofill/PWA/HTTPS/DoH/HTML/Media/Sync/Toolbar/Custom Tabs fixes, and the redesigned Settings screen).
 
 ### Privacy & Security
 
@@ -30,6 +28,7 @@ Stable release promoted from `NonStable--test` (`26dfe5244e`, run `52306778233`)
 - **Startup, dark theme & WiFi monitor fixes:** Fixed first launch defaulting to system/light theme instead of dark theme, stopped unnecessary startup and background-pause work when telemetry and remote experiments are off, fixed WiFi monitoring thread-safety races and cross-feature listener wipeouts, clamped history view-time calculations against integer overflow, cancelled overlapping back long-press jobs, and guarded null launch intents during crash restarts.
 - **Recently Closed & Tab History reliability:** Serialized recently closed storage writes to prevent race conditions, handled corrupted database recovery safely, fixed list update ordering in Recently Closed, and guarded a nullable dialog cast in Tab History.
 - **Sub-settings redesign:** Extended the grouped rounded-card layout, inset dividers, header styling, and navigation chevrons from the main Settings screen across 17 sub-settings screens (Customize, Tabs, Site settings, Tracking Protection, Search, Homepage, Accessibility, Private browsing, Downloads, Delete on quit, Open links in apps, Logins, and Account).
+- **Dark mode text contrast in Customize & Accessibility:** Fixed "Select App Icon" and the "Font size" slider title rendering in dark text on dark cards.
 - **Home screen polish:** Unified Home cards, collections, shortcut circles, and the Privacy Report pill with flatter borders and matching rounded corners, tightened spacing between sections, improved section header hierarchy, added ripple feedback on shortcut taps, placed the Private Browsing notice in a cleaner card without the Mozilla help link, added spacing between recent tab titles and URLs, and opened the Add Shortcut dialog directly without an extra bottom sheet.
 - **Translations fixes:** Fixed translations in Custom Tabs, retrying failed language model downloads (instead of triggering a delete), deleting English when it is the only downloaded model, premature AI-control registration before engine support is known, blank/crashing translation banners on re-show or fullscreen exit, back-button dismissal on translation dialogs, dialog dismissal and Data Saver checkbox state bugs, stale download sizes when switching languages, and safe fragment navigation against double-taps.
 

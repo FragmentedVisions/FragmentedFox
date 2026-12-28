@@ -150,6 +150,9 @@ public class IntentUtils {
     try (final Cursor cur =
         cr.query(
             uri, new String[] {"_data"}, /* selection */ null, /* args */ null, /* sort */ null)) {
+      if (cur == null) {
+        return null;
+      }
       final int idx = cur.getColumnIndex("_data");
       if (idx < 0 || !cur.moveToFirst()) {
         return null;
@@ -323,6 +326,9 @@ public class IntentUtils {
         };
     try (Cursor cursor =
         cr.query(uri, columns, /* selection */ null, /* args */ null, /* sort */ null)) {
+      if (cursor == null) {
+        return;
+      }
       while (cursor.moveToNext()) {
         if (cursor.isNull(0)) {
           continue;

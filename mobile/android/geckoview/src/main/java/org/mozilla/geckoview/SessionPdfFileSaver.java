@@ -30,23 +30,31 @@ public final class SessionPdfFileSaver {
    */
   @NonNull
   public GeckoResult<WebResponse> save() {
-    final GeckoResult<WebResponse> geckoResult = new GeckoResult<>();
-    mSession
+    return mSession
         .getEventDispatcher()
         .queryBundle("GeckoView:PDFSave", null)
-        .map(
+        .then(
             response -> {
-              geckoResult.completeFrom(
+              if (response == null) {
+                return GeckoResult.fromException(
+                    new IllegalStateException("PDF save response was null"));
+              }
+              final String url = response.getString("url");
+              final String filename = response.getString("filename");
+              final String originalUrl = response.getString("originalUrl");
+              if (url == null || filename == null || originalUrl == null) {
+                return GeckoResult.fromException(
+                    new IllegalStateException("PDF save response missing required fields"));
+              }
+              final GeckoResult<WebResponse> result =
                   SessionPdfFileSaver.createResponse(
-                      mSession,
-                      response.getString("url"),
-                      response.getString("filename"),
-                      response.getString("originalUrl"),
-                      true,
-                      false));
-              return null;
+                      mSession, url, filename, originalUrl, true, false);
+              if (result == null) {
+                return GeckoResult.fromException(
+                    new IllegalStateException("Failed to create PDF save response"));
+              }
+              return result;
             });
-    return geckoResult;
   }
 
   /**

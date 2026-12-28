@@ -8432,6 +8432,12 @@ public class GeckoSession {
       final @Nullable Long browsingContextId) {
     ThreadUtils.assertOnHandlerThread();
     final GeckoResult<InputStream> geckoResult = new GeckoResult<>();
+    if (this.mWindow == null) {
+      geckoResult.completeExceptionally(
+          new GeckoPrintException(
+              GeckoPrintException.ERROR_UNABLE_TO_RETRIEVE_CANONICAL_BROWSING_CONTEXT));
+      return geckoResult;
+    }
     if (browsingContextId == null) {
       // Ensures the canonical browsing context is available
       setFocused(true);

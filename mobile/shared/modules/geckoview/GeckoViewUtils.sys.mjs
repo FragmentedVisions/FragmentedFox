@@ -460,14 +460,25 @@ export var GeckoViewUtils = {
    * @param {string} aSessionId A session id
    * @param {nsIOpenWindowInfo} aOpenWindowInfo Attached nsIOpendWindowInfo
    * @param {string} aName A window name
+   * @param {AbortSignal} [aSignal] Optional signal to cancel waiting and remove the observer
    * @returns {Promise} resolved when nsIOpenWindowInfo is attached
    */
-  waitAndSetupWindow(aSessionId, aOpenWindowInfo, aName) {
+  waitAndSetupWindow(aSessionId, aOpenWindowInfo, aName, aSignal = null) {
     if (!aSessionId) {
       return Promise.reject();
     }
 
     return new Promise((resolve, reject) => {
+      if (aSignal?.aborted) {
+        reject();
+        return;
+      }
+
+      const onAbort = () => {
+        Services.obs.removeObserver(handler, "geckoview-window-created");
+        reject();
+      };
+
       const handler = {
         observe(aSubject, aTopic) {
           if (
@@ -491,6 +502,7 @@ export var GeckoViewUtils = {
               aSubject.browser.removeAttribute("remoteType");
             }
             Services.obs.removeObserver(handler, "geckoview-window-created");
+            aSignal?.removeEventListener("abort", onAbort);
             if (!aSubject) {
               reject();
               return;
@@ -502,6 +514,7 @@ export var GeckoViewUtils = {
 
       // This event is emitted from createBrowser() in geckoview.js
       Services.obs.addObserver(handler, "geckoview-window-created");
+      aSignal?.addEventListener("abort", onAbort, { once: true });
     });
   },
 };

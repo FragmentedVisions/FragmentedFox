@@ -10,6 +10,25 @@ Changes currently on `NonStable--test` that have not been built into an APK yet.
 
 ### Privacy & Security
 
+- **Stopped unused background list updates and pings:** Turned off Safe Browsing malware, phishing, and harmful-addon list downloads that were still running despite Safe Browsing being disabled (tracker, cryptomining, and fingerprinting protection lists stay enabled). Also turned off daily Mozilla system add-on update pings to `aus5.mozilla.org` (regular extension installs and updates from `addons.mozilla.org` still work normally).
+- **Disabled `window.dump()` in release builds:** Turned off the non-standard `browser.dom.window.dump.enabled` API exposed to engine code.
+- **Accurate Private Browsing certificate warnings:** Fixed the engine's certificate-override check to use the ASCII hostname and the tab's origin attributes so security-exception status matches Private Browsing and IDN domains accurately.
+
+### Fixes & Improvements
+
+- **Engine bridge leak, race, and crash fixes:** Made coroutine waits on `GeckoResult` properly cancellable, closed unused popup extension sessions when rejected, replaced unsafe non-null assertions in extension management callbacks with proper error handling, prevented hanging autofill fetches on storage errors, cancelled timed-out engine fetch requests, guarded duplicate certificate prompt completions, prevented scroll listener races and leaks on tab switches, and avoided redundant setting listener re-registrations.
+- **GeckoView stability fixes:** Fixed an observer leak when opening a new session is denied or fails, guarded null window state when saving a page to PDF, handled missing or failed PDF-save responses cleanly instead of hanging, and guarded null Android content cursors in file pickers.
+
+### Removed & Cleaned Up
+
+- Removed unused `webpush` and `pageextraction` bridge code and their tests from `engine-gecko` and `concept-engine`.
+
+## v153.8.0-build62 (NonStable--test pre-release, 2026-12-27)
+
+Test build published to the rolling `nonstable-latest` pre-release from `NonStable--test` (`7d873b9b75`).
+
+### Privacy & Security
+
 - **Media & recording notification safety:** Restricted camera/microphone recording notification broadcasts to the app itself, stopped leaking broadcast receivers, and fixed Custom Tabs not showing the recording indicator when using the camera or microphone.
 - **Sync & Accounts in Private Browsing:** Stopped normal Private Browsing tabs from responding to Firefox Account web-channel requests (preventing signed-in account details and session tokens from leaking into private tabs), made Send Tab URL filtering case-insensitive, and kept logout/delete web commands from closing unrelated tabs or the main browser window.
 - **URL highlighting & Find-in-Page privacy:** Fixed domain-highlighting checks so userinfo or non-HTTP(S) URLs cannot mislead the displayed origin, stopped broadcasting raw Find-in-Page search terms, and prevented Android from saving Find-in-Page queries in instance state.

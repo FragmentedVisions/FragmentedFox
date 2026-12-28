@@ -17,7 +17,6 @@ import org.mozilla.fenix.bookmarks.BookmarksGlobalResultReport
 import org.mozilla.fenix.browser.StandardSnackbarError
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.components.metrics.MetricsUtils
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
@@ -406,37 +405,6 @@ sealed class AppAction : Action {
          * @property isLocked whether the feature should be locked.
          */
         data class UpdatePrivateBrowsingLock(val isLocked: Boolean) : PrivateBrowsingLockAction()
-    }
-
-    /**
-     * [AppAction]s related to the Setup Checklist feature.
-     */
-    sealed class SetupChecklistAction : AppAction() {
-        /**
-         * When the setup checklist feature is initialised.
-         */
-        data object Init : SetupChecklistAction()
-
-        /**
-         * When the setup checklist is closed.
-         */
-        data object Closed : SetupChecklistAction()
-
-        /**
-         * When a setup checklist item is clicked.
-         */
-        data class ChecklistItemClicked(val item: ChecklistItem) : SetupChecklistAction()
-
-        /**
-         * When a checklist task preference is updated.
-         *
-         * @property taskType The type of task whose preference was updated.
-         * @property prefValue The new value of the preference.
-         */
-        data class TaskPreferenceUpdated(
-            val taskType: ChecklistItem.Task.Type,
-            val prefValue: Boolean,
-        ) : SetupChecklistAction()
     }
 
     /**

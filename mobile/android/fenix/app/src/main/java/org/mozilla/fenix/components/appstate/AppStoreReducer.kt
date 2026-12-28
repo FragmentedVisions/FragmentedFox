@@ -11,7 +11,6 @@ import org.mozilla.fenix.components.appstate.qrScanner.QrScannerReducer
 import org.mozilla.fenix.components.appstate.readerview.ReaderViewStateReducer
 import org.mozilla.fenix.components.appstate.reducer.FindInPageStateReducer
 import org.mozilla.fenix.components.appstate.search.SearchStateReducer
-import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistReducer
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarStateReducer
 import org.mozilla.fenix.ext.filterOutTab
@@ -181,11 +180,6 @@ internal object AppStoreReducer {
         is AppAction.UpdateWasNativeDefaultBrowserPromptShown -> {
             state.copy(wasNativeDefaultBrowserPromptShown = action.wasShown)
         }
-
-        is AppAction.SetupChecklistAction -> SetupChecklistReducer.reduce(
-            state = state,
-            action = action,
-        )
 
         is AppAction.DownloadAction.DownloadInProgress -> state.copy(
             snackbarState = SnackbarState.DownloadInProgress(action.downloadId),

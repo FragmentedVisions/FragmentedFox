@@ -14,7 +14,6 @@ import mozilla.components.ui.icons.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistState
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.ext.shouldShowRecentSyncedTabs
@@ -82,7 +81,6 @@ internal sealed class HomepageState {
      * @property trackersBlockedCount The number of trackers blocked for the privacy report.
      * @property headerState State related to the header of the homepage.
      * @property firstFrameDrawn Flag indicating whether the first frame of the homescreen has been drawn.
-     * @property setupChecklistState Optional state of the setup checklist feature.
      * @property topSiteColors The color set defined by [TopSiteColors] used to style a top site.
      * @property cardBackgroundColor Background color for card items.
      * @property buttonBackgroundColor Background [Color] for buttons.
@@ -108,7 +106,6 @@ internal sealed class HomepageState {
         val trackersBlockedCount: Int,
         override val headerState: HeaderState,
         override val firstFrameDrawn: Boolean = false,
-        val setupChecklistState: SetupChecklistState?,
         val topSiteColors: TopSiteColors,
         val cardBackgroundColor: Color,
         val buttonBackgroundColor: Color,
@@ -206,7 +203,6 @@ internal sealed class HomepageState {
                     ),
                 ),
                 firstFrameDrawn = firstFrameDrawn,
-                setupChecklistState = setupChecklistState,
                 topSiteColors = TopSiteColors.colors(),
                 cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
                 buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,

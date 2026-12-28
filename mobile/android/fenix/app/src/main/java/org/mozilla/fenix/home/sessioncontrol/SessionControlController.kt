@@ -5,9 +5,7 @@
 package org.mozilla.fenix.home.sessioncontrol
 
 import android.app.Activity
-import androidx.annotation.VisibleForTesting
 import androidx.navigation.NavController
-import androidx.navigation.NavDirections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
@@ -26,10 +24,8 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.collections.SaveCollectionStep
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.TabCollectionStorage
-import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
@@ -97,16 +93,6 @@ interface SessionControlController {
     fun handleReportSessionMetrics(state: AppState)
 
     /**
-     * @see [SetupChecklistInteractor.onChecklistItemClicked]
-     */
-    fun onChecklistItemClicked(item: ChecklistItem)
-
-    /**
-     * @see [SetupChecklistInteractor.onRemoveChecklistButtonClicked]
-     */
-    fun onRemoveChecklistButtonClicked()
-
-    /**
      * Registers a [SessionControlControllerCallback] to handle callbacks that are implemented in the UI layer.
      */
     fun registerCallback(callback: SessionControlControllerCallback)
@@ -154,8 +140,6 @@ class DefaultSessionControlController(
     private val navControllerRef: WeakReference<NavController>,
     private val viewLifecycleScope: CoroutineScope,
     private val shareUseCases: ShareUseCases,
-    private val showAddSearchWidgetPrompt: () -> Unit,
-    private val requestSetDefaultBrowserPrompt: () -> Unit,
 ) : SessionControlController {
 
     private var callback: SessionControlControllerCallback? = null
@@ -322,40 +306,5 @@ class DefaultSessionControlController(
         }
 
         HomeBookmarks.bookmarksCount.set(state.bookmarks.size.toLong())
-    }
-
-    override fun onChecklistItemClicked(item: ChecklistItem) {
-        if (item is ChecklistItem.Task) {
-            // The navigation actions are required to be called on the main thread.
-            navigationActionFor(item)
-        }
-
-        appStore.dispatch(AppAction.SetupChecklistAction.ChecklistItemClicked(item))
-    }
-
-    @VisibleForTesting
-    internal fun navigationActionFor(item: ChecklistItem.Task) = when (item.type) {
-        ChecklistItem.Task.Type.SET_AS_DEFAULT -> requestSetDefaultBrowserPrompt()
-
-        ChecklistItem.Task.Type.SIGN_IN ->
-            navigateTo(HomeFragmentDirections.actionGlobalTurnOnSync(FenixFxAEntryPoint.NewUserOnboarding))
-
-        ChecklistItem.Task.Type.SELECT_THEME ->
-            navigateTo(HomeFragmentDirections.actionGlobalCustomizationFragment())
-
-        ChecklistItem.Task.Type.CHANGE_TOOLBAR_PLACEMENT ->
-            navigateTo(HomeFragmentDirections.actionGlobalCustomizationFragment())
-
-        ChecklistItem.Task.Type.INSTALL_SEARCH_WIDGET -> showAddSearchWidgetPrompt()
-
-        ChecklistItem.Task.Type.EXPLORE_EXTENSION ->
-            navigateTo(HomeFragmentDirections.actionGlobalAddonsManagementFragment())
-    }
-
-    private fun navigateTo(directions: NavDirections) =
-        navController.nav(R.id.homeFragment, directions)
-
-    override fun onRemoveChecklistButtonClicked() {
-        appStore.dispatch(AppAction.SetupChecklistAction.Closed)
     }
 }

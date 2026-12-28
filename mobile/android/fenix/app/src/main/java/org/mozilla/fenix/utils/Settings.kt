@@ -5,7 +5,6 @@
 package org.mozilla.fenix.utils
 
 import android.accessibilityservice.AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
@@ -243,24 +242,6 @@ class Settings(
 
     private val homescreenSections: Map<HomeScreenSection, Boolean>
         get() = FxNimbus.features.homescreen.value().sectionsEnabled
-
-    /**
-     * Indicates if the recent tabs homepage section settings should be visible
-     */
-    val showHomepageRecentTabsSectionToggle: Boolean
-        get() = !enableHomepageSearchBar
-
-    /**
-     * Indicates if the bookmarks homepage section settings should be visible
-     */
-    val showHomepageBookmarksSectionToggle: Boolean
-        get() = !enableHomepageSearchBar
-
-    /**
-     * Indicates if the recently visited homepage section settings should be visible
-     */
-    val showHomepageRecentlyVisitedSectionToggle: Boolean
-        get() = !enableHomepageSearchBar
 
     /**
      * Indicates whether or not the homepage should use edge to edge background
@@ -1894,14 +1875,6 @@ class Settings(
     )
 
     /**
-     * Indicates if the Homepage Search Bar is enabled.
-     */
-    var enableHomepageSearchBar by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_searchbar2),
-        default = false,
-    )
-
-    /**
      * Indicates if the top sites pager layout is enabled.
      */
     var topSitesPager by booleanPreference(
@@ -2187,54 +2160,11 @@ class Settings(
     }
 
     /**
-     * Indicates if the user has completed the setup step for choosing the toolbar location
-     */
-    var hasCompletedSetupStepToolbar by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_toolbar),
-        default = false,
-    )
-
-    /**
-     * Indicates if the user has completed the setup step for choosing the theme
-     */
-    var hasCompletedSetupStepTheme by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_theme),
-        default = false,
-    )
-
-    /**
-     * Indicates if the user has completed the setup step for exploring extensions
-     */
-    var hasCompletedSetupStepExtensions by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_extensions),
-        default = false,
-    )
-
-    /**
-     * Indicates if the user has completed the setup step for installing the search widget.
-     */
-    var hasCompletedSetupStepInstallSearchWidget by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_install_search_widget),
-        default = false,
-    )
-
-    /**
      * Indicates if this is the default browser.
      */
     var isDefaultBrowser by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_default_browser),
         default = false,
-    )
-
-    /**
-     * Indicates whether or not to show the checklist feature.
-     */
-    var showSetupChecklist by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_checklist_complete),
-        default = {
-            FxNimbus.features.setupChecklist.value().enabled &&
-                    canShowAddSearchWidgetPrompt(AppWidgetManager.getInstance(appContext))
-        },
     )
 
     /**

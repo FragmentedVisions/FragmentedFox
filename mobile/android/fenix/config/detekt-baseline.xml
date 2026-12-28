@@ -94,7 +94,6 @@
     <ID>ForbiddenSuppress:SearchSuggestionsProvidersBuilder.kt$SearchSuggestionsProvidersBuilder$@Suppress("CognitiveComplexMethod", "LongMethod", "CyclomaticComplexMethod")</ID>
     <ID>ForbiddenSuppress:SecretSettingsFragment.kt$SecretSettingsFragment$@Suppress("LongMethod", "CyclomaticComplexMethod", "CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:SettingsFragment.kt$SettingsFragment$@Suppress("LongMethod", "CyclomaticComplexMethod")</ID>
-    <ID>ForbiddenSuppress:SetupChecklistReducer.kt$SetupChecklistReducer$@Suppress("CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:SnackbarBinding.kt$SnackbarBinding$@Suppress("LongMethod", "CognitiveComplexMethod", "CyclomaticComplexMethod")</ID>
     <ID>ForbiddenSuppress:StartupStateProvider.kt$StartupStateProvider$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:String.kt$@Suppress("MagicNumber")</ID>
@@ -158,8 +157,6 @@
     <ID>HardcodedPaddingUsage:BookmarksScreen.kt$(horizontal = 32.dp)</ID>
     <ID>HardcodedPaddingUsage:BookmarksScreen.kt$(vertical = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:BottomSheetScene.kt$BottomSheetScene$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:ChecklistView.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:ChecklistView.kt$(start = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:ClipboardSuggestionBar.kt$(8.dp)</ID>
     <ID>HardcodedPaddingUsage:Collection.kt$( start = 16.dp, end = 8.dp, // (24.dp - 16.dp) hardcoded in ExpandableListHeader )</ID>
     <ID>HardcodedPaddingUsage:Collections.kt$(8.dp)</ID>
@@ -235,7 +232,6 @@
     <ID>HardcodedPaddingUsage:ProfilerReusableComposable.kt$(8.dp)</ID>
     <ID>HardcodedPaddingUsage:ProfilerReusableComposable.kt$(bottom = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:ProfilerStartDialogFragment.kt$ProfilerStartDialogFragment$(bottom = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:ProgressBarSetupChecklistView.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:ProtectionPanel.kt$(horizontal = 16.dp, vertical = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:ProtectionPanelHeader.kt$(horizontal = 16.dp, vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:ProtectionsView.kt$(horizontal = 16.dp)</ID>
@@ -264,9 +260,6 @@
     <ID>HardcodedPaddingUsage:SettingsSearchScreen.kt$(start = 16.dp, top = 12.dp, bottom = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:SettingsSearchScreen.kt$(top = 8.dp, bottom = 12.dp)</ID>
     <ID>HardcodedPaddingUsage:SettingsSearchSectionHeader.kt$(all = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:SetupChecklist.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:SetupChecklist.kt$(24.dp)</ID>
-    <ID>HardcodedPaddingUsage:SetupChecklist.kt$(horizontal = 16.dp, vertical = 12.dp)</ID>
     <ID>HardcodedPaddingUsage:Shortcuts.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:Snackbar.kt$(all = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:StartupCrashScreen.kt$(horizontal = 16.dp)</ID>

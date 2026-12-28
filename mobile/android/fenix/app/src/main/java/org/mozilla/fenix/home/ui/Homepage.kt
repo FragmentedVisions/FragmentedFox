@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -47,7 +46,6 @@ import org.mozilla.fenix.GleanMetrics.History
 import org.mozilla.fenix.GleanMetrics.HomeBookmarks
 import org.mozilla.fenix.GleanMetrics.RecentlyVisitedHomepage
 import org.mozilla.fenix.R
-import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistState
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.compose.home.HomeSectionHeader
 import org.mozilla.fenix.home.bookmarks.Bookmark
@@ -70,7 +68,6 @@ import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.recentvisits.view.RecentVisitMenuItem
 import org.mozilla.fenix.home.recentvisits.view.RecentlyVisited
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
-import org.mozilla.fenix.home.setup.ui.SetupChecklist
 import org.mozilla.fenix.home.store.HeaderState
 import org.mozilla.fenix.home.store.HomepageState
 import org.mozilla.fenix.home.topsites.TOP_SITES_TO_SHOW
@@ -83,7 +80,6 @@ import org.mozilla.fenix.home.ui.HomepageTestTag.HOMEPAGE
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.Theme
 import org.mozilla.fenix.trackingprotection.TrackersBlockedCard
-import org.mozilla.fenix.utils.isLargeScreenSize
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -172,8 +168,6 @@ internal fun Homepage(
                                 )
                             }
 
-                            MaybeAddSetupChecklist(setupChecklistState, interactor)
-
                             if (showRecentTabs) {
                                 RecentTabsSection(
                                     interactor = interactor,
@@ -249,20 +243,6 @@ internal fun Homepage(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MaybeAddSetupChecklist(
-    setupChecklistState: SetupChecklistState?,
-    interactor: HomepageInteractor,
-) {
-    val isTabletDevice = LocalContext.current.isLargeScreenSize()
-    if (!isTabletDevice && setupChecklistState != null && setupChecklistState.isVisible) {
-        SetupChecklist(
-            setupChecklistState = setupChecklistState,
-            interactor = interactor,
-        )
     }
 }
 
@@ -477,7 +457,6 @@ private fun HomepagePreview() {
                         ),
                     ),
                     firstFrameDrawn = true,
-                    setupChecklistState = null,
                     topSiteColors = TopSiteColors.colors(),
                     cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
                     buttonTextColor = ButtonDefaults.buttonColors().contentColor,
@@ -524,7 +503,6 @@ private fun HomepagePreviewCollections() {
                         ),
                     ),
                     firstFrameDrawn = true,
-                    setupChecklistState = null,
                     topSiteColors = TopSiteColors.colors(),
                     cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
                     buttonTextColor = ButtonDefaults.buttonColors().contentColor,
@@ -571,7 +549,6 @@ private fun MinimalHomepagePreview() {
                         ),
                     ),
                     firstFrameDrawn = true,
-                    setupChecklistState = null,
                     topSiteColors = TopSiteColors.colors(),
                     cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
                     buttonTextColor = ButtonDefaults.buttonColors().contentColor,

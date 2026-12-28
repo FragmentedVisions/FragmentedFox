@@ -11,7 +11,6 @@ import org.mozilla.fenix.home.recenttabs.interactor.RecentTabInteractor
 import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.search.HomeSearchInteractor
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
-import org.mozilla.fenix.home.sessioncontrol.SetupChecklistInteractor
 import org.mozilla.fenix.home.sessioncontrol.TabSessionInteractor
 import org.mozilla.fenix.home.sessioncontrol.TrackingProtectionInteractor
 import org.mozilla.fenix.home.toolbar.ToolbarInteractor
@@ -31,5 +30,4 @@ interface HomepageInteractor :
     BookmarksInteractor,
     RecentVisitsInteractor,
     PrivateBrowsingInteractor,
-    SetupChecklistInteractor,
     TrackingProtectionInteractor

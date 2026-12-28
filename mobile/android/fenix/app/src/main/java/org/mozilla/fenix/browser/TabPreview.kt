@@ -48,7 +48,6 @@ import org.mozilla.fenix.databinding.TabPreviewBinding
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isTallWindow
 import org.mozilla.fenix.ext.isWideWindow
-import org.mozilla.fenix.home.toolbar.BrowserSimpleToolbar
 import org.mozilla.fenix.search.BrowserToolbarSearchMiddleware
 import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -297,33 +296,20 @@ class TabPreview @JvmOverloads constructor(
                 val prefs = context.components.settings
                 val url = destination.content.url
                 val isHome = url == ABOUT_HOME_URL
-                val topToolbar = prefs.toolbarPosition == ToolbarPosition.TOP
-                val homeSearchEnabled = prefs.enableHomepageSearchBar
 
                 browserToolbarStore.dispatch(
                     BrowserToolbarAction.ToolbarGravityUpdated(prefs.toolbarPosition.toGravity()),
                 )
 
-                when {
-                    isHome && topToolbar && homeSearchEnabled ->
-                        dispatchHomeSearchBarActions(destination)
-                    isHome ->
-                        dispatchHomeActions(destination)
-                    else ->
-                        dispatchWebPageActions(destination)
+                if (isHome) {
+                    dispatchHomeActions(destination)
+                } else {
+                    dispatchWebPageActions(destination)
                 }
 
                 bindToolbar()
             }
         }
-    }
-
-    private suspend fun dispatchHomeSearchBarActions(destination: TabSessionState) {
-        browserToolbarStore.dispatchAll(
-            BrowserDisplayToolbarAction.NavigationActionsUpdated(
-                buildNavigationActions(destination),
-            ),
-        )
     }
 
     private suspend fun dispatchHomeActions(destination: TabSessionState) {
@@ -388,13 +374,7 @@ class TabPreview @JvmOverloads constructor(
              setContent {
                      FirefoxTheme {
                          Column {
-                             if (context.components.settings.enableHomepageSearchBar &&
-                                 context.components.settings.toolbarPosition == ToolbarPosition.TOP
-                             ) {
-                                 BrowserSimpleToolbar(
-                                     store = browserToolbarStore,
-                                 )
-                             } else if (context.components.settings.toolbarPosition == ToolbarPosition.TOP) {
+                             if (context.components.settings.toolbarPosition == ToolbarPosition.TOP) {
                                  BrowserToolbar(
                                      store = browserToolbarStore,
                                  )

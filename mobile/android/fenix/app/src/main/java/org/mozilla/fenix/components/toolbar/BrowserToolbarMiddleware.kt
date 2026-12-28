@@ -846,11 +846,9 @@ class BrowserToolbarMiddleware(
                 private = browsingMode.isPrivate,
             )
         } else {
-            val focusOnAddressBar = !settings.enableHomepageSearchBar
-
             browsingModeManager.mode = browsingMode
             navController.navigate(
-                BrowserFragmentDirections.actionGlobalHome(focusOnAddressBar = focusOnAddressBar),
+                BrowserFragmentDirections.actionGlobalHome(focusOnAddressBar = true),
             )
         }
     }

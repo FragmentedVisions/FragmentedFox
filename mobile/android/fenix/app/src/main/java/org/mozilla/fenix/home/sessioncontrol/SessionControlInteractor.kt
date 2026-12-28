@@ -9,7 +9,6 @@ import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.top.sites.TopSite
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.bookmarks.controller.BookmarksController
 import org.mozilla.fenix.home.interactor.HomepageInteractor
@@ -115,21 +114,6 @@ interface CollectionInteractor {
 }
 
 /**
- * Interface for setup checklist feature related actions.
- */
-interface SetupChecklistInteractor {
-    /**
-     * Gets invoked when the user clicks a check list item.
-     */
-    fun onChecklistItemClicked(item: ChecklistItem)
-
-    /**
-     * Invoked when the remove button is clicked.
-     */
-    fun onRemoveChecklistButtonClicked()
-}
-
-/**
  * Interface for tracking protection related actions on the homepage.
  */
 interface TrackingProtectionInteractor {
@@ -217,14 +201,6 @@ class SessionControlInteractor(
 
     override fun onSaveShortcut(title: String, url: String) {
         topSiteController.handleSaveShortcut(title = title, url = url)
-    }
-
-    override fun onChecklistItemClicked(item: ChecklistItem) {
-        controller.onChecklistItemClicked(item)
-    }
-
-    override fun onRemoveChecklistButtonClicked() {
-        controller.onRemoveChecklistButtonClicked()
     }
 
     override fun onToggleCollectionExpanded(collection: TabCollection, expand: Boolean) {

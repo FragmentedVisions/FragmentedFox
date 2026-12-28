@@ -59,10 +59,6 @@ import mozilla.components.lib.state.ext.flow
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.view.toScope
-import mozilla.components.support.utils.BuildManufacturerChecker
-import mozilla.components.support.utils.DateTimeProvider
-import mozilla.components.support.utils.DefaultDateTimeProvider
-import mozilla.components.support.utils.ext.navigateToDefaultBrowserAppsSettings
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.BrowserDirection
 import org.mozilla.fenix.GleanMetrics.HomeScreen
@@ -132,7 +128,6 @@ import org.mozilla.fenix.trackingprotection.TrackersBlockedFeature
 import org.mozilla.fenix.utils.Settings
 import org.mozilla.fenix.utils.allowUndo
 import org.mozilla.fenix.utils.getUndoDelay
-import org.mozilla.fenix.utils.showAddSearchWidgetPromptIfSupported
 import java.lang.ref.WeakReference
 
 /**
@@ -173,8 +168,6 @@ class HomeFragment : Fragment() {
     private val store: BrowserStore
         get() = requireComponents.core.store
 
-    private val dateTimeProvider: DateTimeProvider by lazy { DefaultDateTimeProvider() }
-
     private var _sessionControlController: SessionControlController? = null
     private val sessionControlController: SessionControlController
         get() = _sessionControlController!!
@@ -211,20 +204,6 @@ class HomeFragment : Fragment() {
     private val voiceSearchLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             voiceSearchFeature?.get()?.handleVoiceSearchResult(result.resultCode, result.data)
-        }
-
-    private val setToDefaultPromptRequestLauncher: ActivityResultLauncher<Intent> =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            with(requireContext()) {
-                maybeNavigateToSystemSetToDefaultAction(
-                    resultCode = result.resultCode,
-                    settings = components.settings,
-                    dateTimeProvider = dateTimeProvider,
-                    isChecklistTask = true,
-                ) {
-                    navigateToDefaultBrowserAppsSettings(BuildManufacturerChecker())
-                }
-            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -345,7 +324,7 @@ class HomeFragment : Fragment() {
             )
         }
 
-        toolbarView.build(requireComponents.settings.enableHomepageSearchBar)
+        toolbarView.build()
 
         requireComponents.appStore.state.wasLastTabClosedPrivate?.also {
             showUndoSnackbar(requireContext().tabClosedUndoMessage(it))
@@ -656,23 +635,6 @@ class HomeFragment : Fragment() {
         )
     }
 
-    /**
-     * Shows a prompt to add a search widget to the home screen if supported by the device.
-     *
-     * This function should be called when the fragment's view is active (e.g., in response
-     * to a user interaction). It launches a coroutine within the [viewLifecycleOwner]'s
-     * [androidx.lifecycle.LifecycleCoroutineScope] to display the widget prompt using
-     * [showAddSearchWidgetPromptIfSupported].
-     *
-     * The actual display logic, including handling success and failure callbacks, is managed by
-     * [showAddSearchWidgetPromptIfSupported].
-     */
-    private fun showAddSearchWidgetPrompt() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            showAddSearchWidgetPromptIfSupported(requireActivity())
-        }
-    }
-
     internal fun isEdgeToEdgeBackgroundEnabled(): Boolean {
         return requireComponents.settings.enableHomepageEdgeToEdgeBackgroundFeature
     }
@@ -930,13 +892,6 @@ class HomeFragment : Fragment() {
             navControllerRef = WeakReference(findNavController()),
             viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
             shareUseCases = requireComponents.useCases.shareUseCases,
-            showAddSearchWidgetPrompt = ::showAddSearchWidgetPrompt,
-            requestSetDefaultBrowserPrompt = {
-                maybeRequestDefaultBrowserPrompt(
-                    WeakReference(activity),
-                    setToDefaultPromptRequestLauncher,
-                )
-            },
         ).apply {
             registerCallback(
                 object : SessionControlControllerCallback {

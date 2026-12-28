@@ -15,7 +15,6 @@ import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.top.sites.TopSite
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.bookmarks.interactor.BookmarksInteractor
 import org.mozilla.fenix.home.collections.CollectionsState
@@ -57,10 +56,6 @@ internal object FakeHomepagePreview {
             override fun reportSessionMetrics(state: AppState) { /* no op */ }
 
             override fun onNavigateSearch() { /* no op */ }
-
-            override fun onChecklistItemClicked(item: ChecklistItem) { /* no op */ }
-
-            override fun onRemoveChecklistButtonClicked() { /* no op */ }
 
             override fun onPrivacyReportTapped() { /* no op */ }
         }

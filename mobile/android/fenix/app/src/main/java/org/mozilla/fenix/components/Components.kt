@@ -42,10 +42,7 @@ import org.mozilla.fenix.autofill.AutofillSearchActivity
 import org.mozilla.fenix.autofill.AutofillUnlockActivity
 import org.mozilla.fenix.browser.relay.ErrorMessages
 import org.mozilla.fenix.browser.relay.RelayFeatureIntegration
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistState
-import org.mozilla.fenix.components.appstate.setup.checklist.getSetupChecklistCollection
 import org.mozilla.fenix.components.bookmarks.lastSavedFolderCache
 import org.mozilla.fenix.components.metrics.MetricsMiddleware
 import org.mozilla.fenix.ext.asRecentTabs
@@ -54,10 +51,6 @@ import org.mozilla.fenix.ext.filterState
 import org.mozilla.fenix.ext.sort
 import org.mozilla.fenix.home.blocklist.BlocklistHandler
 import org.mozilla.fenix.home.blocklist.BlocklistMiddleware
-import org.mozilla.fenix.home.setup.store.DefaultSetupChecklistRepository
-import org.mozilla.fenix.home.setup.store.SetupChecklistPreferencesMiddleware
-import org.mozilla.fenix.home.setup.store.SetupChecklistTelemetryMiddleware
-import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.onboarding.FenixOnboarding
 import org.mozilla.fenix.perf.AppLinkIntentLaunchTypeProvider
 import org.mozilla.fenix.perf.AppStartReasonProvider
@@ -272,7 +265,6 @@ class Components(private val context: Context) {
                     emptyList()
                 },
                 recentHistory = emptyList(),
-                setupChecklistState = setupChecklistState(),
             ).run { filterState(blocklistHandler) },
             middlewares = listOf(
                 ProfileMarkerMiddleware(markerName = "AppStore", profiler = core.engine.profiler),
@@ -281,26 +273,9 @@ class Components(private val context: Context) {
                 MetricsMiddleware(
                     nimbusEventStore = nimbus.events,
                 ),
-                SetupChecklistPreferencesMiddleware(DefaultSetupChecklistRepository(context, settings)),
-                SetupChecklistTelemetryMiddleware(),
                 AppVisualCompletenessMiddleware(performance.visualCompletenessQueue),
             ),
-        ).also {
-            it.dispatch(AppAction.SetupChecklistAction.Init)
-        }
-    }
-
-    private fun setupChecklistState() = if (settings.showSetupChecklist) {
-        val type = FxNimbus.features.setupChecklist.value().setupChecklistType
-        SetupChecklistState(
-            checklistItems = getSetupChecklistCollection(
-                settings = settings,
-                collection = type,
-                tabStripEnabled = settings.isTabStripEnabled,
-            ),
         )
-    } else {
-        null
     }
 
     val settingsIndexer by lazyMonitored {

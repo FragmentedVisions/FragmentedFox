@@ -8,16 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.annotation.VisibleForTesting
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +83,6 @@ internal class HomeToolbarComposable(
     private val searchSuggestionsContent: @Composable (Modifier) -> Unit,
     private val navigationBarContent: (@Composable () -> Unit)?,
 ) : FenixHomeToolbar {
-    private val addressBarVisibility = mutableStateOf(true)
 
     init {
         // Reset the toolbar visibility & position whenever coming back to the home screen
@@ -136,7 +128,6 @@ internal class HomeToolbarComposable(
     @Composable
     private fun ToolbarContent() {
         val shouldShowTabStrip: Boolean = remember { settings.isTabStripEnabled }
-        val isAddressBarVisible = remember { addressBarVisibility }
 
         Column(
             modifier = Modifier.semantics {
@@ -152,29 +143,7 @@ internal class HomeToolbarComposable(
                 searchSuggestionsContent(Modifier.weight(1f))
             }
 
-            Box {
-                if (settings.enableHomepageSearchBar) {
-                    BrowserSimpleToolbar(toolbarStore)
-                }
-
-                this@Column.AnimatedVisibility(
-                    visible = isAddressBarVisible.value || appStore.state.searchState.isSearchActive,
-                    enter = fadeIn(
-                        animationSpec = tween(
-                            durationMillis = 250,
-                            easing = Easing { fraction -> fraction * fraction },
-                        ),
-                    ),
-                    exit = fadeOut(
-                        animationSpec = tween(
-                            durationMillis = 250,
-                            easing = Easing { fraction -> 1f - (1f - fraction) * (1f - fraction) },
-                        ),
-                    ),
-                ) {
-                    BrowserToolbar(store = toolbarStore)
-                }
-            }
+            BrowserToolbar(store = toolbarStore)
 
             if (settings.toolbarPosition == BOTTOM) {
                 navigationBarContent?.invoke()
@@ -191,13 +160,8 @@ internal class HomeToolbarComposable(
         DefaultToolbar()
     }
 
-    override fun build(middleSearchEnabled: Boolean) {
+    override fun build() {
         configureStartingInSearchMode()
-        updateAddressBarVisibility(!middleSearchEnabled)
-    }
-
-    override fun updateAddressBarVisibility(isVisible: Boolean) {
-        addressBarVisibility.value = isVisible
     }
 
     private fun buildToolbarGravityConfig(): ToolbarGravity = when (settings.shouldUseBottomToolbar) {

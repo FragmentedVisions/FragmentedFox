@@ -19,13 +19,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
-import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistState
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
@@ -35,7 +32,6 @@ import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryGroup
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryHighlight
 import org.mozilla.fenix.onboarding.FenixOnboarding
-import mozilla.components.ui.icons.R as iconsR
 
 @RunWith(AndroidJUnit4::class)
 class AppStoreTest {
@@ -275,147 +271,4 @@ class AppStoreTest {
                 appStore.state.recentSyncedTabState,
             )
         }
-
-    @Test
-    fun `WHEN init action is dispatched THEN the setup checklist state remains the same`() {
-        val appState = AppState(setupChecklistState = SetupChecklistState())
-
-        appStore.dispatch(AppAction.SetupChecklistAction.Init)
-
-        assertEquals(SetupChecklistState(), appState.setupChecklistState)
-    }
-
-    @Test
-    fun `WHEN closed action is dispatched THEN the setup checklist state visible value is updated`() {
-        val appState = AppState(setupChecklistState = SetupChecklistState())
-
-        appStore.dispatch(AppAction.SetupChecklistAction.Closed)
-
-        assertEquals(SetupChecklistState(isVisible = true), appState.setupChecklistState)
-    }
-
-    @Test
-    fun `WHEN a group item is clicked action is dispatched THEN the group's expanded state is updated`() {
-        val expandedGroup = ChecklistItem.Group(
-            title = R.string.setup_checklist_group_essentials,
-            tasks = listOf(
-                ChecklistItem.Task(
-                    type = ChecklistItem.Task.Type.SET_AS_DEFAULT,
-                    title = R.string.setup_checklist_task_default_browser,
-                    icon = iconsR.drawable.mozac_ic_extension_24,
-                    isCompleted = false,
-                ),
-            ),
-            isExpanded = true,
-        )
-        val collapsedGroup = ChecklistItem.Group(
-            title = R.string.setup_checklist_group_essentials,
-            tasks = listOf(
-                ChecklistItem.Task(
-                    type = ChecklistItem.Task.Type.INSTALL_SEARCH_WIDGET,
-                    title = R.string.setup_checklist_task_search_widget_2,
-                    icon = iconsR.drawable.mozac_ic_extension_24,
-                    isCompleted = false,
-                ),
-            ),
-            isExpanded = false,
-        )
-
-        val appState = AppState(
-            setupChecklistState = SetupChecklistState(
-                checklistItems = listOf(
-                    expandedGroup,
-                    collapsedGroup,
-                ),
-            ),
-        )
-        val store = AppStore(appState)
-
-        // Verify that the expanded group is expanded, and the other one is not
-        assertTrue((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Group).isExpanded)
-        assertFalse((store.state.setupChecklistState!!.checklistItems[1] as ChecklistItem.Group).isExpanded)
-
-        store.dispatch(AppAction.SetupChecklistAction.ChecklistItemClicked(collapsedGroup))
-
-        // Verify that the expanded group was collapsed, and the other one got expanded
-        assertFalse((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Group).isExpanded)
-        assertTrue((store.state.setupChecklistState!!.checklistItems[1] as ChecklistItem.Group).isExpanded)
-    }
-
-    @Test
-    fun `WHEN a task item is clicked action is dispatched THEN the task's completed state is not updated`() {
-        val task = ChecklistItem.Task(
-            type = ChecklistItem.Task.Type.EXPLORE_EXTENSION,
-            title = R.string.setup_checklist_task_default_browser,
-            icon = iconsR.drawable.mozac_ic_extension_24,
-            isCompleted = false,
-        )
-
-        val appState =
-            AppState(setupChecklistState = SetupChecklistState(checklistItems = listOf(task)))
-        val store = AppStore(appState)
-        store.dispatch(AppAction.SetupChecklistAction.ChecklistItemClicked(task))
-
-        assertFalse((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Task).isCompleted)
-    }
-
-    @Test
-    fun `WHEN a task preference updated action is dispatched THEN the task's completed state is updated`() {
-        val task = ChecklistItem.Task(
-            type = ChecklistItem.Task.Type.EXPLORE_EXTENSION,
-            title = R.string.setup_checklist_task_default_browser,
-            icon = iconsR.drawable.mozac_ic_extension_24,
-            isCompleted = false,
-        )
-
-        val appState =
-            AppState(setupChecklistState = SetupChecklistState(checklistItems = listOf(task)))
-        val store = AppStore(appState)
-        store.dispatch(AppAction.SetupChecklistAction.TaskPreferenceUpdated(task.type, true))
-
-        assertTrue((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Task).isCompleted)
-
-        store.dispatch(AppAction.SetupChecklistAction.TaskPreferenceUpdated(task.type, false))
-
-        assertFalse((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Task).isCompleted)
-    }
-
-    @Test
-    fun `WHEN a groups task preference is updated THEN only the updated task's completed state is updated`() {
-        val updatedTask = ChecklistItem.Task(
-            type = ChecklistItem.Task.Type.SET_AS_DEFAULT,
-            title = R.string.setup_checklist_task_default_browser,
-            icon = iconsR.drawable.mozac_ic_extension_24,
-            isCompleted = false,
-        )
-        val nonUpdatedTask = ChecklistItem.Task(
-            type = ChecklistItem.Task.Type.INSTALL_SEARCH_WIDGET,
-            title = R.string.setup_checklist_task_search_widget_2,
-            icon = iconsR.drawable.mozac_ic_extension_24,
-            isCompleted = false,
-        )
-        val group = ChecklistItem.Group(
-            title = R.string.setup_checklist_group_essentials,
-            tasks = listOf(updatedTask, nonUpdatedTask),
-            isExpanded = true,
-        )
-
-        val appState =
-            AppState(setupChecklistState = SetupChecklistState(checklistItems = listOf(group)))
-        val store = AppStore(appState)
-        store.dispatch(AppAction.SetupChecklistAction.TaskPreferenceUpdated(updatedTask.type, true))
-
-        assertTrue((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Group).tasks[0].isCompleted)
-        assertFalse((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Group).tasks[1].isCompleted)
-
-        store.dispatch(
-            AppAction.SetupChecklistAction.TaskPreferenceUpdated(
-                updatedTask.type,
-                false,
-            ),
-        )
-
-        assertFalse((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Group).tasks[0].isCompleted)
-        assertFalse((store.state.setupChecklistState!!.checklistItems[0] as ChecklistItem.Group).tasks[1].isCompleted)
-    }
 }

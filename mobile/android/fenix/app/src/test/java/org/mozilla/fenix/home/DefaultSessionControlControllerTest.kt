@@ -41,10 +41,8 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.TabCollectionStorage
-import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
@@ -93,12 +91,9 @@ class DefaultSessionControlControllerTest {
 
     private lateinit var store: BrowserStore
     private val appState: AppState = mockk(relaxed = true)
-    private var showAddSearchWidgetPromptCalled = false
-    private var requestSetDefaultBrowserPromptCalled = false
 
     @Before
     fun setup() {
-        showAddSearchWidgetPromptCalled = false
         store = BrowserStore(
             BrowserState(
                 search = SearchState(
@@ -455,136 +450,6 @@ class DefaultSessionControlControllerTest {
         assertEquals(1L, HomeBookmarks.bookmarksCount.testGetValue())
     }
 
-    @Test
-    fun `GIVEN item is a group WHEN onChecklistItemClicked is called THEN dispatch checklist performs the expected actions`() {
-        val controller = createController()
-        val group = mockk<ChecklistItem.Group>()
-
-        controller.onChecklistItemClicked(group)
-
-        verify { appStore.dispatch(AppAction.SetupChecklistAction.ChecklistItemClicked(group)) }
-    }
-
-    @Test
-    fun `GIVEN item is a task WHEN onChecklistItemClicked is called THEN performs the expected actions`() {
-        val controller = createController()
-        val task = mockk<ChecklistItem.Task>()
-        every { task.type } returns ChecklistItem.Task.Type.SET_AS_DEFAULT
-
-        controller.onChecklistItemClicked(task)
-
-        assertTrue("Should have called the new requestSetDefaultBrowserPrompt", requestSetDefaultBrowserPromptCalled)
-        verify { appStore.dispatch(AppAction.SetupChecklistAction.ChecklistItemClicked(task)) }
-    }
-
-    @Test
-    fun `WHEN set as default task THEN navigationActionFor calls the set to default prompt`() {
-        val controller = createController()
-        val task = mockk<ChecklistItem.Task>()
-        every { task.type } returns ChecklistItem.Task.Type.SET_AS_DEFAULT
-
-        controller.navigationActionFor(task)
-
-        assertTrue("Should have called the new requestSetDefaultBrowserPrompt", requestSetDefaultBrowserPromptCalled)
-    }
-
-    @Test
-    fun `WHEN sign in task THEN navigationActionFor navigates to the expected fragment`() {
-        val controller = createController()
-        val task = mockk<ChecklistItem.Task>()
-        every { task.type } returns ChecklistItem.Task.Type.SIGN_IN
-        every { navController.currentDestination } returns mockk {
-            every { id } returns R.id.homeFragment
-        }
-
-        controller.navigationActionFor(task)
-
-        verify {
-            navController.navigate(
-                HomeFragmentDirections.actionGlobalTurnOnSync(FenixFxAEntryPoint.NewUserOnboarding),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `WHEN select theme task THEN navigationActionFor navigates to the expected fragment`() {
-        val controller = createController()
-        val task = mockk<ChecklistItem.Task>()
-        every { task.type } returns ChecklistItem.Task.Type.SELECT_THEME
-        every { navController.currentDestination } returns mockk {
-            every { id } returns R.id.homeFragment
-        }
-
-        controller.navigationActionFor(task)
-
-        verify {
-            navController.navigate(
-                HomeFragmentDirections.actionGlobalCustomizationFragment(),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `WHEN toolbar placement task THEN navigationActionFor navigates to the expected fragment`() {
-        val controller = createController()
-        val task = mockk<ChecklistItem.Task>()
-        every { task.type } returns ChecklistItem.Task.Type.CHANGE_TOOLBAR_PLACEMENT
-        every { navController.currentDestination } returns mockk {
-            every { id } returns R.id.homeFragment
-        }
-
-        controller.navigationActionFor(task)
-
-        verify {
-            navController.navigate(
-                HomeFragmentDirections.actionGlobalCustomizationFragment(),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `WHEN install search widget task THEN navigationActionFor calls the add search widget prompt`() {
-        assertFalse("flag is false at test start", showAddSearchWidgetPromptCalled)
-        val controller = createController()
-        val task = mockk<ChecklistItem.Task>()
-        every { task.type } returns ChecklistItem.Task.Type.INSTALL_SEARCH_WIDGET
-
-        controller.navigationActionFor(task)
-
-        assertTrue("showAddSearchWidgetPrompt should have been called", showAddSearchWidgetPromptCalled)
-    }
-
-    @Test
-    fun `WHEN extensions task THEN navigationActionFor navigates to the expected fragment`() {
-        val controller = createController()
-        val task = mockk<ChecklistItem.Task>()
-        every { task.type } returns ChecklistItem.Task.Type.EXPLORE_EXTENSION
-        every { navController.currentDestination } returns mockk {
-            every { id } returns R.id.homeFragment
-        }
-
-        controller.navigationActionFor(task)
-
-        verify {
-            navController.navigate(
-                HomeFragmentDirections.actionGlobalAddonsManagementFragment(),
-                null,
-            )
-        }
-    }
-
-    @Test
-    fun `WHEN on remove checklist button clicked THEN onRemoveChecklistButtonClicked dispatches the expected action to the app store `() {
-        val controller = createController()
-
-        controller.onRemoveChecklistButtonClicked()
-
-        verify { appStore.dispatch(AppAction.SetupChecklistAction.Closed) }
-    }
-
     private fun createController(
         registerCollectionStorageObserver: () -> Unit = { },
         showTabTray: () -> Unit = { },
@@ -605,8 +470,6 @@ class DefaultSessionControlControllerTest {
             navControllerRef = WeakReference(navController),
             viewLifecycleScope = TestScope(),
             shareUseCases = shareUseCases,
-            showAddSearchWidgetPrompt = { showAddSearchWidgetPromptCalled = true },
-            requestSetDefaultBrowserPrompt = { requestSetDefaultBrowserPromptCalled = true },
         ).apply {
             registerCallback(object : SessionControlControllerCallback {
                 override fun registerCollectionStorageObserver() {

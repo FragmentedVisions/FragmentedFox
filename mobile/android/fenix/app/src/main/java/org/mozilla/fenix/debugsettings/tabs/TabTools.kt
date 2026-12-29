@@ -307,11 +307,12 @@ private fun TabCreationTool(
 
 @VisibleForTesting
 internal fun validateTextField(text: String): Int? {
+    val count = if (text.isNotEmpty() && text.isDigitsOnly()) text.toIntOrNull() else null
     return when {
         text.isEmpty() -> R.string.debug_drawer_tab_tools_tab_quantity_empty_error
         !text.isDigitsOnly() -> R.string.debug_drawer_tab_tools_tab_quantity_non_digits_error
-        text.toInt() > MAX_TABS_GENERATED -> R.string.debug_drawer_tab_tools_tab_quantity_exceed_max_error
-        text.toInt() == 0 -> R.string.debug_drawer_tab_tools_tab_quantity_non_zero_error
+        count == null || count > MAX_TABS_GENERATED -> R.string.debug_drawer_tab_tools_tab_quantity_exceed_max_error
+        count == 0 -> R.string.debug_drawer_tab_tools_tab_quantity_non_zero_error
         else -> null
     }
 }

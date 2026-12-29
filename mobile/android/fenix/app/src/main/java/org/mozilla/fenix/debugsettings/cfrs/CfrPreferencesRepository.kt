@@ -108,9 +108,9 @@ class DefaultCfrPreferencesRepository(
                     value = initialPreferenceValue,
                 ),
             )
-
-            startListener()
         }
+
+        startListener()
     }
 
     private fun startListener() {

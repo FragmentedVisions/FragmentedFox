@@ -25,7 +25,6 @@ import mozilla.components.concept.storage.CreditCardsAddressesStorage
 import mozilla.components.concept.storage.LoginsStorage
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
-import org.mozilla.fenix.components.components
 import org.mozilla.fenix.debugsettings.addresses.AddressesDebugRegionRepository
 import org.mozilla.fenix.debugsettings.addresses.AddressesTools
 import org.mozilla.fenix.debugsettings.addresses.FakeAddressesDebugRegionRepository
@@ -68,27 +67,33 @@ fun FenixOverlay(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    FenixOverlay(
-        browserStore = browserStore,
-        appStore = context.components.appStore,
-        cfrToolsStore = CfrToolsStore(
+    val cfrToolsStore = remember(context, lifecycleOwner) {
+        CfrToolsStore(
             middlewares = listOf(
                 CfrToolsPreferencesMiddleware(
                     cfrPreferencesRepository = DefaultCfrPreferencesRepository(
-                        context = LocalContext.current,
-                        settings = components.settings,
+                        context = context,
+                        settings = context.components.settings,
                         lifecycleOwner = lifecycleOwner,
                         coroutineScope = lifecycleOwner.lifecycleScope,
                     ),
                     coroutineScope = lifecycleOwner.lifecycleScope,
                 ),
             ),
-        ),
+        )
+    }
+    val addressesDebugRegionRepository = remember(context) {
+        context.components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
+            SharedPrefsAddressesDebugRegionRepository(context)
+        }
+    }
+
+    FenixOverlay(
+        browserStore = browserStore,
+        appStore = context.components.appStore,
+        cfrToolsStore = cfrToolsStore,
         loginsStorage = loginsStorage,
-        addressesDebugRegionRepository =
-            context.components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
-                SharedPrefsAddressesDebugRegionRepository(context)
-            },
+        addressesDebugRegionRepository = addressesDebugRegionRepository,
         creditCardsAddressesStorage = context.components.core.autofillStorage,
         inactiveTabsEnabled = inactiveTabsEnabled,
         tabGroupRepository = tabGroupRepository,

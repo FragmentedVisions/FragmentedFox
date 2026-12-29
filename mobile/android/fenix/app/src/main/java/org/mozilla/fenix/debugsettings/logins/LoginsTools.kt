@@ -79,15 +79,20 @@ fun LoginsTools(
             existingLogins = existingLogins,
             onAddFakeLogin = {
                 origin?.let {
+                    if (it.isBlank()) return@let
                     scope.launch {
-                        existingLogins += loginsStorage.add(
-                            LoginEntry(
-                                username = "fake_username${existingLogins.size + 1}",
-                                password = "fake_password${existingLogins.size + 1}",
-                                origin = "https://$origin",
-                                formActionOrigin = "https://$origin",
-                            ),
-                        )
+                        runCatching {
+                            loginsStorage.add(
+                                LoginEntry(
+                                    username = "fake_username${existingLogins.size + 1}",
+                                    password = "fake_password${existingLogins.size + 1}",
+                                    origin = "https://$origin",
+                                    formActionOrigin = "https://$origin",
+                                ),
+                            )
+                        }.onSuccess { login ->
+                            existingLogins += login
+                        }
                     }
                 }
             },

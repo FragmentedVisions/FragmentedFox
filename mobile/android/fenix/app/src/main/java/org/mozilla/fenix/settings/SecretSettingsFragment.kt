@@ -22,7 +22,6 @@ import androidx.navigation.NavDirections
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
@@ -30,7 +29,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import mozilla.components.compose.base.button.FilledButton
-import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.R
 import org.mozilla.fenix.debugsettings.data.DefaultDebugSettingsRepository
@@ -149,12 +147,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             }
         }
 
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_nimbus_use_preview).apply {
-            isVisible = true
-            isChecked = settings.nimbusUsePreview
-            onPreferenceChangeListener = SharedPreferenceUpdater()
-        }
-
         requirePreference<SwitchPreferenceCompat>(
             R.string.pref_key_use_minimal_bottom_toolbar_while_entering_text,
         ).apply {
@@ -244,21 +236,16 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
 
-        lifecycleScope.launch {
-            requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_debug_drawer).apply {
-                isVisible = true
+        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_debug_drawer).apply {
+            isVisible = true
+            onPreferenceChangeListener =
+                Preference.OnPreferenceChangeListener { _, newValue ->
+                    debugSettingsRepository.setDebugDrawerEnabled(enabled = newValue as Boolean)
+                    true
+                }
+            lifecycleScope.launch {
                 isChecked = debugSettingsRepository.debugDrawerEnabled.first()
-                onPreferenceChangeListener =
-                    Preference.OnPreferenceChangeListener { _, newValue ->
-                        debugSettingsRepository.setDebugDrawerEnabled(enabled = newValue as Boolean)
-                        true
-                    }
             }
-        }
-
-        // for performance reasons, this is only available in Nightly or Debug builds
-        requirePreference<EditTextPreference>(R.string.pref_key_custom_glean_server_url).apply {
-            isVisible = Config.channel.isNightlyOrDebug && BuildConfig.GLEAN_CUSTOM_URL.isNullOrEmpty()
         }
 
         requirePreference<Preference>(R.string.pref_key_remote_settings_server).apply {
@@ -302,12 +289,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_tab_manager_opening_animation).apply {
             isVisible = true
             isChecked = settings.tabManagerOpeningAnimationEnabled
-            onPreferenceChangeListener = SharedPreferenceUpdater()
-        }
-
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_terms_accepted).apply {
-            isVisible = Config.channel.isNightlyOrDebug || Config.channel.isBeta
-            isChecked = settings.hasAcceptedTermsOfService
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
 
@@ -373,6 +354,9 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             .setMessage(R.string.preferences_debug_settings_reset_defaults_message)
             .setPositiveButton(R.string.preferences_debug_settings_reset_defaults_confirm) { _, _ ->
                 SecretSettingsPrefDefaults(requireComponents.settings).resetAll(preferenceScreen)
+                DefaultDebugSettingsRepository(requireContext(), lifecycleScope).setDebugDrawerEnabled(false)
+                requireComponents.core.engine.settings.enterpriseRootsEnabled =
+                    requireComponents.settings.allowThirdPartyRootCerts
                 reloadPreferenceFragment()
             }
             .setNegativeButton(R.string.preferences_debug_settings_reset_defaults_cancel) { dialog, _ ->
@@ -394,7 +378,6 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
     }
 
     private fun reloadPreferenceFragment() {
-        setPreferencesFromResource(R.xml.secret_settings_preferences, null)
         onCreatePreferences(null, null)
     }
 

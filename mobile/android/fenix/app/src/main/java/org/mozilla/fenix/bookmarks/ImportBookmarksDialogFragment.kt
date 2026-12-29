@@ -28,7 +28,7 @@ internal class ImportBookmarksDialogFragment : DialogFragment() {
     ): View = content {
         BookmarkImporter(
             importer = BookmarksFileImporter.htmlImporter(
-                context = requireContext(),
+                context = requireContext().applicationContext,
                 parentGuid = BookmarkRoot.Mobile.id,
                 parser = BookmarksFileParser.jsoupParser(
                     rootFolderName = requireContext().getString(R.string.bookmark_import_destination_default_name),

@@ -32,9 +32,10 @@ fun BookmarksFileImporter.Companion.htmlImporter(
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): BookmarksFileImporter = HtmlBookmarksFileImporter(
     parentGuid = parentGuid,
-    uriOpener = UriOpener.make(context, ioDispatcher),
+    uriOpener = UriOpener.make(context.applicationContext, ioDispatcher),
     parser = parser,
     inserter = inserter,
+    ioDispatcher = ioDispatcher,
 )
 
 /**
@@ -67,16 +68,19 @@ internal class HtmlBookmarksFileImporter(
     private val uriOpener: UriOpener,
     private val parser: BookmarksFileParser,
     private val inserter: BookmarkInserter,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : BookmarksFileImporter {
 
-    override suspend fun importBookmarksFromUri(uri: Uri) = runCatching {
+    override suspend fun importBookmarksFromUri(uri: Uri) = withContext(ioDispatcher) {
+        runCatching {
             val inputStream = uriOpener.open(uri).getOrThrow()
             val parseResult = inputStream.use { parser.parse(it) }.getOrThrow()
             val tree = InsertableBookmarkTreeRoot(parentGuid = parentGuid, rootFolder = parseResult.folder)
             val guid = inserter.insertTree(tree).getOrThrow()
 
             ImportResult(guid, parseResult.bookmarksCount)
-    }.onFailure {
-        if (it is CancellationException) throw it
+        }.onFailure {
+            if (it is CancellationException) throw it
+        }
     }
 }

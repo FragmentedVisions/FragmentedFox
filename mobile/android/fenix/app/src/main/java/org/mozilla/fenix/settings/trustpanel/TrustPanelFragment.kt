@@ -107,9 +107,11 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { isGranted: Map<String, Boolean> -> permissionsCallback.invoke(isGranted) }
 
-    private val store by fragmentStore(TrustPanelState()) { restoredState ->
+    private val placeholderState = TrustPanelState()
+
+    private val store by fragmentStore(placeholderState) { restoredState ->
         val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-        val initialState = if (restoredState != TrustPanelState()) {
+        val initialState = if (restoredState !== placeholderState) {
             restoredState
         } else {
             TrustPanelState(
@@ -249,10 +251,10 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 }.collectAsState(initial = null)
                 val sessionState by remember {
                     store.stateFlow.map { state -> state.sessionState }
-                }.collectAsState(initial = null)
+                }.collectAsState(initial = store.state.sessionState)
                 val websitePermissions by remember {
                     store.stateFlow.map { state -> state.websitePermissionsState.values }
-                }.collectAsState(initial = listOf())
+                }.collectAsState(initial = store.state.websitePermissionsState.values)
                 val isGlobalTrackingProtectionEnabled = settings.shouldUseTrackingProtection
 
                 permissionsCallback = { isGranted: Map<String, Boolean> ->

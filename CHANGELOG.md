@@ -15,6 +15,7 @@ Changes currently on `NonStable--test` that have not been built into an APK yet.
 - **Private Browsing favicon, collection & email mask isolation:** Stopped private tab favicons and visited URLs from being written to or read from shared memory/disk icon caches (and stopped failure-cache probing across modes), forwarded private-mode flags in Tab Strip, Tab thumbnails, Tab search, and ThumbnailCard fallbacks, blocked "Save to collection" for private tabs, and suppressed Firefox Relay email mask prompts/hostnames in private tabs.
 - **Accurate domain matching for site icons:** Fixed a suffix check that matched unrelated `*wikipedia.org` domains when injecting tippy-top site icons.
 - **Respected Remote Settings & Relay toggles:** Stopped scheduling periodic Remote Settings background syncs when remote search configuration is disabled, skipped starting Relay integration when email masks are off, and synced Relay engine mode with the email mask suggestions setting.
+- **Color-coded URL shield & zero-override blocking for unsecure sites:** Changed the address bar shield to green for secure connections, orange for secure sites with mixed content or tracking protection issues, and red for unsecure connections. Unsecure sites (including HTTP, bad certificates, SSL/HSTS errors, and certificate exceptions) are blocked with no override, automatically have their stored data, permissions, and history entry wiped, and show a blocking warning popup.
 
 ### Fixes & Improvements
 

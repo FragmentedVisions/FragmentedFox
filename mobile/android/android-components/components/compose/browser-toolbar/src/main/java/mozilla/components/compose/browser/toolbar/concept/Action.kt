@@ -33,6 +33,7 @@ sealed class Action {
         val highlighted: Boolean = false,
         val onClick: BrowserToolbarInteraction,
         val onLongClick: BrowserToolbarInteraction? = null,
+        val iconTint: ActionButton.IconTint = ActionButton.IconTint.DEFAULT,
     ) : Action()
 
     /**
@@ -62,6 +63,13 @@ sealed class Action {
          */
         enum class State {
             DEFAULT, DISABLED, ACTIVE,
+        }
+
+        enum class IconTint {
+            DEFAULT,
+            SECURE,
+            WARNING,
+            INSECURE,
         }
     }
 

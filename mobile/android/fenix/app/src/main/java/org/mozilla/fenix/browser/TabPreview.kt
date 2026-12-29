@@ -40,10 +40,10 @@ import mozilla.components.concept.base.images.ImageLoadRequest
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
 import mozilla.components.support.ktx.android.view.toScope
 import mozilla.components.support.ktx.kotlin.applyRegistrableDomainSpan
-import mozilla.components.support.ktx.kotlin.isContentUrl
 import mozilla.components.support.ktx.util.URLStringUtils
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
+import org.mozilla.fenix.components.toolbar.resolveSiteSecurityIndicator
 import org.mozilla.fenix.databinding.TabPreviewBinding
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isTallWindow
@@ -186,32 +186,16 @@ class TabPreview @JvmOverloads constructor(
                         tab?.trackingProtection?.ignoredOnTrackingProtection == true
                         )
 
-                if (tab?.content?.url?.isContentUrl() == true) {
-                    ActionButtonRes(
-                        drawableResId = iconsR.drawable.mozac_ic_page_portrait_24,
-                        contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                        highlighted = highlight,
-                        onClick = object : BrowserToolbarEvent {},
-                    )
-                } else if (
-                    tab?.content?.securityInfo?.isSecure == true &&
-                    tab.trackingProtection.enabled &&
-                    !tab.trackingProtection.ignoredOnTrackingProtection
-                ) {
-                    ActionButtonRes(
-                        drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-                        contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                        highlighted = highlight,
-                        onClick = object : BrowserToolbarEvent {},
-                    )
-                } else {
-                    ActionButtonRes(
-                        drawableResId = iconsR.drawable.mozac_ic_shield_slash_24,
-                        contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                        highlighted = highlight,
-                        onClick = object : BrowserToolbarEvent {},
-                    )
-                }
+                val isSecurityBlocked = context.components.core.requestInterceptor
+                    .isSecurityBlocked(tab?.id, tab?.content?.url)
+                val indicator = resolveSiteSecurityIndicator(tab, isSecurityBlocked)
+                ActionButtonRes(
+                    drawableResId = indicator.drawableResId,
+                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                    highlighted = highlight,
+                    onClick = object : BrowserToolbarEvent {},
+                    iconTint = indicator.iconTint,
+                )
             }
 
             ToolbarAction.Translate -> ActionButtonRes(

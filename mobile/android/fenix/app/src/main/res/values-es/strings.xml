@@ -723,6 +723,12 @@
   <string name="errorpage_httpsonly_message_title">Lo más probable es que el sitio web simplemente no sea compatible con HTTPS.</string>
   <!-- Message shown in the error page for when trying to access a http website while https only mode is enabled. The message has two paragraphs. This is the second. -->
   <string name="errorpage_httpsonly_message_summary">Sin embargo, también es posible que se trate de un atacante. Si continúas en el sitio web, no debes introducir ninguna información sensible. Si continúas, el modo Solo HTTPS se desactivará temporalmente para el sitio.</string>
+  <string name="security_blocked_dialog_title">Acceso al sitio bloqueado</string>
+  <string name="security_blocked_dialog_message">Debido a una amenaza de seguridad y conexión, %1$s ha bloqueado el acceso a este sitio y ha borrado automáticamente sus datos almacenados. No existe ninguna opción para omitirlo por tu protección.</string>
+  <string name="security_blocked_dialog_go_back">Volver</string>
+  <string name="security_blocked_dialog_ok">Aceptar</string>
+  <string name="errorpage_security_blocked_title">Acceso bloqueado: conexión no segura</string>
+  <string name="errorpage_security_blocked_message">Debido a una amenaza de seguridad y conexión, %1$s ha bloqueado el acceso a este sitio y ha borrado automáticamente sus datos almacenados. No existe ninguna opción para omitirlo por tu protección.</string>
   <!-- Preference for accessibility -->
   <string name="preferences_accessibility">Accesibilidad</string>
   <!-- Preference to override the Mozilla account server -->

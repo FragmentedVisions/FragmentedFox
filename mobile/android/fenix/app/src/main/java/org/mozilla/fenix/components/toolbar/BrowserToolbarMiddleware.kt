@@ -21,7 +21,6 @@ import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.selectedTab
-import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.thumbnails.BrowserThumbnails
@@ -122,6 +121,7 @@ import org.mozilla.fenix.components.toolbar.TabCounterInteractions.CloseCurrentT
 import org.mozilla.fenix.components.toolbar.TabCounterInteractions.TabCounterClicked
 import org.mozilla.fenix.components.toolbar.TabCounterInteractions.TabCounterLongClicked
 import org.mozilla.fenix.components.usecases.ShareUseCases
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.navigateSafe
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -946,7 +946,9 @@ class BrowserToolbarMiddleware(
 
     private fun observePageSecurityUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         browserStore.observeWhileActive {
-            distinctUntilChangedBy { it.selectedTab?.content?.securityInfo }
+            distinctUntilChangedBy {
+                Triple(it.selectedTab?.id, it.selectedTab?.content?.securityInfo, it.selectedTab?.content?.url)
+            }
                 .collect {
                     updateStartPageActions(store)
                 }
@@ -1211,41 +1213,20 @@ class BrowserToolbarMiddleware(
                         ?.ignoredOnTrackingProtection == true
                     )
             val selectedTab = browserStore.state.selectedTab
-            if (selectedTab?.content?.url?.isContentUrl() == true) {
-                ActionButtonRes(
-                    drawableResId = iconsR.drawable.mozac_ic_page_portrait_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = StartPageActions.SiteInfoClicked,
-                )
-            } else if (selectedTab?.content?.securityInfo == null ||
-                selectedTab.content.securityInfo == SecurityInfo.Unknown
-            ) {
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_globe_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = object : BrowserToolbarEvent {},
-                )
-            } else if (
-                selectedTab.content.securityInfo.isSecure &&
-                selectedTab.trackingProtection.enabled &&
-                !selectedTab.trackingProtection.ignoredOnTrackingProtection
-            ) {
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = StartPageActions.SiteInfoClicked,
-                )
-            } else {
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_slash_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = StartPageActions.SiteInfoClicked,
-                )
-            }
+            val isSecurityBlocked = uiContext.components.core.requestInterceptor
+                .isSecurityBlocked(selectedTab?.id, selectedTab?.content?.url)
+            val indicator = resolveSiteSecurityIndicator(selectedTab, isSecurityBlocked)
+            buildSiteInfoAction(
+                drawableResId = indicator.drawableResId,
+                contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                highlighted = highlight,
+                iconTint = indicator.iconTint,
+                onClick = if (indicator.isClickable) {
+                    StartPageActions.SiteInfoClicked
+                } else {
+                    object : BrowserToolbarEvent {}
+                },
+            )
         }
 
         ToolbarAction.Bookmark -> {
@@ -1282,6 +1263,7 @@ class BrowserToolbarMiddleware(
         drawableResId: Int,
         contentDescription: Int,
         highlighted: Boolean = false,
+        iconTint: ActionButton.IconTint = ActionButton.IconTint.DEFAULT,
         onClick: BrowserToolbarInteraction,
     ): Action {
         return ActionButtonRes(
@@ -1289,6 +1271,7 @@ class BrowserToolbarMiddleware(
             contentDescription = contentDescription,
             highlighted = highlighted,
             onClick = onClick,
+            iconTint = iconTint,
         )
     }
 

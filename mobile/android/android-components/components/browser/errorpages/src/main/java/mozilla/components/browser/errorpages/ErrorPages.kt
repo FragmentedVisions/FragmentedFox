@@ -64,17 +64,14 @@ object ErrorPages {
             R.string.mozac_browser_errorpages_security_bad_cert_accept_temporary,
         )
 
-        val showSSLAdvanced: String = when (errorType) {
-            ErrorType.ERROR_SECURITY_BAD_CERT -> true
-            else -> false
-        }.toString()
+        val showSSLAdvanced: String = false.toString()
 
         val showHSTSAdvanced: String = when (errorType) {
             ErrorType.ERROR_BAD_HSTS_CERT -> true
             else -> false
         }.toString()
 
-        val showContinueHttp: String = (errorType == ErrorType.ERROR_HTTPS_ONLY).toString()
+        val showContinueHttp: String = false.toString()
 
         /**
          * Warning: When updating these params you WILL cause breaking changes that are undetected

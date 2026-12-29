@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.state.CustomTabSessionState
-import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton
@@ -76,6 +75,7 @@ import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Co
 import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Companion.StartBrowserActions.CloseClicked
 import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Companion.StartPageActions.SiteInfoClicked
 import org.mozilla.fenix.customtabs.ExternalAppBrowserFragmentDirections
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.settings.quicksettings.protections.cookiebanners.getCookieBannerUIMode
 import org.mozilla.fenix.telemetry.ACTION_CLOSE_CLICKED
@@ -335,7 +335,7 @@ class CustomTabBrowserToolbarMiddleware(
     private fun observePageSecurityUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         browserStore.observeWhileActive {
             mapNotNull { state -> state.findCustomTab(customTabId) }
-                .distinctUntilChangedBy { tab -> tab.content.securityInfo }
+                .distinctUntilChangedBy { tab -> Pair(tab.content.securityInfo, tab.content.url) }
                 .collect {
                     updateStartPageActions(store, it)
                 }
@@ -434,56 +434,30 @@ class CustomTabBrowserToolbarMiddleware(
     }
 
     private fun buildStartPageActions(customTab: CustomTabSessionState?) = buildList {
-        if (customTab?.content?.url?.isContentUrl() == true) {
-            add(
-                ActionButtonRes(
-                    drawableResId = iconsR.drawable.mozac_ic_page_portrait_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = SiteInfoClicked,
-                ),
-            )
-        } else if (customTab?.content?.securityInfo == null ||
-            customTab.content.securityInfo == SecurityInfo.Unknown
-        ) {
-            add(
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_globe_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = object : BrowserToolbarEvent {},
-                ),
-            )
-        } else if (
-                customTab.content.securityInfo.isSecure &&
-                customTab.trackingProtection.enabled &&
-                !customTab.trackingProtection.ignoredOnTrackingProtection
-            ) {
-            add(
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = SiteInfoClicked,
-                ),
-            )
-        } else {
-            add(
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_slash_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = SiteInfoClicked,
-                ),
-            )
-        }
+        val isSecurityBlocked = uiContext.components.core.requestInterceptor
+            .isSecurityBlocked(customTab?.id, customTab?.content?.url)
+        val indicator = resolveSiteSecurityIndicator(customTab, isSecurityBlocked)
+        add(
+            buildSiteInfoAction(
+                drawableResId = indicator.drawableResId,
+                contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                iconTint = indicator.iconTint,
+                onClick = if (indicator.isClickable) SiteInfoClicked else object : BrowserToolbarEvent {},
+            ),
+        )
     }
 
     private fun buildSiteInfoAction(
         drawableResId: Int,
         contentDescription: Int,
+        iconTint: ActionButton.IconTint = ActionButton.IconTint.DEFAULT,
         onClick: BrowserToolbarInteraction,
     ): Action {
         return ActionButtonRes(
             drawableResId = drawableResId,
             contentDescription = contentDescription,
             onClick = onClick,
+            iconTint = iconTint,
         )
     }
 

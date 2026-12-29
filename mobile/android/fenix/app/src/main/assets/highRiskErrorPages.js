@@ -31,6 +31,10 @@ function injectValues(queryMap) {
   } else {
     errorImage.src = "resource://android/assets/" + queryMap.image;
   }
+
+  if (queryMap.badCertGoBack) {
+    document.getElementById("backButton").textContent = queryMap.badCertGoBack;
+  }
 }
 
 document.addEventListener("DOMContentLoaded", function () {

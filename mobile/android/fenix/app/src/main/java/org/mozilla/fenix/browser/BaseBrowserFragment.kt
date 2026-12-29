@@ -33,7 +33,9 @@ import androidx.core.content.getSystemService
 import androidx.core.text.HtmlCompat
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
@@ -49,6 +51,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.components.browser.errorpages.ErrorType
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.SystemPermissionRequestAction
 import mozilla.components.browser.state.selector.findCustomTab
@@ -58,6 +61,7 @@ import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.CustomTabSessionState
+import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.content.DownloadState
@@ -220,6 +224,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
 import mozilla.components.feature.downloads.R as downloadsR
+import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.widgets.R as widgetsR
 
 /**
@@ -317,6 +322,7 @@ abstract class BaseBrowserFragment :
     protected val browserScreenStore by buildBrowserScreenStore()
 
     private var downloadDialog: AlertDialog? = null
+    private var securityBlockedDialog: AlertDialog? = null
 
     private var lastSavedGeneratedPassword: String? = null
 
@@ -608,6 +614,50 @@ abstract class BaseBrowserFragment :
             owner = this,
             view = view,
         )
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                requireComponents.core.requestInterceptor.securityBlockedEvents.collect { event ->
+                    val activeTabId = customTabSessionId ?: requireComponents.core.store.state.selectedTabId
+                    if (event.sessionId == null || event.sessionId == activeTabId) {
+                        showSecurityBlockedDialog()
+                    }
+                }
+            }
+        }
+
+        consumeFlow(store) { flow ->
+            flow.mapNotNull { state ->
+                state.findCustomTabOrSelectedTab(customTabSessionId)
+            }
+                .distinctUntilChangedBy { tab ->
+                    Triple(tab.id, tab.content.url, tab.content.securityInfo)
+                }
+                .collect { tab ->
+                    val interceptor = requireComponents.core.requestInterceptor
+                    val securityInfo = tab.content.securityInfo
+                    val url = tab.content.url
+                    if (securityInfo.isSecure && !securityInfo.isException) {
+                        interceptor.clearSecurityBlocked(tab.id)
+                    } else if (
+                        (
+                            securityInfo.isException ||
+                                (securityInfo is SecurityInfo.Insecure && url.startsWith("http://", ignoreCase = true))
+                            ) &&
+                        !interceptor.isSecurityBlocked(tab.id, url)
+                    ) {
+                        val engineSession = tab.engineState.engineSession
+                        engineSession?.stopLoading()
+                        interceptor.handleSecurityBlock(tab.id, url, ErrorType.ERROR_HTTPS_ONLY)
+                        val errorPageUri = interceptor.buildSecurityBlockedErrorPageUri(
+                            uri = url,
+                            errorType = ErrorType.ERROR_HTTPS_ONLY,
+                            isPrivate = tab.content.private,
+                        )
+                        engineSession?.loadUrl(errorPageUri)
+                    }
+                }
+        }
 
         fullScreenMediaSessionFeature.set(
             feature = MediaSessionFullscreenFeature(
@@ -1552,6 +1602,38 @@ abstract class BaseBrowserFragment :
         context.components.settings.incrementSecureWarningCount()
     }
 
+    private fun showSecurityBlockedDialog() {
+        if (!isAdded) return
+        securityBlockedDialog?.dismiss()
+        val context = requireContext()
+        securityBlockedDialog = MaterialAlertDialogBuilder(context).apply {
+            setTitle(R.string.security_blocked_dialog_title)
+            setMessage(getString(R.string.security_blocked_dialog_message, getString(R.string.app_name)))
+            setIcon(iconsR.drawable.mozac_ic_shield_cross_24)
+            setCancelable(false)
+            setPositiveButton(R.string.security_blocked_dialog_go_back) { dialog, _ ->
+                dialog.dismiss()
+                val tab = requireComponents.core.store.state.findCustomTabOrSelectedTab(customTabSessionId)
+                if (tab?.content?.canGoBack == true) {
+                    requireComponents.useCases.sessionUseCases.goBack(tab.id)
+                } else if (customTabSessionId == null) {
+                    findNavController().navigate(NavGraphDirections.actionGlobalHome())
+                }
+            }
+            setNeutralButton(R.string.security_blocked_dialog_ok) { dialog, _ ->
+                dialog.dismiss()
+            }
+            setOnDismissListener { dialog ->
+                if (securityBlockedDialog === dialog) {
+                    securityBlockedDialog = null
+                }
+            }
+        }.create().also { dialog ->
+            dialog.show()
+            dialog.withCenterAlignedButtons().secure(activity)
+        }
+    }
+
     private fun closeFindInPageBarOnNavigation(
         store: BrowserStore,
         mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
@@ -2084,6 +2166,8 @@ abstract class BaseBrowserFragment :
         awesomeBarComposable = null
         browserNavigationBar = null
         blackScreenOverlay = null
+        securityBlockedDialog?.dismiss()
+        securityBlockedDialog = null
         _binding = null
     }
 

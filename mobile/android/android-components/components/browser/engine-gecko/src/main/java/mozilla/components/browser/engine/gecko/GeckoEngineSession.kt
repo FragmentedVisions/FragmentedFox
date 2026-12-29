@@ -1112,12 +1112,20 @@ class GeckoEngineSession(
                 return
             }
 
+            val hasMixedContent =
+                securityInfo.mixedModePassive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED ||
+                    securityInfo.mixedModeActive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED ||
+                    securityInfo.mixedModePassive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_BLOCKED ||
+                    securityInfo.mixedModeActive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_BLOCKED
+
             notifyObservers {
-                onSecurityChange(
-                    securityInfo.isSecure,
-                    securityInfo.host,
-                    CertificateUtils.issuerOrganization(securityInfo.certificate),
-                    securityInfo.certificate,
+                onSecurityDetailsChange(
+                    secure = securityInfo.isSecure,
+                    host = securityInfo.host,
+                    issuer = CertificateUtils.issuerOrganization(securityInfo.certificate),
+                    certificate = securityInfo.certificate,
+                    hasMixedContent = hasMixedContent,
+                    isException = securityInfo.isException,
                 )
             }
         }

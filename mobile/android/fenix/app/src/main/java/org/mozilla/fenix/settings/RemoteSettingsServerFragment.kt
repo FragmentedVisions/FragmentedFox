@@ -8,11 +8,11 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceFragmentCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.support.remotesettings.RemoteSettingsServer
-import mozilla.components.support.remotesettings.RemoteSettingsServerConfig
 import mozilla.components.support.remotesettings.into
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
@@ -42,13 +42,13 @@ class RemoteSettingsServerFragment : PreferenceFragmentCompat(), SystemInsetsPad
         radioProductionV2 = requirePreference(R.string.pref_key_remote_settings_server_prod_v2)
         radioStagingV2 = requirePreference(R.string.pref_key_remote_settings_server_stage_v2)
         radioDevelopmentV2 = requirePreference(R.string.pref_key_remote_settings_server_dev_v2)
+
+        setupPreferences()
     }
 
     override fun onResume() {
         super.onResume()
         showToolbar(getString(R.string.preferences_debug_settings_remote_settings_server_label))
-
-        setupPreferences()
     }
 
     private fun setupPreferences() {
@@ -103,12 +103,24 @@ class RemoteSettingsServerFragment : PreferenceFragmentCompat(), SystemInsetsPad
 
     @Suppress("TooGenericExceptionCaught")
     private fun updateRemoteSettingsServer(serverValue: String) {
+        val appContext = requireContext().applicationContext
+        val server = when (serverValue) {
+            getString(R.string.remote_settings_server_prod) -> RemoteSettingsServer.Prod.into()
+            getString(R.string.remote_settings_server_dev) -> RemoteSettingsServer.Dev.into()
+            getString(R.string.remote_settings_server_stage) -> RemoteSettingsServer.Stage.into()
+            getString(R.string.remote_settings_server_prod_v2) -> RemoteSettingsServer.ProdV2.into()
+            getString(R.string.remote_settings_server_dev_v2) -> RemoteSettingsServer.DevV2.into()
+            getString(R.string.remote_settings_server_stage_v2) -> RemoteSettingsServer.StageV2.into()
+            else -> RemoteSettingsServer.Prod.into()
+        }
+        val syncedMessage = getString(R.string.preferences_remote_settings_synced)
+
         setRadioButtonsEnabled(false)
 
         requireComponents.settings.remoteSettingsServer = serverValue
 
         syncingToast = Toast.makeText(
-            requireContext(),
+            appContext,
             getString(R.string.preferences_remote_settings_syncing),
             Toast.LENGTH_SHORT,
         )
@@ -117,44 +129,30 @@ class RemoteSettingsServerFragment : PreferenceFragmentCompat(), SystemInsetsPad
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val service = requireContext().components.remoteSettingsService.value.remoteSettingsService
-                    service.updateConfig(
-                        RemoteSettingsServerConfig(
-                            server = when (serverValue) {
-                                getString(R.string.remote_settings_server_prod) ->
-                                    RemoteSettingsServer.Prod.into()
-                                getString(R.string.remote_settings_server_dev) ->
-                                    RemoteSettingsServer.Dev.into()
-                                getString(R.string.remote_settings_server_stage) ->
-                                    RemoteSettingsServer.Stage.into()
-                                getString(R.string.remote_settings_server_prod_v2) ->
-                                    RemoteSettingsServer.ProdV2.into()
-                                getString(R.string.remote_settings_server_dev_v2) ->
-                                    RemoteSettingsServer.DevV2.into()
-                                getString(R.string.remote_settings_server_stage_v2) ->
-                                    RemoteSettingsServer.StageV2.into()
-                                else -> RemoteSettingsServer.Prod.into()
-                            },
-                        ).into(),
-                    )
-                    service.sync()
+                    val wrapper = appContext.components.remoteSettingsService.value
+                    wrapper.updateServer(server)
+                    wrapper.remoteSettingsService.sync()
                 }
 
                 syncingToast?.cancel()
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.preferences_remote_settings_synced),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                if (isAdded) {
+                    Toast.makeText(appContext, syncedMessage, Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 syncingToast?.cancel()
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.preferences_remote_settings_sync_failed, e.message),
-                    Toast.LENGTH_LONG,
-                ).show()
+                if (isAdded) {
+                    Toast.makeText(
+                        appContext,
+                        getString(R.string.preferences_remote_settings_sync_failed, e.message),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
             } finally {
-                setRadioButtonsEnabled(true)
+                if (isAdded) {
+                    setRadioButtonsEnabled(true)
+                }
             }
         }
     }

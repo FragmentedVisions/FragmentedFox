@@ -603,6 +603,7 @@ class PromptFeature private constructor(
         // Stops observing the selected session for incoming prompt requests.
         handlePromptScope?.cancel()
         dismissPromptScope?.cancel()
+        emailMaskPromptViewListener?.stop()
 
         // Dismisses the logins prompt so that it can appear on another tab
         dismissSelectPrompts()
@@ -1372,14 +1373,18 @@ class PromptFeature private constructor(
         loginsByHint: Map<LoginHint, List<Login>>,
     ) {
         val shouldShowEmailMaskSuggestion =
-            isEmailMaskFeatureEnabled() && isSuggestEmailMaskEnabled()
+            !session.content.private && isEmailMaskFeatureEnabled() && isSuggestEmailMaskEnabled()
         if (!shouldShowEmailMaskSuggestion) {
-            return
+            val nonMaskLogins = promptRequest.logins.filter { it.hint != LoginHint.EMAIL_MASK }
+            val picker = loginPicker
+            if (nonMaskLogins.isNotEmpty() && picker != null) {
+                picker.handleSelectLoginRequest(promptRequest.copy(logins = nonMaskLogins))
+            } else {
+                dismissDialogRequest(promptRequest, session)
+            }
         } else {
-            emailMaskPromptViewListener?.apply {
-                onEmailMaskPromptClick = { handleDialogsRequest(promptRequest, session) }
-                handleEmailMaskRequest(loginsByHint[LoginHint.EMAIL_MASK])
-            } ?: handleDialogsRequest(promptRequest, session)
+            emailMaskPromptViewListener?.handleEmailMaskRequest(loginsByHint[LoginHint.EMAIL_MASK])
+                ?: handleDialogsRequest(promptRequest, session)
         }
     }
 

@@ -5,6 +5,8 @@
 package mozilla.components.service.fxrelay
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import mozilla.appservices.relay.RelayAddress
 import mozilla.appservices.relay.RelayApiException
@@ -70,6 +72,7 @@ internal class FxRelayImpl(
      * Cache for RelayClient so we don't recreate the Rust client on every call.
      * We tie it to the access token it was built with.
      */
+    private val clientMutex = Mutex()
     private var cachedClient: RelayClientInterface? = null
     private var cachedToken: String? = null
 
@@ -92,11 +95,13 @@ internal class FxRelayImpl(
         val token = account.getAccessToken(RELAY_SCOPE_URL)?.token
             ?: throw RelayApiException.Other("No FxA access token available for Relay")
 
-        return cachedClient.takeIf { cachedToken == token }
-            ?: relayClientProvider(token).also {
-                cachedClient = it
-                cachedToken = token
-            }
+        return clientMutex.withLock {
+            cachedClient.takeIf { cachedToken == token }
+                ?: relayClientProvider(token).also {
+                    cachedClient = it
+                    cachedToken = token
+                }
+        }
     }
 
     /**

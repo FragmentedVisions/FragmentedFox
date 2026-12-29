@@ -305,6 +305,9 @@ class Components(private val context: Context) {
                 maxMasksReached = context.getString(R.string.email_masks_max_free_tier_reached),
                 errorRetrievingMasks = context.getString(R.string.email_masks_error_retrieving_masks),
             ),
+            isSuggestEmailMaskEnabled = {
+                settings.isEmailMaskFeatureEnabled && settings.isEmailMaskSuggestionEnabled
+            },
         )
     }
 

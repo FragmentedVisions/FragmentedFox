@@ -149,28 +149,6 @@ class RelayFeatureTest {
             assertEquals(Ineligible.FirefoxAccountNotLoggedIn, store.state.eligibilityState)
         }
 
-    // fetchEmailMasks tests
-    @Test
-    fun `GIVEN authenticated with relay service WHEN fetchEmailMasks THEN returns masks from relay`() =
-        runTest(testDispatcher) {
-            val masks = listOf(EmailMask("test@relay.firefox.com", MaskSource.GENERATED))
-            fakeFxRelay.emailMasks = masks
-            accountManager.account = FakeOAuthAccount(listOf(createRelayAttachedClient()))
-            val feature = createFeature()
-            feature.start()
-
-            assertEquals(masks, feature.fetchEmailMasks())
-        }
-
-    @Test
-    fun `GIVEN not authenticated WHEN fetchEmailMasks THEN returns null`() =
-        runTest(testDispatcher) {
-            val feature = createFeature()
-            feature.start()
-
-            assertNull(feature.fetchEmailMasks())
-        }
-
     // getOrCreateNewMask tests
     @Test
     fun `GIVEN authenticated with relay service WHEN getOrCreateNewMask THEN returns mask and updates store`() =

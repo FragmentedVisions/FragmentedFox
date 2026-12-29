@@ -71,7 +71,7 @@ class RegionMiddleware(
         // Ask the RegionManager to perform an update. If the "home" region changed then it will
         // return a new RegionState.
         val update = regionManager.update()
-        if (update != null) {
+        if (update != null && update != (region ?: RegionState.Default)) {
             store.dispatch(SearchAction.SetRegionAction(update, distributionId))
         }
     }

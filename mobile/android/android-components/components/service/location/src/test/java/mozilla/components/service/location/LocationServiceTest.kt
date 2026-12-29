@@ -4,18 +4,18 @@
 
 package mozilla.components.service.location
 
-import junit.framework.TestCase.assertNull
+import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class LocationServiceTest {
     @Test
-    fun `dummy implementation returns null`() {
+    fun `default implementation returns XX region`() {
         runTest(StandardTestDispatcher()) {
-            assertNull(LocationService.dummy().fetchRegion(false))
-            assertNull(LocationService.dummy().fetchRegion(true))
-            assertNull(LocationService.dummy().fetchRegion(false))
+            val expected = LocationService.Region("XX", "None")
+            assertEquals(expected, LocationService.default().fetchRegion(false))
+            assertEquals(expected, LocationService.default().fetchRegion(true))
         }
     }
 }

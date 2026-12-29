@@ -467,11 +467,10 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                     components.backgroundServices.accountManager
                 }
 
-                // Start Relay feature to monitor account state throughout the app lifecycle.
-                // Note: This feature monitors FxA account changes and runs regardless of user
-                // settings; UI components check settings before actually using Relay functionality.
-                logElapsedTime(logger, "Starting Relay feature integration") {
-                    components.relayFeatureIntegration.start()
+                if (components.settings.isEmailMaskFeatureEnabled) {
+                    logElapsedTime(logger, "Starting Relay feature integration") {
+                        components.relayFeatureIntegration.start()
+                    }
                 }
             }
         }
@@ -667,7 +666,11 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             remoteSettingsService = components.remoteSettingsService.value,
             onRemoteCollectionsUpdated = ::setupRefreshingSearchEngines,
         )
-        components.remoteSettingsSyncScheduler.registerForSync()
+        if (components.settings.useRemoteSearchConfiguration) {
+            components.remoteSettingsSyncScheduler.registerForSync()
+        } else {
+            components.remoteSettingsSyncScheduler.unregisterForSync()
+        }
     }
 
     @VisibleForTesting

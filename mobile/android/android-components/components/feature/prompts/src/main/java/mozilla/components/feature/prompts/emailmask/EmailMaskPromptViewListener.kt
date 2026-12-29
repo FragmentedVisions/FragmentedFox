@@ -6,10 +6,13 @@ package mozilla.components.feature.prompts.emailmask
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.action.ContentAction
-import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.browser.state.selector.findCustomTabOrSelectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.storage.Login
@@ -36,12 +39,16 @@ internal class EmailMaskPromptViewListener(
 ) : EmailMaskPromptView.Listener {
     private val logger = Logger("EmailMaskPromptViewListener")
 
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main)
-    var onEmailMaskPromptClick: () -> Unit = { }
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var maskFetchJob: Job? = null
     var logins: List<Login>? = null
 
     init {
         emailMaskBar.emailMaskPromptListener = this
+    }
+
+    internal fun stop() {
+        scope.cancel()
     }
 
     internal fun handleEmailMaskRequest(logins: List<Login>?) {
@@ -85,15 +92,20 @@ internal class EmailMaskPromptViewListener(
     }
 
     override fun onEmailMaskPromptClick() {
-        scope.launch {
+        if (maskFetchJob?.isActive == true) {
+            return
+        }
+
+        maskFetchJob = scope.launch {
             // Explicitly switch to the IO thread here to avoid blocking the main thread and causing UI slowdowns.
             val emailMask = withContext(Dispatchers.IO) {
-                val selectedTabUrl = browserStore.state.selectedTab?.content?.url
-                if (selectedTabUrl == null) {
+                val tab = browserStore.state.findCustomTabOrSelectedTab(sessionId)
+                val tabUrl = tab?.content?.url
+                if (tabUrl == null) {
                     logger.error("Selected tab URL was null")
                     null
                 } else {
-                    emailMaskDelegate.onEmailMaskClick(selectedTabUrl)
+                    emailMaskDelegate.onEmailMaskClick(if (tab.content.private) "" else tabUrl)
                 }
             } ?: return@launch
 
@@ -109,7 +121,7 @@ internal class EmailMaskPromptViewListener(
                 it.onConfirm(emailMaskLogin)
             }
 
-            dismissCurrentEmailMaskPrompt()
+            emailMaskBar.hidePrompt()
         }
     }
 }

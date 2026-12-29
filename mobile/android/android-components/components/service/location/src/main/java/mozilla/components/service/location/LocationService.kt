@@ -14,11 +14,6 @@ interface LocationService {
     suspend fun fetchRegion(readFromCache: Boolean = true): Region?
 
     /**
-     * Get if there is already a cached region.
-     */
-    fun hasRegionCached(): Boolean
-
-    /**
      * A [Region] returned by the location service.
      *
      * The [Region] use region codes and names from the GENC dataset, which is for the most part
@@ -35,23 +30,14 @@ interface LocationService {
 
     companion object {
         /**
-         * Creates a dummy [LocationService] implementation that always returns `null`.
-         */
-        fun dummy() = object : LocationService {
-            override suspend fun fetchRegion(readFromCache: Boolean): Region? = null
-            override fun hasRegionCached(): Boolean = false
-        }
-
-        /**
          * Creates a default [LocationService] implementation that always returns the "XX" region.
          *
-         * The advantage of using the default implementation over the dummy implementations is that
+         * The advantage of using the default implementation over a null-returning stub is that
          * code may stop retrying fetching a region if a region was returned from the service
          * instead of `null` which indicates a failure.
          */
         fun default() = object : LocationService {
             override suspend fun fetchRegion(readFromCache: Boolean): Region? = Region("XX", "None")
-            override fun hasRegionCached(): Boolean = true
         }
     }
 }

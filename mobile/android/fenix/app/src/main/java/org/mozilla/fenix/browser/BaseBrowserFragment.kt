@@ -1023,27 +1023,26 @@ abstract class BaseBrowserFragment :
                         requireComponents.emailMasksRepository.dismissCfr()
                     }
 
-                    override suspend fun onEmailMaskClick(generatedFor: String) = withContext(Dispatchers.IO) {
-                        EmailMask.promptClicked.record()
-
+                    override suspend fun onEmailMaskClick(generatedFor: String): String? {
                         val relay = requireComponents.relayFeatureIntegration
-                        // For this phase, we'll also use the generatedFor value for the description.
-                        val created = relay.getOrCreateNewMask(generatedFor, generatedFor)
+                        val errorMessage = getString(R.string.email_masks_error_retrieving_masks)
+                        return withContext(Dispatchers.IO) {
+                            EmailMask.promptClicked.record()
 
-                        if (created == null) {
-                            // Record failure telemetry
-                            EmailMask.getOrCreateFailed.record()
-                            // Log failure
-                            val errorMessage =
-                                getString(R.string.email_masks_error_retrieving_masks)
+                            // For this phase, we'll also use the generatedFor value for the description.
+                            val created = relay.getOrCreateNewMask(generatedFor, generatedFor)
 
-                            appStore.dispatch(AppAction.SnackbarAction.ShowSnackbar(errorMessage))
-                            return@withContext null
+                            if (created == null) {
+                                // Record failure telemetry
+                                EmailMask.getOrCreateFailed.record()
+                                appStore.dispatch(AppAction.SnackbarAction.ShowSnackbar(errorMessage))
+                                return@withContext null
+                            }
+
+                            EmailMask.autofillSuccess.record()
+
+                            created.fullAddress
                         }
-
-                        EmailMask.autofillSuccess.record()
-
-                        created.fullAddress
                     }
                 },
                 isEmailMaskFeatureEnabled = { context.components.settings.isEmailMaskFeatureEnabled },

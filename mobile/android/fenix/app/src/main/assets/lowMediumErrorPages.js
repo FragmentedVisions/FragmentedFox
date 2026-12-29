@@ -125,18 +125,6 @@ function toggleAdvancedAndScroll() {
   }
 }
 
-/**
- * Used to bypass an SSL pages in `error_pages.html`
- */
-async function acceptAndContinue(temporary) {
-  try {
-    await document.addCertException(temporary);
-    location.reload();
-  } catch (error) {
-    console.error("Unexpected error: " + error);
-  }
-}
-
 document.addEventListener("DOMContentLoaded", function () {
   if (window.history.length == 1) {
     document.getElementById("advancedPanelBackButton").style.display = "none";
@@ -156,12 +144,6 @@ document.addEventListener("DOMContentLoaded", function () {
   document
     .getElementById("advancedButton")
     .addEventListener("click", toggleAdvancedAndScroll);
-  document
-    .getElementById("advancedPanelAcceptButton")
-    .addEventListener("click", e => {
-      const isPrivate = e.currentTarget.dataset.isPrivate === "true";
-      acceptAndContinue(isPrivate);
-    });
   document
     .getElementById("continueHttp")
     .addEventListener("click", () => document.reloadWithHttpsOnlyException());

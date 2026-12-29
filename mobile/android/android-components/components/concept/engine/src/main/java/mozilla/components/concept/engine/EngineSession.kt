@@ -83,6 +83,7 @@ abstract class EngineSession(
             certificate: X509Certificate? = null,
             hasMixedContent: Boolean = false,
             isException: Boolean = false,
+            hasActiveMixedContent: Boolean = false,
         ) = onSecurityChange(secure, host, issuer, certificate)
 
         fun onTrackerBlockingEnabledChange(enabled: Boolean) = Unit

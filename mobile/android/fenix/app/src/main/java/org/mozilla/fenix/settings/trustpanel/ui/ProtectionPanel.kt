@@ -106,6 +106,8 @@ internal fun ProtectionPanel(
     onViewCertificateClick: () -> Unit,
     onViewQWACClick: () -> Unit,
     isPrivate: Boolean = false,
+    securityIssues: List<String> = emptyList(),
+    isSecurityBlocked: Boolean = false,
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
     MenuScaffold(
@@ -138,6 +140,8 @@ internal fun ProtectionPanel(
             isLocalPdf = isLocalPdf,
             onViewCertificateClick = onViewCertificateClick,
             onViewQWACClick = onViewQWACClick,
+            securityIssues = securityIssues,
+            isSecurityBlocked = isSecurityBlocked,
         )
 
         if (!isLocalPdf) {
@@ -258,12 +262,20 @@ private fun ConnectionSecurityMenuGroup(
     isLocalPdf: Boolean,
     onViewCertificateClick: () -> Unit,
     onViewQWACClick: () -> Unit,
+    securityIssues: List<String> = emptyList(),
+    isSecurityBlocked: Boolean = false,
 ) {
     MenuGroup {
         if (isLocalPdf) {
             MenuItem(
                 label = stringResource(id = R.string.connection_security_panel_local_pdf),
                 beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_save_file_24),
+            )
+        } else if (isSecurityBlocked) {
+            MenuItem(
+                label = stringResource(id = R.string.security_blocked_dialog_title),
+                beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_shield_cross_24),
+                state = MenuItemState.CRITICAL,
             )
         } else if (websiteInfoState.isSecured) {
             MenuItem(
@@ -293,6 +305,22 @@ private fun ConnectionSecurityMenuGroup(
                 beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lock_slash_critical_24),
                 state = MenuItemState.CRITICAL,
             )
+        }
+
+        if (!isLocalPdf && securityIssues.isNotEmpty()) {
+            securityIssues.forEach { issue ->
+                MenuItem(
+                    label = issue,
+                    beforeIconPainter = painterResource(
+                        id = if (isSecurityBlocked) {
+                            iconsR.drawable.mozac_ic_shield_cross_24
+                        } else {
+                            iconsR.drawable.mozac_ic_shield_exclamation_mark_24
+                        },
+                    ),
+                    state = if (isSecurityBlocked) MenuItemState.CRITICAL else MenuItemState.ENABLED,
+                )
+            }
         }
     }
 }

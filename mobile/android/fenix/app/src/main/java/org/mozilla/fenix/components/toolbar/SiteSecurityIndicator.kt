@@ -4,12 +4,17 @@
 
 package org.mozilla.fenix.components.toolbar
 
+import androidx.annotation.StringRes
 import androidx.core.net.toUri
+import mozilla.components.browser.errorpages.ErrorType
 import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton.IconTint
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.TrackingCategory
 import mozilla.components.support.ktx.kotlin.isContentUrl
+import org.mozilla.fenix.R
+import java.security.interfaces.ECPublicKey
+import java.security.interfaces.RSAPublicKey
 import mozilla.components.ui.icons.R as iconsR
 
 private val INTERNAL_SCHEMES = listOf(
@@ -25,12 +30,16 @@ private val INTERNAL_SCHEMES = listOf(
 
 private const val AGGRESSIVE_TRACKER_COUNT_THRESHOLD = 8
 private const val AGGRESSIVE_TRACKER_HOST_THRESHOLD = 5
+private const val MIN_RSA_KEY_BITS = 2048
+private const val MIN_EC_KEY_BITS = 224
 
-internal enum class SiteSecurityLayerFailure {
-    NO_HTTPS,
-    MIXED_CONTENT,
-    WEAK_OR_INVALID_CERT,
-    AGGRESSIVE_TRACKING,
+internal enum class SiteSecurityLayerFailure(@param:StringRes val reasonResId: Int) {
+    NO_HTTPS(R.string.security_check_no_https),
+    MIXED_CONTENT(R.string.security_check_mixed_content),
+    ACTIVE_MIXED_CONTENT(R.string.security_check_active_mixed_content),
+    WEAK_OR_INVALID_CERT(R.string.security_check_weak_or_invalid_cert),
+    AGGRESSIVE_TRACKING(R.string.security_check_aggressive_tracking),
+    URL_SPOOFING(R.string.security_check_url_spoofing),
 }
 
 internal data class SiteSecurityIndicator(
@@ -44,6 +53,49 @@ internal data class SiteSecurityInspection(
     val failedLayers: Set<SiteSecurityLayerFailure>,
     val shouldHardBlock: Boolean,
 )
+
+@StringRes
+internal fun errorTypeSecurityReasonResId(errorType: ErrorType): Int = when (errorType) {
+    ErrorType.ERROR_SECURITY_BAD_CERT -> R.string.security_check_bad_cert
+    ErrorType.ERROR_SECURITY_SSL -> R.string.security_check_outdated_tls
+    ErrorType.ERROR_BAD_HSTS_CERT -> R.string.security_check_hsts_cert
+    ErrorType.ERROR_SAFEBROWSING_HARMFUL_URI,
+    ErrorType.ERROR_SAFEBROWSING_MALWARE_URI,
+    ErrorType.ERROR_SAFEBROWSING_PHISHING_URI,
+    ErrorType.ERROR_SAFEBROWSING_UNWANTED_URI,
+    ErrorType.ERROR_HARMFULADDON_URI,
+    -> R.string.security_check_known_threat
+    else -> R.string.security_check_multiple_failures
+}
+
+internal fun isLocalNetworkHost(host: String): Boolean {
+    val h = host.trim().lowercase().removePrefix("[").removeSuffix("]")
+    if (h.isEmpty()) {
+        return false
+    }
+    if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) {
+        return true
+    }
+    if (h == (":" + ":1") || h.startsWith("fe80:")) {
+        return true
+    }
+    if (h.contains(':') && (h.startsWith("fc") || h.startsWith("fd")) && h.substringBefore(':').length == 4) {
+        return true
+    }
+    if (h.startsWith("127.") || h.startsWith("10.") || h.startsWith("192.168.") || h.startsWith("169.254.")) {
+        return true
+    }
+    val parts = h.split('.')
+    return parts.size == 4 && parts[0] == "172" && (parts[1].toIntOrNull() in 16..31)
+}
+
+internal fun isLocalNetworkUrl(url: String?): Boolean {
+    if (url.isNullOrBlank()) {
+        return false
+    }
+    val host = runCatching { url.toUri().host }.getOrNull() ?: return false
+    return isLocalNetworkHost(host)
+}
 
 private fun hasAggressiveTrackingBlocks(session: SessionState): Boolean {
     val blocked = session.trackingProtection.blockedTrackers
@@ -67,10 +119,29 @@ private fun hasAggressiveTrackingBlocks(session: SessionState): Boolean {
 }
 
 private fun hasWeakCertificate(securityInfo: SecurityInfo): Boolean {
-    val sigAlg = securityInfo.certificate?.sigAlgName.orEmpty()
-    return securityInfo.isException ||
-        sigAlg.contains("SHA1", ignoreCase = true) ||
-        sigAlg.contains("MD5", ignoreCase = true)
+    if (securityInfo.isException) {
+        return true
+    }
+    val cert = securityInfo.certificate ?: return false
+    val sigAlg = cert.sigAlgName.orEmpty()
+    if (sigAlg.contains("SHA1", ignoreCase = true) || sigAlg.contains("MD5", ignoreCase = true)) {
+        return true
+    }
+    if (runCatching { cert.checkValidity() }.isFailure) {
+        return true
+    }
+    val key = cert.publicKey
+    return (key is RSAPublicKey && key.modulus.bitLength() < MIN_RSA_KEY_BITS) ||
+        (key is ECPublicKey && key.params.order.bitLength() < MIN_EC_KEY_BITS)
+}
+
+private fun hasSuspiciousUrlSpoofing(url: String): Boolean {
+    val parsed = runCatching { url.toUri() }.getOrNull() ?: return false
+    if (!parsed.userInfo.isNullOrEmpty()) {
+        return true
+    }
+    val host = parsed.host.orEmpty()
+    return host.split('.').any { it.startsWith("xn--", ignoreCase = true) }
 }
 
 internal fun inspectSiteSecurity(
@@ -119,13 +190,16 @@ internal fun inspectSiteSecurity(
 
     val isHttp = url.startsWith("http://", ignoreCase = true)
     val isHttps = url.startsWith("https://", ignoreCase = true)
+    val isLocalNetwork = isLocalNetworkUrl(url)
     val failedLayers = mutableSetOf<SiteSecurityLayerFailure>()
 
     if (isHttp || isHttps) {
         if (isHttp) {
             failedLayers.add(SiteSecurityLayerFailure.NO_HTTPS)
         }
-        if (securityInfo.hasMixedContent) {
+        if (securityInfo.hasActiveMixedContent) {
+            failedLayers.add(SiteSecurityLayerFailure.ACTIVE_MIXED_CONTENT)
+        } else if (securityInfo.hasMixedContent) {
             failedLayers.add(SiteSecurityLayerFailure.MIXED_CONTENT)
         }
         if (hasWeakCertificate(securityInfo) || (isHttps && securityInfo.isSecure && securityInfo.certificate == null)) {
@@ -134,9 +208,12 @@ internal fun inspectSiteSecurity(
         if (hasAggressiveTrackingBlocks(session)) {
             failedLayers.add(SiteSecurityLayerFailure.AGGRESSIVE_TRACKING)
         }
+        if (!isLocalNetwork && hasSuspiciousUrlSpoofing(url)) {
+            failedLayers.add(SiteSecurityLayerFailure.URL_SPOOFING)
+        }
     }
 
-    if (failedLayers.size >= 2) {
+    if (failedLayers.size >= 2 && !isLocalNetwork) {
         return SiteSecurityInspection(
             indicator = SiteSecurityIndicator(
                 drawableResId = iconsR.drawable.mozac_ic_shield_cross_24,
@@ -150,7 +227,7 @@ internal fun inspectSiteSecurity(
 
     val hasTrackingProtectionWarning = securityInfo.isSecure &&
         (!session.trackingProtection.enabled || session.trackingProtection.ignoredOnTrackingProtection)
-    if (failedLayers.size == 1 || hasTrackingProtectionWarning) {
+    if (failedLayers.isNotEmpty() || hasTrackingProtectionWarning) {
         return SiteSecurityInspection(
             indicator = SiteSecurityIndicator(
                 drawableResId = iconsR.drawable.mozac_ic_shield_exclamation_mark_24,

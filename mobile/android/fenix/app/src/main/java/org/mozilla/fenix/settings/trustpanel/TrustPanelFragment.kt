@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
@@ -64,6 +65,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.components.menu.compose.MenuDialogBottomSheet
 import org.mozilla.fenix.components.menu.compose.MenuHandleState
+import org.mozilla.fenix.components.toolbar.inspectSiteSecurity
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 import org.mozilla.fenix.settings.PhoneFeature
@@ -323,6 +325,23 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 ) { route ->
                     when (route) {
                         Route.ProtectionPanel -> {
+                            val context = LocalContext.current
+                            val isSecurityBlocked = components.core.requestInterceptor
+                                .isSecurityBlocked(sessionState?.id, sessionState?.content?.url)
+                            val inspection = remember(sessionState, isSecurityBlocked) {
+                                inspectSiteSecurity(sessionState, isSecurityBlocked)
+                            }
+                            val securityIssues = remember(sessionState, isSecurityBlocked, inspection) {
+                                val stored = components.core.requestInterceptor.getBlockedReasons(
+                                    sessionState?.id,
+                                    sessionState?.content?.url,
+                                )
+                                if (stored.isNotEmpty()) {
+                                    stored
+                                } else {
+                                    inspection.failedLayers.map { context.getString(it.reasonResId) }
+                                }
+                            }
                             ProtectionPanel(
                                 websiteInfoState = websiteInfoState,
                                 icon = sessionState?.content?.icon,
@@ -357,6 +376,8 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 onViewQWACClick = {
                                     store.dispatch(TrustPanelAction.Navigate.QWAC)
                                 },
+                                securityIssues = securityIssues,
+                                isSecurityBlocked = isSecurityBlocked,
                             )
                         }
 

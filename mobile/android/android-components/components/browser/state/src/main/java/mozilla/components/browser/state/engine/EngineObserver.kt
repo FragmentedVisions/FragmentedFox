@@ -177,6 +177,7 @@ internal class EngineObserver(
         certificate: X509Certificate?,
         hasMixedContent: Boolean,
         isException: Boolean,
+        hasActiveMixedContent: Boolean,
     ) {
         dispatchAsync(
             ContentAction.UpdateSecurityInfoAction(
@@ -188,6 +189,7 @@ internal class EngineObserver(
                     certificate = certificate,
                     hasMixedContent = hasMixedContent,
                     isException = isException,
+                    hasActiveMixedContent = hasActiveMixedContent,
                 ),
             ),
         )

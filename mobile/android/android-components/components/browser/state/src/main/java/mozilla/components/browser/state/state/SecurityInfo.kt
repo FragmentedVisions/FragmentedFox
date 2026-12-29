@@ -32,6 +32,8 @@ sealed class SecurityInfo {
 
     open val hasMixedContent: Boolean = false
 
+    open val hasActiveMixedContent: Boolean = false
+
     open val isException: Boolean = false
 
     open val isBlocked: Boolean = false
@@ -45,6 +47,7 @@ sealed class SecurityInfo {
         override val certificate: X509Certificate? = null,
         override val hasMixedContent: Boolean = false,
         override val isException: Boolean = false,
+        override val hasActiveMixedContent: Boolean = false,
     ) : SecurityInfo()
 
     /**
@@ -57,6 +60,7 @@ sealed class SecurityInfo {
         override val hasMixedContent: Boolean = false,
         override val isException: Boolean = false,
         override val isBlocked: Boolean = false,
+        override val hasActiveMixedContent: Boolean = false,
     ) : SecurityInfo()
 
     /**
@@ -77,6 +81,7 @@ sealed class SecurityInfo {
          * @param hasMixedContent true if mixed content was loaded or blocked.
          * @param isException true if a certificate security exception applies.
          * @param isBlocked true if access was blocked for security reasons.
+         * @param hasActiveMixedContent true if active mixed content was loaded.
          *
          * @return an instance of `SecurityInfo`
          */
@@ -88,9 +93,10 @@ sealed class SecurityInfo {
             hasMixedContent: Boolean = false,
             isException: Boolean = false,
             isBlocked: Boolean = false,
+            hasActiveMixedContent: Boolean = false,
         ) = when (isSecure) {
-            true -> Secure(host, issuer, certificate, hasMixedContent, isException)
-            false -> Insecure(host, issuer, certificate, hasMixedContent, isException, isBlocked)
+            true -> Secure(host, issuer, certificate, hasMixedContent, isException, hasActiveMixedContent)
+            false -> Insecure(host, issuer, certificate, hasMixedContent, isException, isBlocked, hasActiveMixedContent)
         }
     }
 }

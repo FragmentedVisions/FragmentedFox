@@ -620,7 +620,7 @@ abstract class BaseBrowserFragment :
                 requireComponents.core.requestInterceptor.securityBlockedEvents.collect { event ->
                     val activeTabId = customTabSessionId ?: requireComponents.core.store.state.selectedTabId
                     if (event.sessionId == null || event.sessionId == activeTabId) {
-                        showSecurityBlockedDialog()
+                        showSecurityBlockedDialog(event.reasons)
                     }
                 }
             }
@@ -647,13 +647,15 @@ abstract class BaseBrowserFragment :
                     if (securityInfo.isSecure && !securityInfo.isException && !inspection.shouldHardBlock) {
                         interceptor.clearSecurityBlocked(tab.id)
                     } else if (inspection.shouldHardBlock && !isBlocked) {
+                        val reasons = inspection.failedLayers.map { getString(it.reasonResId) }
                         val engineSession = tab.engineState.engineSession
                         engineSession?.stopLoading()
-                        interceptor.handleSecurityBlock(tab.id, url, ErrorType.ERROR_SECURITY_SSL)
+                        interceptor.handleSecurityBlock(tab.id, url, ErrorType.ERROR_SECURITY_SSL, reasons)
                         val errorPageUri = interceptor.buildSecurityBlockedErrorPageUri(
                             uri = url,
                             errorType = ErrorType.ERROR_SECURITY_SSL,
                             isPrivate = tab.content.private,
+                            reasons = reasons,
                         )
                         engineSession?.loadUrl(errorPageUri)
                     }
@@ -1603,13 +1605,21 @@ abstract class BaseBrowserFragment :
         context.components.settings.incrementSecureWarningCount()
     }
 
-    private fun showSecurityBlockedDialog() {
+    private fun showSecurityBlockedDialog(reasons: List<String> = emptyList()) {
         if (!isAdded) return
         securityBlockedDialog?.dismiss()
         val context = requireContext()
+        val baseMessage = getString(R.string.security_blocked_dialog_message, getString(R.string.app_name))
+        val message = if (reasons.isNotEmpty()) {
+            val header = getString(R.string.security_blocked_failed_checks_header)
+            val bullets = reasons.joinToString("\n") { "\u2022 $it" }
+            "$baseMessage\n\n$header\n$bullets"
+        } else {
+            baseMessage
+        }
         securityBlockedDialog = MaterialAlertDialogBuilder(context).apply {
             setTitle(R.string.security_blocked_dialog_title)
-            setMessage(getString(R.string.security_blocked_dialog_message, getString(R.string.app_name)))
+            setMessage(message)
             setIcon(iconsR.drawable.mozac_ic_shield_cross_24)
             setCancelable(false)
             setPositiveButton(R.string.security_blocked_dialog_go_back) { dialog, _ ->

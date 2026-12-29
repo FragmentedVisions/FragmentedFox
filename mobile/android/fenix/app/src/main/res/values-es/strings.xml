@@ -729,6 +729,18 @@
   <string name="security_blocked_dialog_ok">Aceptar</string>
   <string name="errorpage_security_blocked_title">Acceso bloqueado: conexión no segura</string>
   <string name="errorpage_security_blocked_message">Debido a una amenaza de seguridad y conexión, %1$s ha bloqueado el acceso a este sitio y ha borrado automáticamente sus datos almacenados. No existe ninguna opción para omitirlo por tu protección.</string>
+  <string name="security_blocked_failed_checks_header">Comprobaciones de seguridad fallidas:</string>
+  <string name="security_check_no_https">Sin cifrado HTTPS (HTTP sin cifrar)</string>
+  <string name="security_check_mixed_content">Se detectó contenido mixto no seguro</string>
+  <string name="security_check_active_mixed_content">Se cargaron scripts activos no seguros en una página HTTPS</string>
+  <string name="security_check_weak_or_invalid_cert">Certificado de seguridad débil, caducado o no válido</string>
+  <string name="security_check_aggressive_tracking">Se bloquearon varios rastreadores o de alto riesgo a la vez</string>
+  <string name="security_check_url_spoofing">Suplantación de URL o dominio sospechoso</string>
+  <string name="security_check_bad_cert">Certificado de seguridad no válido, caducado o no confiable</string>
+  <string name="security_check_outdated_tls">TLS obsoleto o conexión cifrada dañada</string>
+  <string name="security_check_hsts_cert">Error en la verificación del certificado HTTPS estricto (HSTS)</string>
+  <string name="security_check_known_threat">Marcado como una amenaza de seguridad conocida</string>
+  <string name="security_check_multiple_failures">Fallaron varias comprobaciones de seguridad</string>
   <!-- Preference for accessibility -->
   <string name="preferences_accessibility">Accesibilidad</string>
   <!-- Preference to override the Mozilla account server -->

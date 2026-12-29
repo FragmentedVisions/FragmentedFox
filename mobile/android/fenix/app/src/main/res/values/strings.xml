@@ -596,6 +596,18 @@
     <string name="security_blocked_dialog_ok">OK</string>
     <string name="errorpage_security_blocked_title">Access blocked — Unsecure connection</string>
     <string name="errorpage_security_blocked_message">Due to a security and connection threat, %1$s has blocked access to this site and automatically wiped its stored data. There is no override for your protection.</string>
+    <string name="security_blocked_failed_checks_header">Failed security checks:</string>
+    <string name="security_check_no_https">No HTTPS encryption (plain HTTP)</string>
+    <string name="security_check_mixed_content">Mixed insecure content detected</string>
+    <string name="security_check_active_mixed_content">Insecure active scripts loaded on an HTTPS page</string>
+    <string name="security_check_weak_or_invalid_cert">Weak, expired, or invalid security certificate</string>
+    <string name="security_check_aggressive_tracking">Multiple or high-risk trackers blocked at once</string>
+    <string name="security_check_url_spoofing">Suspicious URL spoofing or lookalike domain</string>
+    <string name="security_check_bad_cert">Invalid, expired, or untrusted security certificate</string>
+    <string name="security_check_outdated_tls">Outdated TLS or broken encrypted connection</string>
+    <string name="security_check_hsts_cert">Strict HTTPS (HSTS) certificate verification failed</string>
+    <string name="security_check_known_threat">Flagged as a known security threat</string>
+    <string name="security_check_multiple_failures">Multiple security checks failed</string>
     <!-- Preference for accessibility -->
     <string name="preferences_accessibility">Accessibility</string>
     <!-- Preference to override the Mozilla account server -->

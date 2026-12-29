@@ -6,6 +6,7 @@ package org.mozilla.fenix
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.text.TextUtils
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -29,6 +30,9 @@ import mozilla.components.concept.engine.request.RequestInterceptor
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
 import mozilla.components.support.ktx.kotlin.isContentUrl
 import org.mozilla.fenix.GleanMetrics.ErrorPage
+import org.mozilla.fenix.components.toolbar.errorTypeSecurityReasonResId
+import org.mozilla.fenix.components.toolbar.isLocalNetworkHost
+import org.mozilla.fenix.components.toolbar.isLocalNetworkUrl
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isOnline
 import java.lang.ref.WeakReference
@@ -38,6 +42,7 @@ data class SecurityBlockedEvent(
     val sessionId: String?,
     val url: String,
     val errorType: ErrorType,
+    val reasons: List<String> = emptyList(),
 )
 
 class AppRequestInterceptor(
@@ -48,6 +53,8 @@ class AppRequestInterceptor(
     private var navController: WeakReference<NavController>? = null
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val blockedSessions = ConcurrentHashMap<String, String>()
+    private val blockedSessionReasons = ConcurrentHashMap<String, List<String>>()
+    private val sessionBlockedHosts = ConcurrentHashMap<String, List<String>>()
     private val _securityBlockedEvents = MutableSharedFlow<SecurityBlockedEvent>(extraBufferCapacity = 4)
     val securityBlockedEvents: SharedFlow<SecurityBlockedEvent> = _securityBlockedEvents.asSharedFlow()
 
@@ -63,21 +70,31 @@ class AppRequestInterceptor(
         return blockedUrl == url || url.startsWith("resource://android/assets/$HIGH_RISK_ERROR_PAGES")
     }
 
+    fun getBlockedReasons(sessionId: String?, url: String?): List<String> {
+        if (sessionId != null && isSecurityBlocked(sessionId, url)) {
+            return blockedSessionReasons[sessionId].orEmpty()
+        }
+        val host = url?.let { runCatching { it.toUri().host }.getOrNull()?.lowercase() }
+        return host?.let { sessionBlockedHosts[it] }.orEmpty()
+    }
+
     fun clearSecurityBlocked(sessionId: String) {
         blockedSessions.remove(sessionId)
+        blockedSessionReasons.remove(sessionId)
     }
 
     fun buildSecurityBlockedErrorPageUri(
         uri: String?,
         errorType: ErrorType,
         isPrivate: Boolean,
+        reasons: List<String> = emptyList(),
     ): String = ErrorPages.createUrlEncodedErrorPage(
         context = context,
         errorType = errorType,
         uri = uri,
         htmlResource = HIGH_RISK_ERROR_PAGES,
         titleOverride = { type -> getErrorPageTitle(context, type) },
-        descriptionOverride = { type -> getErrorPageDescription(context, type) },
+        descriptionOverride = { type -> getErrorPageDescription(context, type, reasons) },
         isPrivate = isPrivate,
     )
 
@@ -85,32 +102,50 @@ class AppRequestInterceptor(
         sessionId: String?,
         uri: String,
         errorType: ErrorType,
+        reasons: List<String> = emptyList(),
     ) {
+        if (isLocalNetworkUrl(uri)) {
+            return
+        }
+
+        val resolvedReasons = reasons.ifEmpty {
+            listOf(context.getString(errorTypeSecurityReasonResId(errorType)))
+        }
+        val host = runCatching { uri.toUri().host }.getOrNull()?.lowercase()?.takeIf { it.isNotBlank() }
+
         if (sessionId != null) {
             blockedSessions[sessionId] = uri
-            val host = runCatching { uri.toUri().host.orEmpty() }.getOrDefault("")
+            blockedSessionReasons[sessionId] = resolvedReasons
             context.components.core.store.dispatch(
                 ContentAction.UpdateSecurityInfoAction(
                     sessionId,
-                    SecurityInfo.Insecure(host = host, isBlocked = true),
+                    SecurityInfo.Insecure(host = host.orEmpty(), isBlocked = true),
                 ),
             )
+        }
+
+        if (host != null && !isLocalNetworkHost(host)) {
+            sessionBlockedHosts[host] = resolvedReasons
         }
 
         cleanupScope.launch {
             wipeSiteData(uri)
         }
 
-        _securityBlockedEvents.tryEmit(SecurityBlockedEvent(sessionId, uri, errorType))
+        _securityBlockedEvents.tryEmit(SecurityBlockedEvent(sessionId, uri, errorType, resolvedReasons))
     }
 
     private suspend fun wipeSiteData(uri: String) {
-        val host = runCatching { uri.toUri().host }.getOrNull()?.takeIf { it.isNotBlank() }
-        if (host != null) {
-            val baseDomain = runCatching {
+        val host = runCatching { uri.toUri().host }.getOrNull()?.lowercase()?.takeIf { it.isNotBlank() }
+        val baseDomain = if (host != null) {
+            runCatching {
                 context.components.publicSuffixList.getPublicSuffixPlusOne(host).await()
-            }.getOrNull() ?: host
+            }.getOrNull()?.lowercase() ?: host
+        } else {
+            null
+        }
 
+        if (host != null && baseDomain != null) {
             // GeckoView's StorageController requires Main thread.
             withContext(Dispatchers.Main) {
                 runCatching {
@@ -123,19 +158,37 @@ class AppRequestInterceptor(
 
             runCatching {
                 val storage = context.components.core.geckoSitePermissionsStorage
-                for (isPrivate in listOf(false, true)) {
-                    storage.findSitePermissionsBy(host, private = isPrivate)?.let { perms ->
-                        storage.remove(perms, private = isPrivate)
+                for (origin in setOf(host, baseDomain)) {
+                    for (isPrivate in listOf(false, true)) {
+                        storage.findSitePermissionsBy(origin, private = isPrivate)?.let { perms ->
+                            storage.remove(perms, private = isPrivate)
+                        }
                     }
                 }
             }
         }
 
-        if (uri.isNotBlank()) {
-            runCatching {
-                val historyStorage = context.components.core.historyStorage
-                historyStorage.deleteVisitsFor(uri)
-                historyStorage.deleteHistoryMetadataForUrl(uri)
+        runCatching {
+            val historyStorage = context.components.core.historyStorage
+            val urlsToDelete = mutableSetOf<String>()
+            if (uri.isNotBlank()) {
+                urlsToDelete.add(uri)
+            }
+            if (host != null && baseDomain != null) {
+                val suggestions = historyStorage.getSuggestions(baseDomain, HISTORY_CLEANUP_LIMIT)
+                for (result in suggestions) {
+                    val urlHost = runCatching { result.url.toUri().host }.getOrNull()?.lowercase()
+                    if (
+                        urlHost != null &&
+                        (urlHost == host || urlHost == baseDomain || urlHost.endsWith(".$baseDomain"))
+                    ) {
+                        urlsToDelete.add(result.url)
+                    }
+                }
+            }
+            for (url in urlsToDelete) {
+                historyStorage.deleteVisitsFor(url)
+                historyStorage.deleteHistoryMetadataForUrl(url)
             }
         }
     }
@@ -159,12 +212,32 @@ class AppRequestInterceptor(
 
         if (!isSubframeRequest) {
             val tabId = context.components.core.store.state.findTabOrCustomTab(engineSession)?.id
+            if (uri.startsWith("http://", ignoreCase = true) || uri.startsWith("https://", ignoreCase = true)) {
+                val host = runCatching { uri.toUri().host }.getOrNull()?.lowercase()
+                val priorReasons = if (host != null && !isLocalNetworkHost(host)) {
+                    sessionBlockedHosts[host]
+                } else {
+                    null
+                }
+                if (priorReasons != null) {
+                    handleSecurityBlock(tabId, uri, ErrorType.ERROR_SECURITY_SSL, priorReasons)
+                    return RequestInterceptor.InterceptionResponse.Url(
+                        buildSecurityBlockedErrorPageUri(
+                            uri = uri,
+                            errorType = ErrorType.ERROR_SECURITY_SSL,
+                            isPrivate = isPrivateForSession(engineSession),
+                            reasons = priorReasons,
+                        ),
+                    )
+                }
+            }
+
             if (
                 tabId != null &&
                 blockedSessions[tabId] != uri &&
                 !uri.startsWith("resource://android/assets/$HIGH_RISK_ERROR_PAGES")
             ) {
-                blockedSessions.remove(tabId)
+                clearSecurityBlocked(tabId)
             }
         }
 
@@ -191,13 +264,8 @@ class AppRequestInterceptor(
         uri: String?,
     ): RequestInterceptor.ErrorResponse {
         val improvedErrorType = improveErrorType(errorType)
-
-        if (improvedErrorType in SECURITY_BLOCK_ERROR_TYPES) {
-            val tabId = context.components.core.store.state.findTabOrCustomTab(session)?.id
-            handleSecurityBlock(tabId, uri.orEmpty(), improvedErrorType)
-        }
-
-        val riskLevel = getRiskLevel(improvedErrorType)
+        val isLocalNetwork = isLocalNetworkUrl(uri)
+        val isSecurityBlock = improvedErrorType in SECURITY_BLOCK_ERROR_TYPES && !isLocalNetwork
 
         ErrorPage.visitedError.record(ErrorPage.VisitedErrorExtra(improvedErrorType.name))
 
@@ -208,13 +276,41 @@ class AppRequestInterceptor(
 
         val isPrivate = isPrivateForSession(session)
 
+        if (isSecurityBlock) {
+            val reasons = listOf(context.getString(errorTypeSecurityReasonResId(improvedErrorType)))
+            val tabId = context.components.core.store.state.findTabOrCustomTab(session)?.id
+            handleSecurityBlock(tabId, uri.orEmpty(), improvedErrorType, reasons)
+            return RequestInterceptor.ErrorResponse(
+                buildSecurityBlockedErrorPageUri(
+                    uri = uri,
+                    errorType = improvedErrorType,
+                    isPrivate = isPrivate,
+                    reasons = reasons,
+                ),
+            )
+        }
+
+        val riskLevel = if (isLocalNetwork && improvedErrorType in SECURITY_BLOCK_ERROR_TYPES) {
+            RiskLevel.Low
+        } else {
+            getRiskLevel(improvedErrorType)
+        }
+
         val errorPageUri = ErrorPages.createUrlEncodedErrorPage(
             context = context,
             errorType = improvedErrorType,
             uri = uri,
             htmlResource = riskLevel.htmlRes,
-            titleOverride = { type -> getErrorPageTitle(context, type) },
-            descriptionOverride = { type -> getErrorPageDescription(context, type) },
+            titleOverride = { type ->
+                if (isLocalNetwork && type in SECURITY_BLOCK_ERROR_TYPES) null else getErrorPageTitle(context, type)
+            },
+            descriptionOverride = { type ->
+                if (isLocalNetwork && type in SECURITY_BLOCK_ERROR_TYPES) {
+                    null
+                } else {
+                    getErrorPageDescription(context, type)
+                }
+            },
             isPrivate = isPrivate,
         )
 
@@ -310,17 +406,28 @@ class AppRequestInterceptor(
         }
     }
 
-    private fun getErrorPageDescription(context: Context, type: ErrorType): String? {
+    private fun getErrorPageDescription(
+        context: Context,
+        type: ErrorType,
+        reasons: List<String> = emptyList(),
+    ): String? {
         return when (type) {
             ErrorType.ERROR_HTTPS_ONLY ->
                 context.getString(R.string.errorpage_httpsonly_message_title) +
                     "<br><br>" +
                     context.getString(R.string.errorpage_httpsonly_message_summary)
-            in SECURITY_BLOCK_ERROR_TYPES ->
-                context.getString(
+            in SECURITY_BLOCK_ERROR_TYPES -> {
+                val base = context.getString(
                     R.string.errorpage_security_blocked_message,
                     context.getString(R.string.app_name),
                 )
+                val effectiveReasons = reasons.ifEmpty {
+                    listOf(context.getString(errorTypeSecurityReasonResId(type)))
+                }
+                val header = context.getString(R.string.security_blocked_failed_checks_header)
+                val items = effectiveReasons.joinToString("") { "<li>${TextUtils.htmlEncode(it)}</li>" }
+                "$base<br><br><strong>${TextUtils.htmlEncode(header)}</strong><ul>$items</ul>"
+            }
             // Returning `null` will let the component use its default description for this error type
             else -> null
         }
@@ -335,6 +442,7 @@ class AppRequestInterceptor(
     companion object {
         internal const val LOW_AND_MEDIUM_RISK_ERROR_PAGES = "low_and_medium_risk_error_pages.html"
         internal const val HIGH_RISK_ERROR_PAGES = "high_risk_error_pages.html"
+        private const val HISTORY_CLEANUP_LIMIT = 100
 
         internal val SECURITY_BLOCK_ERROR_TYPES = setOf(
             ErrorType.ERROR_SECURITY_BAD_CERT,

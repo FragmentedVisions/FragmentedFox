@@ -71,7 +71,7 @@ object ErrorPages {
             else -> false
         }.toString()
 
-        val showContinueHttp: String = false.toString()
+        val showContinueHttp: String = (errorType == ErrorType.ERROR_HTTPS_ONLY).toString()
 
         /**
          * Warning: When updating these params you WILL cause breaking changes that are undetected

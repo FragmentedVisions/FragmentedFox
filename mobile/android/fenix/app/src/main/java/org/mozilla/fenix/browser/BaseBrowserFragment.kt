@@ -61,7 +61,6 @@ import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.CustomTabSessionState
-import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.content.DownloadState
@@ -180,6 +179,7 @@ import org.mozilla.fenix.components.toolbar.BrowserNavigationBar
 import org.mozilla.fenix.components.toolbar.BrowserToolbarComposable
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.components.toolbar.ToolbarsIntegration
+import org.mozilla.fenix.components.toolbar.inspectSiteSecurity
 import org.mozilla.fenix.compose.snackbar.DefaultSnackbarFactory
 import org.mozilla.fenix.crashes.CrashContentIntegration
 import org.mozilla.fenix.crashes.CrashContentView
@@ -631,27 +631,28 @@ abstract class BaseBrowserFragment :
                 state.findCustomTabOrSelectedTab(customTabSessionId)
             }
                 .distinctUntilChangedBy { tab ->
-                    Triple(tab.id, tab.content.url, tab.content.securityInfo)
+                    listOf(
+                        tab.id,
+                        tab.content.url,
+                        tab.content.securityInfo,
+                        tab.trackingProtection.blockedTrackers.size,
+                    )
                 }
                 .collect { tab ->
                     val interceptor = requireComponents.core.requestInterceptor
                     val securityInfo = tab.content.securityInfo
                     val url = tab.content.url
-                    if (securityInfo.isSecure && !securityInfo.isException) {
+                    val isBlocked = interceptor.isSecurityBlocked(tab.id, url)
+                    val inspection = inspectSiteSecurity(tab, isBlocked)
+                    if (securityInfo.isSecure && !securityInfo.isException && !inspection.shouldHardBlock) {
                         interceptor.clearSecurityBlocked(tab.id)
-                    } else if (
-                        (
-                            securityInfo.isException ||
-                                (securityInfo is SecurityInfo.Insecure && url.startsWith("http://", ignoreCase = true))
-                            ) &&
-                        !interceptor.isSecurityBlocked(tab.id, url)
-                    ) {
+                    } else if (inspection.shouldHardBlock && !isBlocked) {
                         val engineSession = tab.engineState.engineSession
                         engineSession?.stopLoading()
-                        interceptor.handleSecurityBlock(tab.id, url, ErrorType.ERROR_HTTPS_ONLY)
+                        interceptor.handleSecurityBlock(tab.id, url, ErrorType.ERROR_SECURITY_SSL)
                         val errorPageUri = interceptor.buildSecurityBlockedErrorPageUri(
                             uri = url,
-                            errorType = ErrorType.ERROR_HTTPS_ONLY,
+                            errorType = ErrorType.ERROR_SECURITY_SSL,
                             isPrivate = tab.content.private,
                         )
                         engineSession?.loadUrl(errorPageUri)

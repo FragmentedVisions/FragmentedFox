@@ -48,7 +48,6 @@ class AppRequestInterceptor(
     private var navController: WeakReference<NavController>? = null
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val blockedSessions = ConcurrentHashMap<String, String>()
-    private val upgradedHttpHosts = ConcurrentHashMap<String, Long>()
     private val _securityBlockedEvents = MutableSharedFlow<SecurityBlockedEvent>(extraBufferCapacity = 4)
     val securityBlockedEvents: SharedFlow<SecurityBlockedEvent> = _securityBlockedEvents.asSharedFlow()
 
@@ -56,8 +55,13 @@ class AppRequestInterceptor(
         this.navController = WeakReference(navController)
     }
 
-    fun isSecurityBlocked(sessionId: String?, url: String?): Boolean =
-        sessionId != null && url != null && blockedSessions[sessionId] == url
+    fun isSecurityBlocked(sessionId: String?, url: String?): Boolean {
+        if (sessionId == null || url == null) {
+            return false
+        }
+        val blockedUrl = blockedSessions[sessionId] ?: return false
+        return blockedUrl == url || url.startsWith("resource://android/assets/$HIGH_RISK_ERROR_PAGES")
+    }
 
     fun clearSecurityBlocked(sessionId: String) {
         blockedSessions.remove(sessionId)
@@ -162,26 +166,6 @@ class AppRequestInterceptor(
             ) {
                 blockedSessions.remove(tabId)
             }
-
-            if (uri.startsWith("http://", ignoreCase = true)) {
-                val httpsOnlyMode = context.components.settings.getHttpsOnlyMode()
-                val isPrivate = isPrivateForSession(engineSession)
-                val geckoHandlesHttpsOnly =
-                    httpsOnlyMode == Engine.HttpsOnlyMode.ENABLED ||
-                        (httpsOnlyMode == Engine.HttpsOnlyMode.ENABLED_PRIVATE_ONLY && isPrivate)
-
-                if (!geckoHandlesHttpsOnly) {
-                    if (isRedirect && lastUri?.startsWith("https://", ignoreCase = true) == true) {
-                        handleSecurityBlock(tabId, uri, ErrorType.ERROR_HTTPS_ONLY)
-                        return RequestInterceptor.InterceptionResponse.Deny
-                    }
-                    val host = runCatching { uri.toUri().host }.getOrNull()
-                    if (!host.isNullOrBlank()) {
-                        upgradedHttpHosts[host.lowercase()] = System.currentTimeMillis()
-                        return RequestInterceptor.InterceptionResponse.Url("https://" + uri.substring(7))
-                    }
-                }
-            }
         }
 
         val services = context.components.services
@@ -206,19 +190,7 @@ class AppRequestInterceptor(
         errorType: ErrorType,
         uri: String?,
     ): RequestInterceptor.ErrorResponse {
-        var improvedErrorType = improveErrorType(errorType)
-        val now = System.currentTimeMillis()
-        upgradedHttpHosts.entries.removeIf { now - it.value > HTTP_UPGRADE_WINDOW_MS }
-        if (uri != null && improvedErrorType in UPGRADE_FALLBACK_ERRORS) {
-            val host = runCatching { uri.toUri().host }.getOrNull()?.lowercase()
-            if (host != null) {
-                val upgradedAt = upgradedHttpHosts[host]
-                if (upgradedAt != null && now - upgradedAt <= HTTP_UPGRADE_WINDOW_MS) {
-                    upgradedHttpHosts.remove(host)
-                    improvedErrorType = ErrorType.ERROR_HTTPS_ONLY
-                }
-            }
-        }
+        val improvedErrorType = improveErrorType(errorType)
 
         if (improvedErrorType in SECURITY_BLOCK_ERROR_TYPES) {
             val tabId = context.components.core.store.state.findTabOrCustomTab(session)?.id
@@ -311,13 +283,13 @@ class AppRequestInterceptor(
         ErrorType.ERROR_PROXY_CONNECTION_REFUSED,
         ErrorType.ERROR_UNKNOWN_PROXY_HOST,
         ErrorType.ERROR_NO_INTERNET,
+        ErrorType.ERROR_HTTPS_ONLY,
         ErrorType.ERROR_UNKNOWN_PROTOCOL,
         -> RiskLevel.Low
 
         ErrorType.ERROR_PORT_BLOCKED,
         -> RiskLevel.Medium
 
-        ErrorType.ERROR_HTTPS_ONLY,
         ErrorType.ERROR_BAD_HSTS_CERT,
         ErrorType.ERROR_SECURITY_BAD_CERT,
         ErrorType.ERROR_SECURITY_SSL,
@@ -331,6 +303,7 @@ class AppRequestInterceptor(
 
     private fun getErrorPageTitle(context: Context, type: ErrorType): String? {
         return when (type) {
+            ErrorType.ERROR_HTTPS_ONLY -> context.getString(R.string.errorpage_httpsonly_title)
             in SECURITY_BLOCK_ERROR_TYPES -> context.getString(R.string.errorpage_security_blocked_title)
             // Returning `null` will let the component use its default title for this error type
             else -> null
@@ -339,6 +312,10 @@ class AppRequestInterceptor(
 
     private fun getErrorPageDescription(context: Context, type: ErrorType): String? {
         return when (type) {
+            ErrorType.ERROR_HTTPS_ONLY ->
+                context.getString(R.string.errorpage_httpsonly_message_title) +
+                    "<br><br>" +
+                    context.getString(R.string.errorpage_httpsonly_message_summary)
             in SECURITY_BLOCK_ERROR_TYPES ->
                 context.getString(
                     R.string.errorpage_security_blocked_message,
@@ -358,10 +335,8 @@ class AppRequestInterceptor(
     companion object {
         internal const val LOW_AND_MEDIUM_RISK_ERROR_PAGES = "low_and_medium_risk_error_pages.html"
         internal const val HIGH_RISK_ERROR_PAGES = "high_risk_error_pages.html"
-        private const val HTTP_UPGRADE_WINDOW_MS = 15_000L
 
         internal val SECURITY_BLOCK_ERROR_TYPES = setOf(
-            ErrorType.ERROR_HTTPS_ONLY,
             ErrorType.ERROR_SECURITY_BAD_CERT,
             ErrorType.ERROR_SECURITY_SSL,
             ErrorType.ERROR_BAD_HSTS_CERT,
@@ -370,14 +345,6 @@ class AppRequestInterceptor(
             ErrorType.ERROR_SAFEBROWSING_PHISHING_URI,
             ErrorType.ERROR_SAFEBROWSING_UNWANTED_URI,
             ErrorType.ERROR_HARMFULADDON_URI,
-        )
-
-        private val UPGRADE_FALLBACK_ERRORS = setOf(
-            ErrorType.ERROR_CONNECTION_REFUSED,
-            ErrorType.ERROR_NET_TIMEOUT,
-            ErrorType.ERROR_NET_RESET,
-            ErrorType.ERROR_NET_INTERRUPT,
-            ErrorType.ERROR_PORT_BLOCKED,
         )
     }
 }

@@ -354,7 +354,10 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             .setMessage(R.string.preferences_debug_settings_reset_defaults_message)
             .setPositiveButton(R.string.preferences_debug_settings_reset_defaults_confirm) { _, _ ->
                 SecretSettingsPrefDefaults(requireComponents.settings).resetAll(preferenceScreen)
-                DefaultDebugSettingsRepository(requireContext(), lifecycleScope).setDebugDrawerEnabled(false)
+                DefaultDebugSettingsRepository(
+                    context = requireContext(),
+                    writeScope = lifecycleScope,
+                ).setDebugDrawerEnabled(false)
                 requireComponents.core.engine.settings.enterpriseRootsEnabled =
                     requireComponents.settings.allowThirdPartyRootCerts
                 reloadPreferenceFragment()

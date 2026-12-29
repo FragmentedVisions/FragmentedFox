@@ -30,7 +30,7 @@ class VoiceSearchAIControlFeature(
             if (settings.shouldShowVoiceSearch) AIFeatureState.Enabled else AIFeatureState.Disabled
         }
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == settings.getPreferenceKey(R.string.pref_key_show_voice_search)) {
+            if (key == null || key == PREF_KEY_SHOW_VOICE_SEARCH) {
                 trySend(currentState())
             }
         }
@@ -47,6 +47,8 @@ class VoiceSearchAIControlFeature(
     }
 
     companion object : AIFeatureMetadata {
+        private const val PREF_KEY_SHOW_VOICE_SEARCH = "pref_key_show_voice_search"
+
         override val id: AIFeatureMetadata.FeatureId = AIFeatureMetadata.FeatureId("voiceSearch")
         override val description: AIFeatureMetadata.Description = AIFeatureMetadata.Description(
             titleRes = R.string.ai_controls_voice_search_title,

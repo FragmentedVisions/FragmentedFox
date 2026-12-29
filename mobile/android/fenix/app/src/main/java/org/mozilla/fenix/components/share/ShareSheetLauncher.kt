@@ -167,8 +167,12 @@ class DefaultShareSheetLauncher(
         val displayUrl = url.trimmed()
         if (id != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             scope.launch {
-                val qrCodeAction = withContext(ioDispatcher) {
-                    sendQRCodeChooserAction(applicationContext, id, displayUrl)
+                val qrCodeAction = if (!isPrivate) {
+                    withContext(ioDispatcher) {
+                        sendQRCodeChooserAction(applicationContext, id, displayUrl)
+                    }
+                } else {
+                    null
                 }
                 shareDelegate.shareWithChooserActions(
                     text = displayUrl,
@@ -327,9 +331,17 @@ class DefaultShareSheetLauncher(
             crashReporter?.submitCaughtException(e)
 
             return null
+        } catch (e: IllegalArgumentException) {
+            val message = "DefaultShareSheetLauncher - Invalid URL for QR code"
+            logger.error(message = message, throwable = e)
+            crashReporter?.recordCrashBreadcrumb(Breadcrumb(message = message))
+            crashReporter?.submitCaughtException(e)
+
+            return null
         }
 
         val qrCodeUri = cacheHelper.saveBitmapToCache(context, qrCodeBitmap, url.hashCode().toString())
+            ?: return null
         val icon = Icon.createWithResource(context, iconsR.drawable.mozac_ic_qr_code_24)
 
         val displayIntent = Intent(context, homeActivityClass).apply {

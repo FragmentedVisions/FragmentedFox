@@ -500,7 +500,7 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.share_link",
             label = context.getString(R.string.mozac_feature_contextmenu_share_link),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.getUrl()) &&
                     (hitResult.isUri() || hitResult.isImage() || hitResult.isVideoAudio()) &&
                     additionalValidation(tab, hitResult)
             },
@@ -579,7 +579,7 @@ data class ContextMenuCandidate(
             id = "mozac.feature.contextmenu.copy_link",
             label = context.getString(R.string.mozac_feature_contextmenu_copy_link),
             showFor = { tab, hitResult ->
-                tab.isUrlSchemeAllowed(hitResult.getLink()) &&
+                tab.isUrlSchemeAllowed(hitResult.getUrl()) &&
                     (hitResult.isUri() || hitResult.isImage() || hitResult.isVideoAudio()) &&
                     additionalValidation(tab, hitResult)
             },

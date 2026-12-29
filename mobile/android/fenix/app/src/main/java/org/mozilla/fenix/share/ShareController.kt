@@ -28,7 +28,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.components.concept.engine.prompt.ShareData
 import mozilla.components.concept.sync.Device
 import mozilla.components.concept.sync.FxAEntryPoint
@@ -140,7 +142,9 @@ class DefaultShareController(
         }
 
         viewLifecycleScope.launch(ioDispatcher) {
-            recentAppsStorage.updateRecentApp(app.activityName)
+            withContext(NonCancellable) {
+                recentAppsStorage.updateRecentApp(app.activityName)
+            }
         }
 
         val intent = Intent(ACTION_SEND).apply {
@@ -181,7 +185,7 @@ class DefaultShareController(
 
     override fun handleAddNewDevice() {
         val directions = ShareFragmentDirections.actionShareFragmentToAddNewDeviceFragment()
-        navController.navigate(directions)
+        navController.nav(R.id.shareFragment, directions)
     }
 
     override fun handleShareToDevice(device: Device) {

@@ -101,7 +101,7 @@ class SaveToPDFMiddleware(
      * @return processed failure reason to send in telemetry.
      */
     @VisibleForTesting // package
-    fun telemetryErrorReason(exception: Exception): String {
+    fun telemetryErrorReason(exception: Throwable): String {
         var failureMsg = "unknown"
         // Requiring information from GeckoView isn't a good practice,
         // follow-up to improve this is bug 1838719
@@ -232,7 +232,7 @@ class SaveToPDFMiddleware(
      * @param isPrint if the telemetry is for printing
      */
     private fun postTelemetryFailed(tab: TabSessionState?, throwable: Throwable, isPrint: Boolean) {
-        val telFailureReason = telemetryErrorReason(throwable as Exception)
+        val telFailureReason = telemetryErrorReason(throwable)
         mainScope.launch {
             tab?.engineState?.engineSession?.checkForPdfViewer(
                 onResult = { isPdf ->

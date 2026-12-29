@@ -82,12 +82,15 @@ class CopyDownloadFeature(
         scope?.launch(coroutineExceptionHandler) {
             withTimeout(operationTimeoutMs) {
                 val download = download(internetResource)
-                copy(download.canonicalPath, onCopyConfirmation)
+                copy(download.canonicalPath, onCopyConfirmation, isPrivate = internetResource.private)
             }
         }
     }
 
     @VisibleForTesting
-    internal fun copy(filePath: String, onCopyConfirmation: () -> Unit) =
-        context.copyImage(filePath, onCopyConfirmation)
+    internal fun copy(
+        filePath: String,
+        onCopyConfirmation: () -> Unit,
+        isPrivate: Boolean = false,
+    ) = context.copyImage(filePath, onCopyConfirmation, isPrivate = isPrivate)
 }

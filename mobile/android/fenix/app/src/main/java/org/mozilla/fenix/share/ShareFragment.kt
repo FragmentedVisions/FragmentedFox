@@ -52,7 +52,17 @@ class ShareFragment : AppCompatDialogFragment() {
                     connectivityManager = app.getSystemService<ConnectivityManager>(),
                     packageManager = app.packageManager,
                     packageName = app.packageName,
-                    getCopyApp = ::getCopyApp,
+                    getCopyApp = {
+                        val copyIcon = AppCompatResources.getDrawable(app, R.drawable.ic_share_clipboard)
+                        copyIcon?.let {
+                            AppShareOption(
+                                app.getString(R.string.share_copy_link_to_clipboard),
+                                it,
+                                ACTION_COPY_LINK_TO_CLIPBOARD,
+                                "",
+                            )
+                        }
+                    },
                     queryIntentActivitiesCompat = { intent ->
                         app.packageManagerCompatHelper.queryIntentActivitiesCompat(intent, 0)
                             .orEmpty()
@@ -81,7 +91,7 @@ class ShareFragment : AppCompatDialogFragment() {
             Breadcrumb("ShareFragment dismiss"),
         )
         consumePrompt { onDismiss() }
-        dismiss()
+        dismissAllowingStateLoss()
     }
 
     override fun onCreateView(
@@ -118,7 +128,7 @@ class ShareFragment : AppCompatDialogFragment() {
                 sendTabUseCases = SendTabUseCases(accountManager),
                 saveToPdfUseCase = requireComponents.useCases.sessionUseCases.saveToPdf,
                 printUseCase = requireComponents.useCases.sessionUseCases.printContent,
-                recentAppsStorage = RecentAppsStorage(requireContext()),
+                recentAppsStorage = RecentAppsStorage(requireContext().applicationContext),
                 viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
             ) { result ->
                 consumePrompt {
@@ -128,7 +138,7 @@ class ShareFragment : AppCompatDialogFragment() {
                         ShareController.Result.SUCCESS -> onSuccess()
                     }
                 }
-                super.dismiss()
+                super.dismissAllowingStateLoss()
             },
         )
 
@@ -140,11 +150,10 @@ class ShareFragment : AppCompatDialogFragment() {
             // Show the previous fragment underneath the share background scrim
             // by making it translucent.
             binding.closeSharingScrim.alpha = SHOW_PAGE_ALPHA
-            binding.shareWrapper.setOnClickListener { shareInteractor.onShareClosed() }
         } else {
             // Otherwise, show a list of tabs to share.
             binding.closeSharingScrim.alpha = 1.0f
-            shareCloseView = ShareCloseView(binding.closeSharingContent, shareInteractor)
+            shareCloseView = ShareCloseView(binding.closeSharingContent, shareInteractor, isPrivate = isPrivate)
             shareCloseView.setTabs(shareData)
         }
         shareToAppsView = ShareToAppsView(binding.appsShareLayout, shareInteractor)
@@ -210,19 +219,6 @@ class ShareFragment : AppCompatDialogFragment() {
                     browserStore.dispatch(ContentAction.ConsumePromptRequestAction(tab.id, promptRequest))
                 }
             }
-    }
-
-    private fun getCopyApp(): AppShareOption? {
-        val copyIcon = AppCompatResources.getDrawable(requireContext(), R.drawable.ic_share_clipboard)
-
-        return copyIcon?.let {
-            AppShareOption(
-                requireContext().getString(R.string.share_copy_link_to_clipboard),
-                copyIcon,
-                ACTION_COPY_LINK_TO_CLIPBOARD,
-                "",
-            )
-        }
     }
 
     companion object {

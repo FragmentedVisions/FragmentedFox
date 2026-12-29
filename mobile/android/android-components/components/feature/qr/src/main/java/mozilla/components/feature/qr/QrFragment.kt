@@ -68,6 +68,9 @@ import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import mozilla.components.feature.qr.views.AutoFitTextureView
 import mozilla.components.feature.qr.views.CustomViewFinder
@@ -100,7 +103,7 @@ class QrFragment : Fragment() {
 
     @VisibleForTesting
     internal var multiFormatReader = MultiFormatReader()
-    private val coroutineScope = CoroutineScope(Dispatchers.Default)
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /**
      * [TextureView.SurfaceTextureListener] handles several lifecycle events on a [TextureView].
@@ -148,6 +151,10 @@ class QrFragment : Fragment() {
 
     @Volatile internal var scanCompleteListener: OnScanCompleteListener? = null
         set(value) {
+            if (value == null) {
+                field = null
+                return
+            }
             field = object : OnScanCompleteListener {
                 override fun onScanComplete(result: String) {
                     Handler(Looper.getMainLooper()).apply {
@@ -157,7 +164,7 @@ class QrFragment : Fragment() {
                                     getColor(it, R.color.mozac_feature_qr_scan_success_color),
                                 )
                             }
-                            value?.onScanComplete(result)
+                            value.onScanComplete(result)
                         }
                     }
                 }
@@ -305,6 +312,7 @@ class QrFragment : Fragment() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        closeCamera()
         startScanning()
     }
 
@@ -320,7 +328,13 @@ class QrFragment : Fragment() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        coroutineScope.cancel()
+        super.onDestroy()
+    }
+
     private fun stopServices() {
+        coroutineScope.coroutineContext.cancelChildren()
         closeCamera()
         stopBackgroundThread()
         stopExecutorService()
@@ -510,11 +524,19 @@ class QrFragment : Fragment() {
             if (!cameraOpenCloseLock.tryAcquire(CAMERA_CLOSE_LOCK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
                 throw IllegalStateException("Time out waiting to lock camera opening.")
             }
-            manager?.openCamera(cameraId as String, stateCallback, backgroundHandler)
+            if (manager == null) {
+                cameraOpenCloseLock.release()
+                return
+            }
+            manager.openCamera(cameraId as String, stateCallback, backgroundHandler)
         } catch (e: InterruptedException) {
             throw IllegalStateException("Interrupted while trying to lock camera opening.", e)
         } catch (e: CameraAccessException) {
+            cameraOpenCloseLock.release()
             logger.error("Failed to open camera", e)
+        } catch (e: SecurityException) {
+            cameraOpenCloseLock.release()
+            logger.error("Camera permission missing", e)
         }
     }
 
@@ -530,6 +552,7 @@ class QrFragment : Fragment() {
             imageReader = null
 
             surface?.release()
+            surface = null
 
             // captureSession should be closed as a last step in case background executor terminated
             captureSession?.close()
@@ -580,21 +603,19 @@ class QrFragment : Fragment() {
      * Creates a new [CameraCaptureSession] for camera preview.
      */
     internal fun createCameraPreviewSession() {
-        val texture = textureView.surfaceTexture
+        val texture = textureView.surfaceTexture ?: run {
+            handleResult("")
+            return
+        }
 
-        val size = previewSize as Size
+        val size = previewSize ?: return
         // We configure the size of default buffer to be the size of camera preview we want.
-        texture?.setDefaultBufferSize(size.width, size.height)
+        texture.setDefaultBufferSize(size.width, size.height)
 
         surface = Surface(texture)
 
         // If image reader's surface is null, stop here.
         val imageSurface = imageReader?.surface ?: return
-
-        if (surface == null) {
-            handleResult("")
-            return
-        }
 
         handleCaptureException("Failed to create camera preview session") {
             cameraDevice?.let {

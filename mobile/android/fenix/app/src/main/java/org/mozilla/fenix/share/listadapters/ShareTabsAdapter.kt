@@ -19,8 +19,9 @@ import org.mozilla.fenix.ext.loadIntoView
 /**
  * Adapter for a list of tabs to be shared.
  */
-class ShareTabsAdapter :
-    ListAdapter<ShareData, ShareTabsAdapter.ShareTabViewHolder>(ShareTabDiffCallback) {
+class ShareTabsAdapter(
+    private val isPrivate: Boolean = false,
+) : ListAdapter<ShareData, ShareTabsAdapter.ShareTabViewHolder>(ShareTabDiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ShareTabViewHolder(
         LayoutInflater.from(parent.context)
@@ -28,15 +29,15 @@ class ShareTabsAdapter :
     )
 
     override fun onBindViewHolder(holder: ShareTabViewHolder, position: Int) =
-        holder.bind(getItem(position))
+        holder.bind(getItem(position), isPrivate = isPrivate)
 
     class ShareTabViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
-        fun bind(item: ShareData) = with(itemView) {
+        fun bind(item: ShareData, isPrivate: Boolean = false) = with(itemView) {
             val binding = ShareTabItemBinding.bind(this)
             val url = item.url
             if (!url.isNullOrEmpty()) {
-                context.components.core.icons.loadIntoView(binding.shareTabFavicon, url)
+                context.components.core.icons.loadIntoView(binding.shareTabFavicon, url, isPrivate = isPrivate)
             }
 
             binding.shareTabTitle.text = item.title

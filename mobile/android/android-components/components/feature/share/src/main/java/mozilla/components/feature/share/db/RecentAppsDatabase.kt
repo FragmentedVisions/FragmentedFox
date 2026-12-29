@@ -31,7 +31,7 @@ internal abstract class RecentAppsDatabase : RoomDatabase() {
             instance?.let { return it }
 
             return Room.databaseBuilder(
-                context,
+                context.applicationContext,
                 RecentAppsDatabase::class.java,
                 RECENT_APPS_TABLE,
             ).addMigrations(

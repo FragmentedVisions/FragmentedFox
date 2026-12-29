@@ -57,7 +57,7 @@ class SendToDevicesDialogFragment : BottomSheetDialogFragment() {
                     connectivityManager = app.getSystemService<ConnectivityManager>(),
                     packageManager = app.packageManager,
                     packageName = app.packageName,
-                    getCopyApp = ::getCopyApp,
+                    getCopyApp = { null },
                     queryIntentActivitiesCompat = { intent ->
                         app.packageManagerCompatHelper.queryIntentActivitiesCompat(intent, 0)
                     },
@@ -152,18 +152,6 @@ class SendToDevicesDialogFragment : BottomSheetDialogFragment() {
         )
     }
 
-    private fun getCopyApp(): AppShareOption? {
-        val copyIcon = AppCompatResources.getDrawable(requireContext(), R.drawable.ic_share_clipboard)
-        return copyIcon?.let {
-            AppShareOption(
-                requireContext().getString(R.string.share_copy_link_to_clipboard),
-                it,
-                ACTION_COPY_LINK_TO_CLIPBOARD,
-                "",
-            )
-        }
-    }
-
     private fun sendAndDismiss(deferred: Deferred<Boolean>) {
         lifecycleScope.launch {
             val success = deferred.await()
@@ -173,7 +161,7 @@ class SendToDevicesDialogFragment : BottomSheetDialogFragment() {
                 R.string.sync_sent_tab_error_snackbar
             }
             Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-            dismiss()
+            dismissAllowingStateLoss()
         }
     }
 

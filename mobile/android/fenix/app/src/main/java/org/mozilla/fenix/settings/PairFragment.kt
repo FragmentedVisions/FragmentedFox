@@ -48,7 +48,10 @@ class PairFragment : Fragment(R.layout.fragment_pair), UserInteractionHandler, S
                 onScanResult = { pairingUrl ->
                     // By the time we get a scan result, we may not be attached to the context anymore.
                     // See https://github.com/mozilla-mobile/fenix/issues/15812
-                    if (context == null) {
+                    if (context == null || !isAdded) {
+                        return@QrFeature
+                    }
+                    if (pairingUrl.isEmpty()) {
                         findNavController().popBackStack(
                             R.id.turnOnSyncFragment,
                             false,
@@ -61,8 +64,7 @@ class PairFragment : Fragment(R.layout.fragment_pair), UserInteractionHandler, S
                         args.entrypoint,
                         setOf(SCOPE_SYNC, SCOPE_PROFILE, SCOPE_SESSION),
                     )
-                    val vibrator = requireContext().getSystemService<Vibrator>()!!
-                    vibrator.vibrate(
+                    requireContext().getSystemService<Vibrator>()?.vibrate(
                         VibrationEffect.createOneShot(
                             VIBRATE_LENGTH,
                             VibrationEffect.DEFAULT_AMPLITUDE,

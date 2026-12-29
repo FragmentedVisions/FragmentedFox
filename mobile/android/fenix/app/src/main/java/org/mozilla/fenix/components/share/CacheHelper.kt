@@ -42,6 +42,9 @@ class CacheHelper {
         } catch (_: IOException) {
             file.delete()
             null
+        } catch (_: IllegalArgumentException) {
+            file.delete()
+            null
         }
     }
 

@@ -842,7 +842,9 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             val isPrivate = intent.getStringExtra(SendToDevicesDialogFragment.EXTRA_PRIVACY) ==
                 SendToDevicesDialogFragment.PRIVACY_PRIVATE
 
-            if (supportFragmentManager.findFragmentByTag(SendToDevicesDialogFragment.TAG) == null) {
+            if (!supportFragmentManager.isStateSaved &&
+                supportFragmentManager.findFragmentByTag(SendToDevicesDialogFragment.TAG) == null
+            ) {
                 SendToDevicesDialogFragment.newInstance(url, title, isPrivate).showNow(
                     supportFragmentManager,
                     SendToDevicesDialogFragment.TAG,
@@ -854,7 +856,13 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
 
         val qrCodeUri = intent.getStringExtra(QR_CODE_URI_KEY)
         if (qrCodeUri != null) {
-            if (supportFragmentManager.findFragmentByTag(QRCodeDialogFragment.TAG) == null) {
+            val uri = qrCodeUri.toUri()
+            val isOwnFileProvider = uri.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
+                uri.authority == "$packageName.fileprovider"
+            if (isOwnFileProvider &&
+                !supportFragmentManager.isStateSaved &&
+                supportFragmentManager.findFragmentByTag(QRCodeDialogFragment.TAG) == null
+            ) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     NativeShareSheet.qrCodeTapped.record(NoExtras())
                 }

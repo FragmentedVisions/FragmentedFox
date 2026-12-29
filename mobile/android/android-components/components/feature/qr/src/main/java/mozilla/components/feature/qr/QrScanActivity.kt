@@ -74,12 +74,14 @@ class QrScanActivity : AppCompatActivity() {
     }
 
     private fun launchQrFragment() {
-        supportFragmentManager.commit {
-            add(
-                R.id.qr_fragment_container_view,
-                QrFragment::class.java,
-                null,
-            )
+        if (supportFragmentManager.findFragmentById(R.id.qr_fragment_container_view) == null) {
+            supportFragmentManager.commit {
+                add(
+                    R.id.qr_fragment_container_view,
+                    QrFragment::class.java,
+                    null,
+                )
+            }
         }
     }
 

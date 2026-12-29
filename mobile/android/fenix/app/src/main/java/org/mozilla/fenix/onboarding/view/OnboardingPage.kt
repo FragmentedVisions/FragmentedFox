@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -54,10 +53,6 @@ fun OnboardingPage(
     pageState: OnboardingPageState,
 ) {
     CardView(pageState, pageState.isSmallDevice)
-
-    LaunchedEffect(Unit) {
-        pageState.onRecordImpressionEvent()
-    }
 }
 
 @Composable
@@ -192,7 +187,6 @@ private fun OnboardingPageSetToDefaultPreview() {
                     text = stringResource(R.string.nova_onboarding_negative_button),
                     onClick = {},
                 ),
-                onRecordImpressionEvent = {},
             ),
         )
     }

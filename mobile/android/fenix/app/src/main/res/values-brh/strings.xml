@@ -242,7 +242,6 @@
   <string name="startup_crash_restart">ولدا مل %s</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
-  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Firefox ٹی ببوخیرٹ</string>
   <!-- Marketing onboarding page title variant. “One last thing” refers to the final step or action in the onboarding process that we’re asking users to take before they can start using the browser. -->
   <!-- ==== Project "Nova" onboarding strings ==== -->
 

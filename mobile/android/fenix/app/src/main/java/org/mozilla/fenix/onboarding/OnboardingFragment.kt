@@ -103,6 +103,7 @@ class OnboardingFragment : Fragment() {
         if (pagesToDisplay.isEmpty()) {
             // do not continue if there's no onboarding pages to display
             onFinish(null)
+            return
         }
 
         if (!isLargeScreenSize()) {
@@ -151,7 +152,6 @@ class OnboardingFragment : Fragment() {
     }
 
     @Composable
-    @Suppress("LongMethod")
     private fun ScreenContent() {
         OnboardingScreen(
             pagesToDisplay = pagesToDisplay,
@@ -223,17 +223,6 @@ class OnboardingFragment : Fragment() {
         }
 
         requireComponents.fenixOnboarding.finish()
-
-        val settings = requireComponents.settings
-        settings.onboardingCompletedTimestamp = System.currentTimeMillis()
-
-        // Telemetry and daily usage ping get enabled after ToU acceptance.
-        startMetricsIfEnabled(
-            logger = logger,
-            analytics = requireComponents.analytics,
-            isTelemetryEnabled = false,
-            isDailyUsagePingEnabled = false,
-        )
 
         findNavController().nav(
             id = R.id.onboardingFragment,

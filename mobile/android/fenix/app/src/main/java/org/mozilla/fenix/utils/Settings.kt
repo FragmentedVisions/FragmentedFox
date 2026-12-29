@@ -1792,14 +1792,6 @@ class Settings(
      */
     var onboardingFeatureEnabled = FeatureFlags.onboardingFeatureEnabled
 
-    /**
-     * The completion timestamp of the initial onboarding flow.
-     */
-    var onboardingCompletedTimestamp: Long by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_onboarding_completed_timestamp),
-        default = -1L,
-    )
-
     var shouldUseMinimalBottomToolbarWhenEnteringText by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_use_minimal_bottom_toolbar_while_entering_text),
         default = { FxNimbus.features.minimalAddressbar.value().atBottomWhileEnteringText },

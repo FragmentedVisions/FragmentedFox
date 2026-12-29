@@ -104,7 +104,7 @@ fun OnboardingScreen(
 
     val scrollToNextPageOrDismiss: () -> Unit = {
         if (pagerState.currentPage >= pagesToDisplay.lastIndex) {
-            onFinish(pagesToDisplay[pagesToDisplay.lastIndex])
+            pagesToDisplay.lastOrNull()?.let(onFinish)
         } else {
             coroutineScope.launch {
                 pagerState.animateScrollToPage(pagerState.currentPage + 1)
@@ -129,7 +129,7 @@ fun OnboardingScreen(
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
-            onImpression(pagesToDisplay[page])
+            pagesToDisplay.getOrNull(page)?.let(onImpression)
         }
     }
 
@@ -211,7 +211,8 @@ private fun OnboardingContent(
                     .run {
                         if (layout.isSmall) fillMaxSize() else height(layout.pagerHeight)
                     },
-                userScrollEnabled = pagerState.currentPage != 0, // Disable scroll for the Terms of Use card.
+                userScrollEnabled = pagesToDisplay.getOrNull(pagerState.currentPage)?.type !=
+                    OnboardingPageUiData.Type.TERMS_OF_SERVICE,
                 contentPadding = layout.contentPadding,
                 pageSize = PageSize.Fill,
                 beyondViewportPageCount = 2,
@@ -243,7 +244,7 @@ private fun OnboardingContent(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .padding(bottom = 16.dp),
-                    activeColor = MaterialTheme.colorScheme.onPrimary,
+                    activeColor = MaterialTheme.colorScheme.primary,
                     inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     leaveTrail = false,
                 )

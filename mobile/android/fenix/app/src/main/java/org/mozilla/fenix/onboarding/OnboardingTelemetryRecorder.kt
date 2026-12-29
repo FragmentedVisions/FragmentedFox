@@ -72,7 +72,6 @@ class OnboardingTelemetryRecorder(
      * @param pageType The page type for which the impression occurred.
      * @param sequencePosition The sequence position of the page for which the impression occurred.
      */
-    @Suppress("LongMethod")
     fun onImpression(
         sequenceId: String,
         pageType: OnboardingPageUiData.Type,
@@ -227,5 +226,4 @@ class OnboardingTelemetryRecorder(
  */
 enum class DismissedMethod(val telemetryId: String) {
     COMPLETED("completed"),
-    SKIPPED("skipped"),
 }

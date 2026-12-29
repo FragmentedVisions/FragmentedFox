@@ -15,7 +15,6 @@ import androidx.annotation.DrawableRes
  * @property primaryButton [Action] for the primary button.
  * @property secondaryButton Optional [Action] for the secondary button.
  * @property termsOfService Optional term of service page data.
- * @property onRecordImpressionEvent Callback for recording impression event.
  * @property isSmallDevice Whether to apply layout optimizations for constrained screen heights.
  */
 data class OnboardingPageState(
@@ -25,7 +24,6 @@ data class OnboardingPageState(
     val primaryButton: Action,
     val secondaryButton: Action? = null,
     val termsOfService: OnboardingTermsOfService? = null,
-    val onRecordImpressionEvent: () -> Unit = {},
     val isSmallDevice: Boolean = false,
 )
 
@@ -42,8 +40,6 @@ data class Action(
  */
 data class OnboardingTermsOfService(
     val subheaderOneText: String? = null,
-    val subheaderTwoText: String? = null,
-    val subheaderThreeText: String? = null,
     val lineOneText: String,
     val lineOneLinkText: String,
     val lineOneLinkUrl: String,

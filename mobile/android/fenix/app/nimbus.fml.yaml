@@ -104,15 +104,6 @@ features:
           }
         }
 
-  onboarding:
-    description: "A feature that configures the new user onboarding page.
-    Note that onboarding is a **first run** feature, and should only be modified by first run experiments."
-    variables:
-      order:
-        description: Determines the order of the onboarding page panels
-        type: List<OnboardingPanel>
-        default: ["themes", "toolbar-placement", "sync", "tcp", "privacy-notice"]
-
   one-click-search:
     description: Enable/disable the one click search feature.
     variables:
@@ -614,20 +605,6 @@ types:
           description: An string separated by commas indicating the list of query params
             to be stripped from URIs. This list will be merged with records
             coming from RemoteSettings.
-
-    OnboardingPanel:
-      description: The types of onboarding panels in the onboarding page
-      variants:
-        themes:
-          description: The themes onboarding panel where users pick themes
-        toolbar-placement:
-          description: The onboarding panel where users choose their toolbar placement (bottom or top)
-        sync:
-          description: The onboarding panel where users can sign in to sync
-        tcp:
-          description: The onboarding panel where users can choose their total cookie protection settings
-        privacy-notice:
-          description: The onboarding panel where users can tap to view our privacy notice.
 
     OpeningScreenOption:
       description: The types of different experiment branches for the opening screen.

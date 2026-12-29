@@ -125,14 +125,6 @@ objects:
         type: Option<Text>
         description: Optional text for the first subheader of the card.
         default: null
-      subheader-two-text:
-        type: Option<Text>
-        description: Optional text for the second subheader of the card.
-        default: null
-      subheader-three-text:
-        type: Option<Text>
-        description: Optional text for the third subheader of the card.
-        default: null
       line-one-text:
         type: Text
         description: The text for line one.

@@ -587,17 +587,7 @@ internal fun Addons(
     Column(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (accessPoint == MenuAccessPoint.Home && availableAddons.isNotEmpty()) {
-            AddonsMenuItems(
-                availableAddons = availableAddons,
-                iconPainter = painterResource(id = iconsR.drawable.mozac_ic_settings_24),
-                onClick = {
-                    onWebExtensionMenuItemClick()
-                    onAddonClick(it)
-                },
-                onIconClick = { onAddonSettingsClick(it) },
-            )
-        } else if (accessPoint == MenuAccessPoint.Browser && webExtensionMenuItems.isNotEmpty()) {
+        if (accessPoint == MenuAccessPoint.Browser && webExtensionMenuItems.isNotEmpty()) {
             WebExtensionMenuItems(
                 accessPoint = accessPoint,
                 webExtensionMenuItems = webExtensionMenuItems,

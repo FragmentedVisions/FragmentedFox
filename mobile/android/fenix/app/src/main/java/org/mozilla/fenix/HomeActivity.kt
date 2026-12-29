@@ -1022,7 +1022,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
                     val action = NavGraphDirections.actionGlobalMenuDialogFragment(
                         MenuAccessPoint.Home,
                     )
-                    navHost.navController.navigate(action)
+                    navHost.navController.nav(R.id.homeFragment, action)
                     return true
                 }
 
@@ -1030,7 +1030,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
                     val action = NavGraphDirections.actionGlobalMenuDialogFragment(
                         MenuAccessPoint.Browser,
                     )
-                    navHost.navController.navigate(action)
+                    navHost.navController.nav(R.id.browserFragment, action)
                     return true
                 }
             }

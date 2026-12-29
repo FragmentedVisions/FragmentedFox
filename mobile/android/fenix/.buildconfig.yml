@@ -6,7 +6,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-storage-sync

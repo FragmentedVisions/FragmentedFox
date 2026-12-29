@@ -66,9 +66,11 @@ internal fun MoreSettingsSubmenu(
             isInstallable = isInstallable,
             onAddToHomeScreenMenuClick = onAddToHomeScreenMenuClick,
         )
-        SaveToCollectionMenuItem(
-            onSaveToCollectionMenuClick = onSaveToCollectionMenuClick,
-        )
+        if (!isPrivate) {
+            SaveToCollectionMenuItem(
+                onSaveToCollectionMenuClick = onSaveToCollectionMenuClick,
+            )
+        }
         OpenInAppMenuItem(
             hasExternalApp = hasExternalApp,
             externalAppName = externalAppName,

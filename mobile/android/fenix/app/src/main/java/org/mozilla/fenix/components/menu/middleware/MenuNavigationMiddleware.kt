@@ -175,6 +175,9 @@ class MenuNavigationMiddleware(
 
                 is MenuAction.Navigate.SaveToCollection -> {
                     currentState.browserMenuState?.selectedTab?.let { currentSession ->
+                        if (currentSession.content.private) {
+                            return@let
+                        }
                         navController.nav(
                             R.id.menuDialogFragment,
                             MenuDialogFragmentDirections.actionGlobalCollectionCreationFragment(
@@ -204,6 +207,7 @@ class MenuNavigationMiddleware(
                 is MenuAction.Navigate.Share -> {
                     val session: SessionState? = customTab ?: currentState.browserMenuState?.selectedTab
                     val url = customTab?.content?.url ?: currentState.browserMenuState?.selectedTab?.getUrl()
+                    var navigatedToShareFragment = false
 
                     shareUseCases.shareUrl(
                         id = session?.id,
@@ -217,6 +221,7 @@ class MenuNavigationMiddleware(
                         isPrivate = session?.content?.private ?: false,
                         isCustomTab = customTab != null,
                         navigateToShareFragment = {
+                            navigatedToShareFragment = true
                             val shareData = arrayOf(ShareData(title = session?.content?.title, url = url))
                             val popUpToId = if (customTab != null) {
                                 R.id.externalAppBrowserFragment
@@ -238,7 +243,9 @@ class MenuNavigationMiddleware(
                         },
                     )
 
-                    onDismiss()
+                    if (!navigatedToShareFragment) {
+                        onDismiss()
+                    }
                 }
 
                 is MenuAction.Navigate.ManageExtensions -> navController.nav(
@@ -259,13 +266,18 @@ class MenuNavigationMiddleware(
 
                 is MenuAction.Navigate.Back -> {
                     if (action.viewHistory) {
+                        val popUpToId = if (customTab != null) {
+                            R.id.externalAppBrowserFragment
+                        } else {
+                            R.id.browserFragment
+                        }
                         navController.nav(
                             id = R.id.menuDialogFragment,
                             directions = MenuDialogFragmentDirections.actionGlobalTabHistoryDialogFragment(
                                 activeSessionId = currentState.customTabSessionId,
                             ),
                             navOptions = NavOptions.Builder()
-                                .setPopUpTo(R.id.browserFragment, false)
+                                .setPopUpTo(popUpToId, false)
                                 .build(),
                         )
                     } else {
@@ -283,13 +295,18 @@ class MenuNavigationMiddleware(
 
                 is MenuAction.Navigate.Forward -> {
                     if (action.viewHistory) {
+                        val popUpToId = if (customTab != null) {
+                            R.id.externalAppBrowserFragment
+                        } else {
+                            R.id.browserFragment
+                        }
                         navController.nav(
                             id = R.id.menuDialogFragment,
                             directions = MenuDialogFragmentDirections.actionGlobalTabHistoryDialogFragment(
                                 activeSessionId = currentState.customTabSessionId,
                             ),
                             navOptions = NavOptions.Builder()
-                                .setPopUpTo(R.id.browserFragment, false)
+                                .setPopUpTo(popUpToId, false)
                                 .build(),
                         )
                     } else {

@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.components.browser.state.ext.getUrl
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.concept.engine.translate.TranslationSupport
@@ -83,7 +85,6 @@ import org.mozilla.fenix.components.menu.compose.MenuHandleState
 import org.mozilla.fenix.components.menu.compose.MoreSettingsSubmenu
 import org.mozilla.fenix.components.menu.middleware.MenuDialogMiddleware
 import org.mozilla.fenix.components.menu.middleware.MenuNavigationMiddleware
-import org.mozilla.fenix.components.menu.middleware.MenuTelemetryMiddleware
 import org.mozilla.fenix.components.menu.store.BrowserMenuState
 import org.mozilla.fenix.components.menu.store.ExtensionMenuState
 import org.mozilla.fenix.components.menu.store.MenuAction
@@ -98,7 +99,6 @@ import org.mozilla.fenix.ext.pixelSizeFor
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 import org.mozilla.fenix.nimbus.FxNimbus
-import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.settings.deletebrowsingdata.DefaultDeleteBrowsingDataController
 import org.mozilla.fenix.settings.deletebrowsingdata.DefaultDeleteBrowsingDataController.DataStorage
 import org.mozilla.fenix.settings.deletebrowsingdata.DefaultDeleteBrowsingDataController.DeleteDataUseCases
@@ -136,7 +136,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
     private val webExtensionsMenuBinding = ViewBoundFeatureWrapper<WebExtensionsMenuBinding>()
     private val snackbarHostState = SnackbarHostState()
     private var bottomSheetBehavior: BottomSheetBehavior<View>? = null
-    private var isPrivate: Boolean = false
 
     private val deleteBrowsingDataController: DeleteBrowsingDataController by lazy {
         DefaultDeleteBrowsingDataController(
@@ -163,6 +162,12 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
         )
     }
 
+    private fun dismissMenu() {
+        if (isAdded) {
+            dismissAllowingStateLoss()
+        }
+    }
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         Events.toolbarMenuVisible.record(NoExtras())
 
@@ -172,7 +177,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                 event: KeyEvent,
             ): Boolean {
                 if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_MENU) {
-                    dismiss()
+                    dismissMenu()
                     return true
                 }
                 return super.onKeyDown(keyCode, event)
@@ -182,9 +187,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                 val safeActivity = activity ?: return@setOnShowListener
                 val appStore = safeActivity.components.appStore
 
-                isPrivate = appStore.state.mode.isPrivate
-
-                if (isPrivate && args.accesspoint == MenuAccessPoint.Home) {
+                if (appStore.state.mode.isPrivate && args.accesspoint == MenuAccessPoint.Home) {
                     window?.setBackgroundDrawable(
                         Color.BLACK.toDrawable().mutate().apply {
                             alpha = PRIVATE_HOME_MENU_BACKGROUND_ALPHA
@@ -306,8 +309,9 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 topSitesMaxLimit = components.settings.topSitesMaxLimit,
                                 onDeleteAndQuit = {
                                     activity?.let { activity ->
+                                        val controller = deleteBrowsingDataController
                                         activity.lifecycleScope.launch {
-                                            deleteBrowsingDataController.clearBrowsingDataOnQuit {
+                                            controller.clearBrowsingDataOnQuit {
                                                 activity.finishAndRemoveTask()
                                             }
                                         }
@@ -315,11 +319,12 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 },
                                 onDismiss = {
                                     withContext(Dispatchers.Main) {
-                                        this@MenuDialogFragment.dismiss()
+                                        this@MenuDialogFragment.dismissMenu()
                                     }
                                 },
                                 onSendPendingIntentWithUrl = ::sendPendingIntentWithUrl,
                                 mainDispatcher = Dispatchers.Main,
+                                scope = coroutineScope,
                             ),
                             MenuNavigationMiddleware(
                                 browserStore = browserStore,
@@ -331,17 +336,23 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 settings = settings,
                                 onDismiss = {
                                     withContext(Dispatchers.Main) {
-                                        this@MenuDialogFragment.dismiss()
+                                        this@MenuDialogFragment.dismissMenu()
                                     }
                                 },
                                 scope = coroutineScope,
                                 customTab = customTab,
                             ),
-                            MenuTelemetryMiddleware(
-                                accessPoint = args.accesspoint,
-                            ),
                         ),
                     )
+                }
+
+                val isPrivateMode by remember {
+                    appStore.stateFlow.map { state -> state.mode.isPrivate }
+                }.collectAsState(initial = appStore.state.mode.isPrivate)
+                val isPrivate = if (args.accesspoint == MenuAccessPoint.External) {
+                    customTab?.content?.private == true
+                } else {
+                    selectedTab?.content?.private ?: isPrivateMode
                 }
 
                 val descCustom = stringResource(R.string.browser_custom_tab_menu_handlebar_content_description)
@@ -366,7 +377,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                     modifier = Modifier
                         .padding(top = 16.dp, bottom = 16.dp)
                         .width(32.dp),
-                    onRequestDismiss = ::dismiss,
+                    onRequestDismiss = ::dismissMenu,
                     menuHandleState = MenuHandleState(
                         contentDescription = handlebarContentDescription,
                         useDarkBackground = !settings.shouldUseBottomToolbar &&
@@ -415,17 +426,22 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                         store.stateFlow.map { state -> state.isDesktopMode }
                     }.collectAsState(initial = false)
 
-                    webExtensionsMenuBinding.set(
-                        feature = WebExtensionsMenuBinding(
-                            browserStore = browserStore,
-                            customTabId = args.customTabSessionId,
-                            menuStore = store,
-                            iconSize = 24.dpToPx(requireContext().resources.displayMetrics),
-                            onDismiss = { this@MenuDialogFragment.dismiss() },
-                        ),
-                        owner = this@MenuDialogFragment,
-                        view = this,
-                    )
+                    DisposableEffect(browserStore, args.customTabSessionId, store) {
+                        webExtensionsMenuBinding.set(
+                            feature = WebExtensionsMenuBinding(
+                                browserStore = browserStore,
+                                customTabId = args.customTabSessionId,
+                                menuStore = store,
+                                iconSize = 24.dpToPx(resources.displayMetrics),
+                                onDismiss = { this@MenuDialogFragment.dismissMenu() },
+                            ),
+                            owner = viewLifecycleOwner,
+                            view = this@apply,
+                        )
+                        onDispose {
+                            webExtensionsMenuBinding.clear()
+                        }
+                    }
 
                     val recommendedAddons by remember {
                         store.stateFlow
@@ -587,10 +603,8 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                         .map { state -> state.selectedTab?.content?.loading == true }
                                 }.collectAsState(initial = false)
 
-                                val appLinksRedirect = if (selectedTab?.content?.url != null) {
-                                    appLinksUseCases.appLinkRedirect(selectedTab.content.url)
-                                } else {
-                                    null
+                                val appLinksRedirect = selectedTab?.getUrl()?.let { url ->
+                                    appLinksUseCases.appLinkRedirect(url)
                                 }
 
                                 val isDownloadHighlighted by remember {
@@ -628,7 +642,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                     isReaderViewActive = isReaderViewActive,
                                     isMoreMenuHighlighted = isOpenInAppMenuHighlighted,
                                     canGoBack = browserStore.state.selectedTab?.content?.canGoBack == true,
-                                    canGoForward = selectedTab?.content?.canGoForward ?: true,
+                                    canGoForward = selectedTab?.content?.canGoForward ?: false,
                                     extensionsMenuItemDescription = extensionsMenuItemDescription,
                                     scrollState = scrollState,
                                     showBanner = shouldShowMenuBanner && !defaultBrowser,
@@ -753,11 +767,11 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                             },
                                             onSaveAsPDFMenuClick = {
                                                 saveToPdfUseCase()
-                                                dismiss()
+                                                dismissMenu()
                                             },
                                             onPrintMenuClick = {
                                                 printContentUseCase()
-                                                dismiss()
+                                                dismissMenu()
                                             },
                                             onOpenInAppMenuClick = {
                                                 store.dispatch(MenuAction.OpenInApp)
@@ -824,8 +838,8 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 handlebarContentDescription = descCustom
 
                                 CustomTabMenu(
-                                    canGoBack = customTab?.content?.canGoBack ?: true,
-                                    canGoForward = customTab?.content?.canGoForward ?: true,
+                                    canGoBack = customTab?.content?.canGoBack ?: false,
+                                    canGoForward = customTab?.content?.canGoForward ?: false,
                                     isBottomToolbar = settings.shouldUseBottomToolbar,
                                     isSiteLoading = isSiteLoading,
                                     scrollState = scrollState,
@@ -935,12 +949,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
     }
 
     private fun openToBrowser(params: BrowserNavigationParams) = runIfFragmentIsAttached {
-        val url = params.url ?: params.sumoTopic?.let {
-            SupportUtils.getSumoURLForTopic(
-                context = requireContext(),
-                topic = it,
-            )
-        }
+        val url = params.url
 
         url?.let {
             findNavController().openToBrowser()

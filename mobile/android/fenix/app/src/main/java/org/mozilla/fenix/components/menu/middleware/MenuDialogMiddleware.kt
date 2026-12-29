@@ -92,10 +92,10 @@ class MenuDialogMiddleware(
     private val onDismiss: suspend () -> Unit,
     private val onSendPendingIntentWithUrl: (intent: PendingIntent, url: String?) -> Unit,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val scope: CoroutineScope = CoroutineScope(mainDispatcher + SupervisorJob()),
 ) : Middleware<MenuState, MenuAction> {
 
     private val logger = Logger("MenuDialogMiddleware")
-    private val scope = CoroutineScope(mainDispatcher + SupervisorJob())
 
     override fun invoke(
         store: Store<MenuState, MenuAction>,
@@ -144,7 +144,7 @@ class MenuDialogMiddleware(
     private suspend fun setupBookmarkState(
         store: Store<MenuState, MenuAction>,
     ) {
-        val url = store.state.browserMenuState?.selectedTab?.content?.url ?: return
+        val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return
         val bookmark = bookmarksStorage
             .getBookmarksWithUrl(url)
             .getOrDefault(listOf())
@@ -163,7 +163,7 @@ class MenuDialogMiddleware(
     private suspend fun setupPinnedState(
         store: Store<MenuState, MenuAction>,
     ) {
-        val url = store.state.browserMenuState?.selectedTab?.content?.url ?: return
+        val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return
         pinnedSiteStorage.getPinnedSites()
             .firstOrNull { it.url == url } ?: return
 
@@ -244,14 +244,17 @@ class MenuDialogMiddleware(
             .filter { it is TopSite.Default || it is TopSite.Pinned }.size
 
         if (numPinnedSites >= topSitesMaxLimit) {
-            materialAlertDialogBuilder.apply {
-                setTitle(R.string.shortcut_max_limit_title)
-                setMessage(R.string.shortcut_max_limit_content)
-                setPositiveButton(R.string.top_sites_max_limit_confirmation_button) { dialog, _ ->
-                    dialog.dismiss()
-                }
-                create().withCenterAlignedButtons()
-            }.show()
+            runCatching {
+                materialAlertDialogBuilder.apply {
+                    setTitle(R.string.shortcut_max_limit_title)
+                    setMessage(R.string.shortcut_max_limit_content)
+                    setPositiveButton(R.string.top_sites_max_limit_confirmation_button) { dialog, _ ->
+                        dialog.dismiss()
+                    }
+                }.create().withCenterAlignedButtons().show()
+            }.onFailure {
+                logger.warn("Unable to show max shortcuts dialog", it)
+            }
 
             onDismiss()
 
@@ -299,7 +302,7 @@ class MenuDialogMiddleware(
     private fun openInApp(
         store: Store<MenuState, MenuAction>,
     ) = scope.launch {
-        val url = store.state.browserMenuState?.selectedTab?.content?.url ?: return@launch
+        val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return@launch
         val redirect = appLinksUseCases.appLinkRedirect.invoke(url)
 
         if (!redirect.hasExternalApp()) {

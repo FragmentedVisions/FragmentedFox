@@ -11,7 +11,6 @@ internal object MenuDialogTestTag {
     private const val MAIN_MENU = "mainMenu"
 
     const val EXTENSIONS = "$MAIN_MENU.extensions"
-    const val SHARE = "$MAIN_MENU.share"
     const val MORE_OPTION_CHEVRON = "$MAIN_MENU.more.chevron"
 
     const val EXTENSIONS_OPTION_CHEVRON = "$MAIN_MENU.extensions.chevron"

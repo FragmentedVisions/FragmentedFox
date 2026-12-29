@@ -31,7 +31,6 @@ import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
 import mozilla.components.compose.browser.toolbar.store.ToolbarGravity
 import mozilla.components.compose.browser.toolbar.store.ToolbarGravity.Top
-import mozilla.components.browser.menu2.R as menu2R
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -114,7 +113,7 @@ private fun NavigationBarPreview() {
                 ),
                 ActionButtonRes(
                     drawableResId = iconsR.drawable.mozac_ic_ellipsis_vertical_24,
-                    contentDescription = menu2R.string.mozac_browser_menu2_button,
+                    contentDescription = android.R.string.untitled,
                     onClick = object : BrowserToolbarEvent {},
                 ),
             ),
@@ -157,7 +156,7 @@ private fun NavigationBarPrivatePreview() {
                 ),
                 ActionButtonRes(
                     drawableResId = iconsR.drawable.mozac_ic_ellipsis_vertical_24,
-                    contentDescription = menu2R.string.mozac_browser_menu2_button,
+                    contentDescription = android.R.string.untitled,
                     onClick = object : BrowserToolbarEvent {},
                 ),
             ),

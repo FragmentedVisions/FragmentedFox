@@ -281,10 +281,10 @@ class MenuButton @JvmOverloads constructor(
      */
     private fun observeAndDebounceSetHighlightStatusRequests(mainDispatcher: CoroutineDispatcher) {
         if (isObservingHighlightStatusTrigger) return
+        val scope = coroutineScope ?: findViewTreeLifecycleOwner()?.lifecycleScope ?: return
         isObservingHighlightStatusTrigger = true
 
-        val scope = coroutineScope ?: findViewTreeLifecycleOwner()?.lifecycleScope
-        scope?.launch {
+        scope.launch {
             highlightStatusTrigger
                 .debounce(HIGHLIGHT_STATUS_DEBOUNCE_MS)
                 .map { menuBuilder?.items?.getHighlight() }

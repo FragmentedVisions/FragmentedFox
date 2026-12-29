@@ -98,6 +98,7 @@ class QRCodeDownloader(
         try {
             val stream = contentResolver.openOutputStream(uri)
             if (stream == null) {
+                contentResolver.delete(uri, null, null)
                 onResponse(context, false)
                 return
             }
@@ -106,8 +107,10 @@ class QRCodeDownloader(
             }
             onResponse(context, true)
         } catch (_: IOException) {
+            contentResolver.delete(uri, null, null)
             onResponse(context, false)
         } catch (_: SecurityException) {
+            contentResolver.delete(uri, null, null)
             onResponse(context, false)
         }
     }

@@ -98,21 +98,6 @@ projects:
     - components:tooling-lint
     - components:ui-colors
     - components:ui-icons
-  components:browser-menu2:
-    description: An immutable customizable menu for browsers.
-    path: components/browser/menu2
-    publish: true
-    upstream_dependencies:
-    - components:concept-base
-    - components:concept-fetch
-    - components:concept-menu
-    - components:lib-publicsuffixlist
-    - components:support-base
-    - components:support-ktx
-    - components:support-test
-    - components:support-utils
-    - components:tooling-lint
-    - components:ui-icons
   components:browser-session-storage:
     description: Component for saving and restoring the browser state.
     path: components/browser/session-storage
@@ -121,7 +106,6 @@ projects:
     - components:browser-engine-gecko
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-state
     - components:browser-tabstray
     - components:browser-thumbnails
@@ -250,7 +234,6 @@ projects:
     upstream_dependencies:
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-state
     - components:concept-awesomebar
     - components:concept-base
@@ -317,7 +300,6 @@ projects:
     publish: true
     upstream_dependencies:
     - components:browser-errorpages
-    - components:browser-menu2
     - components:browser-state
     - components:compose-base
     - components:compose-cfr
@@ -525,7 +507,6 @@ projects:
     upstream_dependencies:
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -671,7 +652,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-storage-sync
@@ -719,7 +699,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -765,7 +744,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -875,7 +853,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -919,7 +896,6 @@ projects:
     upstream_dependencies:
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -1022,7 +998,6 @@ projects:
     upstream_dependencies:
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -1086,7 +1061,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -1201,7 +1175,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -1285,7 +1258,6 @@ projects:
     upstream_dependencies:
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -1356,7 +1328,6 @@ projects:
     upstream_dependencies:
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -1398,7 +1369,6 @@ projects:
     upstream_dependencies:
     - components:browser-errorpages
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -1524,7 +1494,6 @@ projects:
     - components:browser-errorpages
     - components:browser-icons
     - components:browser-menu
-    - components:browser-menu2
     - components:browser-session-storage
     - components:browser-state
     - components:browser-tabstray
@@ -2085,7 +2054,6 @@ projects:
     path: components/ui/tabcounter
     publish: true
     upstream_dependencies:
-    - components:browser-menu2
     - components:compose-base
     - components:concept-base
     - components:concept-fetch

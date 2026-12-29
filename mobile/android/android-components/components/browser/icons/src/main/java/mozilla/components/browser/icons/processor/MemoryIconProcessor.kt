@@ -27,7 +27,7 @@ class MemoryIconProcessor(
         icon: Icon,
         desiredSize: DesiredSize,
     ): Icon {
-        if (resource != null && icon.shouldCacheInMemory) {
+        if (resource != null && !request.isPrivate && icon.shouldCacheInMemory) {
             cache.put(request, resource, icon)
         }
 

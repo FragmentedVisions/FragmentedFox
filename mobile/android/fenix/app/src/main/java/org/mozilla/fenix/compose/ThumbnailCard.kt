@@ -65,7 +65,7 @@ fun ThumbnailCard(
                 contentScale = contentScale,
                 alignment = alignment,
             ) {
-                components.core.icons.Loader(url) {
+                components.core.icons.Loader(url, isPrivate = request.isPrivate) {
                     Placeholder {
                         Box(
                             modifier = Modifier.background(

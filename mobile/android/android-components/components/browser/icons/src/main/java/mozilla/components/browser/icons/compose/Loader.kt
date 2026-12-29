@@ -37,13 +37,18 @@ fun BrowserIcons.Loader(
     val scope = remember(request) { InternalIconLoaderScope() }
 
     LaunchedEffect(request) {
-        val icon = loadIcon(request).await()
-        scope.state.value = IconLoaderState.Icon(
-            BitmapPainter(icon.bitmap.asImageBitmap()),
-            icon.color,
-            icon.source,
-            icon.maskable,
-        )
+        val deferredIcon = loadIcon(request)
+        try {
+            val icon = deferredIcon.await()
+            scope.state.value = IconLoaderState.Icon(
+                BitmapPainter(icon.bitmap.asImageBitmap()),
+                icon.color,
+                icon.source,
+                icon.maskable,
+            )
+        } finally {
+            deferredIcon.cancel()
+        }
     }
 
     scope.content()

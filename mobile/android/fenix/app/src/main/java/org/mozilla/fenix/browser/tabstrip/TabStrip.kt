@@ -406,6 +406,7 @@ private fun TabItem(
                 TabStripIcon(
                     url = state.url,
                     icon = state.icon,
+                    isPrivate = state.isPrivate,
                 )
 
                 Spacer(modifier = Modifier.size(8.dp))
@@ -468,6 +469,7 @@ private fun TabItem(
 private fun TabStripIcon(
     url: String,
     icon: Bitmap?,
+    isPrivate: Boolean = false,
 ) {
     Box(
         modifier = Modifier
@@ -492,6 +494,7 @@ private fun TabStripIcon(
             Favicon(
                 url = url,
                 size = tabStripIconSize,
+                isPrivate = isPrivate,
             )
         }
     }

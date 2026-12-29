@@ -7,6 +7,7 @@ package mozilla.components.browser.icons.loader
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import mozilla.components.browser.icons.IconRequest
 import mozilla.components.concept.fetch.Client
@@ -25,11 +26,11 @@ import mozilla.components.concept.fetch.Client
 class NonBlockingHttpIconLoader(
     httpClient: Client,
     memoryInfoProvider: MemoryInfoProvider,
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val loadCallback: (IconRequest, IconRequest.Resource, IconLoader.Result) -> Unit,
 ) : HttpIconLoader(httpClient, memoryInfoProvider) {
     override fun load(context: Context, request: IconRequest, resource: IconRequest.Resource): IconLoader.Result {
-        if (!shouldDownload(resource)) {
+        if (!shouldDownload(request, resource)) {
             return IconLoader.Result.NoResult
         }
 

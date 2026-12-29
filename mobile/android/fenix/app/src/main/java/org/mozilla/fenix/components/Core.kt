@@ -11,7 +11,6 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
 import mozilla.components.browser.domains.autocomplete.BaseDomainAutocompleteProvider
-import mozilla.components.browser.domains.autocomplete.ShippedDomainsProvider
 import mozilla.components.browser.engine.gecko.GeckoEngine
 import mozilla.components.browser.engine.gecko.cookiebanners.GeckoCookieBannersStorage
 import mozilla.components.browser.engine.gecko.cookiebanners.ReportSiteDomainsRepository
@@ -430,13 +429,6 @@ class Core(
     val lazyPasswordsStorage = lazyMonitored { SyncableLoginsStorage(context, lazySecurePrefs) }
     val lazyAutofillStorage =
         lazyMonitored { AutofillCreditCardsAddressesStorage(context, lazySecurePrefs) }
-    val lazyDomainsAutocompleteProvider = lazyMonitored {
-        // Assume this is used together with other autocomplete providers (like history) which have priority 0
-        // and set priority 1 for the domains provider to ensure other providers' results are shown first.
-        ShippedDomainsProvider(1).also { shippedDomainsProvider ->
-            shippedDomainsProvider.initialize(context)
-        }
-    }
     val lazySessionAutocompleteProvider = lazyMonitored {
         SessionAutocompleteProvider(store)
     }

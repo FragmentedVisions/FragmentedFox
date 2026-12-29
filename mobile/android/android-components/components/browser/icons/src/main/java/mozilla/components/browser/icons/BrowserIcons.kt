@@ -24,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -133,15 +134,14 @@ class BrowserIcons(
     private val logger = Logger("BrowserIcons")
     private val maximumSize = context.resources.getDimensionPixelSize(R.dimen.mozac_browser_icons_maximum_size)
     private val minimumSize = context.resources.getDimensionPixelSize(R.dimen.mozac_browser_icons_minimum_size)
-    private val scope = CoroutineScope(jobDispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + jobDispatcher)
     private val backgroundHttpIconLoader = NonBlockingHttpIconLoader(
         httpClient = httpClient,
-        memoryInfoProvider = DefaultMemoryInfoProvider(context),
+        memoryInfoProvider = memoryInfoProvider,
     ) { request, resource, result ->
         val desiredSize = request.getDesiredSize(context, minimumSize, maximumSize)
 
-        val icon = decodeIconLoaderResult(result, decoders, desiredSize)
-            ?: generator.generate(context, request)
+        val icon = decodeIconLoaderResult(result, decoders, desiredSize) ?: return@NonBlockingHttpIconLoader
 
         process(context, processors, request, resource, icon, desiredSize)
     }
@@ -255,8 +255,10 @@ class BrowserIcons(
         val desiredSize = desiredSizeForRequest(request)
         val inMemoryIcon = loadIconMemoryOnly(request, desiredSize)
         if (inMemoryIcon != null) {
+            val completedJob = Job().also { it.complete() }
             view.get()?.setImageBitmap(inMemoryIcon.bitmap)
-            return Job().also { it.complete() }
+            view.get()?.setTag(R.id.mozac_browser_icons_tag_job, completedJob)
+            return completedJob
         }
 
         // Unhappy path: if the in-memory load didn't succeed, try the expensive IO loaders.
@@ -270,12 +272,24 @@ class BrowserIcons(
         return scope.launch(Dispatchers.Main) {
             try {
                 val icon = deferredIcon.await()
-                view.get()?.setImageBitmap(icon.bitmap)
+                val currentView = view.get()
+                val currentTag = currentView?.getTag(R.id.mozac_browser_icons_tag_job)
+                if (currentTag == null || currentTag === deferredIcon) {
+                    currentView?.setImageBitmap(icon.bitmap)
+                }
             } catch (e: CancellationException) {
-                view.get()?.setImageDrawable(error)
+                val currentView = view.get()
+                val currentTag = currentView?.getTag(R.id.mozac_browser_icons_tag_job)
+                if (currentTag == null || currentTag === deferredIcon) {
+                    currentView?.setImageDrawable(error)
+                }
             } finally {
-                view.get()?.removeOnAttachStateChangeListener(onAttachStateChangeListener)
-                view.get()?.setTag(R.id.mozac_browser_icons_tag_job, null)
+                val currentView = view.get()
+                currentView?.removeOnAttachStateChangeListener(onAttachStateChangeListener)
+                val currentTag = currentView?.getTag(R.id.mozac_browser_icons_tag_job)
+                if (currentTag == null || currentTag === deferredIcon) {
+                    currentView?.setTag(R.id.mozac_browser_icons_tag_job, null)
+                }
             }
         }
     }
@@ -300,23 +314,23 @@ class BrowserIcons(
     ) {
         val iconResources = iconResource?.let { listOf(it) } ?: emptyList()
         val request = IconRequest(url, iconSize, iconResources, null, isPrivate)
-        val iconLoaderScope = remember(request) { InternalIconLoaderScope() }
+        val desiredSize = remember(request) { desiredSizeForRequest(request) }
+        val iconLoaderScope = remember(request) {
+            InternalIconLoaderScope().also { scope ->
+                loadIconMemoryOnly(request, desiredSize)?.let { inMemoryIcon ->
+                    scope.state.value = IconLoaderState.Icon(
+                        BitmapPainter(inMemoryIcon.bitmap.asImageBitmap()),
+                        inMemoryIcon.color,
+                        inMemoryIcon.source,
+                        inMemoryIcon.maskable,
+                    )
+                }
+            }
+        }
 
-        // Happy path: try to load icon synchronously from an in-memory cache.
-        val desiredSize = desiredSizeForRequest(request)
-        val inMemoryIcon = loadIconMemoryOnly(request, desiredSize)
-        if (inMemoryIcon != null) {
-            iconLoaderScope.state.value = IconLoaderState.Icon(
-                BitmapPainter(inMemoryIcon.bitmap.asImageBitmap()),
-                inMemoryIcon.color,
-                inMemoryIcon.source,
-                inMemoryIcon.maskable,
-            )
-        } else {
-            // Unhappy path: if the in-memory load didn't succeed, try the expensive IO loaders.
-            val deferredIcon = loadIconInternalAsync(request, desiredSize)
-
+        if (iconLoaderScope.state.value is IconLoaderState.Loading) {
             LaunchedEffect(request) {
+                val deferredIcon = loadIconInternalAsync(request, desiredSize)
                 try {
                     val icon = deferredIcon.await()
                     iconLoaderScope.state.value = IconLoaderState.Icon(
@@ -325,8 +339,8 @@ class BrowserIcons(
                         icon.source,
                         icon.maskable,
                     )
-                } catch (e: CancellationException) {
-                    Logger.debug("Could not retrieve icon for $url", e)
+                } finally {
+                    deferredIcon.cancel()
                 }
             }
         }
@@ -421,8 +435,8 @@ private fun load(
 ): Pair<Icon, IconRequest.Resource>? {
     request.resources
         .asSequence()
-        .distinct()
         .sortedWith(IconResourceComparator)
+        .distinctBy { it.url }
         .forEach { resource ->
             loaders.forEach { loader ->
                 val result = loader.load(context, request, resource)

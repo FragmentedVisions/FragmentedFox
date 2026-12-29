@@ -270,7 +270,7 @@ internal fun createIconDirectoryEntry(
         )
 
     // Fail if the entry describes a region outside the buffer.
-    if (payloadOffset < 0 || entryLength < 0 || payloadOffset + entryLength > data.size) {
+    if (payloadOffset < 0 || entryLength < 0 || payloadOffset > data.size - entryLength) {
         return null
     }
 

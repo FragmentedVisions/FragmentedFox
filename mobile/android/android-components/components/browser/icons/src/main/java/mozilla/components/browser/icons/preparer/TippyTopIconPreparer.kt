@@ -53,7 +53,8 @@ class TippyTopIconPreparer(
 }
 
 private fun parseList(assetManager: AssetManager): Map<String, String> = try {
-    JSONArray(assetManager.open(LIST_FILE_PATH).bufferedReader().readText())
+    val jsonText = assetManager.open(LIST_FILE_PATH).bufferedReader().use { it.readText() }
+    JSONArray(jsonText)
         .asSequence()
         .flatMap { entry ->
             val json = entry as JSONObject
@@ -64,6 +65,14 @@ private fun parseList(assetManager: AssetManager): Map<String, String> = try {
         }
         .toMap()
 } catch (e: JSONException) {
+    Log.log(
+        priority = Log.Priority.ERROR,
+        tag = "TippyTopIconPreparer",
+        message = "Could not load tippy top list from assets",
+        throwable = e,
+    )
+    emptyMap()
+} catch (e: java.io.IOException) {
     Log.log(
         priority = Log.Priority.ERROR,
         tag = "TippyTopIconPreparer",

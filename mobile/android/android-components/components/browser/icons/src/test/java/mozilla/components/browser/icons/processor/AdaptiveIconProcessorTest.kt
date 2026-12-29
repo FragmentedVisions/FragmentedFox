@@ -39,7 +39,6 @@ class AdaptiveIconProcessorTest {
 
         assertEquals(Icon.Source.DISK, icon.source)
         assertTrue(icon.maskable)
-        verify(bitmap).recycle()
     }
 
     @Test

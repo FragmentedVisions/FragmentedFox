@@ -79,6 +79,7 @@ fun ThumbnailImage(
                 icon = tabThumbnailImageData.tabIcon,
                 modifier = modifier,
                 contentDescription = contentDescription,
+                isPrivate = tabThumbnailImageData.isPrivate,
             )
         },
     )
@@ -176,6 +177,7 @@ private fun FallbackContent(
     icon: ImageBitmap?,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    isPrivate: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -208,6 +210,7 @@ private fun FallbackContent(
             Favicon(
                 url = tabUrl,
                 size = FallbackIconSize,
+                isPrivate = isPrivate,
             )
         }
     }

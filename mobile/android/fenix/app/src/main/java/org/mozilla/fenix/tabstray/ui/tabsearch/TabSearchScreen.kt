@@ -250,6 +250,7 @@ private fun TabItemSearchResult(
             .testTag(tag = TabsTrayTestTag.TAB_ITEM_ROOT),
         faviconPainter = faviconPainter,
         onClick = { onSearchResultClicked(tab) },
+        isPrivate = tab.private,
     )
 }
 

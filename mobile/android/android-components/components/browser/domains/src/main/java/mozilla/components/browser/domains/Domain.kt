@@ -18,7 +18,7 @@ data class Domain(val protocol: String, val hasWww: Boolean, val host: String) {
 
         private const val DEFAULT_PROTOCOL = "http://"
 
-        private val urlMatcher = Regex("""(https?://)?(www.)?(.+)?""")
+        private val urlMatcher = Regex("""(https?://)?(www\.)?(.+)?""")
 
         fun create(url: String): Domain {
             val result = urlMatcher.find(url)
@@ -35,5 +35,5 @@ data class Domain(val protocol: String, val hasWww: Boolean, val host: String) {
 }
 
 internal fun Iterable<String>.into(): List<Domain> {
-    return this.map { Domain.create(it) }
+    return this.mapNotNull { runCatching { Domain.create(it) }.getOrNull() }
 }

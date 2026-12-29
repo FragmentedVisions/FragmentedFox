@@ -27,10 +27,12 @@ class IconMemoryCache : ProcessorMemoryCache, LoaderMemoryCache, MemoryIconPrepa
     }
 
     override fun getResources(request: IconRequest): List<IconRequest.Resource> {
+        if (request.isPrivate) return emptyList()
         return iconResourcesCache[request.url] ?: emptyList()
     }
 
     override fun getBitmap(request: IconRequest, resource: IconRequest.Resource): Bitmap? {
+        if (request.isPrivate) return null
         val bitmap = iconBitmapCache[resource.url] ?: return null
         if (bitmap.isRecycled) {
             iconBitmapCache.remove(resource.url)
@@ -40,6 +42,7 @@ class IconMemoryCache : ProcessorMemoryCache, LoaderMemoryCache, MemoryIconPrepa
     }
 
     override fun put(request: IconRequest, resource: IconRequest.Resource, icon: Icon) {
+        if (request.isPrivate) return
         if (icon.source.shouldCacheInMemory && !icon.bitmap.isRecycled) {
             iconBitmapCache.put(resource.url, icon.bitmap)
         }

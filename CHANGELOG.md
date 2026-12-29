@@ -8,7 +8,23 @@ For the technical build log (workflow runs, commit hashes, and branches), see [f
 
 Changes currently on `NonStable--test` that have not been built into an APK yet.
 
-None yet.
+### Privacy & Security
+
+- **Private Browsing clipboard & share sheet protection:** Marked images copied from private tabs as sensitive on Android 13+, stopped share previews from fetching private tab favicons over non-private connections, skipped writing QR share PNGs to cache in private mode, and validated QR code share URIs against this app's FileProvider before opening.
+- **Safer context menu link checks:** Checked the actual resolved URL scheme (`getUrl()`) instead of link text when deciding whether to allow sharing or copying a link.
+
+### Fixes & Improvements
+
+- **Onboarding & first-run reliability:** Fixed a fallthrough crash path when no onboarding pages are shown, guarded pager page lookups against out-of-bounds access, matched Terms of Service scroll-lock by page type instead of hard-coded index, and made the active pager indicator dot visible.
+- **QR scanner & pairing stability:** Fixed coroutine/camera/lock leaks and null-view crashes in the QR scanner, prevented duplicate scanner fragments on activity recreation, handled empty pairing URLs and missing vibrator services safely, and closed camera resources cleanly on configuration changes.
+- **Share sheet, context menus & PDF save stability:** Fixed a Fragment reference leak and duplicate click listener in the share sheet, guarded fragment transactions against saved-state crashes, switched `RecentAppsDatabase` and `RecentAppsStorage` to application context, caught stream/FileProvider errors when saving QR codes, kept recent-app tracking updates from being cancelled mid-navigation, and stopped PDF-save error handling from failing on non-`Exception` throwables.
+- **Bookmark & password importer reliability:** Used application context and safe dismissal in import dialogs, moved CSV password and HTML bookmark parsing onto an IO dispatcher, waited sequentially before importing passwords while ignoring stale cancel actions, prevented duplicate file picker launches across recreation, and caught missing file-picker activity errors.
+- **Debug drawer & Secret Settings fixes:** Stopped re-registering duplicate preference listeners and recreating debug stores on recomposition, guarded tab/tab-group quantity validation against integer overflow, guarded blank origins and storage errors when adding fake logins, attached the debug drawer toggle listener synchronously, reset the debug drawer and root-cert engine setting when resetting defaults, and removed redundant XML re-inflation on reload.
+
+### Removed & Cleaned Up
+
+- Removed outdated Mozilla/Firefox/Terms-of-Use onboarding strings from 84 locales (keeping the updated English and Spanish strings), along with dead `FenixOnboarding.config`, Nimbus `onboarding` definitions, `onboardingCompletedTimestamp`, `showAddSearchWidgetPromptIfSupported`, and unused impression hooks.
+- Removed the empty Toolbar CFR header in the debug drawer, dead `DefaultLifecycleObserver` wiring in `QrScanFenixFeature`, and dead Secret Settings toggles (`pref_key_nimbus_use_preview`, `pref_key_terms_accepted`, and `pref_key_custom_glean_server_url`).
 
 ## v153.8.0-build65 (2026-12-28)
 

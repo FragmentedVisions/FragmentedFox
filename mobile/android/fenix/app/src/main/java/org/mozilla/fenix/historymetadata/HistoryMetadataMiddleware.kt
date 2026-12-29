@@ -190,7 +190,7 @@ class HistoryMetadataMiddleware(
                 searchTerms to tabParent.content.url
             }
             // Page was navigated to via content i.e., the user followed a link. Look for search terms in tab history.
-            !directLoadTriggered && previousUrlIndex >= 0 -> {
+            !directLoadTriggered && previousUrlIndex in tab.content.history.items.indices -> {
                 // Once a tab is within the search group, only a direct load event (via the toolbar) can change that.
                 val previousUrl = tab.content.history.items[previousUrlIndex].uri
                 val (searchTerms, referrerUrl) = if (tabMetadataHasSearchTerms) {

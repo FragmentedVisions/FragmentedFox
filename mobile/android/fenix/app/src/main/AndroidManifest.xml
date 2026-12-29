@@ -493,6 +493,7 @@
 
         <activity
             android:name=".startupCrash.StartupCrashActivity"
+            android:excludeFromRecents="true"
             android:exported="false"
             android:process=":StartupCrashActivityProcess"
             >

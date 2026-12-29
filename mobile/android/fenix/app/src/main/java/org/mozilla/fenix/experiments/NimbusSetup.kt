@@ -15,7 +15,6 @@ import org.mozilla.experiments.nimbus.internal.NimbusServerSettings
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.messaging.CustomAttributeProvider
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.utils.Settings
 
@@ -39,7 +38,7 @@ fun createNimbus(
     remoteSettingsService: RemoteSettingsService?,
 ): NimbusApi {
     // These values can be used in the JEXL expressions when targeting experiments.
-    val customTargetingAttributes = CustomAttributeProvider.getCustomTargetingAttributes(context)
+    val customTargetingAttributes = org.json.JSONObject()
 
     val isAppFirstRun = settings.isFirstNimbusRun
     if (isAppFirstRun) {

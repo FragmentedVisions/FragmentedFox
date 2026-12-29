@@ -14,6 +14,7 @@ class CrashReporterController(
     @get:VisibleForTesting internal val currentNumberOfTabs: Int,
     @get:VisibleForTesting internal val components: Components,
     @get:VisibleForTesting internal val navController: NavController,
+    private val getCurrentNumberOfTabs: () -> Int = { currentNumberOfTabs },
 ) {
 
     /**
@@ -27,11 +28,12 @@ class CrashReporterController(
      * Closes the current tab and restores remaining sessions.
      */
     fun handleCloseAndRemove() {
+        val numberOfTabsBeforeRemoval = getCurrentNumberOfTabs()
         components.useCases.tabsUseCases.removeTab(sessionId)
         components.useCases.sessionUseCases.crashRecovery.invoke()
 
         // When the only tab crashed and the user chose to close it we'll navigate to Home.
-        if (currentNumberOfTabs == 1) {
+        if (numberOfTabsBeforeRemoval == 1) {
             navController.navigate(
                 BrowserFragmentDirections.actionGlobalHome(),
             )

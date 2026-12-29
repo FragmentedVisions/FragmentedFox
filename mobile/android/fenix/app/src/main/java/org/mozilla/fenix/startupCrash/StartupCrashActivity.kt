@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.startupCrash
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Process
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.mozilla.fenix.R
+import org.mozilla.fenix.theme.DefaultThemeProvider
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
@@ -25,7 +27,7 @@ class StartupCrashActivity : AppCompatActivity() {
         setContentView(R.layout.activity_startup_crash)
 
         findViewById<ComposeView>(R.id.startupCrashActivity).setContent {
-            FirefoxTheme {
+            FirefoxTheme(theme = DefaultThemeProvider.provideTheme()) {
                 StartupCrashScreen(onReopenClick = ::restartFenix)
             }
         }
@@ -37,7 +39,10 @@ class StartupCrashActivity : AppCompatActivity() {
     }
 
     private fun restartFenix() {
-        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+        packageManager.getLaunchIntentForPackage(packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }?.let(::startActivity)
+        finishAndRemoveTask()
         // Kill the existing process to ensure we get a clean start of the application
         Process.killProcess(Process.myPid())
     }

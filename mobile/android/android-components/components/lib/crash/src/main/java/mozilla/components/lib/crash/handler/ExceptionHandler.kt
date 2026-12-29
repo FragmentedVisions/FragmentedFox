@@ -9,6 +9,7 @@ import android.os.Process
 import android.util.Log
 import mozilla.components.lib.crash.Crash
 import mozilla.components.lib.crash.CrashReporter
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "ExceptionHandler"
 
@@ -20,24 +21,23 @@ class ExceptionHandler(
     private val defaultExceptionHandler: Thread.UncaughtExceptionHandler? = null,
     private val handleCaughtException: (() -> Unit)? = null,
 ) : Thread.UncaughtExceptionHandler {
-    private var crashing = false
+    private val crashing = AtomicBoolean(false)
 
     @SuppressLint("LogUsage") // We do not want to use our custom logger while handling the crash
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
         var throwable = throwable
         Log.e(TAG, "Uncaught exception handled: ", throwable)
 
-        if (crashing) {
+        if (!crashing.compareAndSet(false, true)) {
             return
         }
-
-        handleCaughtException?.invoke()
 
         // We want to catch and log all exceptions that can take down the crash reporter.
         // This is the best we can do without being able to report it.
         @Suppress("TooGenericExceptionCaught")
         try {
-            crashing = true
+            runCatching { handleCaughtException?.invoke() }
+                .onFailure { Log.e(TAG, "handleCaughtException failed.", it) }
 
             crashReporter.onCrash(
                 Crash.UncaughtExceptionCrash(

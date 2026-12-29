@@ -18,8 +18,6 @@ import androidx.fragment.compose.content
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import kotlinx.coroutines.launch
-import mozilla.components.service.nimbus.evalJexlSafe
-import mozilla.components.service.nimbus.messaging.use
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.Browsers
 import org.mozilla.fenix.BuildConfig
@@ -239,14 +237,11 @@ class OnboardingFragment : Fragment() {
         showDefaultBrowserPage: Boolean,
     ): List<OnboardingPageUiData> {
         val jexlConditions = FxNimbus.features.junoOnboarding.value().conditions
-        val jexlHelper = requireContext().components.nimbus.createJexlHelper()
 
-        return jexlHelper.use {
-            FxNimbus.features.junoOnboarding.value().cards.values.toPageUiData(
-                showDefaultBrowserPage,
-                jexlConditions,
-            ) { condition -> jexlHelper.evalJexlSafe(condition) }
-        }
+        return FxNimbus.features.junoOnboarding.value().cards.values.toPageUiData(
+            showDefaultBrowserPage,
+            jexlConditions,
+        ) { condition -> condition.equals("true", ignoreCase = true) }
     }
 
     private fun promptToSetAsDefaultBrowser() {

@@ -6,6 +6,7 @@ package org.mozilla.fenix.perf
 
 import android.app.Activity
 import androidx.annotation.UiThread
+import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.perf.StartupTimeline.onApplicationInit
 import org.mozilla.fenix.perf.StartupTimelineStateMachine.StartupActivity
 import org.mozilla.fenix.perf.StartupTimelineStateMachine.StartupDestination
@@ -33,6 +34,7 @@ object StartupTimeline {
     internal val frameworkStartMeasurement by lazy { ApplicationInitTimeContainer() }
 
     fun onApplicationInit() {
+        if (!BuildConfig.TELEMETRY) return
         // This gets called from multiple processes: don't do anything expensive. See call site for details.
         //
         // This method also gets called multiple times if there are multiple Application implementations.

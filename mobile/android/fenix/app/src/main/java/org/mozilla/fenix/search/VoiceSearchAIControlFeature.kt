@@ -6,9 +6,10 @@ package org.mozilla.fenix.search
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.callbackFlow
 import mozilla.components.concept.ai.controls.AIControllableFeature
 import mozilla.components.concept.ai.controls.AIFeatureMetadata
 import mozilla.components.concept.ai.controls.AIFeatureState
@@ -24,23 +25,24 @@ class VoiceSearchAIControlFeature(
     private val settings: Settings,
     private val onUpdateWidget: () -> Unit,
 ) : AIControllableFeature, AIFeatureMetadata by Companion {
-    // Since the feature outlives its collectors, we need both:
-    // 1. a way to update collectors while they are actively subscribed
-    // 2. a way to replenish our flow with the latest value from Settings on new subscriptions, in case they've changed
-    //      while the object is still alive
-    // pushing to the counter here will allow us to get 2 while the map will allow us to get 1
-    private val _revision = MutableStateFlow(0)
-    override val featureState: Flow<AIFeatureState>
-        get() = _revision.map {
-            when (settings.shouldShowVoiceSearch) {
-                true -> AIFeatureState.Enabled
-                else -> AIFeatureState.Disabled
+    override val featureState: Flow<AIFeatureState> = callbackFlow {
+        val currentState = {
+            if (settings.shouldShowVoiceSearch) AIFeatureState.Enabled else AIFeatureState.Disabled
+        }
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == settings.getPreferenceKey(R.string.pref_key_show_voice_search)) {
+                trySend(currentState())
             }
         }
+        settings.preferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(currentState())
+        awaitClose {
+            settings.preferences.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
 
     override suspend fun set(enabled: Boolean) {
         settings.shouldShowVoiceSearch = enabled
-        _revision.value++
         onUpdateWidget()
     }
 

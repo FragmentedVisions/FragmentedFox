@@ -1068,7 +1068,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
 
     @Composable
     override fun provideTheme(): Theme {
-        return if (components.appStore.state.mode.isPrivate) {
+        return if (isMainProcess() && components.appStore.state.mode.isPrivate) {
             Private
         } else {
             DefaultThemeProvider.provideTheme()

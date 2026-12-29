@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.ext.components
 import java.io.IOException
 import kotlin.coroutines.resume
@@ -34,6 +35,8 @@ import kotlin.coroutines.suspendCoroutine
  */
 class ProfilerProvider : ContentProvider() {
 
+    private val logger = Logger("ProfilerProvider")
+
     companion object {
         private const val PATH_STOP_AND_UPLOAD = "stop-and-upload"
         private const val CODE_STOP_AND_UPLOAD = 1
@@ -41,12 +44,6 @@ class ProfilerProvider : ContentProvider() {
 
     // Needed to inject dispatcher for tests
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-
-    // Needed to inject ProfilerUtils for tests
-    @androidx.annotation.VisibleForTesting
-    internal var saveProfileUrl: (ByteArray, Context) -> String = { data, context ->
-        ProfilerUtils.saveProfileUrlToClipboard(data, context)
-    }
 
     private lateinit var userDictionary: String
     private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH)
@@ -100,30 +97,35 @@ class ProfilerProvider : ContentProvider() {
         val appContext = context!!.applicationContext
 
         CoroutineScope(ioDispatcher).launch {
-            ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use { os ->
-                val profiler = appContext.components.core.engine.profiler
-                if (profiler == null || !profiler.isProfilerActive()) {
-                    throw IllegalStateException("Profiler is not active")
-                }
-
-                val data = withContext(Dispatchers.Main) {
-                    suspendCoroutine { continuation ->
-                        profiler.stopProfiler(
-                            onSuccess = { data -> continuation.resume(data) },
-                            onError = { throwable ->
-                                continuation.resumeWithException(throwable)
-                            },
-                        )
+            @Suppress("TooGenericExceptionCaught")
+            try {
+                ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use { os ->
+                    val profiler = appContext.components.core.engine.profiler
+                    if (profiler == null || !profiler.isProfilerActive()) {
+                        throw IllegalStateException("Profiler is not active")
                     }
-                }
 
-                if (data == null) {
-                    throw IOException("Profiler returned empty data")
-                }
+                    val data = withContext(Dispatchers.Main) {
+                        suspendCoroutine { continuation ->
+                            profiler.stopProfiler(
+                                onSuccess = { data -> continuation.resume(data) },
+                                onError = { throwable ->
+                                    continuation.resumeWithException(throwable)
+                                },
+                            )
+                        }
+                    }
 
-                // Stream raw profile data directly through the pipe
-                os.write(data)
-                os.flush()
+                    if (data == null) {
+                        throw IOException("Profiler returned empty data")
+                    }
+
+                    // Stream raw profile data directly through the pipe
+                    os.write(data)
+                    os.flush()
+                }
+            } catch (e: Exception) {
+                logger.error("Failed to stop and stream profiler data", e)
             }
         }
         return pipe[0]

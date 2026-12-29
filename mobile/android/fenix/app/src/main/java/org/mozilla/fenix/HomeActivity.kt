@@ -215,7 +215,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
     private val translationsAIControllableFeatureRegistrar by lazy {
         with(components) {
             TranslationsAIControllableFeatureRegistrar(
-                aiRegistry = aiFeatureRegistry,
+                aiRegistryProvider = { aiFeatureRegistry },
                 browserStore = core.store,
                 translationsEnabledSettings = TranslationsEnabledSettings.dataStore(this@HomeActivity),
                 scope = lifecycleScope,

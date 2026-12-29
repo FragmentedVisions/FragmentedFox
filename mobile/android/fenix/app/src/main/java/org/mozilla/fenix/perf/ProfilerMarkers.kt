@@ -27,8 +27,9 @@ object ProfilerMarkers {
     }
 
     fun homeActivityOnStart(rootContainer: View, profiler: Profiler?) {
+        if (profiler?.isProfilerActive() != true) return
         rootContainer.doOnPreDraw {
-            profiler?.addMarker("onPreDraw", "expected first frame via HomeActivity.onStart")
+            profiler.addMarker("onPreDraw", "expected first frame via HomeActivity.onStart")
         }
     }
 

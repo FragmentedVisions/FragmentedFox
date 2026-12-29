@@ -61,7 +61,7 @@ class CrashContentIntegration(
     internal var viewProvider: (() -> CrashContentView)? = null
     internal var existingViewProvider: (() -> CrashContentView?)? = null
 
-    private lateinit var scope: CoroutineScope
+    private var scope: CoroutineScope? = null
     private val crashReporterView: CrashContentView?
         get() = viewProvider?.invoke()
     private val existingCrashReporterView: CrashContentView?
@@ -70,25 +70,30 @@ class CrashContentIntegration(
             ?: if (existingViewProvider == null) viewProvider?.invoke() else null
 
     override fun start() {
-        scope = CoroutineScope(dispatcher + SupervisorJob())
-        scope.launch {
+        val activeScope = CoroutineScope(dispatcher + SupervisorJob())
+        scope = activeScope
+        activeScope.launch {
             browserStore.flow()
                 .mapNotNull { state -> state.findTabOrCustomTabOrSelectedTab(customTabSessionId) }
-                .distinctUntilChangedBy { tab -> tab.engineState.crashed }
+                .distinctUntilChangedBy { tab -> tab.id to tab.engineState.crashed }
                 .collect { tab ->
                     if (tab.engineState.crashed) {
                         toolbar.expand()
 
                         crashReporterView?.apply {
-                            val controller = CrashReporterController(
-                                sessionId = tab.id,
-                                currentNumberOfTabs = if (tab.content.private) {
+                            val tabCountProvider = {
+                                if (tab.content.private) {
                                     browserStore.state.privateTabs.size
                                 } else {
                                     browserStore.state.normalTabs.size
-                                },
+                                }
+                            }
+                            val controller = CrashReporterController(
+                                sessionId = tab.id,
+                                currentNumberOfTabs = tabCountProvider(),
                                 components = components,
                                 navController = navController,
+                                getCurrentNumberOfTabs = tabCountProvider,
                             )
 
                             show(controller)
@@ -101,7 +106,7 @@ class CrashContentIntegration(
                 }
         }
 
-        scope.launch {
+        activeScope.launch {
             appStore.flow()
                 .distinctUntilChangedBy { it.orientation }
                 .map { it.orientation }
@@ -112,7 +117,8 @@ class CrashContentIntegration(
     }
 
     override fun stop() {
-        scope.cancel()
+        scope?.cancel()
+        scope = null
     }
 
     @VisibleForTesting
@@ -122,5 +128,6 @@ class CrashContentIntegration(
             topMargin = getTopToolbarHeightValue(customTabSessionId == null)
             bottomMargin = getBottomToolbarHeightValue(customTabSessionId == null)
         }
+        requestLayout()
     }
 }

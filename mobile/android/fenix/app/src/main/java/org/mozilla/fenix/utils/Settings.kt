@@ -61,7 +61,6 @@ import org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataOnQuitTyp
 import org.mozilla.fenix.settings.registerOnSharedPreferenceChangeListener
 import org.mozilla.fenix.settings.sitepermissions.AUTOPLAY_BLOCK_ALL
 import org.mozilla.fenix.tabstray.DefaultTabManagementFeatureHelper
-import org.mozilla.fenix.termsofuse.TOU_VERSION
 import java.security.InvalidParameterException
 
 private const val AUTOPLAY_USER_SETTING = "AUTOPLAY_USER_SETTING"
@@ -378,7 +377,7 @@ class Settings(
      */
     var termsOfUseAcceptedVersion by intPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_terms_accepted_version),
-        default = { if (hasAcceptedTermsOfService) TOU_VERSION else 0 },
+        default = { if (hasAcceptedTermsOfService) 5 else 0 },
     )
 
     /**

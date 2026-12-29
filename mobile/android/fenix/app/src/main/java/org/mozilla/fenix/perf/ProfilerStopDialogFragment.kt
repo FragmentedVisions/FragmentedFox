@@ -39,7 +39,9 @@ class ProfilerStopDialogFragment : DialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ) = content {
-        StopProfilerScreen(profilerViewModel)
+        FirefoxTheme {
+            StopProfilerScreen(profilerViewModel)
+        }
     }
 
     override fun onDismiss(dialog: DialogInterface) {

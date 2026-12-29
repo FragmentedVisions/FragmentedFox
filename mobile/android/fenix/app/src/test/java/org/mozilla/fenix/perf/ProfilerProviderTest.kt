@@ -89,8 +89,6 @@ class ProfilerProviderTest {
             onSuccess("dummy".toByteArray())
         }
 
-        provider.saveProfileUrl = { _, _ -> "https://profiler.firefox.com/test-token" }
-
         val uri = Uri.parse("content://${app.packageName}.profiler/stop-and-upload")
         val pfd: ParcelFileDescriptor? = provider.openFile(uri, "r")
         assertTrue("Provider should return a pipe file descriptor", pfd != null)

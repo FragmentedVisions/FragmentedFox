@@ -88,6 +88,7 @@ class ProfilerService : Service() {
     }
 
     override fun onDestroy() {
+        disableProfilerProvider()
         stateReceiver?.let { receiver ->
             applicationContext.unregisterReceiver(receiver)
             stateReceiver = null

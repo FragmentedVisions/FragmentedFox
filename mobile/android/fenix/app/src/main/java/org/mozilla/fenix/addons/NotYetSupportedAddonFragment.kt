@@ -50,6 +50,7 @@ class NotYetSupportedAddonFragment :
         }
 
         binding.learnMoreLabel.setOnClickListener {
+            @Suppress("DEPRECATION")
             (activity as? HomeActivity)?.openToBrowserAndLoad(
                 searchTermOrURL = LEARN_MORE_URL,
                 newTab = true,

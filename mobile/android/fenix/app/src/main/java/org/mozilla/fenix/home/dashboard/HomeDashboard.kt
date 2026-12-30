@@ -778,9 +778,9 @@ private fun SportsTeamWidgetCard(
     val accent = parseAccentColor(liveData?.accentHex ?: widget.accentHex) ?: MaterialTheme.colorScheme.primary
     val subtitle = buildString {
         append(league?.label ?: widget.leagueId.uppercase())
-        if (!liveData?.record.isNullOrBlank()) {
+        liveData?.record?.takeIf { it.isNotBlank() }?.let { record ->
             append("  -  ")
-            append(liveData?.record)
+            append(record)
         }
     }
 

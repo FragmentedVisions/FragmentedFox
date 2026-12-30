@@ -90,6 +90,7 @@ abstract class AddonPopupBaseFragment :
         initializeFeatures(view)
     }
 
+    @Suppress("DEPRECATION")
     protected fun initializeFeatures(view: View) {
         if (promptsFeature.get() != null || downloadsFeature.get() != null) {
             return

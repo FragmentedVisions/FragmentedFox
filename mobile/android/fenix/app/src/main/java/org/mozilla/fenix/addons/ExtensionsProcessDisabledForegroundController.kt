@@ -38,7 +38,7 @@ import org.mozilla.fenix.ext.components
  * @param dispatcher The [CoroutineDispatcher] to use for the observer logic.
  */
 class ExtensionsProcessDisabledForegroundController(
-    @UiContext private val context: Context,
+    @param:UiContext private val context: Context,
     private val browserStore: BrowserStore = context.components.core.store,
     appStore: AppStore = context.components.appStore,
     private val builderProvider: () -> MaterialAlertDialogBuilder = { MaterialAlertDialogBuilder(context) },

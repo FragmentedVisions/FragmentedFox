@@ -434,9 +434,10 @@ class CustomTabBrowserToolbarMiddleware(
     }
 
     private fun buildStartPageActions(customTab: CustomTabSessionState?) = buildList {
-        val isSecurityBlocked = uiContext.components.core.requestInterceptor
-            .isSecurityBlocked(customTab?.id, customTab?.content?.url)
-        val indicator = resolveSiteSecurityIndicator(customTab, isSecurityBlocked)
+        val interceptor = uiContext.components.core.requestInterceptor
+        val isSecurityBlocked = interceptor.isSecurityBlocked(customTab?.id, customTab?.content?.url)
+        val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(customTab?.id, customTab?.content?.url)
+        val indicator = resolveSiteSecurityIndicator(customTab, isSecurityBlocked, isHttpsOnlyWarning)
         add(
             buildSiteInfoAction(
                 drawableResId = indicator.drawableResId,

@@ -1213,9 +1213,10 @@ class BrowserToolbarMiddleware(
                         ?.ignoredOnTrackingProtection == true
                     )
             val selectedTab = browserStore.state.selectedTab
-            val isSecurityBlocked = uiContext.components.core.requestInterceptor
-                .isSecurityBlocked(selectedTab?.id, selectedTab?.content?.url)
-            val indicator = resolveSiteSecurityIndicator(selectedTab, isSecurityBlocked)
+            val interceptor = uiContext.components.core.requestInterceptor
+            val isSecurityBlocked = interceptor.isSecurityBlocked(selectedTab?.id, selectedTab?.content?.url)
+            val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(selectedTab?.id, selectedTab?.content?.url)
+            val indicator = resolveSiteSecurityIndicator(selectedTab, isSecurityBlocked, isHttpsOnlyWarning)
             buildSiteInfoAction(
                 drawableResId = indicator.drawableResId,
                 contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,

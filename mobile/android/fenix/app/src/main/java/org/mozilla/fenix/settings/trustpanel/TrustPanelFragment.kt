@@ -328,8 +328,10 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                             val context = LocalContext.current
                             val isSecurityBlocked = components.core.requestInterceptor
                                 .isSecurityBlocked(sessionState?.id, sessionState?.content?.url)
-                            val inspection = remember(sessionState, isSecurityBlocked) {
-                                inspectSiteSecurity(sessionState, isSecurityBlocked)
+                            val isHttpsOnlyWarning = components.core.requestInterceptor
+                                .isHttpsOnlyWarning(sessionState?.id, sessionState?.content?.url)
+                            val inspection = remember(sessionState, isSecurityBlocked, isHttpsOnlyWarning) {
+                                inspectSiteSecurity(sessionState, isSecurityBlocked, isHttpsOnlyWarning)
                             }
                             val securityIssues = remember(sessionState, isSecurityBlocked, inspection) {
                                 val stored = components.core.requestInterceptor.getBlockedReasons(

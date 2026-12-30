@@ -82,11 +82,19 @@ internal fun isLocalNetworkHost(host: String): Boolean {
     if (h.contains(':') && (h.startsWith("fc") || h.startsWith("fd")) && h.substringBefore(':').length == 4) {
         return true
     }
-    if (h.startsWith("127.") || h.startsWith("10.") || h.startsWith("192.168.") || h.startsWith("169.254.")) {
-        return true
-    }
     val parts = h.split('.')
-    return parts.size == 4 && parts[0] == "172" && (parts[1].toIntOrNull() in 16..31)
+    if (parts.size != 4) {
+        return false
+    }
+    val octets = parts.map { it.toIntOrNull() ?: return false }
+    if (octets.any { it !in 0..255 }) {
+        return false
+    }
+    return octets[0] == 127 ||
+        octets[0] == 10 ||
+        (octets[0] == 192 && octets[1] == 168) ||
+        (octets[0] == 169 && octets[1] == 254) ||
+        (octets[0] == 172 && octets[1] in 16..31)
 }
 
 internal fun isLocalNetworkUrl(url: String?): Boolean {
@@ -147,6 +155,7 @@ private fun hasSuspiciousUrlSpoofing(url: String): Boolean {
 internal fun inspectSiteSecurity(
     session: SessionState?,
     isSecurityBlocked: Boolean,
+    isHttpsOnlyWarning: Boolean = false,
 ): SiteSecurityInspection {
     val url = session?.content?.url.orEmpty()
     val securityInfo = session?.content?.securityInfo
@@ -171,6 +180,18 @@ internal fun inspectSiteSecurity(
                 isClickable = true,
             ),
             failedLayers = emptySet(),
+            shouldHardBlock = false,
+        )
+    }
+
+    if (isHttpsOnlyWarning) {
+        return SiteSecurityInspection(
+            indicator = SiteSecurityIndicator(
+                drawableResId = iconsR.drawable.mozac_ic_shield_exclamation_mark_24,
+                iconTint = IconTint.WARNING,
+                isClickable = true,
+            ),
+            failedLayers = setOf(SiteSecurityLayerFailure.NO_HTTPS),
             shouldHardBlock = false,
         )
     }
@@ -265,4 +286,5 @@ internal fun inspectSiteSecurity(
 internal fun resolveSiteSecurityIndicator(
     session: SessionState?,
     isSecurityBlocked: Boolean,
-): SiteSecurityIndicator = inspectSiteSecurity(session, isSecurityBlocked).indicator
+    isHttpsOnlyWarning: Boolean = false,
+): SiteSecurityIndicator = inspectSiteSecurity(session, isSecurityBlocked, isHttpsOnlyWarning).indicator

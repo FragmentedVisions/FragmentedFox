@@ -36,7 +36,8 @@ object ErrorPages {
         descriptionOverride: (ErrorType) -> String? = { null },
         isPrivate: Boolean = false,
     ): String {
-        val safeUri = uri?.let { TextUtils.htmlEncode(it) }
+        val safeUri = uri?.let { TextUtils.htmlEncode(it) }.orEmpty()
+        val safeAppName = TextUtils.htmlEncode(context.appName)
         val title = titleOverride(errorType) ?: context.getString(errorType.titleRes)
         val button = context.getString(errorType.refreshButtonRes)
         val description = descriptionOverride(errorType) ?: context.getString(errorType.messageRes, safeUri)
@@ -48,13 +49,13 @@ object ErrorPages {
             ErrorType.ERROR_SECURITY_BAD_CERT ->
                 context.getString(
                     R.string.mozac_browser_errorpages_security_bad_cert_techInfo,
-                    context.appName,
-                    safeUri.toString(),
+                    safeAppName,
+                    safeUri,
                 )
             ErrorType.ERROR_BAD_HSTS_CERT -> context.getString(
                 R.string.mozac_browser_errorpages_security_bad_hsts_cert_techInfo2,
-                safeUri.toString().trim('/'),
-                context.appName,
+                safeUri.trim('/'),
+                safeAppName,
             )
             else -> ""
         }
@@ -78,7 +79,7 @@ object ErrorPages {
          * by consumers. Update the README accordingly.
          */
         var urlEncodedErrorPage = "resource://android/assets/$htmlResource?" +
-            "&title=${title.urlEncode()}" +
+            "title=${title.urlEncode()}" +
             "&button=${button.urlEncode()}" +
             "&description=${description.urlEncode()}" +
             "&image=${imageName.urlEncode()}" +

@@ -3,17 +3,27 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 :root {
-  --background-color: #c50042;
+  --background-color: #a80e21;
   --text-color: #ffffff;
-  --primary-button-color: #e6e6eb;
-  --primary-button-text-color: #2f2c61;
+  --primary-button-color: #f5f5f5;
+  --primary-button-text-color: #0e0e0e;
   --header-color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background-color: #5a0a14;
+    --text-color: #f5f5f5;
+    --primary-button-color: #f5f5f5;
+    --primary-button-text-color: #0e0e0e;
+    --header-color: #ffffff;
+  }
 }
 
 p {
   line-height: 20px;
   margin: var(--moz-vertical-spacing) 0;
-  color: #ffffff;
+  color: var(--text-color);
 }
 
 /* On large width devices, apply specific styles here. Often triggered by landscape mode or tablets */

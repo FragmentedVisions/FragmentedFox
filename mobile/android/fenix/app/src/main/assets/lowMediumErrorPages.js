@@ -4,56 +4,44 @@
 
 /* eslint-disable no-unsanitized/property */ /* bug 1889942 */
 
-/**
- * Handles the parsing of the ErrorPages URI and then passes them to injectValues
- */
+const SAFE_IMAGE_NAME = /^[a-zA-Z0-9_-]+\.svg$/;
+
 function parseQuery(queryString) {
   if (queryString[0] === "?") {
     queryString = queryString.substr(1);
   }
   const query = Object.fromEntries(new URLSearchParams(queryString).entries());
   injectValues(query);
-  updateShowSSL(query);
   updateShowHSTS(query);
 }
 
-/**
- * Updates the HTML elements based on the queryMap
- */
 function injectValues(queryMap) {
   const tryAgainButton = document.getElementById("errorTryAgain");
   const continueHttpButton = document.getElementById("continueHttp");
   const backFromHttpButton = document.getElementById("backFromHttp");
 
-  // Go through each element and inject the values
-  document.title = queryMap.title;
-  tryAgainButton.textContent = queryMap.button;
-  continueHttpButton.textContent = queryMap.continueHttpButton;
-  backFromHttpButton.textContent = queryMap.badCertGoBack;
-  document.getElementById("errorTitleText").textContent = queryMap.title;
-  document.getElementById("errorShortDesc").innerHTML = queryMap.description;
+  document.title = queryMap.title ?? "";
+  tryAgainButton.textContent = queryMap.button ?? "";
+  continueHttpButton.textContent = queryMap.continueHttpButton ?? "";
+  backFromHttpButton.textContent = queryMap.badCertGoBack ?? "";
+  document.getElementById("errorTitleText").textContent = queryMap.title ?? "";
+  document.getElementById("errorShortDesc").innerHTML =
+    queryMap.description ?? "";
   document.getElementById("advancedButton").textContent =
-    queryMap.badCertAdvanced;
+    queryMap.badCertAdvanced ?? "";
   document.getElementById("badCertTechnicalInfo").innerHTML =
-    queryMap.badCertTechInfo;
+    queryMap.badCertTechInfo ?? "";
   document.getElementById("advancedPanelBackButton").textContent =
-    queryMap.badCertGoBack;
-  document.getElementById("advancedPanelAcceptButton").textContent =
-    queryMap.badCertAcceptTemporary;
-  document.getElementById("advancedPanelAcceptButton").dataset.isPrivate =
-    queryMap.isPrivate;
+    queryMap.badCertGoBack ?? "";
 
-  // If no image is passed in, remove the element so as not to leave an empty iframe
   const errorImage = document.getElementById("errorImage");
-  if (!queryMap.image) {
+  if (!queryMap.image || !SAFE_IMAGE_NAME.test(queryMap.image)) {
     errorImage.remove();
   } else {
     errorImage.src = "resource://android/assets/" + queryMap.image;
   }
 
   if (queryMap.showContinueHttp === "true") {
-    // On the "HTTPS-Only" error page "Try again" doesn't make sense since reloading the page
-    // will just show an error page again.
     tryAgainButton.style.display = "none";
   } else {
     continueHttpButton.style.display = "none";
@@ -61,42 +49,21 @@ function injectValues(queryMap) {
   }
 
   if (queryMap.errorCode) {
-    const errorCode = document.getElementById("errorCode");
-    errorCode.textContent = queryMap.errorCode;
+    document.getElementById("errorCode").textContent = queryMap.errorCode;
   }
 }
 
 let advancedVisible = false;
 
-/**
- * Used to show or hide the "accept" button based on the validity of the SSL certificate
- */
-function updateShowSSL(queryMap) {
-  /** @type {'true' | 'false'} */
-  const showSSL = queryMap.showSSL;
-  if (typeof document.addCertException === "undefined") {
-    document.getElementById("advancedButton").style.display = "none";
-  } else if (showSSL === "true") {
-    document.getElementById("advancedButton").style.display = "block";
-  } else {
-    document.getElementById("advancedButton").style.display = "none";
-  }
-}
-
-/**
- * Used to show or hide the "accept" button based for the HSTS error page
- */
 function updateShowHSTS(queryMap) {
-  const showHSTS = queryMap.showHSTS;
-  if (showHSTS === "true") {
-    document.getElementById("advancedButton").style.display = "block";
-    document.getElementById("advancedPanelAcceptButton").style.display = "none";
+  const advancedButton = document.getElementById("advancedButton");
+  if (queryMap.showHSTS === "true") {
+    advancedButton.style.display = "block";
+  } else {
+    advancedButton.style.display = "none";
   }
 }
 
-/**
- * Used to display information about the SSL certificate in `error_pages.html`
- */
 function toggleAdvancedAndScroll() {
   const advancedPanel = document.getElementById("badCertAdvancedPanel");
   if (advancedVisible) {
@@ -107,15 +74,9 @@ function toggleAdvancedAndScroll() {
   advancedVisible = !advancedVisible;
 
   const horizontalLine = document.getElementById("horizontalLine");
-  const advancedPanelAcceptButton = document.getElementById(
-    "advancedPanelAcceptButton"
-  );
-  const badCertAdvancedPanel = document.getElementById("badCertAdvancedPanel");
-
-  // We know that the button is being displayed
-  if (badCertAdvancedPanel.style.display === "block") {
+  if (advancedPanel.style.display === "block") {
     horizontalLine.hidden = false;
-    advancedPanelAcceptButton.scrollIntoView({
+    advancedPanel.scrollIntoView({
       behavior: "smooth",
       block: "center",
       inline: "nearest",
@@ -144,9 +105,11 @@ document.addEventListener("DOMContentLoaded", function () {
   document
     .getElementById("advancedButton")
     .addEventListener("click", toggleAdvancedAndScroll);
-  document
-    .getElementById("continueHttp")
-    .addEventListener("click", () => document.reloadWithHttpsOnlyException());
+  document.getElementById("continueHttp").addEventListener("click", () => {
+    if (typeof document.reloadWithHttpsOnlyException === "function") {
+      document.reloadWithHttpsOnlyException();
+    }
+  });
 });
 
-parseQuery(document.documentURI);
+parseQuery(window.location.search || new URL(document.documentURI).search);

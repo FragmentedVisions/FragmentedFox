@@ -643,9 +643,11 @@ abstract class BaseBrowserFragment :
                     val securityInfo = tab.content.securityInfo
                     val url = tab.content.url
                     val isBlocked = interceptor.isSecurityBlocked(tab.id, url)
-                    val inspection = inspectSiteSecurity(tab, isBlocked)
+                    val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(tab.id, url)
+                    val inspection = inspectSiteSecurity(tab, isBlocked, isHttpsOnlyWarning)
                     if (securityInfo.isSecure && !securityInfo.isException && !inspection.shouldHardBlock) {
                         interceptor.clearSecurityBlocked(tab.id)
+                        interceptor.clearHttpsOnlyWarning(tab.id)
                     } else if (inspection.shouldHardBlock && !isBlocked) {
                         val reasons = inspection.failedLayers.map { getString(it.reasonResId) }
                         val engineSession = tab.engineState.engineSession

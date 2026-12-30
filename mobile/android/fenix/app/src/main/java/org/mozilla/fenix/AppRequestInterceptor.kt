@@ -54,6 +54,7 @@ class AppRequestInterceptor(
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val blockedSessions = ConcurrentHashMap<String, String>()
     private val blockedSessionReasons = ConcurrentHashMap<String, List<String>>()
+    private val httpsOnlyWarningSessions = ConcurrentHashMap<String, String>()
     private val sessionBlockedHosts = ConcurrentHashMap<String, List<String>>()
     private val _securityBlockedEvents = MutableSharedFlow<SecurityBlockedEvent>(extraBufferCapacity = 4)
     val securityBlockedEvents: SharedFlow<SecurityBlockedEvent> = _securityBlockedEvents.asSharedFlow()
@@ -68,6 +69,21 @@ class AppRequestInterceptor(
         }
         val blockedUrl = blockedSessions[sessionId] ?: return false
         return blockedUrl == url || url.startsWith("resource://android/assets/$HIGH_RISK_ERROR_PAGES")
+    }
+
+    fun isHttpsOnlyWarning(sessionId: String?, url: String?): Boolean {
+        if (sessionId == null || url == null) {
+            return false
+        }
+        val warningUrl = httpsOnlyWarningSessions[sessionId] ?: return false
+        val stripScheme: (String) -> String = { it.removePrefix("https://").removePrefix("http://") }
+        return warningUrl == url ||
+            (warningUrl.isNotEmpty() && stripScheme(warningUrl) == stripScheme(url)) ||
+            url.startsWith("resource://android/assets/$LOW_AND_MEDIUM_RISK_ERROR_PAGES")
+    }
+
+    fun clearHttpsOnlyWarning(sessionId: String) {
+        httpsOnlyWarningSessions.remove(sessionId)
     }
 
     fun getBlockedReasons(sessionId: String?, url: String?): List<String> {
@@ -114,6 +130,7 @@ class AppRequestInterceptor(
         val host = runCatching { uri.toUri().host }.getOrNull()?.lowercase()?.takeIf { it.isNotBlank() }
 
         if (sessionId != null) {
+            httpsOnlyWarningSessions.remove(sessionId)
             blockedSessions[sessionId] = uri
             blockedSessionReasons[sessionId] = resolvedReasons
             context.components.core.store.dispatch(
@@ -239,6 +256,13 @@ class AppRequestInterceptor(
             ) {
                 clearSecurityBlocked(tabId)
             }
+            if (
+                tabId != null &&
+                httpsOnlyWarningSessions[tabId] != uri &&
+                !uri.startsWith("resource://android/assets/$LOW_AND_MEDIUM_RISK_ERROR_PAGES")
+            ) {
+                clearHttpsOnlyWarning(tabId)
+            }
         }
 
         val services = context.components.services
@@ -275,10 +299,23 @@ class AppRequestInterceptor(
         }
 
         val isPrivate = isPrivateForSession(session)
+        val tabId = context.components.core.store.state.findTabOrCustomTab(session)?.id
+
+        if (improvedErrorType == ErrorType.ERROR_HTTPS_ONLY && tabId != null) {
+            httpsOnlyWarningSessions[tabId] = uri.orEmpty()
+            val host = uri?.let { runCatching { it.toUri().host }.getOrNull()?.lowercase() }.orEmpty()
+            context.components.core.store.dispatch(
+                ContentAction.UpdateSecurityInfoAction(
+                    tabId,
+                    SecurityInfo.Insecure(host = host),
+                ),
+            )
+        } else if (tabId != null) {
+            clearHttpsOnlyWarning(tabId)
+        }
 
         if (isSecurityBlock) {
             val reasons = listOf(context.getString(errorTypeSecurityReasonResId(improvedErrorType)))
-            val tabId = context.components.core.store.state.findTabOrCustomTab(session)?.id
             handleSecurityBlock(tabId, uri.orEmpty(), improvedErrorType, reasons)
             return RequestInterceptor.ErrorResponse(
                 buildSecurityBlockedErrorPageUri(
@@ -346,7 +383,6 @@ class AppRequestInterceptor(
 
         return when {
             errorType == ErrorType.ERROR_UNKNOWN_HOST && !isConnected() -> ErrorType.ERROR_NO_INTERNET
-            errorType == ErrorType.ERROR_HTTPS_ONLY -> ErrorType.ERROR_HTTPS_ONLY
             else -> errorType
         }
     }
@@ -357,7 +393,7 @@ class AppRequestInterceptor(
      * */
     @VisibleForTesting
     internal fun isConnected(): Boolean =
-        context.getSystemService<ConnectivityManager>()!!.isOnline()
+        context.getSystemService<ConnectivityManager>()?.isOnline() == true
 
     private fun getRiskLevel(errorType: ErrorType): RiskLevel = when (errorType) {
         ErrorType.UNKNOWN,

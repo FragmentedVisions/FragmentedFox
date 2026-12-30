@@ -353,8 +353,9 @@ class HomeWidgetFetcher(private val client: Client) {
                 ?: continue
             var matches = false
             for (j in 0 until competitors.length()) {
-                val id = competitors.optJSONObject(j)?.optString("id")
-                    ?: competitors.optJSONObject(j)?.optJSONObject("team")?.optString("id")
+                val comp = competitors.optJSONObject(j) ?: continue
+                val id = comp.optString("id").takeIf { it.isNotBlank() }
+                    ?: comp.optJSONObject("team")?.optString("id")
                 if (id == teamId) {
                     matches = true
                     break
@@ -565,6 +566,7 @@ class HomeWidgetFetcher(private val client: Client) {
             var isAtom = false
             var inItem = false
             var feedTitle = ""
+            var feedTitleDone = false
             var siteUrl = fallbackSiteUrl
             var itemTitle = ""
             var itemLink = ""
@@ -590,7 +592,13 @@ class HomeWidgetFetcher(private val client: Client) {
                             "link" -> if (isAtom) {
                                 val rel = parser.getAttributeValue(null, "rel")?.lowercase(Locale.ROOT)
                                 val href = parser.getAttributeValue(null, "href").orEmpty()
-                                val normalized = HomeDashboardStorage.normalizeHttpUrl(href)
+                                val resolvedHref = if (href.isNotBlank()) {
+                                    runCatching { URI(fallbackSiteUrl).resolve(href).toString() }
+                                        .getOrNull() ?: href
+                                } else {
+                                    href
+                                }
+                                val normalized = HomeDashboardStorage.normalizeHttpUrl(resolvedHref)
                                 if (normalized != null && (rel == null || rel == "alternate")) {
                                     if (inItem && itemLink.isEmpty()) {
                                         itemLink = normalized
@@ -613,7 +621,7 @@ class HomeWidgetFetcher(private val client: Client) {
                                 }
                             } else {
                                 when (currentTag) {
-                                    "title" -> if (feedTitle.isEmpty()) feedTitle += text
+                                    "title" -> if (!feedTitleDone) feedTitle += text
                                     "link" -> if (!isAtom && siteUrl == fallbackSiteUrl) {
                                         HomeDashboardStorage.normalizeHttpUrl(text)?.let { siteUrl = it }
                                     }
@@ -624,6 +632,9 @@ class HomeWidgetFetcher(private val client: Client) {
 
                     XmlPullParser.END_TAG -> {
                         val name = parser.name.orEmpty().lowercase(Locale.ROOT)
+                        if (!inItem && name == "title" && feedTitle.isNotBlank()) {
+                            feedTitleDone = true
+                        }
                         if (name == "item" || name == "entry") {
                             val cleanTitle = cleanHtmlText(itemTitle)
                             val normalizedLink = HomeDashboardStorage.normalizeHttpUrl(itemLink)

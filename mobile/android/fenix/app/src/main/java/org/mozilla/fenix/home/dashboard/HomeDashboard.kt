@@ -79,6 +79,7 @@ internal fun HomeDashboardSection(
     val config by storage.config.collectAsState()
     val widgetStates = remember { mutableStateMapOf<String, WidgetLoadState<Any>>() }
     var refreshGeneration by remember { mutableIntStateOf(0) }
+    var lastRefreshGeneration by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     var showAppDialog by remember { mutableStateOf(false) }
@@ -111,7 +112,8 @@ internal fun HomeDashboardSection(
     LaunchedEffect(config.widgets, refreshGeneration) {
         val activeIds = config.widgets.map { it.id }.toSet()
         widgetStates.keys.filterNot { it in activeIds }.forEach { widgetStates.remove(it) }
-        val force = refreshGeneration > 0
+        val force = refreshGeneration != lastRefreshGeneration
+        lastRefreshGeneration = refreshGeneration
         supervisorScope {
             config.widgets.map { widget ->
                 async { fetchSingleWidget(widget, forceRefresh = force) }

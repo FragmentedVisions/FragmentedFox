@@ -129,6 +129,7 @@ import org.mozilla.fenix.compose.list.SelectableFaviconListItem
 import org.mozilla.fenix.compose.list.SelectableIconListItem
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getRootView
+import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
 import org.mozilla.fenix.search.SearchFragmentAction.SuggestionClicked
 import org.mozilla.fenix.search.SearchFragmentAction.SuggestionSelected
 import org.mozilla.fenix.search.SearchFragmentState
@@ -1220,7 +1221,11 @@ private fun BookmarkListItemMenu(
     store: BookmarksStore,
 ) {
     val dashboardStorage = components.core.homeDashboardStorage
-    val isPinnedOnHome = dashboardStorage.isPinned(bookmark.url)
+    val dashboardConfig by dashboardStorage.config.collectAsState()
+    val targetCompare = HomeDashboardStorage.normalizeForCompare(bookmark.url)
+    val isPinnedOnHome = dashboardConfig.pinnedApps.any {
+        HomeDashboardStorage.normalizeForCompare(it.url) == targetCompare
+    }
     val menuItems = listOf(
         MenuItem.TextItem(
             text = Text.Resource(

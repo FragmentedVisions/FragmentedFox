@@ -181,18 +181,18 @@ class HomeDashboardStorage(appContext: Context) {
     }
 
     private fun <R> updateAndPersist(transform: (HomeDashboardConfig) -> Pair<HomeDashboardConfig, R>): R {
-        val (snapshot, result) = synchronized(stateLock) {
+        val result = synchronized(stateLock) {
             val current = _config.value
             val (next, out) = transform(current)
             if (next != current) {
                 _config.value = next
-                next to out
+                out
             } else {
                 return out
             }
         }
         ioScope.launch {
-            persistSync(snapshot)
+            persistSync()
         }
         return result
     }
@@ -213,9 +213,9 @@ class HomeDashboardStorage(appContext: Context) {
         }
     }
 
-    private fun persistSync(config: HomeDashboardConfig) {
-        val bytes = serializeConfig(config).toByteArray(Charsets.UTF_8)
+    private fun persistSync() {
         synchronized(fileLock) {
+            val bytes = serializeConfig(_config.value).toByteArray(Charsets.UTF_8)
             val stream = try {
                 atomicFile.startWrite()
             } catch (_: IOException) {

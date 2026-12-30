@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -294,6 +298,7 @@ internal fun AddWidgetDialog(
     var teamsLoading by remember { mutableStateOf(false) }
     var teamsError by remember { mutableStateOf(false) }
     var teamQuery by remember { mutableStateOf("") }
+    var leagueRetryCounter by remember { mutableIntStateOf(0) }
 
     // Weather state
     var cityQuery by remember { mutableStateOf("") }
@@ -310,7 +315,7 @@ internal fun AddWidgetDialog(
 
     val rssErrorMsg = stringResource(R.string.home_dashboard_rss_not_found)
 
-    LaunchedEffect(activeTab, selectedLeague) {
+    LaunchedEffect(activeTab, selectedLeague, leagueRetryCounter) {
         if (activeTab == AddWidgetTab.SPORTS) {
             teamsLoading = true
             teamsError = false
@@ -408,17 +413,21 @@ internal fun AddWidgetDialog(
                             }
 
                             teamsError -> {
-                                Box(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(120.dp),
-                                    contentAlignment = Alignment.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.home_dashboard_widget_load_error),
                                         style = FirefoxTheme.typography.body2,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                    TextButton(onClick = { leagueRetryCounter++ }) {
+                                        Text(stringResource(R.string.home_dashboard_retry))
+                                    }
                                 }
                             }
 
@@ -483,6 +492,17 @@ internal fun AddWidgetDialog(
                     }
 
                     AddWidgetTab.WEATHER -> {
+                        val triggerCitySearch: () -> Unit = {
+                            val query = cityQuery.trim()
+                            if (query.length >= 2) {
+                                scope.launch {
+                                    citySearching = true
+                                    citySearched = true
+                                    cityResults = fetcher.searchCities(query)
+                                    citySearching = false
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -493,21 +513,11 @@ internal fun AddWidgetDialog(
                                 onValueChange = { cityQuery = it },
                                 placeholder = { Text(stringResource(R.string.home_dashboard_search_city_hint)) },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { triggerCitySearch() }),
                                 modifier = Modifier.weight(1f),
                             )
-                            IconButton(
-                                onClick = {
-                                    val query = cityQuery.trim()
-                                    if (query.length >= 2) {
-                                        scope.launch {
-                                            citySearching = true
-                                            citySearched = true
-                                            cityResults = fetcher.searchCities(query)
-                                            citySearching = false
-                                        }
-                                    }
-                                },
-                            ) {
+                            IconButton(onClick = triggerCitySearch) {
                                 Icon(
                                     painter = painterResource(iconsR.drawable.mozac_ic_search_24),
                                     contentDescription = stringResource(R.string.home_dashboard_search_action),

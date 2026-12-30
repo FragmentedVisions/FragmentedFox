@@ -63,7 +63,14 @@ fun Fragment.nav(
     options: NavOptions? = null,
     navControllerProvider: NavControllerProvider = DefaultNavControllerProvider(),
 ) {
-    val navController = navControllerProvider.getNavController(this)
+    if (!isAdded) {
+        return
+    }
+    val navController = try {
+        navControllerProvider.getNavController(this)
+    } catch (_: IllegalStateException) {
+        return
+    }
     navController.nav(id, directions, options)
 }
 

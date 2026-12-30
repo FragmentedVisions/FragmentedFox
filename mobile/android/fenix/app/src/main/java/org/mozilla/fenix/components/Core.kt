@@ -7,6 +7,8 @@ package org.mozilla.fenix.components
 import android.content.Context
 import android.content.res.Configuration
 import androidx.core.content.ContextCompat
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
@@ -232,6 +234,7 @@ class Core(
 
     private val Context.dataStore by preferencesDataStore(
         name = ReportSiteDomainsRepository.REPORT_SITE_DOMAINS_REPOSITORY_NAME,
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
     )
 
     val cookieBannersStorage by lazyMonitored {

@@ -370,7 +370,11 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                     store.stateFlow.map { state -> state.isMoreMenuExpanded }
                 }.collectAsState(initial = false)
 
-                val isTranslationsEnabled = TranslationsEnabledSettings.dataStore(requireContext())
+                val menuContext = requireContext()
+                val translationsEnabledSettings = remember(menuContext) {
+                    TranslationsEnabledSettings.dataStore(menuContext)
+                }
+                val isTranslationsEnabled = translationsEnabledSettings
                     .isEnabled.collectAsState(true)
 
                 MenuDialogBottomSheet(

@@ -151,7 +151,6 @@ class MenuNavigationMiddleware(
                             R.id.menuDialogFragment,
                             BrowserFragmentDirections.actionGlobalBookmarkEditFragment(
                                 guidToEdit = guidToEdit,
-                                requiresSnackbarPaddingForToolbar = true,
                             ),
                         )
                     }

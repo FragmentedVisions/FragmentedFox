@@ -61,12 +61,12 @@ internal fun MoreSettingsSubmenu(
             isPinned = isPinned,
             onShortcutsMenuClick = onShortcutsMenuClick,
         )
-        AddToHomeScreenMenuItem(
-            isAddToHomeScreenSupported = isAddToHomeScreenSupported,
-            isInstallable = isInstallable,
-            onAddToHomeScreenMenuClick = onAddToHomeScreenMenuClick,
-        )
         if (!isPrivate) {
+            AddToHomeScreenMenuItem(
+                isAddToHomeScreenSupported = isAddToHomeScreenSupported,
+                isInstallable = isInstallable,
+                onAddToHomeScreenMenuClick = onAddToHomeScreenMenuClick,
+            )
             SaveToCollectionMenuItem(
                 onSaveToCollectionMenuClick = onSaveToCollectionMenuClick,
             )

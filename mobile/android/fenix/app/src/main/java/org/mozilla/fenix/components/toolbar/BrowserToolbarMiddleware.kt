@@ -533,7 +533,6 @@ class BrowserToolbarMiddleware(
                             R.id.browserFragment,
                             BrowserFragmentDirections.actionGlobalBookmarkEditFragment(
                                 guidToEdit = guid,
-                                requiresSnackbarPaddingForToolbar = true,
                             ),
                         )
                     }

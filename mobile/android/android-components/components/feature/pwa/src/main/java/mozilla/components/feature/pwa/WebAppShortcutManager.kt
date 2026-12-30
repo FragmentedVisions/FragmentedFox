@@ -152,10 +152,8 @@ class WebAppShortcutManager(
         val icon = if (manifest != null && manifest.hasLargeIcons()) {
             buildIconFromManifest(manifest, isPrivate = session.content.private)
         } else {
-            session.content.icon?.takeUnless { it.isRecycled }?.let {
-                val bitmapCopy =
-                    it.copy(it.config ?: android.graphics.Bitmap.Config.ARGB_8888, false)
-                IconCompat.createWithBitmap(bitmapCopy)
+            session.content.icon?.takeUnless { it.isRecycled }?.let { bitmap ->
+                copyBitmapForShortcut(bitmap)?.let { IconCompat.createWithBitmap(it) }
             }
         }
 
@@ -183,7 +181,7 @@ class WebAppShortcutManager(
         }
 
         val shortLabel = manifest.shortName ?: manifest.name
-        if (saveManifest) {
+        if (saveManifest && !isPrivate) {
             storage.saveManifest(manifest)
         }
 
@@ -213,13 +211,25 @@ class WebAppShortcutManager(
         }
 
         // Create a copy to prevent the icon from being recycled by the cache after we use it.
-        val bitmapCopy = icon.bitmap.copy(icon.bitmap.config ?: android.graphics.Bitmap.Config.ARGB_8888, false)
+        val bitmapCopy = copyBitmapForShortcut(icon.bitmap) ?: return null
 
         return if (icon.maskable) {
             IconCompat.createWithAdaptiveBitmap(bitmapCopy)
         } else {
             IconCompat.createWithBitmap(bitmapCopy)
         }
+    }
+
+    private fun copyBitmapForShortcut(bitmap: android.graphics.Bitmap): android.graphics.Bitmap? {
+        val targetConfig = if (
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            bitmap.config == android.graphics.Bitmap.Config.HARDWARE
+        ) {
+            android.graphics.Bitmap.Config.ARGB_8888
+        } else {
+            bitmap.config ?: android.graphics.Bitmap.Config.ARGB_8888
+        }
+        return bitmap.copy(targetConfig, false)
     }
 
     /**

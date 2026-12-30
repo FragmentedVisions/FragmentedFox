@@ -52,7 +52,8 @@ class CreateShortcutFragment : DialogFragment() {
 
             binding.cancelButton.setOnClickListener { dismiss() }
             binding.addButton.setOnClickListener {
-                val text = binding.shortcutText.text.toString().trim()
+                val safeBinding = _binding ?: return@setOnClickListener
+                val text = safeBinding.shortcutText.text.toString().trim()
                 val webAppUseCases = requireComponents.useCases.webAppUseCases
                 requireActivity().lifecycleScope.launch {
                     webAppUseCases.addToHomescreen(text)
@@ -75,9 +76,10 @@ class CreateShortcutFragment : DialogFragment() {
     }
 
     private fun updateAddButtonEnabledState() {
-        val text = binding.shortcutText.text
-        binding.addButton.isEnabled = text.isNotBlank()
-        binding.addButton.alpha = if (text.isNotBlank()) ENABLED_ALPHA else DISABLED_ALPHA
+        val safeBinding = _binding ?: return
+        val text = safeBinding.shortcutText.text
+        safeBinding.addButton.isEnabled = text.isNotBlank()
+        safeBinding.addButton.alpha = if (text.isNotBlank()) ENABLED_ALPHA else DISABLED_ALPHA
     }
 
     companion object {

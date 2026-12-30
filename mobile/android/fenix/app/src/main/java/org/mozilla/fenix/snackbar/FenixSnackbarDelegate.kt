@@ -10,10 +10,13 @@ import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.text.style.TextOverflow
+import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar.LENGTH_LONG
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import mozilla.components.compose.base.snackbar.displaySnackbar
+import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.ui.widgets.SnackbarDelegate
 import org.mozilla.fenix.compose.core.Action
 import org.mozilla.fenix.compose.snackbar.Snackbar
@@ -44,6 +47,8 @@ class FenixSnackbarDelegate(
     private var snackbarHostState: SnackbarHostState? = null
     private var scope: CoroutineScope? = null
     private var context: Context? = null
+    private var composeSnackbarJob: Job? = null
+    private val logger = Logger("FenixSnackbarDelegate")
 
     /**
      * Creates a Compose-aware snackbar delegate that uses [SnackbarHostState] instead of View-based
@@ -184,8 +189,8 @@ class FenixSnackbarDelegate(
 
         if (hostState != null && coroutineScope != null) {
             val snackbarData = state.toSnackbarData()
-
-            coroutineScope.launch {
+            composeSnackbarJob?.cancel()
+            composeSnackbarJob = coroutineScope.launch {
                 hostState.currentSnackbarData?.dismiss()
                 hostState.displaySnackbar(
                     visuals = snackbarData.visuals,
@@ -194,11 +199,28 @@ class FenixSnackbarDelegate(
                 )
             }
         } else {
-            val snackbar = snackbarFactory(snackBarParentView, state)
+            if (!snackBarParentView.isAttachedToWindow) {
+                return
+            }
+            val newSnackbar = try {
+                snackbarFactory(snackBarParentView, state)
+            } catch (e: IllegalArgumentException) {
+                logger.warn("Unable to create snackbar for detached or invalid parent view", e)
+                return
+            }
+            newSnackbar.addCallback(
+                object : BaseTransientBottomBar.BaseCallback<Snackbar>() {
+                    override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                        if (this@FenixSnackbarDelegate.snackbar === transientBottomBar) {
+                            this@FenixSnackbarDelegate.snackbar = null
+                        }
+                    }
+                },
+            )
             this.snackbar?.dismiss()
-            this.snackbar = snackbar
+            this.snackbar = newSnackbar
 
-            snackbar.show()
+            newSnackbar.show()
         }
     }
 
@@ -208,9 +230,12 @@ class FenixSnackbarDelegate(
     fun dismiss() {
         val hostState = snackbarHostState
         if (hostState != null) {
+            composeSnackbarJob?.cancel()
+            composeSnackbarJob = null
             hostState.currentSnackbarData?.dismiss()
         } else {
             snackbar?.dismiss()
+            snackbar = null
         }
     }
 

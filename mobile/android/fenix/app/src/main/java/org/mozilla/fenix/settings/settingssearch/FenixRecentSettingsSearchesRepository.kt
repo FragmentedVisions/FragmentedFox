@@ -6,20 +6,26 @@ package org.mozilla.fenix.settings.settingssearch
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.settings.datastore.RecentSettingsSearchItem
 import org.mozilla.fenix.settings.datastore.RecentSettingsSearches
 
 internal val Context.recentSearchesDataStore: DataStore<RecentSettingsSearches> by dataStore(
     fileName = "recent_searches.pb",
     serializer = RecentSettingsSearchesSerializer,
+    corruptionHandler = ReplaceFileCorruptionHandler { RecentSettingsSearches.getDefaultInstance() },
 )
 
 internal val Context.secretRecentSearchesDataStore: DataStore<RecentSettingsSearches> by dataStore(
     fileName = "secret_settings_recent_searches.pb",
     serializer = RecentSettingsSearchesSerializer,
+    corruptionHandler = ReplaceFileCorruptionHandler { RecentSettingsSearches.getDefaultInstance() },
 )
 
 /**
@@ -33,22 +39,33 @@ class FenixRecentSettingsSearchesRepository(
     private val preferenceFileInformationList: List<PreferenceFileInformation>,
 ) : RecentSettingsSearchesRepository {
 
-    override val recentSearches: Flow<List<SettingsSearchItem>> =
-        dataStore.data.map { protoResult ->
-            protoResult.itemsList.mapNotNull { protoItem ->
-                val prefInfo = preferenceFileInformationList.find {
-                    it.xmlResourceId == protoItem.xmlResourceId
-                } ?: return@mapNotNull null
+    private val logger = Logger("FenixRecentSettingsSearchesRepository")
 
-                SettingsSearchItem(
-                    preferenceKey = protoItem.preferenceKey,
-                    title = protoItem.title,
-                    summary = protoItem.summary,
-                    categoryHeader = "",
-                    preferenceFileInformation = prefInfo,
-                )
+    override val recentSearches: Flow<List<SettingsSearchItem>> =
+        dataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    logger.error("Error reading recent settings searches", exception)
+                    emit(RecentSettingsSearches.getDefaultInstance())
+                } else {
+                    throw exception
+                }
             }
-        }
+            .map { protoResult ->
+                protoResult.itemsList.mapNotNull { protoItem ->
+                    val prefInfo = preferenceFileInformationList.find {
+                        it.xmlResourceId == protoItem.xmlResourceId
+                    } ?: return@mapNotNull null
+
+                    SettingsSearchItem(
+                        preferenceKey = protoItem.preferenceKey,
+                        title = protoItem.title,
+                        summary = protoItem.summary,
+                        categoryHeader = "",
+                        preferenceFileInformation = prefInfo,
+                    )
+                }
+            }
 
     /**
      * Adds a new recent search item to the repository.
@@ -56,21 +73,25 @@ class FenixRecentSettingsSearchesRepository(
      * @param item The [SettingsSearchItem] to add.
      */
     override suspend fun addRecentSearchItem(item: SettingsSearchItem) {
-        dataStore.updateData { currentRecents ->
-            val currentItems = currentRecents.itemsList.toMutableList()
+        try {
+            dataStore.updateData { currentRecents ->
+                val currentItems = currentRecents.itemsList.toMutableList()
 
-            currentItems.removeIf { it.preferenceKey == item.preferenceKey }
+                currentItems.removeIf { it.preferenceKey == item.preferenceKey }
 
-            val newProtoItem = RecentSettingsSearchItem.newBuilder()
-                .setPreferenceKey(item.preferenceKey)
-                .setTitle(item.title)
-                .setSummary(item.summary)
-                .setXmlResourceId(item.preferenceFileInformation.xmlResourceId)
-                .build()
-            currentItems.add(0, newProtoItem)
+                val newProtoItem = RecentSettingsSearchItem.newBuilder()
+                    .setPreferenceKey(item.preferenceKey)
+                    .setTitle(item.title)
+                    .setSummary(item.summary)
+                    .setXmlResourceId(item.preferenceFileInformation.xmlResourceId)
+                    .build()
+                currentItems.add(0, newProtoItem)
 
-            val updatedItems = currentItems.take(MAX_RECENTS)
-            currentRecents.toBuilder().clearItems().addAllItems(updatedItems).build()
+                val updatedItems = currentItems.take(MAX_RECENTS)
+                currentRecents.toBuilder().clearItems().addAllItems(updatedItems).build()
+            }
+        } catch (exception: IOException) {
+            logger.error("Error writing recent settings search item", exception)
         }
     }
 
@@ -78,8 +99,12 @@ class FenixRecentSettingsSearchesRepository(
      * Clears all recent search items from the repository.
      */
     override suspend fun clearRecentSearches() {
-        dataStore.updateData {
-            it.toBuilder().clearItems().build()
+        try {
+            dataStore.updateData {
+                it.toBuilder().clearItems().build()
+            }
+        } catch (exception: IOException) {
+            logger.error("Error clearing recent settings searches", exception)
         }
     }
 

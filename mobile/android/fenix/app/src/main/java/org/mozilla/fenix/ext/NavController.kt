@@ -24,7 +24,17 @@ fun NavController.nav(
     navOptions: NavOptions? = null,
 ) {
     if (id == null || this.currentDestination?.id == id) {
-        this.navigate(directions, navOptions)
+        if (this.currentDestination?.getAction(directions.actionId) == null &&
+            this.graph.getAction(directions.actionId) == null
+        ) {
+            Logger.error("Action ${directions.actionId} not found from destination ${this.currentDestination?.id}")
+            return
+        }
+        try {
+            this.navigate(directions, navOptions)
+        } catch (e: IllegalArgumentException) {
+            Logger.error("Navigation failed for action ${directions.actionId} from ${this.currentDestination?.id}", e)
+        }
     } else {
         Logger.error("Fragment id ${this.currentDestination?.id} did not match expected $id")
     }
@@ -41,7 +51,11 @@ fun NavController.navigateSafe(
     directions: NavDirections,
 ) {
     if (currentDestination?.id == resId) {
-        this.navigate(directions)
+        try {
+            this.navigate(directions)
+        } catch (e: IllegalArgumentException) {
+            Logger.error("Navigation failed for action ${directions.actionId} from $resId", e)
+        }
     }
 }
 
@@ -87,5 +101,9 @@ fun NavController.hasTopDestination(fragmentClassName: String): Boolean {
 fun NavController.openToBrowser() {
     if (alreadyOnDestination(R.id.browserFragment)) return
     val dest = R.id.browserFragment
-    navigate(dest)
+    try {
+        navigate(dest)
+    } catch (e: IllegalArgumentException) {
+        Logger.error("Failed to navigate to browserFragment from ${currentDestination?.id}", e)
+    }
 }

@@ -12,68 +12,8 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.support.base.log.logger.Logger
-import org.mozilla.fenix.nimbus.FxNimbus
 
 private val logger = Logger("ChangeAppLauncherIcon")
-
-/**
- * Required to implement the [FxNimbus.features] alternativeAppLauncherIcon feature.
- *
- * Will set the app launcher icon based on the [resetToDefault] flag.
- * Checks whether the icon needs updating to prevent unnecessary icon updates.
- *
- * @param context The application [Context].
- * @param shortcutManager [ShortcutManagerWrapper] to safely access some features in [ShortcutInfoCompat].
- * @param shortcutInfo A helper class for updating [ShortcutInfoCompat].
- * @param appAlias The 'default' app alias defined in AndroidManifest.xml.
- * @param alternativeAppAlias The 'alternative' app alias defined in AndroidManifest.xml.
- * @param resetToDefault True to reset the icon to default, otherwise false to use the alternative icon.
- * @param crashReporter An instance of [CrashReporting] to record expected caught exceptions during
- * shortcuts update.
- */
-fun changeAppLauncherIcon(
-    context: Context,
-    shortcutManager: ShortcutManagerWrapper = ShortcutManagerWrapperDefault(context),
-    shortcutInfo: ShortcutsUpdater = ShortcutsUpdaterDefault(context),
-    appAlias: ComponentName,
-    alternativeAppAlias: ComponentName,
-    resetToDefault: Boolean,
-    crashReporter: CrashReporting,
-) {
-    val userHasAlternativeAppIconSet =
-        userHasAlternativeAppIconSet(context.packageManager, appAlias, alternativeAppAlias)
-
-    if (resetToDefault && userHasAlternativeAppIconSet) {
-        resetAppIconsToDefault(context, shortcutManager, shortcutInfo, appAlias, alternativeAppAlias, crashReporter)
-        return
-    }
-
-    if (!resetToDefault && !userHasAlternativeAppIconSet) {
-        changeAppLauncherIcon(
-            context.packageManager,
-            shortcutManager,
-            shortcutInfo,
-            appAlias,
-            alternativeAppAlias,
-            crashReporter,
-        )
-    }
-}
-
-private fun userHasAlternativeAppIconSet(
-    packageManager: PackageManager,
-    appAlias: ComponentName,
-    alternativeAppAlias: ComponentName,
-): Boolean {
-    val appAliasState = packageManager.getComponentEnabledSetting(appAlias)
-    val alternativeAppAliasState =
-        packageManager.getComponentEnabledSetting(alternativeAppAlias)
-
-    // If the default App alias was explicitly disabled AND the experiment AppAlternative alias
-    // has been explicitly enabled, then the user already has the alternative app launcher icon set.
-    return appAliasState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
-        alternativeAppAliasState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-}
 
 /**
  * Updates the app launcher icon with the provided alternative alias.
@@ -85,6 +25,7 @@ private fun userHasAlternativeAppIconSet(
  * @param newAppAlias The app alias we are updating to.
  * @param crashReporter An instance of [CrashReporting] to record expected caught exceptions during
  * shortcuts update.
+ * @param allAliases Optional list of all launcher aliases so any stale enabled aliases are disabled.
  * @param updateShortcuts A function that attempts to update the pinned shortcuts to use the [newAppAlias].
  *
  * @returns `true` if the app icon was successfully updated, otherwise `false`
@@ -96,64 +37,60 @@ fun changeAppLauncherIcon(
     appAlias: ComponentName,
     newAppAlias: ComponentName,
     crashReporter: CrashReporting,
+    allAliases: List<ComponentName> = emptyList(),
     updateShortcuts: (ShortcutManagerWrapper, ShortcutsUpdater, ComponentName, CrashReporting) -> Boolean =
-            ::updateShortcutsComponentName,
+        ::updateShortcutsComponentName,
 ): Boolean {
-    newAppAlias.setEnabledStateTo(packageManager, true)
+    if (appAlias == newAppAlias) {
+        return true
+    }
+
+    if (!newAppAlias.setEnabledStateTo(packageManager, true, crashReporter)) {
+        return false
+    }
 
     val updated = updateShortcuts(shortcutManager, shortcutInfo, newAppAlias, crashReporter)
     if (updated) {
         logger.info("Successfully attempted to update the app icon to the alternative.")
-        appAlias.setEnabledStateTo(packageManager, false)
+        appAlias.setEnabledStateTo(packageManager, false, crashReporter)
+        allAliases
+            .filter { it != newAppAlias && it != appAlias }
+            .forEach { it.setEnabledStateTo(packageManager, false, crashReporter) }
     } else {
         logger.warn("Failed to attempt to update the app icon.")
         // If we can't successfully update the user shortcuts, then re-disable the app alias component.
-        newAppAlias.setEnabledStateTo(packageManager, false)
+        newAppAlias.setEnabledStateTo(packageManager, false, crashReporter)
     }
     return updated
 }
 
-private fun resetAppIconsToDefault(
-    context: Context,
-    shortcutManager: ShortcutManagerWrapper,
-    shortcutInfo: ShortcutsUpdater,
-    appAlias: ComponentName,
-    alternativeAppAlias: ComponentName,
+private fun ComponentName.setEnabledStateTo(
+    packageManager: PackageManager,
+    enabled: Boolean,
     crashReporter: CrashReporting,
-) {
-    val packageManager = context.packageManager
-    appAlias.setEnabledStateToDefault(packageManager)
-
-    if (updateShortcutsComponentName(shortcutManager, shortcutInfo, appAlias, crashReporter)) {
-        logger.info("Successfully attempted to reset the app icon to default.")
-        alternativeAppAlias.setEnabledStateToDefault(packageManager)
-    } else {
-        logger.warn("Failed to attempt to reset the app icon.")
-        // If we can't successfully update the user shortcuts, then re-disable the app alias component.
-        appAlias.setEnabledStateTo(packageManager, false)
-    }
-}
-
-private fun ComponentName.setEnabledStateToDefault(packageManager: PackageManager) {
-    packageManager.setComponentEnabledSetting(
-        this,
-        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
-        PackageManager.DONT_KILL_APP,
-    )
-}
-
-private fun ComponentName.setEnabledStateTo(packageManager: PackageManager, enabled: Boolean) {
+): Boolean {
     val newState = if (enabled) {
         PackageManager.COMPONENT_ENABLED_STATE_ENABLED
     } else {
         PackageManager.COMPONENT_ENABLED_STATE_DISABLED
     }
 
-    packageManager.setComponentEnabledSetting(
-        this,
-        newState,
-        PackageManager.DONT_KILL_APP,
-    )
+    return try {
+        packageManager.setComponentEnabledSetting(
+            this,
+            newState,
+            PackageManager.DONT_KILL_APP,
+        )
+        true
+    } catch (e: IllegalArgumentException) {
+        crashReporter.submitCaughtException(e)
+        logger.warn("Failed to update component enabled state for $this", e)
+        false
+    } catch (e: SecurityException) {
+        crashReporter.submitCaughtException(e)
+        logger.warn("Not allowed to update component enabled state for $this", e)
+        false
+    }
 }
 
 /**
@@ -176,7 +113,11 @@ internal fun updateShortcutsComponentName(
         return false
     }
 
-    val updatedPinnedShortcuts = shortcutInfo.buildUpdatedShortcuts(currentPinnedShortcuts, targetAlias)
+    val mutableShortcuts = currentPinnedShortcuts.filter { !it.isImmutable }
+    val updatedPinnedShortcuts = shortcutInfo.buildUpdatedShortcuts(mutableShortcuts, targetAlias)
+    if (updatedPinnedShortcuts.isEmpty()) {
+        return true
+    }
 
     return try {
         shortcutManager.updateShortcuts(updatedPinnedShortcuts)
@@ -242,17 +183,22 @@ class ShortcutsUpdaterDefault(
         shortcuts: List<ShortcutInfoCompat>,
         alternativeAppAlias: ComponentName,
     ): List<ShortcutInfoCompat> {
-        return shortcuts.map { updateShortcutComponentName(it, alternativeAppAlias) }
+        return shortcuts
+            .filter { !it.isImmutable }
+            .mapNotNull { updateShortcutComponentName(it, alternativeAppAlias) }
     }
 
     private fun updateShortcutComponentName(
         originalShortcut: ShortcutInfoCompat,
         alternativeAppAlias: ComponentName,
-    ): ShortcutInfoCompat {
+    ): ShortcutInfoCompat? {
         with(originalShortcut) {
+            if (shortLabel.isBlank() || intents.isEmpty()) {
+                return null
+            }
             val builder = ShortcutInfoCompat.Builder(context, id)
                 .setShortLabel(shortLabel)
-                .setIntent(intent)
+                .setIntents(intents)
                 .setActivity(alternativeAppAlias) // this links the shortcut to the new component name.
 
             longLabel?.let { builder.setLongLabel(it) }

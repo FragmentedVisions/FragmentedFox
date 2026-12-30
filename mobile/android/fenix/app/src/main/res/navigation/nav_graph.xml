@@ -54,9 +54,6 @@
         android:id="@+id/action_global_turn_on_sync"
         app:destination="@id/turnOnSyncFragment" />
     <action
-        android:id="@+id/action_global_customizationFragment"
-        app:destination="@id/customizationFragment" />
-    <action
         android:id="@+id/action_global_searchEngineFragment"
         app:destination="@id/search_engine_graph" />
     <action
@@ -77,9 +74,6 @@
     <action
         android:id="@+id/action_global_appIconSelectionFragment"
         app:destination="@id/appIconSelectionFragment" />
-    <action
-        android:id="@+id/action_global_homeSettingsFragment"
-        app:destination="@id/homeSettingsFragment" />
     <action
         android:id="@+id/action_global_privateBrowsingFragment"
         app:destination="@id/privateBrowsingFragment" />
@@ -122,9 +116,6 @@
     <action
         android:id="@+id/action_global_trackingProtectionFragment"
         app:destination="@id/trackingProtectionFragment" />
-    <action
-        android:id="@+id/action_global_trackingProtectionExceptionsFragment"
-        app:destination="@id/trackingProtectionExceptionsFragment" />
     <action
         android:id="@+id/action_global_accountSettingsFragment"
         app:destination="@id/accountSettingsFragment"
@@ -173,10 +164,6 @@
     <action
         android:id="@+id/action_global_to_installedAddonDetailsFragment"
         app:destination="@id/installedAddonDetailsFragment" />
-    <action
-        android:id="@+id/action_global_to_downloadAddonDialogFragment"
-        app:destination="@id/downloadAddonDialogFragment" />
-
     <action
         android:id="@+id/action_global_aiControlsFragment"
         app:destination="@+id/aiControlsFragment"/>
@@ -248,13 +235,6 @@
             android:defaultValue="false"
             app:argType="boolean" />
         <action
-            android:id="@+id/action_homeFragment_to_loginsListFragment"
-            app:destination="@id/savedLogins"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
             android:id="@+id/action_homeFragment_to_shortcutsFragment"
             app:destination="@id/shortcutsFragment" />
         <action
@@ -298,9 +278,6 @@
         <action
             android:id="@+id/action_browserFragment_to_settingsFragment"
             app:destination="@id/settingsFragment" />
-        <action
-            android:id="@+id/action_browserFragment_to_createShortcutFragment"
-            app:destination="@id/createShortcutFragment" />
         <action
             android:id="@+id/action_browserFragment_to_pwaOnboardingDialogFragment"
             app:destination="@id/pwaOnboardingDialogFragment" />
@@ -365,15 +342,6 @@
     <fragment
         android:id="@+id/bookmarkFragment"
         android:name="org.mozilla.fenix.bookmarks.BookmarkFragment">
-        <argument
-            android:name="currentRoot"
-            app:argType="string" />
-        <action
-            android:id="@+id/action_bookmarkFragment_self"
-            app:destination="@id/bookmarkFragment" />
-        <action
-            android:id="@+id/action_bookmarkFragment_to_bookmarkEditFragment"
-            app:destination="@id/bookmarkEditFragment" />
     </fragment>
 
     <fragment
@@ -383,10 +351,6 @@
             android:name="guidToEdit"
             app:argType="string"
             app:nullable="false" />
-        <argument
-            android:name="requiresSnackbarPaddingForToolbar"
-            android:defaultValue="false"
-            app:argType="boolean" />
     </fragment>
 
     <fragment
@@ -433,12 +397,6 @@
         android:name="org.mozilla.fenix.exceptions.login.LoginExceptionsFragment"
         android:label="@string/preferences_passwords_exceptions"
         tools:layout="@layout/fragment_exceptions" />
-
-    <action
-            android:id="@+id/action_loginDetailFragment_to_savedLogins"
-            app:destination="@id/savedLogins"
-            app:popUpTo="@id/savedLoginsFragment"
-            app:popUpToInclusive="true"/>
 
     <fragment
         android:id="@+id/settingsFragment"
@@ -1329,11 +1287,6 @@
             <action
                 android:id="@+id/action_addonsManagementFragment_to_notYetSupportedAddonFragment"
                 app:destination="@id/notYetSupportedAddonFragment" />
-            <argument
-                android:name="installAddonId"
-                android:defaultValue="@null"
-                app:argType="string"
-                app:nullable="true" />
         </fragment>
     </navigation>
 
@@ -1457,11 +1410,6 @@
         <fragment
             android:id="@+id/savedLoginsFragment"
             android:name="org.mozilla.fenix.settings.logins.fragment.SavedLoginsFragment">
-            <action
-                android:id="@+id/action_savedLoginsFragment_to_browserFragment"
-                app:destination="@id/browserFragment"
-                app:popUpTo="@id/settingsFragment"
-                app:popUpToInclusive="true" />
         </fragment>
     </navigation>
 

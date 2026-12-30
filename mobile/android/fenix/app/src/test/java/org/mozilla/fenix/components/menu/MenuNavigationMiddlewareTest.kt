@@ -401,7 +401,6 @@ class MenuNavigationMiddlewareTest {
             navController.navigate(
                 MenuDialogFragmentDirections.actionGlobalBookmarkEditFragment(
                     guidToEdit = BookmarkRoot.Mobile.id,
-                    requiresSnackbarPaddingForToolbar = true,
                 ),
                 null,
             )

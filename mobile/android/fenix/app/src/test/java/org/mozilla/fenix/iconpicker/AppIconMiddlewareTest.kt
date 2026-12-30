@@ -20,9 +20,9 @@ class AppIconMiddlewareTest {
         var updatedCurrentIcon: AppIcon? = null
         var updatedNewIcon: AppIcon? = null
         val middleware = AppIconMiddleware(
-            updateAppIcon = { newIcon, currentIcon ->
-                updatedNewIcon = newIcon
+            updateAppIcon = { currentIcon, newIcon ->
                 updatedCurrentIcon = currentIcon
+                updatedNewIcon = newIcon
                 true
             },
             updateSearchWidgets = {},

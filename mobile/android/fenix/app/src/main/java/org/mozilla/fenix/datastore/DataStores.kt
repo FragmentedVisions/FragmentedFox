@@ -7,15 +7,20 @@ package org.mozilla.fenix.datastore
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 
 /**
  * [DataStore] for accessing user preferences in Fenix.
  */
-val Context.preferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "fenix_preferences")
+val Context.preferencesDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "fenix_preferences",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Helper function used to safely edit a Preferences DataStore. If an IOException is thrown,

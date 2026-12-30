@@ -19,6 +19,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.showToolbar
+import org.mozilla.fenix.iconpicker.AppIcon
 import org.mozilla.fenix.iconpicker.AppIconMiddleware
 import org.mozilla.fenix.iconpicker.AppIconRepository
 import org.mozilla.fenix.iconpicker.AppIconState
@@ -73,7 +74,7 @@ class AppIconSelectionFragment : Fragment(), UserInteractionHandler, SystemInset
         }
     }
 
-    private fun updateAppIcon(): AppIconUpdater = AppIconUpdater { newIcon, currentIcon ->
+    private fun updateAppIcon(): AppIconUpdater = AppIconUpdater { currentIcon, newIcon ->
         with(requireContext()) {
             changeAppLauncherIcon(
                 packageManager = packageManager,
@@ -82,6 +83,7 @@ class AppIconSelectionFragment : Fragment(), UserInteractionHandler, SystemInset
                 appAlias = ComponentName(this, "$packageName.${currentIcon.aliasSuffix}"),
                 newAppAlias = ComponentName(this, "$packageName.${newIcon.aliasSuffix}"),
                 crashReporter = components.analytics.crashReporter,
+                allAliases = AppIcon.entries.map { ComponentName(this, "$packageName.${it.aliasSuffix}") },
             )
         }
     }

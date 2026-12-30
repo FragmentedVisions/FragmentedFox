@@ -60,16 +60,20 @@ class ReportSiteDomainsRepository(
      * @param siteDomain the [siteDomain] that will be saved.
      */
     suspend fun saveSiteDomain(siteDomain: String) {
-        dataStore.edit { preferences ->
-            val siteDomainsPreferences = preferences[REPORT_SITE_DOMAINS] ?: ""
-            val siteDomainsList = siteDomainsPreferences.split(SEPARATOR).filter { it.isNotEmpty() }
-            if (siteDomainsList.contains(siteDomain)) {
-                return@edit
+        try {
+            dataStore.edit { preferences ->
+                val siteDomainsPreferences = preferences[REPORT_SITE_DOMAINS] ?: ""
+                val siteDomainsList = siteDomainsPreferences.split(SEPARATOR).filter { it.isNotEmpty() }
+                if (siteDomainsList.contains(siteDomain)) {
+                    return@edit
+                }
+                val domains = mutableListOf<String>()
+                domains.addAll(siteDomainsList)
+                domains.add(siteDomain)
+                preferences[REPORT_SITE_DOMAINS] = domains.joinToString(SEPARATOR)
             }
-            val domains = mutableListOf<String>()
-            domains.addAll(siteDomainsList)
-            domains.add(siteDomain)
-            preferences[REPORT_SITE_DOMAINS] = domains.joinToString(SEPARATOR)
+        } catch (exception: IOException) {
+            Logger.error("Error writing preferences.", exception)
         }
     }
 }

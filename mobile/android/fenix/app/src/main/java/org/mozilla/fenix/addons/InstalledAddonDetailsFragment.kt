@@ -368,6 +368,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
 
             // Send user to the newly open tab.
             v.findNavController().navigateSafe(
+                R.id.installedAddonDetailsFragment,
                 InstalledAddonDetailsFragmentDirections.actionGlobalBrowser(null),
             )
         }
@@ -398,7 +399,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                             webExtensionId = addon.id,
                         )
                 }
-                this.findNavController().navigateSafe(directions)
+                this.findNavController().navigateSafe(R.id.installedAddonDetailsFragment, directions)
             }
         }
     }
@@ -409,7 +410,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                 InstalledAddonDetailsFragmentDirections.actionInstalledAddonFragmentToAddonDetailsFragment(
                     addon,
                 )
-            binding.root.findNavController().navigateSafe(directions)
+            binding.root.findNavController().navigateSafe(R.id.installedAddonDetailsFragment, directions)
         }
     }
 
@@ -419,7 +420,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                 InstalledAddonDetailsFragmentDirections.actionInstalledAddonFragmentToAddonPermissionsDetailsFragment(
                     addon,
                 )
-            binding.root.findNavController().navigateSafe(directions)
+            binding.root.findNavController().navigateSafe(R.id.installedAddonDetailsFragment, directions)
         }
     }
 

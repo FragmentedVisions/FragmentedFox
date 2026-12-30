@@ -70,12 +70,7 @@ class ExtensionsProcessDisabledForegroundController(
 
     private var promptScope: kotlinx.coroutines.CoroutineScope? = null
 
-    init {
-        // Use super's observer only for store tracking via overridden start/stop below.
-        this.appStoreRef = appStore
-    }
-
-    private var appStoreRef: AppStore = appStore
+    private val appStoreRef: AppStore = appStore
 
     override fun start() {
         if (promptScope == null) {

@@ -239,7 +239,7 @@ class HomeWidgetFetcher(private val client: Client) {
                         if (read <= 0) break
                         total += read
                         if (total > MAX_RESPONSE_BYTES) {
-                            return null
+                            return@useStream null
                         }
                         output.write(buffer, 0, read)
                     }

@@ -342,6 +342,9 @@
     <fragment
         android:id="@+id/bookmarkFragment"
         android:name="org.mozilla.fenix.bookmarks.BookmarkFragment">
+        <argument
+            android:name="currentRoot"
+            app:argType="string" />
     </fragment>
 
     <fragment

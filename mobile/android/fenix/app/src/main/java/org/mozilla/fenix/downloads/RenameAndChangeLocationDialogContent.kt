@@ -77,12 +77,14 @@ fun RenameAndChangeLocationDialogContent(
         )
     }
 
+    val trimmedFileName = fileNameState.text.trim()
+
     val currentError: RenameFileError? = when {
-        fileNameState.text.contains("/") -> RenameFileError.InvalidFileName
+        hasInvalidFileNameCharacters(fileNameState.text) ||
+            trimmedFileName == "." ||
+            trimmedFileName == ".." -> RenameFileError.InvalidFileName
         else -> null
     }
-
-    val trimmedFileName = fileNameState.text.trim()
 
     val isConfirmEnabled = enableConfirmButton(fileName = trimmedFileName)
 
@@ -151,14 +153,18 @@ private fun DialogHeader(
     }
 }
 
+internal fun hasInvalidFileNameCharacters(fileName: String): Boolean =
+    fileName.any { it == '/' || it == '\\' || it.code < 0x20 || it.code == 0x7F }
+
 @VisibleForTesting
 internal fun enableConfirmButton(
     fileName: String,
 ): Boolean {
     val isInvalidRename =
         fileName.isEmpty() ||
-            '/' in fileName ||
-            '\u0000' in fileName
+            fileName == "." ||
+            fileName == ".." ||
+            hasInvalidFileNameCharacters(fileName)
     if (isInvalidRename) return false
 
     val base = File(fileName).nameWithoutExtension

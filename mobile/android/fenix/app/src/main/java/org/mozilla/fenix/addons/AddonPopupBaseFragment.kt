@@ -199,6 +199,9 @@ abstract class AddonPopupBaseFragment :
                                         Breadcrumb("DownloaderAppDialog onDismiss"),
                                     )
                                 },
+                                onCancel = {
+                                    negativeActionCallback.value.invoke()
+                                },
                             )
                             downloadDialog?.show()
                         }

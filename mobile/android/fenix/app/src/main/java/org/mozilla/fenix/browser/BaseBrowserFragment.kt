@@ -843,6 +843,9 @@ abstract class BaseBrowserFragment :
                                     Breadcrumb("DownloaderAppDialog onDismiss"),
                                 )
                             },
+                            onCancel = {
+                                negativeActionCallback.value.invoke()
+                            },
                         )
                         downloadDialog?.show()
                     }

@@ -59,8 +59,9 @@ internal object DownloadNotification {
             fileSizeFormatter = fileSizeFormatter,
             notifications = notifications,
         )
-        val summaryLine1 = summaryList.first()
+        val summaryLine1 = summaryList.firstOrNull().orEmpty()
         val summaryLine2 = if (summaryList.size == 2) summaryList[1] else ""
+        val hasPrivate = notifications.any { it.state.private }
 
         return NotificationCompat.Builder(context, ensureChannelExists(context))
             .setSmallIcon(icon)
@@ -73,6 +74,11 @@ internal object DownloadNotification {
             .setGroup(NOTIFICATION_GROUP_KEY)
             .setGroupSummary(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .apply {
+                if (hasPrivate) {
+                    setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                }
+            }
             .build()
     }
 
@@ -119,6 +125,11 @@ internal object DownloadNotification {
             .addAction(getCancelAction(context, downloadState.id))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCompatGroup(NOTIFICATION_GROUP_KEY)
+            .apply {
+                if (downloadState.private) {
+                    setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                }
+            }
             .build()
     }
 
@@ -148,6 +159,11 @@ internal object DownloadNotification {
             .addAction(getCancelAction(context, downloadState.id))
             .setDeleteIntent(createDismissPendingIntent(context, downloadState.id))
             .setCompatGroup(NOTIFICATION_GROUP_KEY)
+            .apply {
+                if (downloadState.private) {
+                    setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                }
+            }
             .build()
     }
 
@@ -178,6 +194,11 @@ internal object DownloadNotification {
             .setAutoCancel(true)
             .setDeleteIntent(createDismissPendingIntent(context, downloadState.id))
             .setCompatGroup(NOTIFICATION_GROUP_KEY)
+            .apply {
+                if (downloadState.private) {
+                    setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                }
+            }
             .build()
     }
 
@@ -207,6 +228,11 @@ internal object DownloadNotification {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setDeleteIntent(createDismissPendingIntent(context, downloadState.id))
             .setCompatGroup(NOTIFICATION_GROUP_KEY)
+            .apply {
+                if (downloadState.private) {
+                    setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                }
+            }
             .build()
     }
 
@@ -216,12 +242,15 @@ internal object DownloadNotification {
         fileSizeFormatter: FileSizeFormatter,
         notifications: List<DownloadJobState>,
     ): List<String> {
-        return notifications.take(2).map { downloadState ->
-            "${downloadState.state.fileName} ${downloadState.state.getStatusDescription(
-                context = context,
-                fileSizeFormatter = fileSizeFormatter,
-            )}"
-        }
+        return notifications
+            .filterNot { it.state.private }
+            .take(2)
+            .map { downloadState ->
+                "${downloadState.state.fileName} ${downloadState.state.getStatusDescription(
+                    context = context,
+                    fileSizeFormatter = fileSizeFormatter,
+                )}"
+            }
     }
 
     /**

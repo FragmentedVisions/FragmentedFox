@@ -28,7 +28,6 @@ import mozilla.components.feature.downloads.AbstractFetchDownloadService.Compani
 import mozilla.components.feature.downloads.ext.isScheme
 import mozilla.components.support.base.android.NotificationsDelegate
 import mozilla.components.support.utils.ext.getSerializableExtraCompat
-import mozilla.components.support.utils.ext.registerReceiverCompat
 import kotlin.reflect.KClass
 
 /**
@@ -91,7 +90,9 @@ class FetchDownloadManager<T : AbstractFetchDownloadService>(
         val intent = Intent(applicationContext, service.java)
         intent.putExtra(EXTRA_DOWNLOAD_ID, download.id)
         intent.action = AbstractFetchDownloadService.ACTION_TRY_AGAIN
-        applicationContext.startService(intent)
+        runCatching {
+            ContextCompat.startForegroundService(applicationContext, intent)
+        }
 
         registerBroadcastReceiver()
     }
@@ -119,9 +120,12 @@ class FetchDownloadManager<T : AbstractFetchDownloadService>(
         if (!isSubscribedReceiver) {
             val filter = IntentFilter(ACTION_DOWNLOAD_COMPLETE)
 
-            applicationContext.registerReceiverCompat(
+            ContextCompat.registerReceiver(
+                applicationContext,
                 this,
                 filter,
+                "${applicationContext.packageName}.permission.RECEIVE_DOWNLOAD_BROADCAST",
+                null,
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
 

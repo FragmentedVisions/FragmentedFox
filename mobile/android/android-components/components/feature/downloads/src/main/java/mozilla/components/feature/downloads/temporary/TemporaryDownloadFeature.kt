@@ -8,11 +8,14 @@ import android.content.Context
 import android.webkit.MimeTypeMap
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PROTECTED
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.state.content.ShareResourceState
@@ -25,9 +28,9 @@ import mozilla.components.support.base.feature.LifecycleAwareFeature
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlin.ifNullOrEmpty
 import mozilla.components.support.ktx.kotlin.sanitizeURL
+import mozilla.components.support.utils.DownloadUtils
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import java.io.InputStream
 import java.net.URLConnection
 import kotlin.random.Random
@@ -45,6 +48,10 @@ internal const val DEFAULT_IMAGE_EXTENSION = "jpg"
  */
 @VisibleForTesting
 internal var cacheDirName = "mozac_share_cache"
+
+private const val PRIVATE_CACHE_SUBDIR = "private"
+private const val CACHE_CLEANUP_MAX_AGE_MS = 60_000L
+private const val COPY_BUFFER_SIZE = 8192
 
 /**
  * Base class for downloading resources from the internet and storing them in a temporary cache.
@@ -107,10 +114,21 @@ abstract class TemporaryDownloadFeature(
             try {
                 response.body.useStream { input ->
                     val fileExtension = '.' + getFileExtension(response.headers, input)
-                    tempFile = getTempFile(fileExtension)
-                    FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                    tempFile = getTempFile(fileExtension, isPrivate = internetResource.private)
+                    FileOutputStream(tempFile).use { output ->
+                        val buffer = ByteArray(COPY_BUFFER_SIZE)
+                        var bytesRead = input.read(buffer)
+                        while (bytesRead >= 0) {
+                            currentCoroutineContext().ensureActive()
+                            output.write(buffer, 0, bytesRead)
+                            bytesRead = input.read(buffer)
+                        }
+                    }
                 }
-            } catch (e: IOException) {
+            } catch (e: CancellationException) {
+                tempFile?.delete()
+                throw e
+            } catch (e: Throwable) {
                 tempFile?.delete()
                 throw e
             }
@@ -124,32 +142,41 @@ abstract class TemporaryDownloadFeature(
         Random.nextInt(0, Int.MAX_VALUE).toString() + fileExtension
 
     @VisibleForTesting
-    internal fun getTempFile(fileExtension: String) =
-        File(getMediaShareCacheDirectory(), getFilename(fileExtension))
+    internal fun getTempFile(fileExtension: String, isPrivate: Boolean = false) =
+        File(getMediaShareCacheDirectory(isPrivate), getFilename(fileExtension))
 
     @VisibleForTesting
     internal fun getCacheDirectory() = File(context.cacheDir, cacheDirName)
 
     @VisibleForTesting
     internal fun getFileExtension(responseHeaders: Headers, responseStream: InputStream): String {
-        val mimeType = URLConnection.guessContentTypeFromStream(responseStream) ?: responseHeaders[CONTENT_TYPE]
+        val rawMimeType = URLConnection.guessContentTypeFromStream(responseStream) ?: responseHeaders[CONTENT_TYPE]
+        val mimeType = DownloadUtils.sanitizeMimeType(rawMimeType)
 
         return MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType).ifNullOrEmpty { DEFAULT_IMAGE_EXTENSION }
     }
 
     @VisibleForTesting
-    internal fun getMediaShareCacheDirectory(): File {
-        val mediaShareCacheDir = getCacheDirectory()
-        if (!mediaShareCacheDir.exists()) {
-            mediaShareCacheDir.mkdirs()
+    internal fun getMediaShareCacheDirectory(isPrivate: Boolean = false): File {
+        val baseDir = getCacheDirectory()
+        val targetDir = if (isPrivate) File(baseDir, PRIVATE_CACHE_SUBDIR) else baseDir
+        if (!targetDir.exists()) {
+            targetDir.mkdirs()
         }
-        return mediaShareCacheDir
+        return targetDir
     }
 
     @VisibleForTesting
     internal fun cleanupCache() {
         logger.debug("Deleting previous cache of shared files")
-        val success = getCacheDirectory().listFiles()?.all { it.deleteRecursively() } ?: true
+        val cutoff = System.currentTimeMillis() - CACHE_CLEANUP_MAX_AGE_MS
+        val success = getCacheDirectory().listFiles()?.all { file ->
+            if (file.lastModified() < cutoff) {
+                file.deleteRecursively()
+            } else {
+                true
+            }
+        } ?: true
         if (!success) {
             logger.debug("Cleanup incomplete: some files were locked or could not be removed.")
         }
@@ -158,15 +185,11 @@ abstract class TemporaryDownloadFeature(
     protected fun coroutineExceptionHandler(action: String) =
         CoroutineExceptionHandler { _, throwable ->
             when (throwable) {
-                is InterruptedException -> {
-                    logger.warn("$action failed: operation timeout reached")
+                is CancellationException -> {
+                    logger.debug("The $action operation timed out or was cancelled.")
                 }
-
-                is IOException,
-                is RuntimeException,
-                is NullPointerException,
-                -> {
-                    logger.warn("$action failed: $throwable")
+                else -> {
+                    logger.error("Failed to $action resource", throwable)
                 }
             }
         }

@@ -29,7 +29,7 @@ fun DeleteDownloadFileDialog(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onCancel,
         text = {
             Text(
                 text = stringResource(

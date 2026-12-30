@@ -9,9 +9,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.annotation.VisibleForTesting
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.ContentAction
@@ -23,7 +26,9 @@ import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.state.content.DownloadState.Status.CANCELLED
 import mozilla.components.browser.state.state.content.DownloadState.Status.COMPLETED
+import mozilla.components.browser.state.state.content.DownloadState.Status.DOWNLOADING
 import mozilla.components.browser.state.state.content.DownloadState.Status.FAILED
+import mozilla.components.browser.state.state.content.DownloadState.Status.INITIATED
 import mozilla.components.feature.downloads.AbstractFetchDownloadService.Companion.ACTION_REMOVE_PRIVATE_DOWNLOAD
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
@@ -31,13 +36,14 @@ import mozilla.components.support.base.android.DefaultPowerManagerInfoProvider
 import mozilla.components.support.base.android.StartForegroundService
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.DownloadFileUtils
+import java.io.File
 import kotlin.coroutines.CoroutineContext
 
 /**
  * [Middleware] implementation for managing downloads via the provided download service. Its
  * purpose is to react to global download state changes (e.g. of [BrowserState.downloads])
  * and notify the download service, as needed.
-*/
+ */
 class DownloadMiddleware(
     private val applicationContext: Context,
     private val downloadServiceClass: Class<*>,
@@ -52,7 +58,11 @@ class DownloadMiddleware(
 ) : Middleware<BrowserState, BrowserAction> {
     private val logger = Logger("DownloadMiddleware")
 
-    private var scope = CoroutineScope(coroutineContext)
+    private var scope = CoroutineScope(
+        SupervisorJob() + coroutineContext + CoroutineExceptionHandler { _, throwable ->
+            logger.error("DownloadMiddleware error", throwable)
+        },
+    )
 
     override fun invoke(
         store: Store<BrowserState, BrowserAction>,
@@ -195,8 +205,13 @@ class DownloadMiddleware(
                 downloadStorage.remove(download)
                 logger.debug("Removed deleted download ${download.fileName} from the storage")
             } else if (!store.state.downloads.containsKey(download.id) && !download.private) {
-                store.dispatch(DownloadAction.RestoreDownloadStateAction(download))
-                logger.debug("Download restored from the storage ${download.fileName}")
+                val restored = if (download.status == INITIATED || download.status == DOWNLOADING) {
+                    download.copy(status = FAILED).also { downloadStorage.update(it) }
+                } else {
+                    download
+                }
+                store.dispatch(DownloadAction.RestoreDownloadStateAction(restored))
+                logger.debug("Download restored from the storage ${restored.fileName}")
             }
         }
     }
@@ -240,11 +255,15 @@ class DownloadMiddleware(
 
     @VisibleForTesting
     internal fun removeStatusBarNotification(store: Store<BrowserState, BrowserAction>, download: DownloadState) {
-        download.notificationId?.let {
+        download.notificationId?.let { notificationId ->
             val intent = Intent(applicationContext, downloadServiceClass)
             intent.action = ACTION_REMOVE_PRIVATE_DOWNLOAD
             intent.putExtra(DownloadManager.EXTRA_DOWNLOAD_ID, download.id)
-            applicationContext.startService(intent)
+            try {
+                applicationContext.startService(intent)
+            } catch (_: IllegalStateException) {
+                NotificationManagerCompat.from(applicationContext).cancel(notificationId)
+            }
             store.dispatch(DownloadAction.DismissDownloadNotificationAction(download.id))
         }
     }
@@ -253,5 +272,10 @@ class DownloadMiddleware(
     internal fun removePrivateNotifications(store: Store<BrowserState, BrowserAction>) {
         val privateDownloads = store.state.downloads.filterValues { it.private }
         privateDownloads.forEach { removeStatusBarNotification(store, it.value) }
+        scope.launch {
+            runCatching {
+                File(applicationContext.cacheDir, "mozac_share_cache/private").deleteRecursively()
+            }
+        }
     }
 }

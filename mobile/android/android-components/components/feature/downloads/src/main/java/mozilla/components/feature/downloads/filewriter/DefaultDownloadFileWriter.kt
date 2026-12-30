@@ -117,7 +117,7 @@ class DefaultDownloadFileWriter(
         download: DownloadState,
         append: Boolean,
     ): Uri? {
-        val fileName = download.fileName ?: return null
+        val fileName = download.fileName?.takeIf { it.isNotBlank() } ?: return null
         val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         } else {
@@ -165,7 +165,10 @@ class DefaultDownloadFileWriter(
             )
         }
 
-        verifySafPermission(resolver, directoryTreeUri)
+        if (!hasSafPermission(resolver, directoryTreeUri)) {
+            logger.error("Permission to access download directory was lost: $directoryTreeUri. Falling back to default.")
+            return handleFallbackToDefaultDirectory(resolver, download, append, onUpdateState)
+        }
 
         val existingFileUri = downloadFileUtils.findDownloadFileUri(
             fileName = download.fileName,
@@ -181,16 +184,18 @@ class DefaultDownloadFileWriter(
         )
     }
 
+    private fun hasSafPermission(resolver: ContentResolver, directoryUri: Uri): Boolean {
+        return resolver.persistedUriPermissions.any {
+            it.uri == directoryUri && it.isReadPermission && it.isWritePermission
+        }
+    }
+
     /**
      * Verifies that the app has retained write permissions for the given SAF directory URI.
      */
     @VisibleForTesting
     internal fun verifySafPermission(resolver: ContentResolver, directoryUri: Uri) {
-        val persistedPermissions = resolver.persistedUriPermissions
-        val hasPermission = persistedPermissions.any {
-            it.uri == directoryUri && it.isReadPermission && it.isWritePermission
-        }
-        if (!hasPermission) {
+        if (!hasSafPermission(resolver, directoryUri)) {
             throw IOException("Permission to access download directory was lost: $directoryUri")
         }
     }
@@ -207,7 +212,7 @@ class DefaultDownloadFileWriter(
         append: Boolean,
         onUpdateState: (DownloadState) -> Unit,
     ): Uri? {
-        val fileName = download.fileName ?: return null
+        val fileName = download.fileName?.takeIf { it.isNotBlank() } ?: return null
 
         val parentDocumentUri = DocumentsContract.buildDocumentUriUsingTree(
             directoryTreeUri,
@@ -309,12 +314,14 @@ class DefaultDownloadFileWriter(
         val file = File(download.filePath)
         createDirectoryIfNeeded(file.parentFile)
         FileOutputStream(file, append).use(block)
-        MediaScannerConnection.scanFile(
-            context,
-            arrayOf(file.absolutePath),
-            arrayOf(download.contentType),
-            null,
-        )
+        if (!download.private) {
+            MediaScannerConnection.scanFile(
+                context,
+                arrayOf(file.absolutePath),
+                arrayOf(download.contentType),
+                null,
+            )
+        }
     }
 
     @VisibleForTesting

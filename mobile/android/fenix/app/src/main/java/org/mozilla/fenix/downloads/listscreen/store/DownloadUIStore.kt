@@ -105,7 +105,10 @@ private fun downloadStateReducer(
             itemToChangeExtension = action.item,
         )
 
-        is DownloadUIAction.CloseChangeFileExtensionDialog -> state.copy(isChangeFileExtensionDialogVisible = false)
+        is DownloadUIAction.CloseChangeFileExtensionDialog -> state.copy(
+            isChangeFileExtensionDialogVisible = false,
+            itemToChangeExtension = null,
+        )
         is DownloadUIAction.UndoPendingDeletion -> state
         is DownloadUIAction.PauseDownload -> state
         is DownloadUIAction.ResumeDownload -> state

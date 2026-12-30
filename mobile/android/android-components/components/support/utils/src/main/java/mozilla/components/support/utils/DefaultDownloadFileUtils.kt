@@ -304,11 +304,11 @@ class DefaultDownloadFileUtils(
     private fun handleMissingFile(directory: DocumentFile, oldName: String, newName: String): Boolean {
         val alreadyExists = directory.findFile(newName) != null
         if (alreadyExists) {
-            logger.debug("Rename unnecessary: '$newName' already exists.")
+            logger.error("Cannot rename: '$oldName' not found and '$newName' already exists.")
         } else {
             logger.error("Could not find file '$oldName' in SAF directory")
         }
-        return alreadyExists
+        return false
     }
 
     private fun verifyRenameOutcome(
@@ -328,9 +328,24 @@ class DefaultDownloadFileUtils(
         return verifiedSuccess
     }
 
+    private fun isValidLegacyFileName(name: String): Boolean =
+        name.isNotBlank() &&
+            name != "." &&
+            name != ".." &&
+            name.none { it == '/' || it == '\\' || it.code < 0x20 || it.code == 0x7F }
+
     private fun renameLegacyFile(directoryPath: String, oldName: String, newName: String): Boolean {
-        val from = File(directoryPath, oldName)
-        val to = File(directoryPath, newName)
+        if (!isValidLegacyFileName(oldName) || !isValidLegacyFileName(newName)) {
+            logger.error("Invalid filename for rename: '$oldName' -> '$newName'")
+            return false
+        }
+        val directory = File(directoryPath).canonicalFile
+        val from = File(directory, oldName).canonicalFile
+        val to = File(directory, newName).canonicalFile
+        if (from.parentFile != directory || to.parentFile != directory) {
+            logger.error("Refusing rename outside target directory")
+            return false
+        }
 
         val renamed = from.exists() && from.renameTo(to)
         if (renamed) {
@@ -407,7 +422,7 @@ class DefaultDownloadFileUtils(
      * @return The direct document URI if found, otherwise the original URI.
      */
     private fun getShareableUriForTree(treeUri: Uri, fileName: String?): Uri {
-        if (DocumentsContract.isTreeUri(treeUri)) {
+        if (DocumentsContract.isTreeUri(treeUri) && !DocumentsContract.isDocumentUri(context, treeUri)) {
             val directory = DocumentFile.fromTreeUri(context, treeUri)
             val fileInTree = directory?.findFile(fileName ?: "")
             return fileInTree?.uri ?: treeUri

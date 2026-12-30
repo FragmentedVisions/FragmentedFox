@@ -9,6 +9,7 @@ import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.concept.fetch.Headers
 import mozilla.components.concept.fetch.Headers.Names.CONTENT_DISPOSITION
 import mozilla.components.concept.fetch.Headers.Names.CONTENT_LENGTH
+import mozilla.components.concept.fetch.Headers.Names.CONTENT_RANGE
 import mozilla.components.concept.fetch.Headers.Names.CONTENT_TYPE
 import mozilla.components.concept.fetch.Headers.Names.E_TAG
 import mozilla.components.support.ktx.kotlin.sanitizeFileName
@@ -52,10 +53,22 @@ internal fun DownloadState.withResponse(
     } else {
         fileName
     }
+    val contentRangeTotal = headers[CONTENT_RANGE]
+        ?.substringAfter('/', "")
+        ?.trim()
+        ?.takeIf { it != "*" }
+        ?.toLongOrNull()
+    val resolvedContentLength = contentLength
+        ?: contentRangeTotal
+        ?: if (headers.contains(CONTENT_RANGE)) {
+            headers[CONTENT_LENGTH]?.toLongOrNull()?.let { currentBytesCopied + it }
+        } else {
+            headers[CONTENT_LENGTH]?.toLongOrNull()
+        }
     return copy(
         fileName = newFileName?.decodeIfNeeded()?.sanitizeFileName(),
         contentType = contentType,
-        contentLength = contentLength ?: headers[CONTENT_LENGTH]?.toLongOrNull(),
+        contentLength = resolvedContentLength,
         etag = headers[E_TAG],
     )
 }

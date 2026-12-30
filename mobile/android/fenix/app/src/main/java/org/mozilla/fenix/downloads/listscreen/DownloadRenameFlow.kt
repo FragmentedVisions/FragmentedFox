@@ -122,12 +122,15 @@ fun DownloadRenameDialog(
     onCancel: () -> Unit,
     onCannotRenameDismiss: () -> Unit,
 ) {
+    val trimmedName = fileNameState.text.trim()
     val currentError: RenameFileError? = when {
-        fileNameState.text.contains("/") -> RenameFileError.InvalidFileName
+        fileNameState.text.any { it == '/' || it == '\\' || it.code < 0x20 || it.code == 0x7F } ||
+            trimmedName == "." ||
+            trimmedName == ".." -> RenameFileError.InvalidFileName
         error is RenameFileError.NameAlreadyExists &&
-                error.proposedFileName == fileNameState.text -> error
+            error.proposedFileName == trimmedName -> error
         error is RenameFileError.CaseOnlyNameChange &&
-            error.proposedFileName == fileNameState.text -> error
+            error.proposedFileName == trimmedName -> error
         else -> null
     }
 
@@ -240,9 +243,10 @@ internal fun enableConfirmButton(
     val isInvalidRename =
         currentError != null ||
         trimmed.isEmpty() ||
+        trimmed == "." ||
+        trimmed == ".." ||
         trimmed.equals(originalFileName, ignoreCase = false) ||
-        '/' in trimmed ||
-        '\u0000' in trimmed
+        trimmed.any { it == '/' || it == '\\' || it.code < 0x20 || it.code == 0x7F }
     if (isInvalidRename) return false
 
     val base = File(trimmed).nameWithoutExtension

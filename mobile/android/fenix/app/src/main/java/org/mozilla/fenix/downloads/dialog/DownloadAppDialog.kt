@@ -50,6 +50,8 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * application.
  * @param onDismiss A lambda function that will be invoked when the dialog is dismissed
  * for any reason.
+ * @param onCancel A lambda function that will be invoked when the dialog is dismissed
+ * without selecting an application.
  * @return The created [AlertDialog] instance, ready to be shown via `dialog.show()`.
  */
 internal fun createDownloadAppDialog(
@@ -57,8 +59,10 @@ internal fun createDownloadAppDialog(
     downloaderApps: List<DownloaderApp>,
     onAppSelected: (DownloaderApp) -> Unit,
     onDismiss: () -> Unit,
+    onCancel: () -> Unit = {},
 ): AlertDialog {
     lateinit var dialog: AlertDialog
+    var appSelected = false
 
     val composeView = ComposeView(context).apply {
         setContent {
@@ -66,6 +70,7 @@ internal fun createDownloadAppDialog(
                 DownloaderAppList(
                     apps = downloaderApps,
                     onAppSelected = { selectedApp ->
+                        appSelected = true
                         onAppSelected(selectedApp)
                         dialog.dismiss()
                     },
@@ -79,6 +84,9 @@ internal fun createDownloadAppDialog(
         .setTitle(context.getString(R.string.download_app_dialog_title))
         .setView(composeView)
         .setOnDismissListener {
+            if (!appSelected) {
+                onCancel.invoke()
+            }
             onDismiss.invoke()
         }
 

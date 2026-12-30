@@ -59,7 +59,8 @@ class DownloadDeleteMiddleware(
                 when (action.item.status) {
                     is FileItem.Status.Completed -> handleCompletedDownloadDeleteRequest(store, setOf(action.item))
                     else -> {
-                        removeDownload(store, action.item.id, removeFromDisk = true)
+                        store.dispatch(DownloadUIAction.CancelDownload(action.item.id))
+                        removeDownloadUseCase(action.item.id, removeFromDisk = false)
                     }
                 }
             }
@@ -115,7 +116,12 @@ class DownloadDeleteMiddleware(
         removeFromDisk: Boolean,
         delay: Long,
     ) {
+        lastDeleteOperation?.let { previous ->
+            lastDeleteOperation = null
+            previous.commit()
+        }
         val itemIds = items.map { it.id }.toSet()
+        lateinit var operation: DeleteOperation
         val job = coroutineScope.launch {
             try {
                 delay(delay)
@@ -124,7 +130,9 @@ class DownloadDeleteMiddleware(
                 }
                 store.dispatch(DownloadUIAction.FileItemDeletedSuccessfully)
             } catch (e: CancellationException) {
-                store.dispatch(DownloadUIAction.UndoPendingDeletionSet(itemIds))
+                if (!operation.isSuperseded) {
+                    store.dispatch(DownloadUIAction.UndoPendingDeletionSet(itemIds))
+                }
             } finally {
                 // This avoids mistakenly clearing lastDeleteOperation if another job was started before
                 // this one finished.
@@ -133,7 +141,16 @@ class DownloadDeleteMiddleware(
                 }
             }
         }
-        lastDeleteOperation = DeleteOperation(job, itemIds)
+        operation = DeleteOperation(
+            deleteJob = job,
+            items = itemIds,
+            onCommit = {
+                itemIds.forEach {
+                    removeDownload(store, it, removeFromDisk)
+                }
+            },
+        )
+        lastDeleteOperation = operation
     }
 
     private fun removeDownload(
@@ -141,16 +158,27 @@ class DownloadDeleteMiddleware(
         id: String,
         removeFromDisk: Boolean,
     ) {
-        removeDownloadUseCase(id, removeFromDisk)
         store.dispatch(DownloadUIAction.CancelDownload(id))
+        removeDownloadUseCase(id, removeFromDisk)
     }
 
     private data class DeleteOperation(
         private val deleteJob: Job,
         val items: Set<String>,
+        private val onCommit: () -> Unit,
     ) {
+        @Volatile
+        var isSuperseded: Boolean = false
+            private set
+
         fun cancel() {
             deleteJob.cancel(CancellationException("Undo deletion"))
+        }
+
+        fun commit() {
+            isSuperseded = true
+            deleteJob.cancel(CancellationException("Superseded by new deletion"))
+            onCommit()
         }
     }
 }

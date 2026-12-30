@@ -36,6 +36,7 @@ class DownloadCancelDialogFragment : AppCompatDialogFragment() {
 
     var onAcceptClicked: ((tabId: String?, source: String?) -> Unit)? = null
     var onDenyClicked: (() -> Unit)? = null
+    private var isHandled = false
 
     private val safeArguments get() = requireNotNull(arguments)
     private val downloadCount by lazy { safeArguments.getInt(KEY_DOWNLOAD_COUNT) }
@@ -72,7 +73,10 @@ class DownloadCancelDialogFragment : AppCompatDialogFragment() {
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        onDenyClicked?.invoke()
+        if (!isHandled) {
+            isHandled = true
+            onDenyClicked?.invoke()
+        }
     }
 
     @Suppress("NestedBlockDepth")
@@ -98,11 +102,13 @@ class DownloadCancelDialogFragment : AppCompatDialogFragment() {
     ).apply {
         with(MozacDownloadCancelBinding.bind(this)) {
             acceptButton.setOnClickListener {
+                isHandled = true
                 onAcceptClicked?.invoke(tabId, source)
                 dismiss()
             }
 
             denyButton.setOnClickListener {
+                isHandled = true
                 onDenyClicked?.invoke()
                 dismiss()
             }

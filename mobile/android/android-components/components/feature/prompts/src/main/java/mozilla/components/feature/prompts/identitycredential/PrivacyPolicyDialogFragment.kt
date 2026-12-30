@@ -83,8 +83,9 @@ internal class PrivacyPolicyDialogFragment : AbstractPromptTextDialogFragment() 
         val flags = spannableStringBuilder.getSpanFlags(link)
         val clickable: ClickableSpan = object : ClickableSpan() {
             override fun onClick(view: View) {
+                feature?.onCancel(sessionId, promptRequestUID)
+                feature?.onOpenLink(link.url, sessionId)
                 dismiss()
-                feature?.onOpenLink(link.url)
             }
         }
         spannableStringBuilder.setSpan(clickable, start, end, flags)
@@ -123,7 +124,6 @@ internal class PrivacyPolicyDialogFragment : AbstractPromptTextDialogFragment() 
                 putString(KEY_TITLE, title)
                 putString(KEY_MESSAGE, message)
                 putBoolean(KEY_SHOULD_DISMISS_ON_LOAD, shouldDismissOnLoad)
-                putString(KEY_ICON, icon)
             }
             fragment.arguments = arguments
             return fragment

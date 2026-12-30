@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
@@ -272,6 +273,7 @@ class SitePermissionsFeature(
         sitePermissionScope?.cancel()
         appPermissionScope?.cancel()
         loadingScope?.cancel()
+        ioCoroutineScope.coroutineContext.cancelChildren()
         storage.clearTemporaryPermissions()
         learnMoreUrlProvider = null
         if (shouldHide()) {
@@ -365,8 +367,16 @@ class SitePermissionsFeature(
     }
 
     @VisibleForTesting
-    internal fun findRequestedPermission(permissionId: String): PermissionRequest? {
-        return getCurrentContentState()?.permissionRequestsList?.find {
+    internal fun findRequestedPermission(
+        permissionId: String,
+        targetSessionId: String? = null,
+    ): PermissionRequest? {
+        val targetContent = if (targetSessionId != null) {
+            store.state.findTabOrCustomTabOrSelectedTab(targetSessionId)?.content
+        } else {
+            getCurrentContentState()
+        }
+        return targetContent?.permissionRequestsList?.find {
             it.id == permissionId
         }
     }
@@ -397,7 +407,7 @@ class SitePermissionsFeature(
         shouldStore: Boolean,
         onCheckSystemNotificationPermission: () -> Unit = {},
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             consumePermissionRequest(permissionRequest, sessionId)
             onContentPermissionGranted(permissionRequest, shouldStore) {
                 onCheckSystemNotificationPermission()
@@ -416,7 +426,7 @@ class SitePermissionsFeature(
         sessionId: String,
         shouldStore: Boolean,
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             consumePermissionRequest(permissionRequest, sessionId)
             onContentPermissionDeny(permissionRequest, shouldStore)
 
@@ -433,7 +443,7 @@ class SitePermissionsFeature(
         sessionId: String,
         learnMoreLink: String,
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             consumePermissionRequest(permissionRequest, sessionId)
             onContentPermissionDeny(permissionRequest, false)
 
@@ -453,13 +463,13 @@ class SitePermissionsFeature(
         permissionId: String,
         sessionId: String,
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             // When the screen is locked, shouldHide() is true.
-            // Interactions with the UnlockScreen should not dismiss the prompt.
+            // Interactions with the UnlockScreen should not dismiss or deny the prompt.
             if (!shouldHide()) {
                 consumePermissionRequest(permissionRequest, sessionId)
+                onContentPermissionDeny(permissionRequest, false)
             }
-            onContentPermissionDeny(permissionRequest, false)
         }
     }
 
@@ -531,6 +541,12 @@ class SitePermissionsFeature(
         val permissionFromStorage = withContext(coroutineScope.coroutineContext) {
             storage.findSitePermissionsBy(origin, private = tab.content.private)
         }
+        val currentTab = store.state.findTabOrCustomTabOrSelectedTab(tab.id)
+        if (currentTab == null) {
+            permissionRequest.reject()
+            consumePermissionRequest(permissionRequest, tab.id)
+            return null
+        }
         val prompt = if (shouldApplyRules(permissionFromStorage)) {
             handleRuledFlow(permissionRequest, origin)
         } else {
@@ -539,14 +555,16 @@ class SitePermissionsFeature(
 
         return if (prompt == null) {
             null
-        } else if (fragmentManager.isStateSaved || fragmentManager.isDestroyed) {
+        } else if (fragmentManager.isStateSaved || fragmentManager.isDestroyed ||
+            fragmentManager.findFragmentByTag(PROMPT_FRAGMENT_TAG) != null
+        ) {
             permissionRequest.reject()
-            consumePermissionRequest(permissionRequest)
+            consumePermissionRequest(permissionRequest, currentTab.id)
             null
         } else {
             // If we are in fullscreen, then exit to show the permission prompt.
             // This won't have any effect if we are not in fullscreen.
-            exitFullscreenUseCase.invoke(tab.id)
+            exitFullscreenUseCase.invoke(currentTab.id)
             prompt.show(fragmentManager, PROMPT_FRAGMENT_TAG)
             permissionRequest.notifyShown()
             prompt
@@ -983,7 +1001,8 @@ class SitePermissionsFeature(
                     permissionRequest,
                     titleId = R.string.mozac_feature_sitepermissions_local_device_access_title,
                     iconId = iconsR.drawable.mozac_ic_device_desktop_24,
-                    showDoNotAskAgainCheckBox = true,
+                    showDoNotAskAgainCheckBox = shouldShowDoNotAskAgainCheckBox &&
+                        getCurrentContentState()?.private != true,
                     doNotAskAgainCheckBoxLabel = R.string.mozac_feature_sitepermissions_do_not_ask_again_on_this_site4,
                     shouldSelectRememberChoice = false,
                     negativeButtonResId = R.string.mozac_feature_sitepermissions_block,
@@ -997,7 +1016,8 @@ class SitePermissionsFeature(
                     permissionRequest,
                     titleId = R.string.mozac_feature_sitepermissions_local_network_access_title,
                     iconId = iconsR.drawable.mozac_ic_local_network_24,
-                    showDoNotAskAgainCheckBox = true,
+                    showDoNotAskAgainCheckBox = shouldShowDoNotAskAgainCheckBox &&
+                        getCurrentContentState()?.private != true,
                     doNotAskAgainCheckBoxLabel = R.string.mozac_feature_sitepermissions_do_not_ask_again_on_this_site4,
                     shouldSelectRememberChoice = false,
                     negativeButtonResId = R.string.mozac_feature_sitepermissions_block,

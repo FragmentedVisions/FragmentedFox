@@ -65,10 +65,18 @@ class FileUploadsDirCleaner(
                 fileNamesToBeDeleted.also { fileNamesToBeDeleted = emptyList() }
             }
             val failed = snapshot.filter { fileName ->
+                if (fileName.isBlank()) {
+                    return@filter false
+                }
                 try {
-                    File(cacheUploadDirectory, fileName).delete()
-                    logger.info("Temporal file $fileName deleted")
-                    false
+                    val file = File(cacheUploadDirectory, fileName)
+                    if (file.exists() && !file.delete()) {
+                        logger.error("Unable to delete the temporal file $fileName")
+                        true
+                    } else {
+                        logger.info("Temporal file $fileName deleted")
+                        false
+                    }
                 } catch (e: IOException) {
                     logger.error("Unable to delete the temporal file $fileName", e)
                     true

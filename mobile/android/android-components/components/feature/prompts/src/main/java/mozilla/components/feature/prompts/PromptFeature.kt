@@ -120,8 +120,8 @@ import mozilla.components.support.base.feature.OnNeedToRequestPermissions
 import mozilla.components.support.base.feature.PermissionsFeature
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.log.logger.Logger
+import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.ifNullOrEmpty
-import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import mozilla.components.support.ktx.kotlinx.coroutines.flow.ifAnyChanged
 import mozilla.components.support.ktx.util.PromptAbuserDetector
 import java.lang.ref.WeakReference
@@ -222,7 +222,7 @@ class PromptFeature private constructor(
     private val onSaveLogin: (Boolean) -> Unit = { _ -> },
     private val passwordGeneratorColorsProvider: PasswordGeneratorDialogColorsProvider =
         PasswordGeneratorDialogColorsProvider { PasswordGeneratorDialogColors.default() },
-    private val hideUpdateFragmentAfterSavingGeneratedPassword: (String, String) -> Boolean = { _, _ -> true },
+    private val hideUpdateFragmentAfterSavingGeneratedPassword: (String, String) -> Boolean = { _, _ -> false },
     private val removeLastSavedGeneratedPassword: () -> Unit = {},
     private val creditCardDelegate: CreditCardDelegate = object : CreditCardDelegate {},
     private val addressDelegate: AddressDelegate = DefaultAddressDelegate(),
@@ -289,7 +289,7 @@ class PromptFeature private constructor(
         onSaveLogin: (Boolean) -> Unit = { _ -> },
         passwordGeneratorColorsProvider: PasswordGeneratorDialogColorsProvider =
             PasswordGeneratorDialogColorsProvider { PasswordGeneratorDialogColors.default() },
-        hideUpdateFragmentAfterSavingGeneratedPassword: (String, String) -> Boolean = { _, _ -> true },
+        hideUpdateFragmentAfterSavingGeneratedPassword: (String, String) -> Boolean = { _, _ -> false },
         removeLastSavedGeneratedPassword: () -> Unit = {},
         creditCardDelegate: CreditCardDelegate = object : CreditCardDelegate {},
         addressDelegate: AddressDelegate = DefaultAddressDelegate(),
@@ -358,7 +358,7 @@ class PromptFeature private constructor(
         onFirstTimeEngagedWithSignup: () -> Unit = {},
         onSaveLoginWithStrongPassword: (String, String) -> Unit = { _, _ -> },
         onSaveLogin: (Boolean) -> Unit = { _ -> },
-        hideUpdateFragmentAfterSavingGeneratedPassword: (String, String) -> Boolean = { _, _ -> true },
+        hideUpdateFragmentAfterSavingGeneratedPassword: (String, String) -> Boolean = { _, _ -> false },
         removeLastSavedGeneratedPassword: () -> Unit = {},
         creditCardDelegate: CreditCardDelegate = object : CreditCardDelegate {},
         addressDelegate: AddressDelegate = DefaultAddressDelegate(),
@@ -470,9 +470,12 @@ class PromptFeature private constructor(
     override val onNeedToRequestPermissions
         get() = filePicker.onNeedToRequestPermissions
 
-    override fun onOpenLink(url: String) {
+    override fun onOpenLink(url: String, sessionId: String?) {
+        val isPrivate =
+            store.state.findTabOrCustomTabOrSelectedTab(sessionId ?: customTabId)?.content?.private == true
         tabsUseCases.addTab(
             url = url,
+            private = isPrivate,
         )
     }
 
@@ -496,13 +499,25 @@ class PromptFeature private constructor(
                             // not match the current prompt request for the session.
                             when (activePromptRequest) {
                                 is SelectLoginPrompt -> {
-                                    loginPicker?.dismissCurrentLoginSelect(activePromptRequest as SelectLoginPrompt)
-                                    strongPasswordPromptViewListener?.dismissCurrentSuggestStrongPassword(
-                                        activePromptRequest as SelectLoginPrompt,
-                                    )
-                                    emailMaskPromptViewListener?.dismissCurrentEmailMaskPrompt(
-                                        activePromptRequest as SelectLoginPrompt,
-                                    )
+                                    val previousLoginPrompt = activePromptRequest as SelectLoginPrompt
+                                    var consumed = false
+                                    loginPicker?.let {
+                                        it.dismissCurrentLoginSelect(previousLoginPrompt, consumeRequest = !consumed)
+                                        consumed = true
+                                    }
+                                    strongPasswordPromptViewListener?.let {
+                                        it.dismissCurrentSuggestStrongPassword(
+                                            previousLoginPrompt,
+                                            consumeRequest = !consumed,
+                                        )
+                                        consumed = true
+                                    }
+                                    emailMaskPromptViewListener?.let {
+                                        it.dismissCurrentEmailMaskPrompt(
+                                            previousLoginPrompt,
+                                            consumeRequest = !consumed,
+                                        )
+                                    }
                                 }
 
                                 is SaveLoginPrompt -> {
@@ -556,26 +571,34 @@ class PromptFeature private constructor(
                 }
         }
 
-        // Dismiss all prompts when page host or session id changes. See Fenix#5326
+        // Dismiss all prompts when page origin or session id changes. See Fenix#5326
         dismissPromptScope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.ifAnyChanged { state ->
                 arrayOf(
                     state.selectedTabId,
-                    state.findTabOrCustomTabOrSelectedTab(customTabId)?.content?.url?.tryGetHostFromUrl(),
+                    state.findTabOrCustomTabOrSelectedTab(customTabId)?.content?.url?.getOrigin(),
                 )
             }.collect {
+                dontUseStrongSuggestedPassword = false
                 dismissSelectPrompts()
 
                 val prompt = activePrompt?.get()
                 // When showing folder upload confirm prompt, this is next of folder chooser prompt immediately.
                 store.consumeAllSessionPrompts(
-                    sessionId = prompt?.sessionId,
+                    sessionId = prompt?.sessionId ?: customTabId,
                     activePrompt = activePrompt,
                     predicate = {
                         it.shouldDismissOnLoad && it !is File &&
                             (it !is FolderUploadPrompt || previousPromptRequest !is Folder)
                     },
-                    consume = {
+                    consume = { request ->
+                        when (request) {
+                            is BeforeUnload -> request.onStay()
+                            is Popup -> request.onDeny()
+                            is Redirect -> request.onDeny()
+                            is Dismissible -> request.onDismiss()
+                            else -> Unit
+                        }
                         if (prompt?.isAdded == true) {
                             prompt.dismissAllowingStateLoss()
                         }
@@ -695,7 +718,11 @@ class PromptFeature private constructor(
 
         when (promptRequest) {
             is CertificateRequest -> {
-                certificatePicker.handleCertificateRequest(promptRequest)
+                certificatePicker.handleCertificateRequest(promptRequest) { alias ->
+                    store.consumePromptFrom(session.id, promptRequest.uid) {
+                        promptRequest.onComplete(alias)
+                    }
+                }
             }
 
             is File -> {
@@ -717,7 +744,7 @@ class PromptFeature private constructor(
             }
 
             is SelectLoginPrompt -> {
-                if (!isLoginAutofillEnabled() || dontUseStrongSuggestedPassword) {
+                if (!isLoginAutofillEnabled()) {
                     return
                 }
 
@@ -728,6 +755,9 @@ class PromptFeature private constructor(
                 val loginsByHint = promptRequest.logins.groupBy { it.hint }
                 when {
                     LoginHint.GENERATED in loginsByHint -> {
+                        if (dontUseStrongSuggestedPassword) {
+                            return
+                        }
                         if (shouldAutomaticallyShowSuggestedPassword.invoke()) {
                             onFirstTimeEngagedWithSignup.invoke()
                             handleDialogsRequest(
@@ -793,7 +823,7 @@ class PromptFeature private constructor(
                 }
 
                 is Dismissible -> {
-                    if (it is SelectLoginPrompt) {
+                    if (it is SelectLoginPrompt && it.logins.any { login -> login.hint == LoginHint.GENERATED }) {
                         dontUseStrongSuggestedPassword = true
                     }
                     it.onDismiss()
@@ -1103,7 +1133,7 @@ class PromptFeature private constructor(
                         inputLabel,
                         inputValue,
                         promptAbuserDetector.areDialogsBeingAbused(),
-                        store.state.selectedTab?.content?.private == true,
+                        session.content.private,
                     )
                 }
             }
@@ -1120,6 +1150,7 @@ class PromptFeature private constructor(
                         password,
                         onlyShowPassword,
                         uri,
+                        isPrivate = session.content.private,
                     )
                 }
             }
@@ -1449,7 +1480,7 @@ class PromptFeature private constructor(
         (activePromptRequest as? SelectLoginPrompt)?.let { selectLoginPrompt ->
             loginPicker?.let { loginPicker ->
                 if (loginDelegate.loginPickerView?.isPromptDisplayed == true) {
-                    loginPicker.dismissCurrentLoginSelect(selectLoginPrompt)
+                    loginPicker.dismissCurrentLoginSelect(selectLoginPrompt, consumeRequest = !dismissed)
                     dismissed = true
                 }
             }
@@ -1458,6 +1489,17 @@ class PromptFeature private constructor(
                 if (suggestStrongPasswordDelegate.strongPasswordPromptViewListenerView?.isPromptDisplayed == true) {
                     strongPasswordPromptViewListener.dismissCurrentSuggestStrongPassword(
                         selectLoginPrompt,
+                        consumeRequest = !dismissed,
+                    )
+                    dismissed = true
+                }
+            }
+
+            emailMaskPromptViewListener?.let { emailMaskPromptViewListener ->
+                if (emailMaskDelegate?.emailMaskPromptViewListenerView?.isPromptDisplayed == true) {
+                    emailMaskPromptViewListener.dismissCurrentEmailMaskPrompt(
+                        selectLoginPrompt,
+                        consumeRequest = !dismissed,
                     )
                     dismissed = true
                 }

@@ -144,18 +144,19 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
         confirmResult = validationDelegate.shouldCreateOrUpdate(creditCard)
 
         withContext(Main) {
+            val ctx = context ?: return@withContext
             when (confirmResult) {
                 is Result.CanBeCreated -> setViewText(
                     view = view,
-                    header = requireContext().getString(R.string.mozac_feature_prompts_save_credit_card_prompt_title),
-                    cancelButtonText = requireContext().getString(R.string.mozac_feature_prompt_not_now),
-                    confirmButtonText = requireContext().getString(R.string.mozac_feature_prompt_save_confirmation),
+                    header = ctx.getString(R.string.mozac_feature_prompts_save_credit_card_prompt_title),
+                    cancelButtonText = ctx.getString(R.string.mozac_feature_prompt_not_now),
+                    confirmButtonText = ctx.getString(R.string.mozac_feature_prompt_save_confirmation),
                 )
                 is Result.CanBeUpdated -> setViewText(
                     view = view,
-                    header = requireContext().getString(R.string.mozac_feature_prompts_update_credit_card_prompt_title),
-                    cancelButtonText = requireContext().getString(R.string.mozac_feature_prompts_cancel),
-                    confirmButtonText = requireContext().getString(R.string.mozac_feature_prompt_update_confirmation),
+                    header = ctx.getString(R.string.mozac_feature_prompts_update_credit_card_prompt_title),
+                    cancelButtonText = ctx.getString(R.string.mozac_feature_prompts_cancel),
+                    confirmButtonText = ctx.getString(R.string.mozac_feature_prompt_update_confirmation),
                     showMessageBody = false,
                 )
             }

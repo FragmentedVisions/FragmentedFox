@@ -125,6 +125,11 @@ fun Uri.isUnderPrivateAppDirectory(context: Context): Boolean {
                 true
             }
         }
+        ContentResolver.SCHEME_CONTENT -> {
+            val uriAuthority = authority ?: return false
+            val provider = context.packageManager.resolveContentProvider(uriAuthority, 0)
+            provider?.packageName == context.packageName
+        }
         else -> false
     }
 }
@@ -186,18 +191,17 @@ internal fun copyFile(temporalFile: File, inStream: InputStream): Long {
 
 @VisibleForTesting
 internal fun Uri.getFileNameForContentUris(contentResolver: ContentResolver): String {
+    val fileExtension = getFileExtension(contentResolver)
     var fileName = ""
     contentResolver.query(this, null, null, null, null)?.use { cursor ->
         val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        val fileExtension = getFileExtension(contentResolver)
-        fileName = if (nameIndex == -1) {
+        fileName = if (nameIndex == -1 || !cursor.moveToFirst()) {
             generateFileName(fileExtension)
         } else {
-            cursor.moveToFirst()
-            cursor.getString(nameIndex) ?: generateFileName(fileExtension)
+            cursor.getString(nameIndex)?.takeIf { it.isNotBlank() } ?: generateFileName(fileExtension)
         }
     }
-    return fileName.sanitizeFileName()
+    return fileName.sanitizeFileName().ifBlank { generateFileName(fileExtension) }
 }
 
 /**

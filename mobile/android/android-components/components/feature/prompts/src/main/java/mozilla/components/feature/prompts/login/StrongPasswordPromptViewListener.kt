@@ -5,6 +5,7 @@
 package mozilla.components.feature.prompts.login
 
 import mozilla.components.browser.state.action.ContentAction
+import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.feature.prompts.concept.PasswordPromptView
@@ -37,24 +38,31 @@ internal class StrongPasswordPromptViewListener(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    fun dismissCurrentSuggestStrongPassword(promptRequest: PromptRequest.SelectLoginPrompt? = null) {
+    fun dismissCurrentSuggestStrongPassword(
+        promptRequest: PromptRequest.SelectLoginPrompt? = null,
+        consumeRequest: Boolean = true,
+    ) {
         try {
             if (promptRequest != null) {
-                promptRequest.onDismiss()
-                sessionId?.let {
-                    browserStore.dispatch(
-                        ContentAction.ConsumePromptRequestAction(
-                            it,
-                            promptRequest,
-                        ),
-                    )
+                if (consumeRequest) {
+                    promptRequest.onDismiss()
+                    browserStore.state.findTabOrCustomTabOrSelectedTab(sessionId)?.id?.let { tabId ->
+                        browserStore.dispatch(
+                            ContentAction.ConsumePromptRequestAction(
+                                tabId,
+                                promptRequest,
+                            ),
+                        )
+                    }
                 }
                 suggestStrongPasswordBar.hidePrompt()
                 return
             }
 
-            browserStore.consumePromptFrom<PromptRequest.SelectLoginPrompt>(sessionId) {
-                it.onDismiss()
+            if (consumeRequest) {
+                browserStore.consumePromptFrom<PromptRequest.SelectLoginPrompt>(sessionId) {
+                    it.onDismiss()
+                }
             }
         } catch (e: RuntimeException) {
             Logger.error("Can't dismiss this prompt", e)

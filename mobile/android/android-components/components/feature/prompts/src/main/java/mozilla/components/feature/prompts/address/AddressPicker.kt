@@ -5,6 +5,7 @@
 package mozilla.components.feature.prompts.address
 
 import mozilla.components.browser.state.action.ContentAction
+import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.storage.Address
@@ -62,8 +63,8 @@ class AddressPicker(
         try {
             if (promptRequest != null) {
                 promptRequest.onDismiss()
-                sessionId?.let {
-                    store.dispatch(ContentAction.ConsumePromptRequestAction(it, promptRequest))
+                store.state.findTabOrCustomTabOrSelectedTab(sessionId)?.id?.let { tabId ->
+                    store.dispatch(ContentAction.ConsumePromptRequestAction(tabId, promptRequest))
                 }
                 return
             }

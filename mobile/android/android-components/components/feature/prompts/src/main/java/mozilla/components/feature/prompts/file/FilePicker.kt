@@ -173,9 +173,14 @@ internal class FilePicker(
                         promptRequest.captureMode,
                     )
                 ) {
-                    type.buildIntent(container.context, promptRequest)?.also {
+                    type.buildCaptureIntent(container.context, promptRequest)?.also {
                         saveCaptureUriIfPresent(it)
-                        container.startActivityForResult(it, FILE_PICKER_ACTIVITY_REQUEST_CODE)
+                        try {
+                            container.startActivityForResult(it, FILE_PICKER_ACTIVITY_REQUEST_CODE)
+                        } catch (_: ActivityNotFoundException) {
+                            deleteUnusedCaptureFile()
+                            dismissRequest()
+                        }
                         return emptyList<Intent>().toMutableList()
                     }
                 }
@@ -209,12 +214,19 @@ internal class FilePicker(
      */
     fun onActivityResult(requestCode: Int, resultCode: Int, intent: Intent?): Boolean {
         var resultHandled = false
-        val request = getActivePromptRequest() ?: return false
+        val request = getActivePromptRequest()
+        if (request == null) {
+            if (requestCode == FILE_PICKER_ACTIVITY_REQUEST_CODE) {
+                deleteUnusedCaptureFile()
+            }
+            return false
+        }
         if (requestCode == FILE_PICKER_ACTIVITY_REQUEST_CODE && request is File) {
             store.consumePromptFrom(sessionId, request.uid) {
                 if (resultCode == RESULT_OK) {
                     handleFilePickerIntentResult(intent, request)
                 } else {
+                    deleteUnusedCaptureFile()
                     request.onDismiss()
                 }
             }
@@ -353,7 +365,10 @@ internal class FilePicker(
 
     @VisibleForTesting(otherwise = PRIVATE)
     internal fun handleFilePickerIntentResult(intent: Intent?, request: File) {
+        val pendingCaptureUri = captureUri
+        captureUri = null
         if (intent?.clipData != null && request.isMultipleFilesSelection) {
+            deleteCaptureFile(pendingCaptureUri)
             intent.clipData?.run {
                 val uris = (0 until itemCount).mapNotNull { index -> getItemAt(index).uri }.toTypedArray()
                 // We want to verify that we are not exposing any private data
@@ -368,19 +383,26 @@ internal class FilePicker(
                 }
             }
         } else {
-            val uri = intent?.data ?: captureUri
+            val intentData = intent?.data
+            val uri = intentData ?: pendingCaptureUri
+            val isExpectedCaptureUri = intentData == null && pendingCaptureUri != null && uri == pendingCaptureUri
+            if (intentData != null && pendingCaptureUri != null && intentData != pendingCaptureUri) {
+                deleteCaptureFile(pendingCaptureUri)
+            }
             uri?.let {
                 // We want to verify that we are not exposing any private data
-                if (!it.isUnderPrivateAppDirectory(container.context)) {
+                if (isExpectedCaptureUri || !it.isUnderPrivateAppDirectory(container.context)) {
                     enqueueForCleanup(container.context, it)
                     request.onSingleFileSelected(container.context, it)
                 } else {
+                    deleteCaptureFile(pendingCaptureUri)
                     request.onDismiss()
                 }
-            } ?: request.onDismiss()
+            } ?: run {
+                deleteCaptureFile(pendingCaptureUri)
+                request.onDismiss()
+            }
         }
-
-        captureUri = null
     }
 
     @VisibleForTesting(otherwise = PRIVATE)
@@ -394,6 +416,21 @@ internal class FilePicker(
                 request.onDismiss()
             }
         } ?: request.onDismiss()
+    }
+
+    private fun deleteUnusedCaptureFile() {
+        val uri = captureUri ?: return
+        captureUri = null
+        deleteCaptureFile(uri)
+    }
+
+    private fun deleteCaptureFile(uri: Uri?) {
+        if (uri == null) return
+        try {
+            container.context.contentResolver.delete(uri, null, null)
+        } catch (_: RuntimeException) {
+            // Ignore cleanup failures for already-deleted or inaccessible URIs.
+        }
     }
 
     private fun saveCaptureUriIfPresent(intent: Intent) =

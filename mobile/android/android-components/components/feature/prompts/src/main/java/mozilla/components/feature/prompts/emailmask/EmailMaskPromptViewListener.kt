@@ -8,11 +8,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.selector.findCustomTabOrSelectedTab
+import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.storage.Login
@@ -48,7 +48,8 @@ internal class EmailMaskPromptViewListener(
     }
 
     internal fun stop() {
-        scope.cancel()
+        maskFetchJob?.cancel()
+        maskFetchJob = null
     }
 
     internal fun handleEmailMaskRequest(logins: List<Login>?) {
@@ -61,23 +62,31 @@ internal class EmailMaskPromptViewListener(
      *
      * @param promptRequest The specific prompt to dismiss. When provided, only that prompt is
      * consumed, avoiding accidentally dismissing a concurrently added [PromptRequest.SelectLoginPrompt].
+     * @param consumeRequest Whether to invoke onDismiss and dispatch ConsumePromptRequestAction.
      */
     @Suppress("TooGenericExceptionCaught")
-    fun dismissCurrentEmailMaskPrompt(promptRequest: PromptRequest.SelectLoginPrompt? = null) {
+    fun dismissCurrentEmailMaskPrompt(
+        promptRequest: PromptRequest.SelectLoginPrompt? = null,
+        consumeRequest: Boolean = true,
+    ) {
         try {
             if (promptRequest != null) {
-                promptRequest.onDismiss()
-                sessionId?.let {
-                    browserStore.dispatch(
-                        ContentAction.ConsumePromptRequestAction(it, promptRequest),
-                    )
+                if (consumeRequest) {
+                    promptRequest.onDismiss()
+                    browserStore.state.findTabOrCustomTabOrSelectedTab(sessionId)?.id?.let { tabId ->
+                        browserStore.dispatch(
+                            ContentAction.ConsumePromptRequestAction(tabId, promptRequest),
+                        )
+                    }
                 }
                 emailMaskBar.hidePrompt()
                 return
             }
 
-            browserStore.consumePromptFrom<PromptRequest.SelectLoginPrompt>(sessionId) {
-                it.onDismiss()
+            if (consumeRequest) {
+                browserStore.consumePromptFrom<PromptRequest.SelectLoginPrompt>(sessionId) {
+                    it.onDismiss()
+                }
             }
         } catch (e: RuntimeException) {
             logger.error("Can't dismiss this prompt", e)

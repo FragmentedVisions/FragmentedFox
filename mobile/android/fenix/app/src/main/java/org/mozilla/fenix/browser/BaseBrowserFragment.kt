@@ -324,8 +324,6 @@ abstract class BaseBrowserFragment :
     private var downloadDialog: AlertDialog? = null
     private var securityBlockedDialog: AlertDialog? = null
 
-    private var lastSavedGeneratedPassword: String? = null
-
     protected open val isSandboxCustomTab: Boolean = false
 
     // Registers a photo picker activity launcher in single-select mode.
@@ -568,7 +566,7 @@ abstract class BaseBrowserFragment :
                 useCases = context.components.useCases.contextMenuUseCases,
                 tabId = customTabSessionId,
                 shouldHide = {
-                    val state = requireComponents.appStore.state
+                    val state = context.components.appStore.state
                     state.isPrivateScreenLocked && state.mode.isPrivate
                 },
             ),
@@ -1042,13 +1040,18 @@ abstract class BaseBrowserFragment :
                             isPrivate = currentTab?.content?.private ?: false,
                             isCustomTab = currentTab is CustomTabSessionState,
                             navigateToShareFragment = {
-                                findNavController().navigate(
-                                    NavGraphDirections.actionGlobalShareFragment(
-                                        data = arrayOf(shareData),
-                                        showPage = true,
-                                        sessionId = currentTab?.id,
-                                    ),
-                                )
+                                try {
+                                    findNavController().navigate(
+                                        NavGraphDirections.actionGlobalShareFragment(
+                                            data = arrayOf(shareData),
+                                            showPage = true,
+                                            sessionId = currentTab?.id,
+                                        ),
+                                    )
+                                    onSuccess()
+                                } catch (_: IllegalArgumentException) {
+                                    onDismiss()
+                                }
                             },
                         )
                     }
@@ -1111,20 +1114,6 @@ abstract class BaseBrowserFragment :
                 onFirstTimeEngagedWithSignup = {
                     context.components.settings.isFirstTimeEngagingWithSignup = false
                 },
-                onSaveLoginWithStrongPassword = { url, password ->
-                    handleOnSaveLoginWithGeneratedStrongPassword(
-                        passwordsStorage = context.components.core.passwordsStorage,
-                        url = url,
-                        password = password,
-                    )
-                },
-                hideUpdateFragmentAfterSavingGeneratedPassword = { username, password ->
-                    hideUpdateFragmentAfterSavingGeneratedPassword(
-                        username,
-                        password,
-                    )
-                },
-                removeLastSavedGeneratedPassword = { removeLastSavedGeneratedPassword() },
                 creditCardDelegate = object : CreditCardDelegate {
                     override val creditCardPickerView
                         get() = creditCardSelectBar
@@ -1260,7 +1249,7 @@ abstract class BaseBrowserFragment :
                 shouldShowDoNotAskAgainCheckBox = context.components.appStore.state.mode != BrowsingMode.Private,
                 store = store,
                 shouldHide = {
-                    val state = requireComponents.appStore.state
+                    val state = context.components.appStore.state
                     state.isPrivateScreenLocked && state.mode.isPrivate
                 },
             ),
@@ -1940,7 +1929,6 @@ abstract class BaseBrowserFragment :
     final override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_CUSTOM_TAB_SESSION_ID, customTabSessionId)
-        outState.putString(LAST_SAVED_GENERATED_PASSWORD, lastSavedGeneratedPassword)
     }
 
     /**
@@ -1953,7 +1941,6 @@ abstract class BaseBrowserFragment :
                 customTabSessionId = it
             }
         }
-        lastSavedGeneratedPassword = savedInstanceState?.getString(LAST_SAVED_GENERATED_PASSWORD)
     }
 
     /**
@@ -2212,7 +2199,6 @@ abstract class BaseBrowserFragment :
         private const val REQUEST_CODE_DOWNLOAD_PERMISSIONS = 1
         private const val REQUEST_CODE_PROMPT_PERMISSIONS = 2
         private const val REQUEST_CODE_APP_PERMISSIONS = 3
-        private const val LAST_SAVED_GENERATED_PASSWORD = "last_saved_generated_password"
 
         val onboardingLinksList: List<String> = listOf(
             SupportUtils.FRAGMENTEDFOX_LICENSE_URL,
@@ -2260,52 +2246,6 @@ abstract class BaseBrowserFragment :
         val isSameTab = downloadState.sessionId == (getCurrentTab()?.id ?: false)
 
         return isValidStatus && isSameTab
-    }
-
-    private fun handleOnSaveLoginWithGeneratedStrongPassword(
-        passwordsStorage: SyncableLoginsStorage,
-        url: String,
-        password: String,
-    ) {
-        lastSavedGeneratedPassword = password
-        val loginToSave = LoginEntry(
-            origin = url,
-            httpRealm = url,
-            username = "",
-            password = password,
-        )
-        var saveLoginJob: Deferred<Unit>? = null
-        lifecycleScope.launch(Dispatchers.IO) {
-            saveLoginJob = async {
-                try {
-                    passwordsStorage.add(loginToSave)
-                } catch (loginException: LoginsApiException) {
-                    loginException.printStackTrace()
-                    Log.e(
-                        "Add new login",
-                        "Failed to add new login with generated password.",
-                        loginException,
-                    )
-                }
-                saveLoginJob?.await()
-            }
-            saveLoginJob.invokeOnCompletion {
-                if (it is CancellationException) {
-                    saveLoginJob.cancel()
-                }
-            }
-        }
-    }
-
-    private fun hideUpdateFragmentAfterSavingGeneratedPassword(
-        username: String,
-        password: String,
-    ): Boolean {
-        return username.isEmpty() && password == lastSavedGeneratedPassword
-    }
-
-    private fun removeLastSavedGeneratedPassword() {
-        lastSavedGeneratedPassword = null
     }
 
     private fun launchFindInPageFeature(view: View, store: BrowserStore) {

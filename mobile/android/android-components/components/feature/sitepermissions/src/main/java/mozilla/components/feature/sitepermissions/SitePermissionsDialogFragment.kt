@@ -236,7 +236,11 @@ internal open class SitePermissionsDialogFragment : NoObscuredTouchesDialogFragm
         NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()
 
     private fun showSettingsPrompt() {
-        with(requireContext()) {
+        val ctx = context ?: return
+        if (parentFragmentManager.isStateSaved || parentFragmentManager.isDestroyed) {
+            return
+        }
+        with(ctx) {
             NotificationPermissionDialogFragment.newInstance(
                 dialogTitleString = title,
                 dialogMessageString = getString(
@@ -254,7 +258,11 @@ internal open class SitePermissionsDialogFragment : NoObscuredTouchesDialogFragm
                         putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                         flags = FLAG_ACTIVITY_NEW_TASK
                     }
-                    startActivity(intent)
+                    try {
+                        startActivity(intent)
+                    } catch (e: android.content.ActivityNotFoundException) {
+                        logger.warn("Unable to open notification settings", e)
+                    }
                 },
             ).showNow(
                 parentFragmentManager,

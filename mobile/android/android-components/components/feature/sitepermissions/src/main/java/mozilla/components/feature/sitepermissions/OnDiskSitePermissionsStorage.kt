@@ -107,6 +107,7 @@ class OnDiskSitePermissionsStorage(
      * @param sitePermissions the sitePermissions to be deleted from the storage.
      */
     override suspend fun remove(sitePermissions: SitePermissions, private: Boolean) {
+        if (private) return
         coroutineScope.launch {
             dataCleanable?.clearData(Engine.BrowsingData.select(PERMISSIONS), sitePermissions.origin)
         }

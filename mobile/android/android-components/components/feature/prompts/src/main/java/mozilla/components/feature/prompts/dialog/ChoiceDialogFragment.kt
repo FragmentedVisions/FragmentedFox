@@ -8,11 +8,9 @@ import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
-import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.View
 import androidx.annotation.VisibleForTesting
-import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -110,10 +108,7 @@ internal class ChoiceDialogFragment : PromptDialogFragment() {
         val inflater = LayoutInflater.from(requireContext())
         val view = createDialogContentView(inflater)
 
-        return builder.setView(view)
-            .setOnDismissListener {
-                feature?.onCancel(sessionId, promptRequestUID)
-            }.create()
+        return builder.setView(view).create()
     }
 
     private fun createMultipleChoiceDialog(): AlertDialog {
@@ -127,20 +122,6 @@ internal class ChoiceDialogFragment : PromptDialogFragment() {
             }
             .setPositiveButton(R.string.mozac_feature_prompts_ok) { _, _ ->
                 feature?.onConfirm(sessionId, promptRequestUID, mapSelectChoice.keys.toTypedArray())
-            }.setOnDismissListener {
-                feature?.onCancel(sessionId, promptRequestUID)
             }.create().withCenterAlignedButtons()
-    }
-}
-
-@Suppress("UNCHECKED_CAST")
-@VisibleForTesting(otherwise = PRIVATE)
-internal fun Array<Parcelable>.toArrayOfChoices(): Array<Choice> {
-    return if (this.isArrayOf<Choice>()) {
-        this as Array<Choice>
-    } else {
-        Array(this.size) { index ->
-            this[index] as Choice
-        }
     }
 }

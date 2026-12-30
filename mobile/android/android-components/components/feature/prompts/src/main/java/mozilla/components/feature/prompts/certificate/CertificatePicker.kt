@@ -8,6 +8,8 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
 import android.security.KeyChain
 import mozilla.components.concept.engine.prompt.PromptRequest.CertificateRequest
 import mozilla.components.feature.prompts.PromptContainer
@@ -15,10 +17,23 @@ import mozilla.components.feature.prompts.PromptContainer
 internal class CertificatePicker(
     private val container: PromptContainer,
 ) {
-    fun handleCertificateRequest(promptRequest: CertificateRequest) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    fun handleCertificateRequest(
+        promptRequest: CertificateRequest,
+        onComplete: (String?) -> Unit = { alias -> promptRequest.onComplete(alias) },
+    ) {
+        val dispatchComplete: (String?) -> Unit = { alias ->
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                onComplete(alias)
+            } else {
+                mainHandler.post { onComplete(alias) }
+            }
+        }
+
         val activity = container.context.findActivity()
         if (activity == null) {
-            promptRequest.onComplete(null)
+            dispatchComplete(null)
             return
         }
 
@@ -33,7 +48,7 @@ internal class CertificatePicker(
         try {
             KeyChain.choosePrivateKeyAlias(
                 activity,
-                { alias -> promptRequest.onComplete(alias) },
+                { alias -> dispatchComplete(alias) },
                 arrayOf("RSA", "EC"), // keyTypes
                 promptRequest.issuers, // array of acceptable X.500 issuer Distinguished Names
                 promptRequest.host, // the host that requested the certificate
@@ -41,9 +56,9 @@ internal class CertificatePicker(
                 null, // alias - leave null for now to not preselect a certificate
             )
         } catch (_: ActivityNotFoundException) {
-            promptRequest.onComplete(null)
+            dispatchComplete(null)
         } catch (_: IllegalArgumentException) {
-            promptRequest.onComplete(null)
+            dispatchComplete(null)
         }
     }
 

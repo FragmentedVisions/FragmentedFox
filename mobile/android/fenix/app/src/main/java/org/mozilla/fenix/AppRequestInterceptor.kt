@@ -28,6 +28,7 @@ import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.request.RequestInterceptor
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
+import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.isContentUrl
 import org.mozilla.fenix.GleanMetrics.ErrorPage
 import org.mozilla.fenix.components.toolbar.errorTypeSecurityReasonResId
@@ -175,7 +176,12 @@ class AppRequestInterceptor(
 
             runCatching {
                 val storage = context.components.core.geckoSitePermissionsStorage
-                for (origin in setOf(host, baseDomain)) {
+                val origins = buildSet {
+                    uri.getOrigin()?.let(::add)
+                    add(host)
+                    add(baseDomain)
+                }
+                for (origin in origins) {
                     for (isPrivate in listOf(false, true)) {
                         storage.findSitePermissionsBy(origin, private = isPrivate)?.let { perms ->
                             storage.remove(perms, private = isPrivate)

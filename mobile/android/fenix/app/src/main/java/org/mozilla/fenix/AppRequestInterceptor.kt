@@ -168,7 +168,10 @@ class AppRequestInterceptor(
             withContext(Dispatchers.Main) {
                 runCatching {
                     context.components.core.engine.clearData(
-                        data = Engine.BrowsingData.all(),
+                        data = Engine.BrowsingData.select(
+                            Engine.BrowsingData.AUTH_SESSIONS,
+                            Engine.BrowsingData.ALL_SITE_DATA,
+                        ),
                         host = baseDomain,
                     )
                 }

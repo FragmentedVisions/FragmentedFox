@@ -24,6 +24,7 @@ const val EXTRA_IS_SANDBOX_CUSTOM_TAB = "org.mozilla.fenix.customtabs.EXTRA_IS_S
  */
 @Suppress("TooManyFunctions")
 open class ExternalAppBrowserActivity : HomeActivity() {
+    override val shouldPersistBrowsingMode: Boolean = false
     private var isFinishedAnimating = false
 
     override fun onResume() {

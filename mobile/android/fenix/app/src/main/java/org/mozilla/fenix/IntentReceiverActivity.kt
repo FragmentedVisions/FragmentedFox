@@ -106,38 +106,58 @@ class IntentReceiverActivity : Activity() {
 
         val processor = getIntentProcessors(private).firstOrNull { it.process(intent) }
         val intentProcessorType = components.intentProcessors.getType(processor)
+        val isWebApp = processor != null && components.intentProcessors.externalAppIntentProcessors.contains(processor)
+        if (isWebApp) {
+            intent.putExtra(PRIVATE_BROWSING_MODE, false)
+        }
 
         if (intentProcessorType.shouldOpenToBrowser(intent)) {
-            components.core.engine.speculativeCreateSession(private = private)
+            components.core.engine.speculativeCreateSession(private = if (isWebApp) false else private)
         }
 
         launch(intent, intentProcessorType)
     }
 
     private fun persistUriReadPermission(uri: Uri) {
+        if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT) {
+            return
+        }
         try {
             val takeFlags: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION
             contentResolver.takePersistableUriPermission(uri, takeFlags)
         } catch (securityException: SecurityException) {
             logger.debug("UriPermission could not be persisted", securityException)
+        } catch (e: IllegalArgumentException) {
+            logger.debug("UriPermission could not be persisted", e)
+        } catch (e: UnsupportedOperationException) {
+            logger.debug("UriPermission could not be persisted", e)
         }
     }
 
     @VisibleForTesting
     internal fun launch(intent: Intent, intentProcessorType: IntentProcessorType) {
         intent.setClassName(applicationContext, intentProcessorType.activityClassName)
+        intent.removeExtra(org.mozilla.fenix.components.share.QR_CODE_URI_KEY)
+        intent.removeExtra(org.mozilla.fenix.components.share.SHARE_SHEET_TOKEN_KEY)
+        intent.removeExtra(HomeActivity.OPEN_PASSWORD_MANAGER)
+        intent.removeExtra(HomeActivity.START_IN_RECENTS_SCREEN)
+        intent.removeExtra(Intent.EXTRA_REFERRER)
+        intent.removeExtra(Intent.EXTRA_REFERRER_NAME)
 
-        if (!intent.hasExtra(HomeActivity.OPEN_TO_BROWSER)) {
-            intent.putExtra(
-                HomeActivity.OPEN_TO_BROWSER,
-                intentProcessorType.shouldOpenToBrowser(intent),
-            )
-        }
+        intent.putExtra(
+            HomeActivity.OPEN_TO_BROWSER,
+            intentProcessorType.shouldOpenToBrowser(intent),
+        )
         // StrictMode violation on certain devices such as Samsung
-        components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
-            startActivity(intent)
+        try {
+            components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
+                startActivity(intent)
+            }
+        } catch (e: RuntimeException) {
+            logger.error("Failed to launch target activity from IntentReceiverActivity", e)
+        } finally {
+            finish() // must finish() after starting the other activity
         }
-        finish() // must finish() after starting the other activity
     }
 
     private fun getIntentProcessors(private: Boolean): List<IntentProcessor> {

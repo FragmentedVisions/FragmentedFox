@@ -27,6 +27,7 @@ import mozilla.components.support.ktx.android.content.shareWithChooserActions
 import mozilla.components.support.ktx.kotlin.trimmed
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.share.QRCodeGenerator
+import java.util.UUID
 import mozilla.components.ui.icons.R as iconsR
 
 internal const val SAVE_PDF_ACTION = "org.mozilla.fenix.ACTION_SAVE_TO_PDF"
@@ -34,6 +35,8 @@ internal const val PRINT_ACTION = "org.mozilla.fenix.ACTION_PRINT"
 internal const val TAB_ID_KEY = "tabID"
 internal const val SEND_TO_DEVICES_ACTION = "org.mozilla.fenix.ACTION_SEND_TO_DEVICES"
 internal const val QR_CODE_URI_KEY = "qr_code_uri"
+internal const val SHARE_SHEET_TOKEN_KEY = "share_sheet_token"
+internal val shareSheetProcessToken: String = UUID.randomUUID().toString()
 
 /**
  * Whether the system share sheet is supported on this device. Returns `true` for API 34 and above.
@@ -254,6 +257,7 @@ class DefaultShareSheetLauncher(
 
         val actionIntent = Intent(context, homeActivityClass).apply {
             action = SEND_TO_DEVICES_ACTION
+            putExtra(SHARE_SHEET_TOKEN_KEY, shareSheetProcessToken)
             putExtra(SendToDevicesDialogFragment.EXTRA_URL, url)
             putExtra(SendToDevicesDialogFragment.EXTRA_TITLE, title)
             putExtra(
@@ -345,6 +349,7 @@ class DefaultShareSheetLauncher(
         val icon = Icon.createWithResource(context, iconsR.drawable.mozac_ic_qr_code_24)
 
         val displayIntent = Intent(context, homeActivityClass).apply {
+            putExtra(SHARE_SHEET_TOKEN_KEY, shareSheetProcessToken)
             putExtra(QR_CODE_URI_KEY, qrCodeUri.toString())
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }

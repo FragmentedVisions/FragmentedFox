@@ -12,6 +12,7 @@ import mozilla.components.concept.fetch.Request
 import mozilla.components.concept.fetch.Response
 import mozilla.components.concept.fetch.isDataUri
 import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient.Companion.getOrCreateCookieManager
+import java.io.EOFException
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
@@ -20,6 +21,8 @@ import java.net.CookieManager
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.zip.GZIPInputStream
+
+private const val DEFAULT_TIMEOUT_MS = 30_000
 
 /**
  * [HttpURLConnection] implementation of [Client].
@@ -39,21 +42,34 @@ class HttpURLConnectionClient : Client() {
             return fetchDataUri(request)
         }
 
-        val connection = (URL(request.url).openConnection() as HttpURLConnection)
+        val connection = (URL(request.url).openConnection() as? HttpURLConnection)
+            ?: throw IOException("Unsupported URL scheme")
 
-        connection.setupWith(request)
-        connection.addHeadersFrom(request, defaultHeaders)
-        connection.addBodyFrom(request)
-
-        return connection.toResponse()
+        return try {
+            connection.setupWith(request)
+            connection.addHeadersFrom(request, defaultHeaders)
+            connection.addBodyFrom(request)
+            connection.toResponse()
+        } catch (e: IOException) {
+            connection.disconnect()
+            throw e
+        } catch (e: RuntimeException) {
+            connection.disconnect()
+            throw e
+        }
     }
 
     companion object {
+        @Synchronized
         fun getOrCreateCookieManager(): CookieManager {
-            if (CookieHandler.getDefault() == null) {
-                CookieHandler.setDefault(CookieManager())
+            val current = CookieHandler.getDefault()
+            if (current is CookieManager) {
+                return current
             }
-            return CookieHandler.getDefault() as CookieManager
+            if (current == null) {
+                return CookieManager().also { CookieHandler.setDefault(it) }
+            }
+            return CookieManager()
         }
     }
 }
@@ -81,13 +97,13 @@ internal fun HttpURLConnection.setupWith(request: Request) {
     requestMethod = request.method.name
     instanceFollowRedirects = request.redirect == Request.Redirect.FOLLOW
 
-    request.connectTimeout?.let { (timeout, unit) ->
-        connectTimeout = unit.toMillis(timeout).toInt()
-    }
+    connectTimeout = request.connectTimeout
+        ?.let { (timeout, unit) -> unit.toMillis(timeout).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt() }
+        ?: DEFAULT_TIMEOUT_MS
 
-    request.readTimeout?.let { (timeout, unit) ->
-        readTimeout = unit.toMillis(timeout).toInt()
-    }
+    readTimeout = request.readTimeout
+        ?.let { (timeout, unit) -> unit.toMillis(timeout).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt() }
+        ?: DEFAULT_TIMEOUT_MS
 
     useCaches = request.useCaches
 
@@ -148,27 +164,38 @@ private fun translateHeaders(connection: HttpURLConnection): Headers {
 }
 
 private fun createBody(connection: HttpURLConnection, contentType: String?): Response.Body {
-    val gzipped = connection.contentEncoding == "gzip"
+    val gzipped = connection.contentEncoding.equals("gzip", ignoreCase = true)
 
     withFileNotFoundExceptionIgnored {
-        return HttpUrlConnectionBody(
-            connection,
-            connection.inputStream,
-            gzipped,
-            contentType,
-        )
+        return createHttpBody(connection, connection.inputStream, gzipped, contentType)
     }
 
     withFileNotFoundExceptionIgnored {
-        return HttpUrlConnectionBody(
-            connection,
-            connection.errorStream,
-            gzipped,
-            contentType,
-        )
+        connection.errorStream?.let { errorStream ->
+            return createHttpBody(connection, errorStream, gzipped, contentType)
+        }
     }
 
+    connection.disconnect()
     return EmptyBody()
+}
+
+private fun createHttpBody(
+    connection: HttpURLConnection,
+    stream: InputStream,
+    gzipped: Boolean,
+    contentType: String?,
+): Response.Body {
+    if (!gzipped) {
+        return HttpUrlConnectionBody(connection, stream, contentType)
+    }
+    return try {
+        HttpUrlConnectionBody(connection, GZIPInputStream(stream), contentType)
+    } catch (_: EOFException) {
+        stream.close()
+        connection.disconnect()
+        EmptyBody()
+    }
 }
 
 private class EmptyBody : Response.Body("".byteInputStream())
@@ -176,9 +203,8 @@ private class EmptyBody : Response.Body("".byteInputStream())
 private class HttpUrlConnectionBody(
     private val connection: HttpURLConnection,
     stream: InputStream,
-    gzipped: Boolean,
     contentType: String?,
-) : Response.Body(if (gzipped) GZIPInputStream(stream) else stream, contentType) {
+) : Response.Body(stream, contentType) {
     override fun close() {
         super.close()
 

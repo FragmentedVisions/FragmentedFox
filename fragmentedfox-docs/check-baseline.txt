@@ -1,5 +1,4 @@
 [imports] mobile/android/fenix/app/src/androidTest/java/org/mozilla/fenix/ui/UnsubmittedCrashDialogTest.kt: unresolved import org.mozilla.fenix.crashes.CrashActionDispatcher
-[imports] mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt: unresolved import org.mozilla.fenix.crashes.CrashActionDispatcher
 [imports] mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt: unresolved import org.mozilla.fenix.shortcut.NewTabShortcutIntentProcessor.Companion.ACTION_OPEN_PRIVATE_TAB
 [imports] mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/StandardSnackbarErrorBinding.kt: unresolved import org.mozilla.fenix.compose.snackbar.SnackbarFactory
 [imports] mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/PocketMiddleware.kt: unresolved import org.mozilla.fenix.datastore.SelectedPocketStoriesCategories

@@ -99,7 +99,7 @@ class HomeDeepLinkIntentProcessor(
     ) {
         when (deepLink.host) {
             "home" -> {
-                if (extras?.containsKey(EXTRA_TAB_TRAY_ANIMATION) == true) {
+                if (BuildConfig.DEBUG && extras?.containsKey(EXTRA_TAB_TRAY_ANIMATION) == true) {
                     val tabTrayAnimationPreference = extras.getBoolean(
                         EXTRA_TAB_TRAY_ANIMATION,
                         settings.tabManagerOpeningAnimationEnabled,

@@ -38,7 +38,7 @@ class StatementApi(private val httpClient: Client) : StatementListFetcher {
             .path("/.well-known/assetlinks.json")
             .build()
             .toString()
-        return getWebsiteStatementList(url, seenSoFar = mutableSetOf())
+        return getWebsiteStatementList(url, seenSoFar = mutableSetOf(), depth = 0)
     }
 
     /**
@@ -50,18 +50,25 @@ class StatementApi(private val httpClient: Client) : StatementListFetcher {
     private fun getWebsiteStatementList(
         assetLinksUrl: String,
         seenSoFar: MutableSet<String>,
+        depth: Int,
     ): Sequence<Statement> {
-        if (assetLinksUrl in seenSoFar) {
+        val sanitizedUrl = assetLinksUrl.sanitizeURL()
+        if (!sanitizedUrl.toUri().scheme.equals("https", ignoreCase = true)) {
             return emptySequence()
-        } else {
-            seenSoFar.add(assetLinksUrl)
         }
+        if (depth > MAX_INCLUDE_DEPTH || seenSoFar.size >= MAX_FETCHED_URLS || sanitizedUrl in seenSoFar) {
+            return emptySequence()
+        }
+        seenSoFar.add(sanitizedUrl)
 
         val request = Request(
-            url = assetLinksUrl.sanitizeURL(),
+            url = sanitizedUrl,
             method = Request.Method.GET,
             connectTimeout = TIMEOUT,
             readTimeout = TIMEOUT,
+            redirect = Request.Redirect.MANUAL,
+            cookiePolicy = Request.CookiePolicy.OMIT,
+            private = true,
         )
         val response = httpClient.safeFetch(request)?.let { res ->
             val contentTypes = res.headers.getAll(CONTENT_TYPE)
@@ -83,12 +90,13 @@ class StatementApi(private val httpClient: Client) : StatementListFetcher {
                     is IncludeStatement -> includeStatements.add(statement)
                 }
             }
-            // Recursively download include statements
-            yieldAll(
-                includeStatements.asSequence().flatMap {
-                    getWebsiteStatementList(it.include, seenSoFar)
-                },
-            )
+            if (depth < MAX_INCLUDE_DEPTH) {
+                yieldAll(
+                    includeStatements.asSequence().flatMap {
+                        getWebsiteStatementList(it.include, seenSoFar, depth + 1)
+                    },
+                )
+            }
         }
     }
 
@@ -106,8 +114,14 @@ class StatementApi(private val httpClient: Client) : StatementListFetcher {
     }
 
     private fun parseStatementListJson(json: JSONArray): List<StatementResult> {
-        return json.asSequence { i -> getJSONObject(i) }
-            .flatMap { parseStatementJson(it) }
+        return (0 until json.length()).asSequence()
+            .flatMap { i ->
+                try {
+                    parseStatementJson(json.getJSONObject(i))
+                } catch (_: JSONException) {
+                    emptySequence()
+                }
+            }
             .toList()
     }
 
@@ -139,5 +153,10 @@ class StatementApi(private val httpClient: Client) : StatementListFetcher {
 
             assets.map { asset -> Statement(relation, asset) }
         }
+    }
+
+    companion object {
+        private const val MAX_INCLUDE_DEPTH = 1
+        private const val MAX_FETCHED_URLS = 10
     }
 }

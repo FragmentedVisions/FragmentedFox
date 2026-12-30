@@ -57,7 +57,7 @@ class AndroidAssetFinder {
             // Certificate type X509 encoding failed
             null
         } catch (e: CertificateException) {
-            throw AssertionError("Should not happen", e)
+            null
         } catch (e: NoSuchAlgorithmException) {
             throw AssertionError("Should not happen", e)
         }
@@ -71,14 +71,11 @@ class AndroidAssetFinder {
         val signatures = if (SDK_INT >= Build.VERSION_CODES.P) {
             val signingInfo = packageInfo.signingInfo ?: return emptyArray()
             if (signingInfo.hasMultipleSigners()) {
-                signingInfo.apkContentsSigners
+                signingInfo.apkContentsSigners ?: emptyArray()
             } else {
-                val history = signingInfo.signingCertificateHistory
-                if (history.isEmpty()) {
-                    emptyArray()
-                } else {
-                    arrayOf(history.first())
-                }
+                signingInfo.apkContentsSigners?.takeIf { it.isNotEmpty() }
+                    ?: signingInfo.signingCertificateHistory?.lastOrNull()?.let { arrayOf(it) }
+                    ?: emptyArray()
             }
         } else {
             @Suppress("Deprecation")
@@ -111,6 +108,7 @@ class AndroidAssetFinder {
     @Suppress("MagicNumber")
     @VisibleForTesting
     internal fun byteArrayToHexString(bytes: ByteArray): String {
+        if (bytes.isEmpty()) return ""
         val hexString = StringBuilder(bytes.size * HEX_STRING_SIZE - 1)
         var v: Int
         for (j in bytes.indices) {

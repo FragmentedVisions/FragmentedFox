@@ -34,15 +34,18 @@ import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.text.layoutDirection
 import androidx.core.view.doOnLayout
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavDirections
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.NavigationUI
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -62,6 +65,7 @@ import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.storage.HistoryMetadataKey
 import mozilla.components.feature.contextmenu.DefaultSelectionActionDelegate
 import mozilla.components.feature.customtabs.isCustomTabIntent
+import mozilla.components.feature.intent.ext.sanitize
 import mozilla.components.feature.media.ext.findActiveMediaTab
 import mozilla.components.feature.privatemode.notification.PrivateNotificationFeature
 import mozilla.components.feature.search.BrowserStoreSearchAdapter
@@ -103,7 +107,9 @@ import org.mozilla.fenix.components.menu.share.QRCodeDialogFragment
 import org.mozilla.fenix.components.metrics.BreadcrumbsRecorder
 import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
 import org.mozilla.fenix.components.share.SEND_TO_DEVICES_ACTION
+import org.mozilla.fenix.components.share.SHARE_SHEET_TOKEN_KEY
 import org.mozilla.fenix.components.share.SendToDevicesDialogFragment
+import org.mozilla.fenix.components.share.shareSheetProcessToken
 import org.mozilla.fenix.customtabs.ExternalAppBrowserActivity
 import org.mozilla.fenix.databinding.ActivityHomeBinding
 import org.mozilla.fenix.debugsettings.data.DefaultDebugSettingsRepository
@@ -134,7 +140,6 @@ import org.mozilla.fenix.home.intent.OpenSpecificTabIntentProcessor
 import org.mozilla.fenix.home.intent.SpeechProcessingIntentProcessor
 import org.mozilla.fenix.home.intent.StartSearchIntentProcessor
 import org.mozilla.fenix.home.topsites.DefaultTopSitesBinding
-import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.pbmlock.DefaultPrivateBrowsingLockStorage
 import org.mozilla.fenix.pbmlock.PrivateBrowsingLockFeature
 import org.mozilla.fenix.perf.DefaultStartupPathProvider
@@ -312,8 +317,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
     // Tracker for contextual menu (Copy|Search|Select all|etc...)
     private var actionMode: ActionMode? = null
 
+    protected open val shouldPersistBrowsingMode: Boolean = true
     private val startupPathProvider: StartupPathProvider = DefaultStartupPathProvider()
-    private var startupTypeTelemetry: StartupTypeTelemetry? = null
 
     private val onBackPressedCallback = object : UserInteractionOnBackPressedCallback(
         fragmentManager = supportFragmentManager,
@@ -358,6 +363,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
     final override fun onCreate(savedInstanceState: Bundle?) {
         // DO NOT MOVE ANYTHING ABOVE THIS getProfilerTime CALL.
         val startTimeProfiler = components.core.engine.profiler?.getProfilerTime()
+
+        intent?.sanitize()
 
         // Setup nimbus-cli tooling. This is a NOOP when launching normally.
         components.nimbus.sdk.initializeTooling(applicationContext, intent)
@@ -435,7 +442,9 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
         }
 
         setContentView(binding.root)
-        ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
+        if (components.core.engine.profiler?.isProfilerActive() == true) {
+            ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
+        }
 
         privateNotificationObserver = PrivateNotificationFeature(
             applicationContext,
@@ -518,7 +527,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
         if (BuildConfig.TELEMETRY) {
             captureSnapshotTelemetryMetrics()
             startupTelemetryOnCreateCalled(intent.toSafeIntent())
-            startupTypeTelemetry = StartupTypeTelemetry(components.startupStateProvider, startupPathProvider).apply {
+            StartupTypeTelemetry(components.startupStateProvider, startupPathProvider).apply {
                 attachOnHomeActivityOnCreate(lifecycle)
             }
         }
@@ -537,11 +546,12 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             components.useCases.searchUseCases.restoreHiddenSearchEngines.invoke()
         }
 
-        components.backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
-            lifecycleScope.launch(IO) {
+        val backgroundServices = components.backgroundServices
+        backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
+            CoroutineScope(SupervisorJob() + IO).launch {
                 // If we're authenticated, kick-off a sync and a device state refresh.
-                components.backgroundServices.accountManager.authenticatedAccount()?.let {
-                    components.backgroundServices.accountManager.syncNow(reason = SyncReason.Startup)
+                backgroundServices.accountManager.authenticatedAccount()?.let {
+                    backgroundServices.accountManager.syncNow(reason = SyncReason.Startup)
                 }
             }
         }
@@ -825,6 +835,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
      * Handles intents received when the activity is open.
      */
     final override fun onNewIntent(intent: Intent) {
+        intent.sanitize()
         super.onNewIntent(intent)
         handleNewIntent(intent)
         startupPathProvider.onIntentReceived(intent)
@@ -836,8 +847,18 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             return
         }
 
+        val hasValidShareSheetToken =
+            intent.getStringExtra(SHARE_SHEET_TOKEN_KEY) == shareSheetProcessToken
+
         if (intent.action == SEND_TO_DEVICES_ACTION) {
+            if (!hasValidShareSheetToken) {
+                return
+            }
             val url = intent.getStringExtra(SendToDevicesDialogFragment.EXTRA_URL) ?: return
+            val scheme = url.toUri().scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") {
+                return
+            }
             val title = intent.getStringExtra(SendToDevicesDialogFragment.EXTRA_TITLE)
             val isPrivate = intent.getStringExtra(SendToDevicesDialogFragment.EXTRA_PRIVACY) ==
                 SendToDevicesDialogFragment.PRIVACY_PRIVATE
@@ -856,6 +877,9 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
 
         val qrCodeUri = intent.getStringExtra(QR_CODE_URI_KEY)
         if (qrCodeUri != null) {
+            if (!hasValidShareSheetToken) {
+                return
+            }
             val uri = qrCodeUri.toUri()
             val isOwnFileProvider = uri.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
                 uri.authority == "$packageName.fileprovider"
@@ -887,10 +911,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
                 components.useCases.sessionUseCases.exitFullscreen(tab.id)
             }
 
-            externalSourceIntentProcessors.forEach {
+            browsingModeManager.updateMode(intent)
+            externalSourceIntentProcessors.any {
                 it.process(intent, navHost.navController, this.intent, components.settings)
             }
-            browsingModeManager.updateMode(intent)
         }
     }
 
@@ -1300,6 +1324,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
         return DefaultBrowsingModeManager(
             intent = intent,
             settings = components.settings,
+            persistMode = shouldPersistBrowsingMode,
             onModeChange = { newMode ->
                 updateSecureWindowFlags(newMode)
 
@@ -1307,17 +1332,34 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
                     themeManager.currentTheme = newMode
                 }
 
-                components.appStore.dispatch(AppAction.BrowsingModeManagerModeChanged(mode = newMode))
+                if (shouldPersistBrowsingMode) {
+                    components.appStore.dispatch(AppAction.BrowsingModeManagerModeChanged(mode = newMode))
+                }
             },
         )
     }
 
-    private fun updateSecureWindowFlags(mode: BrowsingMode = browsingModeManager.mode) {
-        if (mode == BrowsingMode.Private && !components.settings.shouldSecureModeBeOverridden) {
+    internal fun updateSecureWindowFlags(mode: BrowsingMode = browsingModeManager.mode) {
+        val keepSecureForPrivate =
+            mode == BrowsingMode.Private && !components.settings.shouldSecureModeBeOverridden
+        val keepSecureForFragment =
+            hasVisibleSecureFragment() && !components.settings.allowScreenCaptureInSecureScreens
+        if (keepSecureForPrivate || keepSecureForFragment) {
             window.addFlags(FLAG_SECURE)
         } else {
             window.clearFlags(FLAG_SECURE)
         }
+    }
+
+    private fun hasVisibleSecureFragment(): Boolean {
+        val isVisibleSecure: (Fragment) -> Boolean = { fragment ->
+            fragment is SecureFragment && !fragment.isRemoving && fragment.isAdded && fragment.view != null
+        }
+        if (supportFragmentManager.fragments.any(isVisibleSecure)) {
+            return true
+        }
+        val host = supportFragmentManager.findFragmentById(R.id.container) as? NavHostFragment
+        return host?.childFragmentManager?.fragments?.any(isVisibleSecure) == true
     }
 
     private fun createThemeManager(): ThemeManager {

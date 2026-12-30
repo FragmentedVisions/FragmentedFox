@@ -43,16 +43,18 @@ class HomepageThumbnails(
         flow.map { it.selectedTab }
             .distinctUntilChanged()
             .collect { state ->
-                if (state?.content?.url == homepageUrl) {
-                    homepageRequest?.invoke(::requestHomepageScreenshot)
+                if (state?.content?.url == homepageUrl && !isLowOnMemory()) {
+                    val capturedTabId = state.id
+                    homepageRequest?.invoke { bitmap ->
+                        requestHomepageScreenshot(capturedTabId, bitmap)
+                    }
                 }
             }
     }
 
-    private fun requestHomepageScreenshot(bitmap: Bitmap) {
-        if (!isLowOnMemory()) {
-            val tabId = store.state.selectedTabId ?: return
-            store.dispatch(ContentAction.UpdateThumbnailAction(tabId, bitmap))
+    private fun requestHomepageScreenshot(capturedTabId: String, bitmap: Bitmap) {
+        if (!isLowOnMemory() && store.state.selectedTabId == capturedTabId) {
+            store.dispatch(ContentAction.UpdateThumbnailAction(capturedTabId, bitmap))
         }
     }
 

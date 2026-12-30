@@ -271,6 +271,7 @@ class TabPreview @JvmOverloads constructor(
         doOnNextLayout {
             val thumbnail = binding.previewThumbnail
             val size = min(thumbnail.height, thumbnail.width)
+            if (size <= 0) return@doOnNextLayout
 
             thumbnailLoader.loadIntoView(
                 thumbnail,

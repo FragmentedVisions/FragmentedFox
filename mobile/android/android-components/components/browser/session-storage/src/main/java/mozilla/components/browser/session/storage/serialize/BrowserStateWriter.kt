@@ -47,8 +47,11 @@ private fun JsonWriter.state(
     name(Keys.VERSION_KEY)
     value(VERSION)
 
+    val selectedTabId = state.tabs.firstOrNull { it.id == state.selectedTabId }
+        ?.takeUnless { it.content.private }
+        ?.id
     name(Keys.SELECTED_TAB_ID_KEY)
-    value(state.selectedTabId)
+    value(selectedTabId)
 
     name(Keys.SESSION_STATE_TUPLES_KEY)
 

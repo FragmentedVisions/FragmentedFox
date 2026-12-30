@@ -489,7 +489,7 @@ class Core(
         SecureAbove22Preferences(
             context = context,
             name = KEY_STORAGE_NAME,
-            forceInsecure = !Config.channel.isDebug,
+            forceInsecure = false,
             crashReporting = crashReporter,
         )
 

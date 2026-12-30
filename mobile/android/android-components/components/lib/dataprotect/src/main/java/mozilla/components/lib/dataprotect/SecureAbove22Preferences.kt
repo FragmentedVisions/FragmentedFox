@@ -13,6 +13,8 @@ import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.support.base.log.logger.Logger
 import java.nio.charset.StandardCharsets
 import java.security.GeneralSecurityException
+import java.security.InvalidKeyException
+import java.security.ProviderException
 
 private interface KeyValuePreferences {
     /**
@@ -111,14 +113,14 @@ private class InsecurePreferencesImpl21(
                 secureStorage.all().forEach {
                     putString(it.key, it.value)
                 }
+                // Erase old storage only after migration succeeds.
+                secureStorage.clear()
             } catch (e: Exception) {
                 // Certain devices crash on various Keystore exceptions. While trying to migrate
                 // to use the plaintext storage we don't want to crash if we can't access secure
                 // storage, and just catch the errors.
                 logger.error("Migrating from secure storage failed", e)
             }
-            // Erase old storage.
-            secureStorage.clear()
         }
     }
 
@@ -171,12 +173,26 @@ private class SecurePreferencesImpl23(
             // an API upgrade situation. We just went from pre-M to post-M. Since we already have
             // the plaintext keys, we can transparently migrate them to use the encrypted storage layer.
             val insecureStorage = InsecurePreferencesImpl21(context, name, false)
-            // Copy over any old values.
-            insecureStorage.all().forEach {
-                putString(it.key, it.value)
+            val oldEntries = insecureStorage.all()
+            if (oldEntries.isNotEmpty()) {
+                try {
+                    generateManagedKeyIfNecessary()
+                    val encryptedEntries = oldEntries.mapValues { (_, value) ->
+                        val encrypted = keystore.encryptBytes(value.toByteArray(StandardCharsets.UTF_8))
+                        Base64.encodeToString(encrypted, BASE_64_FLAGS)
+                    }
+                    val committed = prefs.edit().apply {
+                        encryptedEntries.forEach { (key, data) -> putString(key, data) }
+                    }.commit()
+                    if (committed) {
+                        insecureStorage.clear()
+                    }
+                } catch (e: GeneralSecurityException) {
+                    logger.error("Migrating from plaintext storage failed", e)
+                } catch (e: ProviderException) {
+                    logger.error("Migrating from plaintext storage failed", e)
+                }
             }
-            // Erase old storage.
-            insecureStorage.clear()
         }
     }
 
@@ -189,19 +205,18 @@ private class SecurePreferencesImpl23(
     }
 
     override fun getString(key: String): String? {
-        // The fact that we're possibly generating a managed key here implies that this key could be lost after being
-        // for some reason. One possible reason for a key to be lost is rotating signing keys for the APK.
-        // Applications are encouraged to instrument such events.
-        generateManagedKeyIfNecessary()
-
         if (!prefs.contains(key)) {
             return null
         }
 
-        val value = prefs.getString(key, "")
-        val encrypted = Base64.decode(value, BASE_64_FLAGS)
+        val value = prefs.getString(key, null)
+        if (value.isNullOrEmpty()) {
+            return null
+        }
 
         return try {
+            generateManagedKeyIfNecessary()
+            val encrypted = Base64.decode(value, BASE_64_FLAGS)
             String(keystore.decryptBytes(encrypted), StandardCharsets.UTF_8)
         } catch (error: IllegalArgumentException) {
             logger.error("IllegalArgumentException exception: ", error)
@@ -209,12 +224,23 @@ private class SecurePreferencesImpl23(
         } catch (error: GeneralSecurityException) {
             logger.error("Decrypt exception: ", error)
             null
+        } catch (error: ProviderException) {
+            logger.error("Provider exception: ", error)
+            null
         }
     }
 
     override fun putString(key: String, value: String) {
-        generateManagedKeyIfNecessary()
-        val encrypted = keystore.encryptBytes(value.toByteArray(StandardCharsets.UTF_8))
+        val plain = value.toByteArray(StandardCharsets.UTF_8)
+        val encrypted = try {
+            generateManagedKeyIfNecessary()
+            keystore.encryptBytes(plain)
+        } catch (error: InvalidKeyException) {
+            logger.error("Invalid key during encrypt, regenerating key and retrying", error)
+            keystore.deleteKey()
+            keystore.generateKey()
+            keystore.encryptBytes(plain)
+        }
         val data = Base64.encodeToString(encrypted, BASE_64_FLAGS)
 
         prefs.edit { putString(key, data) }

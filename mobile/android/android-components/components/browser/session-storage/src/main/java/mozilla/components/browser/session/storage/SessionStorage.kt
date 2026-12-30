@@ -88,10 +88,14 @@ class SessionStorage(
         val updatedTabList = state.tabs.filterNot { it.content.url == "about:crashparent" }
         val updatedState = state.copy(tabs = updatedTabList)
 
-        val stateToPersist = if (updatedState.selectedTabId != null && updatedState.selectedTab == null) {
-            // Needs investigation to figure out and prevent cause:
-            // https://github.com/mozilla-mobile/android-components/issues/8417
-            logger.error("Selected tab ID set, but tab with matching ID not found. Clearing selection.")
+        val stateToPersist = if (updatedState.selectedTabId != null &&
+            (updatedState.selectedTab == null || updatedState.selectedTab?.content?.private == true)
+        ) {
+            if (updatedState.selectedTab == null) {
+                // Needs investigation to figure out and prevent cause:
+                // https://github.com/mozilla-mobile/android-components/issues/8417
+                logger.error("Selected tab ID set, but tab with matching ID not found. Clearing selection.")
+            }
             updatedState.copy(selectedTabId = null)
         } else {
             updatedState

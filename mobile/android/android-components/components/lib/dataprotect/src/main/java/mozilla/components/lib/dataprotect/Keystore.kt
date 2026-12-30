@@ -5,7 +5,6 @@
 package mozilla.components.lib.dataprotect
 
 import android.os.Build
-import android.security.KeyStoreException
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.annotation.RequiresApi
@@ -16,7 +15,10 @@ import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
 import java.security.Key
 import java.security.KeyStore
-import java.security.UnrecoverableKeyException
+import java.security.KeyStoreException
+import java.security.ProviderException
+import java.security.UnrecoverableEntryException
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -50,6 +52,7 @@ private const val KEY_LIMIT_NON_TARGETING_API37 = 200_000
 open class KeyStoreWrapper(
     private val crashReporting: CrashReporting? = null,
 ) {
+    @Volatile
     private var keystore: KeyStore? = null
     private val logger = Logger("KeyStoreWrapper")
 
@@ -57,13 +60,9 @@ open class KeyStoreWrapper(
      * Retrieves the underlying KeyStore, loading it if necessary.
      */
     fun getKeyStore(): KeyStore {
-        var ks = keystore
-        if (ks == null) {
-            ks = loadKeyStore()
-            keystore = ks
+        return keystore ?: synchronized(this) {
+            keystore ?: loadKeyStore().also { keystore = it }
         }
-
-        return ks
     }
 
     /**
@@ -80,8 +79,14 @@ open class KeyStoreWrapper(
      * @throws NoSuchAlgorithmException If the recovery algorithm is not supported
      */
     open fun getKeyFor(label: String): Key? = try {
-        loadKeyStore().getKey(label, null)
-    } catch (e: UnrecoverableKeyException) {
+        getKeyStore().getKey(label, null)
+    } catch (e: UnrecoverableEntryException) {
+        logger.error("Failed to get key", e)
+        null
+    } catch (e: KeyStoreException) {
+        logger.error("Failed to get key", e)
+        null
+    } catch (e: ProviderException) {
         logger.error("Failed to get key", e)
         null
     }
@@ -229,18 +234,18 @@ open class Keystore(
      * @throws GeneralSecurityException If the key could not be created
      */
     @Throws(GeneralSecurityException::class)
-    fun generateKey(): Boolean {
+    fun generateKey(): Boolean = synchronized(lockFor(label)) {
         val key = wrapper.getKeyFor(label)
         if (key != null) {
             when (key) {
-                is SecretKey -> return false
+                is SecretKey -> return@synchronized false
                 else -> throw InvalidKeyException("unsupported key type")
             }
         }
 
         wrapper.makeKeyFor(label)
 
-        return true
+        true
     }
 
     /**
@@ -249,9 +254,8 @@ open class Keystore(
      *  **NOTE:** Once this method returns, any data protected with the (formerly) managed
      *  key cannot be decrypted and therefore is inaccessble.
      */
-    fun deleteKey() {
-        val key = wrapper.getKeyFor(label)
-        if (key != null) {
+    fun deleteKey() = synchronized(lockFor(label)) {
+        if (wrapper.getKeyStore().containsAlias(label)) {
             wrapper.removeKeyFor(label)
         }
     }
@@ -275,10 +279,13 @@ open class Keystore(
         // Cipher operations are not thread-safe so we synchronize over them through doFinal to
         // prevent crashes with quickly repeated encrypt/decrypt operations
         // https://github.com/mozilla-mobile/android-components/issues/5342
-        synchronized(this) {
+        synchronized(lockFor(label)) {
             val cipher = createEncryptCipher()
             val cdata = cipher.doFinal(plain)
             val nonce = cipher.iv
+            if (nonce == null || nonce.size != CIPHER_NONCE_LEN) {
+                throw GeneralSecurityException("unexpected IV length: ${nonce?.size}")
+            }
 
             return byteArrayOf(ENCRYPTED_VERSION.toByte()) + nonce + cdata
         }
@@ -297,6 +304,11 @@ open class Keystore(
      */
     @Throws(KeystoreException::class)
     open fun decryptBytes(encrypted: ByteArray): ByteArray {
+        val minLength = 1 + CIPHER_NONCE_LEN + (CIPHER_TAG_LEN / Byte.SIZE_BITS)
+        if (encrypted.size < minLength) {
+            throw KeystoreException("encrypted data is too short: ${encrypted.size}")
+        }
+
         val version = encrypted[0].toInt()
         if (version != ENCRYPTED_VERSION) {
             throw KeystoreException("unsupported encrypted version: $version")
@@ -305,7 +317,7 @@ open class Keystore(
         // Cipher operations are not thread-safe so we synchronize over them through doFinal to
         // prevent crashes with quickly repeated encrypt/decrypt operations
         // https://github.com/mozilla-mobile/android-components/issues/5342
-        synchronized(this) {
+        synchronized(lockFor(label)) {
             val iv = encrypted.sliceArray(1..CIPHER_NONCE_LEN)
             val cdata = encrypted.sliceArray((CIPHER_NONCE_LEN + 1)..encrypted.size - 1)
             val cipher = createDecryptCipher(iv)
@@ -356,5 +368,14 @@ open class Keystore(
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(CIPHER_TAG_LEN, iv))
 
         return cipher
+    }
+
+    companion object {
+        private val labelLocks = ConcurrentHashMap<String, Any>()
+
+        private fun lockFor(label: String): Any =
+            labelLocks[label] ?: synchronized(labelLocks) {
+                labelLocks[label] ?: Any().also { labelLocks[label] = it }
+            }
     }
 }

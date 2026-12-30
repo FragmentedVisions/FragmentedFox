@@ -45,6 +45,7 @@ class HomepageThumbnailIntegration(
         )
     }
     private var backgroundColor: Int = 0
+    private var pendingRunnable: Runnable? = null
 
     override fun start() {
         backgroundColor = getColor(context, appStore.state.mode).surface.toArgb()
@@ -52,17 +53,24 @@ class HomepageThumbnailIntegration(
     }
 
     override fun stop() {
+        pendingRunnable?.let { view.removeCallbacks(it) }
+        pendingRunnable = null
         feature.stop()
     }
 
     private fun homepageRequest(requestHomepageScreenshot: RequestHomepageScreenshot) {
-        view.post {
+        pendingRunnable?.let { view.removeCallbacks(it) }
+        val runnable = Runnable {
+            pendingRunnable = null
+            if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return@Runnable
             val bitmap = createBitmap(view.width, view.height)
             val canvas = Canvas(bitmap)
             canvas.drawColor(backgroundColor)
             view.draw(canvas)
             requestHomepageScreenshot(bitmap)
         }
+        pendingRunnable = runnable
+        view.post(runnable)
     }
 
     /**

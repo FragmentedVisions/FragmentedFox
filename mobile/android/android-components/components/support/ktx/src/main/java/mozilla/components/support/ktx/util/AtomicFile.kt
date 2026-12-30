@@ -67,10 +67,18 @@ inline fun <R> AtomicFile.readJSON(block: JsonReader.() -> R): R? {
 
     return try {
         reader = openRead()
-
-        val jsonReader = JsonReader(reader.bufferedReader())
-        block(jsonReader)
-    } catch (e: IOException) {
+        JsonReader(reader.bufferedReader()).use { jsonReader ->
+            block(jsonReader)
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: NumberFormatException) {
+        null
+    } catch (_: JSONException) {
         null
     } finally {
         reader?.close()
@@ -85,6 +93,7 @@ inline fun <R> AtomicFile.readJSON(block: JsonReader.() -> R): R? {
  */
 inline fun AtomicFile.stream(block: (Writer) -> Unit): Boolean {
     var outputStream: FileOutputStream? = null
+    var succeeded = false
     return try {
         outputStream = startWrite()
 
@@ -105,12 +114,15 @@ inline fun AtomicFile.stream(block: (Writer) -> Unit): Boolean {
         }
 
         finishWrite(outputStream)
+        succeeded = true
         true
     } catch (_: IOException) {
-        failWrite(outputStream)
         false
     } catch (_: JSONException) {
-        failWrite(outputStream)
         false
+    } finally {
+        if (!succeeded && outputStream != null) {
+            failWrite(outputStream)
+        }
     }
 }

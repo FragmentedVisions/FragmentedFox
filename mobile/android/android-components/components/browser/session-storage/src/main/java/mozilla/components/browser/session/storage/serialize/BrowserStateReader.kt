@@ -225,7 +225,7 @@ private fun JsonReader.tabSession(): RecoverableTab {
             Keys.SESSION_EXTERNAL_SOURCE_PACKAGE_CATEGORY -> externalSourceCategory = nextIntOrNull()
             Keys.SESSION_DEPRECATED_SOURCE_KEY -> nextString()
             Keys.SESSION_DESKTOP_MODE -> desktopMode = nextBoolean()
-            else -> throw IllegalArgumentException("Unknown session key: $name")
+            else -> skipValue()
         }
     }
 

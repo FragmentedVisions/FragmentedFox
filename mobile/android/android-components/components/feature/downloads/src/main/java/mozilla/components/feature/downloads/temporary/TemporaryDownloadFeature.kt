@@ -14,7 +14,6 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -119,7 +118,7 @@ abstract class TemporaryDownloadFeature(
                         val buffer = ByteArray(COPY_BUFFER_SIZE)
                         var bytesRead = input.read(buffer)
                         while (bytesRead >= 0) {
-                            currentCoroutineContext().ensureActive()
+                            coroutineContext.ensureActive()
                             output.write(buffer, 0, bytesRead)
                             bytesRead = input.read(buffer)
                         }

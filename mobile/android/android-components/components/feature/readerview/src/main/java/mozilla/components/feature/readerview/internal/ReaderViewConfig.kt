@@ -93,7 +93,11 @@ internal class ReaderViewConfig(
 
     private inline fun <reified T : Enum<T>> getEnumFromPrefs(key: String, default: T): T {
         val enumName = prefs.getString(key, default.name) ?: default.name
-        return enumValueOf(enumName)
+        return try {
+            enumValueOf(enumName)
+        } catch (_: IllegalArgumentException) {
+            default
+        }
     }
 
     private fun isNightMode(): Boolean {

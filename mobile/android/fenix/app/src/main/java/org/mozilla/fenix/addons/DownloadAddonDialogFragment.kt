@@ -85,6 +85,7 @@ class DownloadAddonDialogFragment : NoObscuredTouchesDialogFragment() {
             DownloadAddonDialogContent(
                 addonName = args.addonName,
                 addonImageUrl = args.addonImageUrl,
+                isPrivate = (activity as? org.mozilla.fenix.HomeActivity)?.browsingModeManager?.mode?.isPrivate == true,
                 onCancel = { cancelDownloadingAddon() },
             )
         }
@@ -109,6 +110,11 @@ class DownloadAddonDialogFragment : NoObscuredTouchesDialogFragment() {
         onCancelled?.invoke()
     }
 
+    override fun show(manager: androidx.fragment.app.FragmentManager, tag: String?) {
+        if (manager.isDestroyed) return
+        manager.beginTransaction().add(this, tag).commitAllowingStateLoss()
+    }
+
     @VisibleForTesting
     internal var overriddenTheme: Theme? = null
 }
@@ -117,6 +123,7 @@ class DownloadAddonDialogFragment : NoObscuredTouchesDialogFragment() {
 private fun DownloadAddonDialogContent(
     addonName: String?,
     addonImageUrl: String?,
+    isPrivate: Boolean = false,
     onCancel: () -> Unit,
 ) {
     Surface(
@@ -141,6 +148,7 @@ private fun DownloadAddonDialogContent(
                     AddonDetails(
                         addonName = addonName,
                         addonImageUrl = addonImageUrl,
+                        isPrivate = isPrivate,
                         modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static300),
                     )
 
@@ -190,6 +198,7 @@ private fun Header(
 private fun AddonDetails(
     addonName: String,
     addonImageUrl: String?,
+    isPrivate: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -206,6 +215,7 @@ private fun AddonDetails(
         Favicon(
             url = "",
             imageUrl = addonImageUrl,
+            isPrivate = isPrivate,
             size = FirefoxTheme.layout.size.static300,
         )
 

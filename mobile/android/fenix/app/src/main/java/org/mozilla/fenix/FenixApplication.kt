@@ -700,16 +700,17 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             WebExtensionSupport.initialize(
                 components.core.engine,
                 components.core.store,
-                onNewTabOverride = { _, engineSession, url, selected ->
+                onNewTabOverride = { webExtension, engineSession, url, selected ->
                     val shouldCreatePrivateSession =
                         components.core.store.state.selectedTab?.content?.private
                             ?: components.settings.openLinksInAPrivateTab
+                    val isPrivate = webExtension?.isAllowedInPrivateBrowsing() == true && shouldCreatePrivateSession
 
                     components.useCases.tabsUseCases.addTab(
                         url = url,
                         selectTab = selected,
                         engineSession = engineSession,
-                        private = shouldCreatePrivateSession,
+                        private = isPrivate,
                     )
                 },
                 onCloseTabOverride = { _, sessionId ->

@@ -83,6 +83,8 @@ window.addEventListener("pageshow", _event => {
 });
 
 window.addEventListener("pagehide", _event => {
-  port.disconnect();
-  port = null;
+  if (port) {
+    port.disconnect();
+    port = null;
+  }
 });

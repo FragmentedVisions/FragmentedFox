@@ -269,7 +269,7 @@ class RequiredPermissionsAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        return when (displayList[position]) {
+        return when (getItem(position)) {
             is RequiredPermissionsListItem.PermissionItem -> VIEW_HOLDER_TYPE_PERMISSION
             is RequiredPermissionsListItem.OptInPermissionItem -> VIEW_HOLDER_TYPE_OPT_IN_PERMISSION
             is RequiredPermissionsListItem.DomainItem -> VIEW_HOLDER_TYPE_PERMISSION_DOMAIN
@@ -330,7 +330,7 @@ class RequiredPermissionsAdapter(
     }
 
     override fun onBindViewHolder(viewHolder: ViewHolder, position: Int) {
-        when (val item = displayList[position]) {
+        when (val item = getItem(position)) {
             is RequiredPermissionsListItem.PermissionItem -> {
                 (viewHolder as PermissionViewHolder).bind(
                     item,
@@ -376,15 +376,7 @@ class RequiredPermissionsAdapter(
      * Function used in tests to verify the permissions.
      */
     fun getItemAtPosition(position: Int): RequiredPermissionsListItem {
-        return displayList[position]
-    }
-
-    /**
-     * Item count is based on the [displayList] size which will change if a user
-     * expands or shrinks the domain section
-     */
-    override fun getItemCount(): Int {
-        return displayList.size
+        return getItem(position)
     }
 
     /**

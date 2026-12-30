@@ -114,6 +114,8 @@ class ReaderViewFeature(
 
     override fun stop() {
         scope?.cancel()
+        scope = null
+        lastNotified = null
         controlsInteractor.stop()
     }
 
@@ -240,7 +242,7 @@ class ReaderViewFeature(
             engine,
             onSuccess = {
                 it.getMetadata()?.run {
-                    readerBaseUrl = baseUrl
+                    feature.get()?.readerBaseUrl = baseUrl
                 } ?: run {
                     Logger.error("ReaderView extension missing Metadata")
                 }
@@ -286,13 +288,17 @@ class ReaderViewFeature(
             super.onPortMessage(message, port)
 
             if (message is JSONObject) {
-                val baseUrl = message.getString(BASE_URL_RESPONSE_MESSAGE_KEY)
-                store.dispatch(ReaderAction.UpdateReaderBaseUrlAction(sessionId, baseUrl))
+                val baseUrl = message.optString(BASE_URL_RESPONSE_MESSAGE_KEY)
+                if (baseUrl.isNotEmpty()) {
+                    store.dispatch(ReaderAction.UpdateReaderBaseUrlAction(sessionId, baseUrl))
+                }
 
                 port.postMessage(createShowReaderMessage(config.get(), store.state.findTab(sessionId)?.readerState?.scrollY))
 
-                val activeUrl = message.getString(ACTIVE_URL_RESPONSE_MESSAGE_KEY)
-                store.dispatch(ReaderAction.UpdateReaderActiveUrlAction(sessionId, activeUrl))
+                val activeUrl = message.optString(ACTIVE_URL_RESPONSE_MESSAGE_KEY)
+                if (activeUrl.isNotEmpty()) {
+                    store.dispatch(ReaderAction.UpdateReaderActiveUrlAction(sessionId, activeUrl))
+                }
             }
         }
     }

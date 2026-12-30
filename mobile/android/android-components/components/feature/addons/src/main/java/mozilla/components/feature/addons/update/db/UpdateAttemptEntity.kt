@@ -71,7 +71,7 @@ internal fun AddonUpdater.UpdateAttempt.toEntity(): UpdateAttemptEntity {
     var errorTrace = ""
     if (status is Error) {
         message = this.status.message
-        errorTrace = this.status.exception.stackTrace.first().toString()
+        errorTrace = this.status.exception.stackTrace.firstOrNull()?.toString().orEmpty()
     }
     return UpdateAttemptEntity(addonId, date.time, status?.toDB() ?: -1, message, errorTrace)
 }

@@ -94,6 +94,7 @@ class BuiltInWebExtensionController(
             runtime.uninstallWebExtension(
                 extension,
                 onSuccess = {
+                    installedBuiltInExtensions.remove(extensionId)
                     logger.debug("Successfully uninstalled extension: ${extension.id}")
                     onSuccess()
                 },
@@ -164,7 +165,10 @@ class BuiltInWebExtensionController(
             installedBuiltInExtensions[extensionId]?.let { ext ->
                 val port = ext.getConnectedPort(name, session)
                 port?.postMessage(msg)
-                    ?: logger.error("No port with name $name connected for provided session. Message $msg not sent.")
+                    ?: logger.error(
+                        "No port with name $name connected for provided session. " +
+                            "Action '${msg.optString("action")}' not sent.",
+                    )
             }
         }
     }
@@ -182,7 +186,10 @@ class BuiltInWebExtensionController(
         installedBuiltInExtensions[extensionId]?.let { ext ->
             val port = ext.getConnectedPort(name)
             port?.postMessage(msg)
-                ?: logger.error("No port connected for provided extension. Message $msg not sent.")
+                ?: logger.error(
+                    "No port with name $name connected for provided extension. " +
+                        "Action '${msg.optString("action")}' not sent.",
+                )
         }
     }
 

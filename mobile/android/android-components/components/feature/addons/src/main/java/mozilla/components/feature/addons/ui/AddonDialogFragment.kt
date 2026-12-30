@@ -32,7 +32,8 @@ open class AddonDialogFragment : NoObscuredTouchesDialogFragment() {
         val icon =
             safeArguments.getParcelableCompat(KEY_ICON, Bitmap::class.java)
         if (icon != null) {
-            iconView.setImageDrawable(addon.icon?.toDrawable(iconView.resources))
+            iconView.clearColorFilter()
+            iconView.setImageDrawable(icon.toDrawable(iconView.resources))
         } else {
             safeArguments.putParcelable(KEY_ICON, addon.provideIcon())
             iconView.setIcon(addon)

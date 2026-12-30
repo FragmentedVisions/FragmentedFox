@@ -179,7 +179,7 @@
     <color name="neutral_normal_theme">@color/photonGrey30</color>
     <color name="neutral_faded_normal_theme">@color/photonGrey20</color>
     <color name="fill_link_from_clipboard_normal_theme">@color/photonInk20</color>
-    <color name="add_on_private_browsing_exterior_circle_background_normal_theme">@color/photonViolet70</color>
+    <color name="add_on_private_browsing_exterior_circle_background_normal_theme">@color/ffLavenderDeep</color>
     <color name="prompt_login_edit_text_cursor_color_normal_theme">@color/photonInk20</color>
     <color name="search_suggestion_indicator_icon_color_normal_theme">@color/photonGreen70</color>
     <color name="search_suggestion_indicator_icon_bookmark_color_normal_theme">@color/ffLavender</color>
@@ -226,6 +226,7 @@
 
     <!-- Reader View colors -->
     <color name="mozac_feature_readerview_text_color" tools:ignore="UnusedResources">@color/fx_mobile_on_surface</color>
+    <color name="mozac_feature_readerview_text_color_disabled" tools:ignore="UnusedResources">@color/fx_mobile_text_color_action_primary_disabled</color>
     <color name="mozac_feature_readerview_selected">@color/fx_mobile_primary</color>
 
     <!-- Share UI -->
@@ -259,6 +260,7 @@
     <!-- Add-ons colors -->
     <color name="mozac_feature_addons_messagebar_error_background_color" tools:ignore="UnusedResources">@color/fx_mobile_layer_color_critical</color>
     <color name="mozac_feature_addons_messagebar_warning_background_color" tools:ignore="UnusedResources">@color/fx_mobile_layer_color_warning</color>
+    <color name="mozac_feature_addons_text_color_accent" tools:ignore="UnusedResources">@color/fx_mobile_primary</color>
 
     <!-- Private Mode mask icon circle fill colors for mozac_ic_private_mode_circle_fill_stroke_20 -->
     <color name="mozac_ui_private_mode_circle_fill" tools:ignore="UnusedResources">@color/fx_mobile_icon_private</color>

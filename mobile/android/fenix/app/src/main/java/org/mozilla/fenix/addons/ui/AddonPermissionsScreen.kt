@@ -127,7 +127,7 @@ fun AddonPermissionsScreen(
                 items(
                     items = optionalPermissions,
                     key = {
-                        it.localizedName
+                        it.permission.name
                     },
                 ) { optionalPermission ->
 
@@ -199,7 +199,7 @@ fun AddonPermissionsScreen(
 
                 items(
                     items = optionalDataCollectionPermissions,
-                    key = { it.localizedName },
+                    key = { it.permission.name },
                 ) { optionalPermission ->
                     OptionalPermissionSwitch(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),

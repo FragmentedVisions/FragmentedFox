@@ -1371,7 +1371,13 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             webExtensionId = webExtensionState.id,
             webExtensionTitle = webExtensionState.name,
         )
-        navHost.navController.navigate(action)
+        try {
+            navHost.navController.navigate(action)
+        } catch (_: IllegalArgumentException) {
+            // Destination unreachable from current nav state.
+        } catch (_: IllegalStateException) {
+            // NavController not attached.
+        }
     }
 
     private fun openOptionsPage(activeOptionsPage: ActiveOptionsPage) {

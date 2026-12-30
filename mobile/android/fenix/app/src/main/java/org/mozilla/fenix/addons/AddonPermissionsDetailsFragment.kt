@@ -47,13 +47,17 @@ class AddonPermissionsDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ) = content {
+        val currentAddon = rememberSaveable {
+            mutableStateOf(args.addon)
+        }
+
         val optionalPermissions = rememberSaveable {
-            mutableStateOf(args.addon.translateOptionalPermissions(requireContext()))
+            mutableStateOf(currentAddon.value.translateOptionalPermissions(requireContext()))
         }
 
         val originPermissions = rememberSaveable {
             mutableStateOf(
-                args.addon.optionalOrigins
+                currentAddon.value.optionalOrigins
                     .map {
                         Addon.LocalizedPermission(it.name, it)
                     },
@@ -61,20 +65,21 @@ class AddonPermissionsDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
         }
 
         val optionalDataCollectionPermissions = rememberSaveable {
-            mutableStateOf(args.addon.translateOptionalDataCollectionPermissions(requireContext()))
+            mutableStateOf(currentAddon.value.translateOptionalDataCollectionPermissions(requireContext()))
         }
 
         // Note: Even if <all_urls> is in optionalPermissions of the extension manifest, it is found in
         // originPermissions of the Addon
         val allSitesHostPermissionsList = rememberSaveable {
             mutableStateOf(
-                args.addon.optionalOrigins.getAllSitesPermissionsList(),
+                currentAddon.value.optionalOrigins.getAllSitesPermissionsList(),
             )
         }
 
         // Update all of the mutable states when an addon is returned from updating permissions
         val onUpdatePermissionsSuccess: (Addon) -> Unit = { updatedAddon ->
             val currentContext = context
+            currentAddon.value = updatedAddon
             if (currentContext != null) {
                 optionalPermissions.value =
                     updatedAddon.translateOptionalPermissions(currentContext)
@@ -90,26 +95,27 @@ class AddonPermissionsDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
 
         FirefoxTheme {
             AddonPermissionsScreen(
-                permissions = args.addon.translatePermissions(requireContext()),
+                permissions = currentAddon.value.translatePermissions(requireContext()),
                 optionalPermissions = optionalPermissions.value,
                 originPermissions = originPermissions.value,
-                requiredDataCollectionPermissions = args.addon.translateRequiredDataCollectionPermissions(
+                requiredDataCollectionPermissions = currentAddon.value.translateRequiredDataCollectionPermissions(
                     requireContext(),
                 ),
-                hasNoneDataCollection = args.addon.requiredDataCollectionPermissions.size == 1 &&
-                        args.addon.requiredDataCollectionPermissions.contains("none"),
+                hasNoneDataCollection = currentAddon.value.requiredDataCollectionPermissions.size == 1 &&
+                    currentAddon.value.requiredDataCollectionPermissions.contains("none"),
                 optionalDataCollectionPermissions = optionalDataCollectionPermissions.value,
                 isAllSitesSwitchVisible = allSitesHostPermissionsList.value.isNotEmpty(),
-                isAllSitesEnabled = allSitesHostPermissionsList.value.getOrNull(0)?.granted
-                    ?: false,
+                isAllSitesEnabled = allSitesHostPermissionsList.value.isNotEmpty() &&
+                    allSitesHostPermissionsList.value.all { it.granted },
                 onAddOptionalPermissions = { permissionRequest ->
-                    addOptionalPermissions(permissionRequest, onUpdatePermissionsSuccess)
+                    addOptionalPermissions(currentAddon.value, permissionRequest, onUpdatePermissionsSuccess)
                 },
                 onRemoveOptionalPermissions = { permissionRequest ->
-                    removeOptionalPermission(permissionRequest, onUpdatePermissionsSuccess)
+                    removeOptionalPermission(currentAddon.value, permissionRequest, onUpdatePermissionsSuccess)
                 },
                 onAddAllSitesPermissions = {
                     addOptionalPermissions(
+                        currentAddon.value,
                         AddonPermissionsUpdateRequest(
                             originPermissions = allSitesHostPermissionsList.value.map { it.name },
                         ),
@@ -118,6 +124,7 @@ class AddonPermissionsDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                 },
                 onRemoveAllSitesPermissions = {
                     removeOptionalPermission(
+                        currentAddon.value,
                         AddonPermissionsUpdateRequest(
                             originPermissions = allSitesHostPermissionsList.value.map { it.name },
                         ),
@@ -138,11 +145,12 @@ class AddonPermissionsDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
     )
 
     private fun addOptionalPermissions(
+        addon: Addon,
         addPermissionsRequest: AddonPermissionsUpdateRequest,
         onUpdatePermissionsSuccess: (Addon) -> Unit,
     ) {
         requireContext().components.addonManager.addOptionalPermission(
-            args.addon,
+            addon,
             addPermissionsRequest.optionalPermissions,
             addPermissionsRequest.originPermissions,
             addPermissionsRequest.dataCollectionPermissions,
@@ -156,11 +164,12 @@ class AddonPermissionsDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
     }
 
     private fun removeOptionalPermission(
+        addon: Addon,
         removePermissionsRequest: AddonPermissionsUpdateRequest,
         onUpdatePermissionsSuccess: (Addon) -> Unit,
     ) {
         requireContext().components.addonManager.removeOptionalPermission(
-            args.addon,
+            addon,
             removePermissionsRequest.optionalPermissions,
             removePermissionsRequest.originPermissions,
             removePermissionsRequest.dataCollectionPermissions,

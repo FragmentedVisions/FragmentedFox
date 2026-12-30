@@ -47,6 +47,9 @@ class ReaderView {
     let result = new Readability(doc, {
       classesToPreserve: preservedClasses,
     }).parse();
+    if (!result) {
+      throw new Error("Readerability parse returned null");
+    }
     result.language = doc.documentElement.lang;
     document.title = result.title;
 
@@ -296,6 +299,15 @@ function fetchDocument(url) {
   });
 }
 
+function isSupportedArticleUrl(rawUrl) {
+  try {
+    let parsed = new URL(rawUrl);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch (e) {
+    return false;
+  }
+}
+
 function getPreparedDocument(id, url) {
   return new Promise((resolve, reject) => {
     browser.runtime
@@ -308,7 +320,8 @@ function getPreparedDocument(id, url) {
         } else {
           reject();
         }
-      });
+      })
+      .catch(reject);
   });
 }
 
@@ -321,6 +334,11 @@ function connectNativePort() {
   let articleUrl = url.searchParams.get("url");
   let id = url.searchParams.get("id");
   let baseUrl = browser.runtime.getURL("/");
+
+  if (!articleUrl || !isSupportedArticleUrl(articleUrl)) {
+    console.error("Unsupported reader view article URL");
+    return;
+  }
 
   let port = browser.runtime.connectNative("mozacReaderviewActive");
   port.onMessage.addListener(message => {

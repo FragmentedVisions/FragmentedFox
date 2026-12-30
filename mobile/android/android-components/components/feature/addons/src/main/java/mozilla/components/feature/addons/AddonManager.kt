@@ -13,6 +13,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.awaitAll
@@ -66,7 +67,7 @@ class AddonManager(
     internal val pendingAddonActions = newSetFromMap(ConcurrentHashMap<CompletableDeferred<Unit>, Boolean>())
 
     @VisibleForTesting
-    internal val iconLoadingScope = CoroutineScope(Dispatchers.IO)
+    internal val iconLoadingScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     // Acts as an in-memory cache for the fetched addon's icons.
     @VisibleForTesting
@@ -233,6 +234,7 @@ class AddonManager(
         runtime.uninstallWebExtension(
             extension,
             onSuccess = {
+                iconsCache.remove(addon.id)
                 addonUpdater.unregisterForFutureUpdates(addon.id)
                 completePendingAddonAction(pendingAction)
                 onSuccess()
@@ -471,6 +473,7 @@ class AddonManager(
             val status = if (updatedExtension == null) {
                 Status.NoUpdateAvailable
             } else {
+                iconsCache.remove(id)
                 WebExtensionSupport.markExtensionAsUpdated(store, updatedExtension)
                 Status.SuccessfullyUpdated
             }
@@ -541,14 +544,21 @@ class AddonManager(
     }
 
     @VisibleForTesting
+    @Suppress("TooGenericExceptionCaught")
     internal fun tryLoadIconInBackground(extension: WebExtension) {
         logger.info("Trying to load icon for extension ${extension.id} in background")
         iconLoadingScope.launch {
-            withContext(getIconDispatcher()) {
-                extension.loadIcon(ADDON_ICON_SIZE)
-            }?.also {
-                logger.info("Icon for extension ${extension.id} loaded in background successfully")
-                iconsCache[extension.id] = it
+            try {
+                withContext(getIconDispatcher()) {
+                    extension.loadIcon(ADDON_ICON_SIZE)
+                }?.also {
+                    logger.info("Icon for extension ${extension.id} loaded in background successfully")
+                    iconsCache[extension.id] = it
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.warn("Failed to load icon for extension ${extension.id} in background", e)
             }
         }
     }

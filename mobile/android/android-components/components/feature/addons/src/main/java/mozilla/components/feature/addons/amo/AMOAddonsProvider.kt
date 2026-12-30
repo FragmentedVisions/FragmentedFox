@@ -7,12 +7,14 @@ package mozilla.components.feature.addons.amo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.util.AtomicFile
 import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
@@ -82,7 +84,7 @@ class AMOAddonsProvider(
 
     private val diskCacheLock = Any()
 
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     // Acts as an in-memory cache for the fetched addon's icons.
     @VisibleForTesting
@@ -154,16 +156,17 @@ class AMOAddonsProvider(
         id: String,
         readTimeoutInSeconds: Long?,
         language: String?,
-    ): Addon? {
+    ): Addon? = withContext(ioDispatcher) {
         val langParam = when (!language.isNullOrEmpty()) {
-            true -> "&lang=$language"
+            true -> "&lang=${Uri.encode(language)}"
             else -> ""
         }
 
-        return client.fetch(
+        client.fetch(
             Request(
-                url = "$serverURL/$API_VERSION/addons/search/?guid=$id$langParam",
+                url = "$serverURL/$API_VERSION/addons/search/?guid=${Uri.encode(id)}$langParam",
                 readTimeout = Pair(readTimeoutInSeconds ?: DEFAULT_READ_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS),
+                conservative = true,
             ),
         ).use { response ->
             if (response.isSuccess) {
@@ -189,14 +192,15 @@ class AMOAddonsProvider(
         language: String?,
     ): List<Addon> = withContext(ioDispatcher) {
         val langParam = if (!language.isNullOrEmpty()) {
-            "&lang=$language"
+            "&lang=${Uri.encode(language)}"
         } else {
             ""
         }
         client.fetch(
             Request(
                 // NB: The trailing slash after addons is important to prevent a redirect and additional request
-                url = "$serverURL/$API_VERSION/accounts/account/$collectionUser/collections/$collectionName/addons/" +
+                url = "$serverURL/$API_VERSION/accounts/account/${Uri.encode(collectionUser)}" +
+                    "/collections/${Uri.encode(collectionName)}/addons/" +
                     "?page_size=$PAGE_SIZE" +
                     "&sort=${sortOption.value}" +
                     langParam,
@@ -304,16 +308,18 @@ class AMOAddonsProvider(
      */
     @VisibleForTesting
     internal fun deleteUnusedCacheFiles(language: String?) {
-        val currentCacheFileName = getBaseCacheFile(context, language, useFallbackFile = true).name
+        synchronized(diskCacheLock) {
+            val currentCacheFileName = getBaseCacheFile(context, language, useFallbackFile = true).name
 
-        context.filesDir
-            .listFiles { _, s ->
-                s.startsWith(COLLECTION_FILE_NAME_PREFIX) && s != currentCacheFileName
-            }
-            ?.forEach {
-                logger.debug("Deleting unused collection cache: " + it.name)
-                it.delete()
-            }
+            context.filesDir
+                .listFiles { _, s ->
+                    s.startsWith(COLLECTION_FILE_NAME_PREFIX) && s != currentCacheFileName
+                }
+                ?.forEach {
+                    logger.debug("Deleting unused collection cache: " + it.name)
+                    it.delete()
+                }
+        }
     }
 
     @VisibleForTesting
@@ -342,7 +348,7 @@ class AMOAddonsProvider(
             // In situations, where users change languages and we can't retrieve the new one,
             // we always want to fallback to the previous localized file.
             // Try to find first available localized file.
-            val regex = Regex(REGEX_FILE_NAMES.format(getCollectionName()))
+            val regex = Regex(REGEX_FILE_NAMES.format(Regex.escape(getCollectionName())))
             val fallbackFile = context.filesDir.listFiles()?.find { it.name.matches(regex) }
 
             if (fallbackFile?.exists() == true) {
@@ -518,11 +524,14 @@ internal fun JSONObject.getSafeTranslations(valueKey: String, language: String?)
     // 1) A string with only one language, when we provide a language parameter.
     // 2) An object containing all the languages available when a language parameter is NOT present.
     // For this reason, we have to be specific about how we parse the JSON.
-    return if (get(valueKey) is String) {
+    val value = opt(valueKey)
+    return if (value is String) {
         val safeLanguage = (language ?: Addon.DEFAULT_LOCALE).lowercase(Locale.ROOT)
-        mapOf(safeLanguage to getSafeString(valueKey))
-    } else {
+        mapOf(safeLanguage to value)
+    } else if (value is JSONObject) {
         getSafeMap(valueKey)
+    } else {
+        emptyMap()
     }
 }
 

@@ -28,6 +28,7 @@ class DefaultReaderModeController(
     private val readerViewControlsBar: View,
     private val isPrivate: Boolean = false,
     private val onReaderModeChanged: () -> Unit = {},
+    private val isPrivateProvider: () -> Boolean = { isPrivate },
 ) : ReaderModeController {
 
     @VisibleForTesting
@@ -58,11 +59,13 @@ class DefaultReaderModeController(
     }
 
     override fun showControls() {
-        readerViewFeature.withFeature { it.showControls() }
-        if (isPrivate) {
-            // We need to update styles for private mode programmatically for now:
-            // https://github.com/mozilla-mobile/android-components/issues/3400
-            themeReaderViewControlsForPrivateMode(readerViewControlsBar)
+        readerViewFeature.withFeature {
+            it.showControls()
+            if (isPrivateProvider()) {
+                // We need to update styles for private mode programmatically for now:
+                // https://github.com/mozilla-mobile/android-components/issues/3400
+                themeReaderViewControlsForPrivateMode(readerViewControlsBar)
+            }
         }
     }
 
@@ -70,7 +73,7 @@ class DefaultReaderModeController(
         listOf(
             readerviewR.id.mozac_feature_readerview_font_size_decrease,
             readerviewR.id.mozac_feature_readerview_font_size_increase,
-        ).map {
+        ).mapNotNull {
             findViewById<Button>(it)
         }.forEach {
             it.setTextColor(privateButtonColor)
@@ -79,7 +82,7 @@ class DefaultReaderModeController(
         listOf(
             readerviewR.id.mozac_feature_readerview_font_serif,
             readerviewR.id.mozac_feature_readerview_font_sans_serif,
-        ).map {
+        ).mapNotNull {
             findViewById<RadioButton>(it)
         }.forEach {
             it.setTextColor(privateRadioButtonColor)

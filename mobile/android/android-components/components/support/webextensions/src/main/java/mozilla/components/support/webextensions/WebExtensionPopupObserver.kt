@@ -33,7 +33,9 @@ class WebExtensionPopupObserver(
 
     override fun start() {
         popupScope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
-            flow.distinctUntilChangedBy { it.extensions }
+            flow.distinctUntilChangedBy { state ->
+                state.extensions.mapValues { entry -> entry.value.popupSession }
+            }
                 .map { it.extensions.filterValues { extension -> extension.popupSession != null } }
                 .distinctUntilChanged()
                 .collect { extensionStates ->

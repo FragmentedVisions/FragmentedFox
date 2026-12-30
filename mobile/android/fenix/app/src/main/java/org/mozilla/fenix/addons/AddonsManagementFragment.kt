@@ -69,6 +69,8 @@ class AddonsManagementFragment : Fragment(R.layout.fragment_add_ons_management),
         binding = null
     }
 
+    private var isInstallInProgress = false
+
     @Suppress("CognitiveComplexMethod")
     private fun bindRecyclerView() {
         val managementView = AddonsManagementView(
@@ -83,11 +85,12 @@ class AddonsManagementFragment : Fragment(R.layout.fragment_add_ons_management),
         val recyclerView = binding?.addOnsList
         recyclerView?.layoutManager = LinearLayoutManager(requireContext())
         val shouldRefresh = adapter != null
+        val addonManager = provideAddonManager()
 
-        lifecycleScope.launch(IO) {
+        viewLifecycleOwner.lifecycleScope.launch(IO) {
             try {
-                addons = requireContext().components.addonManager.getAddons()
-                lifecycleScope.launch(Dispatchers.Main) {
+                addons = addonManager.getAddons()
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
                     runIfFragmentIsAttached {
                         if (!shouldRefresh) {
                             adapter = AddonsManagerAdapter(
@@ -130,7 +133,7 @@ class AddonsManagementFragment : Fragment(R.layout.fragment_add_ons_management),
                     }
                 }
             } catch (e: AddonManagerException) {
-                lifecycleScope.launch(Dispatchers.Main) {
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
                     runIfFragmentIsAttached {
                         binding?.let {
                             showSnackBar(
@@ -168,6 +171,8 @@ class AddonsManagementFragment : Fragment(R.layout.fragment_add_ons_management),
     }
 
     internal fun installAddon(addon: Addon) {
+        if (isInstallInProgress) return
+        isInstallInProgress = true
         binding?.addonProgressOverlay?.overlayCardView?.visibility = View.VISIBLE
 
         if (requireComponents.appStore.state.mode.isPrivate) {
@@ -183,20 +188,23 @@ class AddonsManagementFragment : Fragment(R.layout.fragment_add_ons_management),
             url = addon.downloadUrl,
             installationMethod = InstallationMethod.MANAGER,
             onSuccess = {
+                isInstallInProgress = false
                 runIfFragmentIsAttached {
                     adapter?.updateAddon(it)
                     binding?.addonProgressOverlay?.overlayCardView?.visibility = View.GONE
                 }
             },
             onError = { _ ->
+                isInstallInProgress = false
                 binding?.addonProgressOverlay?.overlayCardView?.visibility = View.GONE
             },
         )
         binding?.addonProgressOverlay?.cancelButton?.setOnClickListener {
-            lifecycleScope.launch(Dispatchers.Main) {
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
                 val safeBinding = binding
                 // Hide the installation progress overlay once cancellation is successful.
                 if (installOperation.cancel().await()) {
+                    isInstallInProgress = false
                     safeBinding?.addonProgressOverlay?.overlayCardView?.visibility = View.GONE
                 }
             }

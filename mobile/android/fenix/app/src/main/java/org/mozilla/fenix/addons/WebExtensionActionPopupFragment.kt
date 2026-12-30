@@ -78,11 +78,12 @@ class WebExtensionActionPopupFragment : AddonPopupBaseFragment(), EngineSession.
                     val popupSession = extState.popupSession
                     if (popupSession != null) {
                         initializeSession(popupSession)
+                        initializeFeatures(view)
                         binding.addonSettingsEngineView.render(popupSession)
                         popupSession.register(this)
                         consumePopupSession()
                         engineSession = popupSession
-                    } else if (sessionConsumed) {
+                    } else if (sessionConsumed && engineSession == null) {
                         // In case we can't retrieve the popup session lets close the fragment,
                         // this can happen when Android recreates the activity.
                         findNavController().popBackStack()

@@ -5,6 +5,7 @@
 package org.mozilla.fenix.addons
 
 import android.content.Context
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import mozilla.components.concept.engine.webextension.InstallationMethod
 import mozilla.components.feature.addons.AddonManager
@@ -22,18 +23,29 @@ class DefaultExtensionsPrompt(
     private val addonManager: AddonManager,
 ) {
     private val logger = Logger("DefaultExtensionsPrompt")
+    private var activeDialog: AlertDialog? = null
 
     fun showIfNeeded() {
-        if (settings.hasSeenDefaultExtensionsPrompt) {
+        if (settings.hasSeenDefaultExtensionsPrompt || activeDialog?.isShowing == true) {
             return
         }
-        MaterialAlertDialogBuilder(context)
+        activeDialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.default_extensions_title)
             .setMessage(R.string.default_extensions_message)
-            .setPositiveButton(R.string.default_extensions_install) { _, _ -> install() }
-            .setNegativeButton(R.string.default_extensions_not_now, null)
+            .setPositiveButton(R.string.default_extensions_install) { _, _ ->
+                settings.hasSeenDefaultExtensionsPrompt = true
+                install()
+            }
+            .setNegativeButton(R.string.default_extensions_not_now) { _, _ ->
+                settings.hasSeenDefaultExtensionsPrompt = true
+            }
+            .setOnCancelListener {
+                settings.hasSeenDefaultExtensionsPrompt = true
+            }
+            .setOnDismissListener {
+                activeDialog = null
+            }
             .show()
-        settings.hasSeenDefaultExtensionsPrompt = true
     }
 
     private fun install(index: Int = 0) {

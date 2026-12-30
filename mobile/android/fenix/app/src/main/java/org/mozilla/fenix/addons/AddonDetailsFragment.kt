@@ -34,7 +34,7 @@ class AddonDetailsFragment :
     AddonDetailsInteractor,
     SystemInsetsPaddedFragment {
 
-    private val updateAttemptStorage by lazy { UpdateAttemptStorage(requireContext()) }
+    private val updateAttemptStorage by lazy { UpdateAttemptStorage(requireContext().applicationContext) }
     private val args by navArgs<AddonDetailsFragmentArgs>()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

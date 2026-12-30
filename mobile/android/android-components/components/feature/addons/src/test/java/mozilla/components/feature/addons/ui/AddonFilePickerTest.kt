@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.concept.engine.webextension.InstallationMethod
 import mozilla.components.feature.addons.Addon
@@ -125,7 +126,7 @@ class AddonFilePickerTest {
 
         onSuccessCallbackCapture.value.invoke(mock())
 
-        verify(filePicker).removeTemporaryFile(uri)
+        verify(filePicker).removeTemporaryFile("file:///data/data/XPIs/addon.xpi".toUri())
     }
 
     @Test
@@ -146,6 +147,6 @@ class AddonFilePickerTest {
 
         onErrorCapture.value.invoke(mock())
 
-        verify(filePicker).removeTemporaryFile(uri)
+        verify(filePicker).removeTemporaryFile("file:///data/data/XPIs/addon.xpi".toUri())
     }
 }

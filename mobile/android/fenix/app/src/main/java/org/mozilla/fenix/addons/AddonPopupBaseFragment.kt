@@ -87,6 +87,13 @@ abstract class AddonPopupBaseFragment :
     @Suppress("DEPRECATION", "LongMethod")
     // https://github.com/mozilla-mobile/fenix/issues/19920
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        initializeFeatures(view)
+    }
+
+    protected fun initializeFeatures(view: View) {
+        if (promptsFeature.get() != null || downloadsFeature.get() != null) {
+            return
+        }
         session?.let {
             promptsFeature.set(
                 feature = PromptFeature(
@@ -271,9 +278,11 @@ abstract class AddonPopupBaseFragment :
 
     override fun onDestroyView() {
         engineSession?.close()
+        engineSession = null
         session?.let {
             requireComponents.core.store.dispatch(CustomTabListAction.RemoveCustomTabAction(it.id))
         }
+        session = null
         super.onDestroyView()
     }
 
@@ -321,9 +330,11 @@ abstract class AddonPopupBaseFragment :
     }
 
     protected fun initializeSession(fromEngineSession: EngineSession? = null) {
-        engineSession = fromEngineSession ?: requireComponents.core.engine.createSession()
+        val isPrivate = requireComponents.appStore.state.mode.isPrivate
+        engineSession = fromEngineSession ?: requireComponents.core.engine.createSession(private = isPrivate)
         session = createCustomTab(
             url = "",
+            private = isPrivate,
             source = SessionState.Source.Internal.CustomTab,
         ).copy(engineState = EngineState(engineSession))
         requireComponents.core.store.dispatch(CustomTabListAction.AddCustomTabAction(session as CustomTabSessionState))

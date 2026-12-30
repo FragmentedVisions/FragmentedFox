@@ -500,6 +500,7 @@ abstract class BaseBrowserFragment :
             binding.readerViewControlsBar,
             isPrivate = appStore.state.mode.isPrivate,
             onReaderModeChanged = { activity.finishActionMode() },
+            isPrivateProvider = { appStore.state.mode.isPrivate },
         )
         _findInPageLauncher = {
             launchFindInPageFeature(view, store)

@@ -5,6 +5,7 @@
 package mozilla.components.lib.ai.controls
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import mozilla.components.support.base.log.logger.Logger
 
 /**
  * A storage API for features that can be controlled by the global AI toggle.
@@ -56,14 +56,13 @@ fun AIFeatureBlockStorage.Companion.dataStore(context: Context): AIFeatureBlockS
 internal class DataStoreBackedAIFeatureBlockStorage(
     private val dataStore: DataStore<Preferences>,
 ) : AIFeatureBlockStorage {
-    private val logger = Logger("AIFeatureBlockStorage")
     private val isBlockedKey = booleanPreferencesKey("is_blocked_key")
 
     override val isBlocked: Flow<Boolean>
         get() = dataStore.data
             .catch { exception ->
                 if (exception is IOException) {
-                    logger.error("Error reading AI feature block preferences", exception)
+                    Log.e(LOG_TAG, "Error reading AI feature block preferences", exception)
                     emit(emptyPreferences())
                 } else {
                     throw exception
@@ -81,10 +80,12 @@ internal class DataStoreBackedAIFeatureBlockStorage(
                 }
             }
         } catch (exception: IOException) {
-            logger.error("Error writing AI feature block preferences", exception)
+            Log.e(LOG_TAG, "Error writing AI feature block preferences", exception)
         }
     }
 }
+
+private const val LOG_TAG = "AIFeatureBlockStorage"
 
 private val Context.dataStore by preferencesDataStore(
     name = "ai_feature_block_storage",

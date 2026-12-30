@@ -6,7 +6,10 @@
     "firefox-settings-attachments.cdn.mozilla.net",
     "content-signature-2.cdn.mozilla.net",
     "safebrowsing.googleapis.com",
-    "duckduckgo.com"
+    "duckduckgo.com",
+    "site.api.espn.com",
+    "api.open-meteo.com",
+    "geocoding-api.open-meteo.com"
   ],
   "forbidden": [
     "mozilla.org",

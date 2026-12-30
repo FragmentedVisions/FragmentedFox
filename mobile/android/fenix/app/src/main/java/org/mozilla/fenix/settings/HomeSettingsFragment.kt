@@ -65,32 +65,12 @@ class HomeSettingsFragment : SettingsCardPreferenceFragment() {
     }
 
     private fun setupPreferences() {
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_top_sites).apply {
-            isChecked = fenixSettings.showTopSitesFeature
-            onPreferenceChangeListener = createMetricPreferenceChangeListener("most_visited_sites")
-        }
-
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_privacy_report).apply {
             isChecked = fenixSettings.showPrivacyReportFeature
             onPreferenceChangeListener = createMetricPreferenceChangeListener(
                 metricKey = getString(R.string.pref_key_privacy_report_metric),
                 recordEventsToggle = true,
             )
-        }
-
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_recent_tabs).apply {
-            isChecked = fenixSettings.showRecentTabsFeature
-            onPreferenceChangeListener = createMetricPreferenceChangeListener("jump_back_in")
-        }
-
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_customization_bookmarks).apply {
-            isChecked = fenixSettings.showBookmarksHomeFeature
-            onPreferenceChangeListener = createMetricPreferenceChangeListener("bookmarks")
-        }
-
-        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_history_metadata_feature).apply {
-            isChecked = fenixSettings.historyMetadataUIFeature
-            onPreferenceChangeListener = createMetricPreferenceChangeListener("recently_visited")
         }
 
         setupOpeningScreenPreferences()

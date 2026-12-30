@@ -307,6 +307,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 migratePrivateTabUseCase = components.useCases.tabsUseCases.migratePrivateTabUseCase,
                                 materialAlertDialogBuilder = MaterialAlertDialogBuilder(context),
                                 topSitesMaxLimit = components.settings.topSitesMaxLimit,
+                                homeDashboardStorage = components.core.homeDashboardStorage,
                                 onDeleteAndQuit = {
                                     activity?.let { activity ->
                                         val controller = deleteBrowsingDataController
@@ -749,7 +750,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                             externalAppName = appLinksRedirect?.appName ?: "",
                                             isOpenInAppMenuHighlighted = isOpenInAppMenuHighlighted,
                                             translationInfo = translationInfo,
-                                            showShortcuts = settings.showTopSitesFeature,
+                                            showShortcuts = !isPrivate,
                                             isAndroidAutomotiveAvailable = context.isAndroidAutomotiveAvailable(),
                                             onShortcutsMenuClick = {
                                                 if (!isPinned) {

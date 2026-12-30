@@ -1219,7 +1219,29 @@ private fun BookmarkListItemMenu(
     bookmark: BookmarkItem.Bookmark,
     store: BookmarksStore,
 ) {
+    val dashboardStorage = components.core.homeDashboardStorage
+    val isPinnedOnHome = dashboardStorage.isPinned(bookmark.url)
     val menuItems = listOf(
+        MenuItem.TextItem(
+            text = Text.Resource(
+                if (isPinnedOnHome) {
+                    R.string.browser_menu_remove_from_shortcuts
+                } else {
+                    R.string.browser_menu_add_to_shortcuts
+                },
+            ),
+            onClick = {
+                if (isPinnedOnHome) {
+                    dashboardStorage.unpinAppByUrl(bookmark.url)
+                } else {
+                    dashboardStorage.pinApp(
+                        title = bookmark.title,
+                        url = bookmark.url,
+                    )
+                }
+                onDismissRequest()
+            },
+        ),
         MenuItem.TextItem(
             text = Text.Resource(R.string.bookmark_menu_select_button),
             onClick = { store.dispatch(BookmarksListMenuAction.Bookmark.SelectClicked(bookmark)) },

@@ -2568,9 +2568,9 @@
     <!-- label shown when there are not site exceptions to show in the site exception settings -->
     <string name="no_site_exceptions">No site exceptions</string>
     <!-- Browser menu button that adds a shortcut to the home fragment -->
-    <string name="browser_menu_add_to_shortcuts">Add to shortcuts</string>
+    <string name="browser_menu_add_to_shortcuts">Pin to Browser Home</string>
     <!-- Browser menu button that removes a shortcut from the home fragment -->
-    <string name="browser_menu_remove_from_shortcuts">Remove from shortcuts</string>
+    <string name="browser_menu_remove_from_shortcuts">Remove from Browser Home</string>
     <!-- text shown before the issuer name to indicate who its verified by, %1$s is the name of
      the certificate authority that verified the ticket-->
     <string name="certificate_info_verified_by">Verified By: %1$s </string>
@@ -3271,5 +3271,63 @@
     <string name="settings_search_no_results_message">Maybe try a different search?</string>
     <!-- Content Description for the button to open Settings Search (to search through settings). -->
     <string name="settings_search_button_content_description">Settings search button</string>
+
+    <!-- Native Browser Home Dashboard -->
+    <string name="home_dashboard_pinned_apps_title">Pinned</string>
+    <string name="home_dashboard_empty_apps_subtitle">Pin favorite websites or bookmarks like apps on your home screen.</string>
+    <string name="home_dashboard_widgets_title">Widgets</string>
+    <string name="home_dashboard_empty_widgets_subtitle">Add live cards for your teams, local weather, or feeds.</string>
+    <string name="home_dashboard_add_app_title">Pin to Home</string>
+    <string name="home_dashboard_edit_app_title">Edit pinned app</string>
+    <string name="home_dashboard_tab_website">Website</string>
+    <string name="home_dashboard_tab_bookmarks">Bookmarks</string>
+    <string name="home_dashboard_field_title">Title</string>
+    <string name="home_dashboard_field_url">URL</string>
+    <string name="home_dashboard_invalid_url">Enter a valid http or https URL.</string>
+    <string name="home_dashboard_search_bookmarks">Filter bookmarks</string>
+    <string name="home_dashboard_no_bookmarks">No matching bookmarks found.</string>
+    <string name="home_dashboard_add_widget_title">Add widget</string>
+    <string name="home_dashboard_widget_sports">Sports</string>
+    <string name="home_dashboard_widget_weather">Weather</string>
+    <string name="home_dashboard_widget_rss">RSS Feed</string>
+    <string name="home_dashboard_search_team_hint">Search team (e.g. Chicago Bulls)</string>
+    <string name="home_dashboard_search_city_hint">Search city</string>
+    <string name="home_dashboard_search_action">Search</string>
+    <string name="home_dashboard_no_cities">No matching cities found.</string>
+    <string name="home_dashboard_rss_url_label">Website or feed URL</string>
+    <string name="home_dashboard_rss_title_optional">Title (optional)</string>
+    <string name="home_dashboard_rss_checking">Checking feed...</string>
+    <string name="home_dashboard_rss_not_found">No valid RSS or Atom feed found at that URL.</string>
+    <string name="home_dashboard_rss_empty">No recent articles found.</string>
+    <string name="home_dashboard_add">Add</string>
+    <string name="home_dashboard_save">Save</string>
+    <string name="home_dashboard_cancel">Cancel</string>
+    <string name="home_dashboard_edit">Edit</string>
+    <string name="home_dashboard_remove">Remove</string>
+    <string name="home_dashboard_refresh">Refresh</string>
+    <string name="home_dashboard_retry">Retry</string>
+    <string name="home_dashboard_loading">Updating...</string>
+    <string name="home_dashboard_widget_load_error">Could not load live data.</string>
+    <string name="home_dashboard_widget_options">Widget options</string>
+    <string name="home_dashboard_move_left">Move left</string>
+    <string name="home_dashboard_move_right">Move right</string>
+    <string name="home_dashboard_move_up">Move up</string>
+    <string name="home_dashboard_move_down">Move down</string>
+    <string name="home_dashboard_sports_live">LIVE</string>
+    <string name="home_dashboard_sports_final">FINAL</string>
+    <string name="home_dashboard_sports_no_game">No upcoming game scheduled.</string>
+    <string name="home_dashboard_weather_switch_c">Switch to Celsius</string>
+    <string name="home_dashboard_weather_switch_f">Switch to Fahrenheit</string>
+    <string name="home_dashboard_weather_hilo_wind">H: %1$d°  L: %2$d°  -  Feels %3$d°  -  %4$d %5$s</string>
+    <string name="home_dashboard_weather_clear">Clear</string>
+    <string name="home_dashboard_weather_partly_cloudy">Partly cloudy</string>
+    <string name="home_dashboard_weather_cloudy">Cloudy</string>
+    <string name="home_dashboard_weather_fog">Fog</string>
+    <string name="home_dashboard_weather_drizzle">Drizzle</string>
+    <string name="home_dashboard_weather_rain">Rain</string>
+    <string name="home_dashboard_weather_snow">Snow</string>
+    <string name="home_dashboard_weather_showers">Showers</string>
+    <string name="home_dashboard_weather_thunderstorm">Thunderstorm</string>
+    <string name="home_dashboard_weather_unknown">Conditions</string>
 
 </resources>

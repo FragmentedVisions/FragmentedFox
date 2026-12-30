@@ -99,6 +99,8 @@ import org.mozilla.fenix.gecko.GeckoProvider
 import org.mozilla.fenix.historymetadata.DefaultHistoryMetadataService
 import org.mozilla.fenix.historymetadata.HistoryMetadataMiddleware
 import org.mozilla.fenix.historymetadata.HistoryMetadataService
+import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
+import org.mozilla.fenix.home.dashboard.HomeWidgetFetcher
 import org.mozilla.fenix.media.MediaSessionService
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.perf.StrictModeManager
@@ -217,6 +219,14 @@ class Core(
             context,
             geckoRuntime,
         )
+    }
+
+    val homeDashboardStorage: HomeDashboardStorage by lazyMonitored {
+        HomeDashboardStorage(context.applicationContext)
+    }
+
+    val homeWidgetFetcher: HomeWidgetFetcher by lazyMonitored {
+        HomeWidgetFetcher(client)
     }
 
     val fileUploadsDirCleaner: FileUploadsDirCleaner by lazyMonitored {

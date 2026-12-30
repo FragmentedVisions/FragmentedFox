@@ -39,6 +39,7 @@ import org.mozilla.fenix.components.menu.store.BookmarkState
 import org.mozilla.fenix.components.menu.store.MenuAction
 import org.mozilla.fenix.components.menu.store.MenuState
 import org.mozilla.fenix.components.metrics.MetricsUtils
+import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -93,6 +94,7 @@ class MenuDialogMiddleware(
     private val onSendPendingIntentWithUrl: (intent: PendingIntent, url: String?) -> Unit,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val scope: CoroutineScope = CoroutineScope(mainDispatcher + SupervisorJob()),
+    private val homeDashboardStorage: HomeDashboardStorage? = null,
 ) : Middleware<MenuState, MenuAction> {
 
     private val logger = Logger("MenuDialogMiddleware")
@@ -164,8 +166,12 @@ class MenuDialogMiddleware(
         store: Store<MenuState, MenuAction>,
     ) {
         val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return
-        pinnedSiteStorage.getPinnedSites()
-            .firstOrNull { it.url == url } ?: return
+        val isPinned = if (homeDashboardStorage != null) {
+            homeDashboardStorage.isPinned(url)
+        } else {
+            pinnedSiteStorage.getPinnedSites().any { it.url == url }
+        }
+        if (!isPinned) return
 
         store.dispatch(
             MenuAction.UpdatePinnedState(
@@ -240,6 +246,21 @@ class MenuDialogMiddleware(
             return@launch
         }
 
+        val selectedTab = browserMenuState.selectedTab
+        val url = selectedTab.getUrl() ?: return@launch
+
+        if (homeDashboardStorage != null) {
+            homeDashboardStorage.pinApp(
+                title = selectedTab.content.title,
+                url = url,
+            )
+            appStore.dispatch(
+                AppAction.ShortcutAction.ShortcutAdded,
+            )
+            onDismiss()
+            return@launch
+        }
+
         val numPinnedSites = pinnedSiteStorage.getPinnedSites()
             .filter { it is TopSite.Default || it is TopSite.Pinned }.size
 
@@ -260,9 +281,6 @@ class MenuDialogMiddleware(
 
             return@launch
         }
-
-        val selectedTab = browserMenuState.selectedTab
-        val url = selectedTab.getUrl() ?: return@launch
 
         addPinnedSiteUseCase(
             title = selectedTab.content.title,
@@ -287,6 +305,13 @@ class MenuDialogMiddleware(
 
         val selectedTab = browserMenuState.selectedTab
         val url = selectedTab.getUrl() ?: return@launch
+
+        if (homeDashboardStorage != null) {
+            homeDashboardStorage.unpinAppByUrl(url)
+            onDismiss()
+            return@launch
+        }
+
         val topSite = pinnedSiteStorage.getPinnedSites()
             .firstOrNull { it.url == url } ?: return@launch
 

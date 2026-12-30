@@ -88,6 +88,8 @@ import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.tabClosedUndoMessage
 import org.mozilla.fenix.home.bookmarks.BookmarksFeature
 import org.mozilla.fenix.home.bookmarks.controller.DefaultBookmarksController
+import org.mozilla.fenix.home.dashboard.HomeDashboardSection
+import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
 import org.mozilla.fenix.home.logo.TrackingProtectionController
 import org.mozilla.fenix.home.privatebrowsing.controller.DefaultPrivateBrowsingController
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabFeature
@@ -334,19 +336,13 @@ class HomeFragment : Fragment() {
         qrScanFenixFeature = QrScanFenixFeature.register(this, qrScanLauncher)
         voiceSearchFeature = VoiceSearchFeature.register(this, voiceSearchLauncher)
 
-        initTopSitesBinding(view = view)
-        initRecentTabsListFeature(view = view)
         initPrivacyReportFeature(view = view)
-        initBookmarksFeature(view = view)
-        initHistoryMetadataFeature(view = view)
         initThumbnailsFeature(view = view)
         initTabsCleanupFeature(view = view)
         initSnackbarBinding(view = view)
 
         initController()
         initInteractor()
-
-        subscribeToTabCollections()
         requireComponents.backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
             // By the time this code runs, we may not be attached to a context or have a view lifecycle owner.
             if ((this@HomeFragment).view?.context == null) {
@@ -450,6 +446,14 @@ class HomeFragment : Fragment() {
                 onTopSitesItemBound = {
                     StartupTimeline.onTopSitesItemBound(activity = (requireActivity() as HomeActivity))
                 },
+                dashboardContent = {
+                    HomeDashboardSection(
+                        storage = components.core.homeDashboardStorage,
+                        fetcher = components.core.homeWidgetFetcher,
+                        bookmarksStorage = components.core.bookmarksStorage,
+                        onOpenUrl = ::openDashboardUrl,
+                    )
+                },
             )
 
             SnackbarHost(
@@ -459,6 +463,37 @@ class HomeFragment : Fragment() {
                 Snackbar(snackbarData = snackbarData)
             }
         }
+    }
+
+    private fun openDashboardUrl(url: String, reuseExistingTab: Boolean) {
+        val normalized = HomeDashboardStorage.normalizeHttpUrl(url) ?: return
+        val components = requireComponents
+        val existingTab = if (reuseExistingTab) {
+            val targetCompare = HomeDashboardStorage.normalizeForCompare(normalized)
+            components.core.store.state.normalTabs.firstOrNull {
+                HomeDashboardStorage.normalizeForCompare(it.content.url) == targetCompare
+            }
+        } else {
+            null
+        }
+
+        if (existingTab != null) {
+            components.useCases.tabsUseCases.selectTab(existingTab.id)
+        } else if (components.settings.enableHomepageAsNewTab) {
+            components.useCases.fenixBrowserUseCases.loadUrlOrSearch(
+                searchTermOrURL = normalized,
+                newTab = false,
+                private = false,
+            )
+        } else {
+            components.useCases.tabsUseCases.addTab(
+                url = normalized,
+                selectTab = true,
+                startLoading = true,
+            )
+        }
+
+        nav(R.id.homeFragment, HomeFragmentDirections.actionGlobalBrowser(null))
     }
 
     private fun onFirstHomepageFrameDrawn() {

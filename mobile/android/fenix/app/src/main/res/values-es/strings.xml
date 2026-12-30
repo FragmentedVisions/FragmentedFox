@@ -2934,9 +2934,9 @@
   <!-- label shown when there are not site exceptions to show in the site exception settings -->
   <string name="no_site_exceptions">Sin excepciones para el sitio</string>
   <!-- Browser menu button that adds a shortcut to the home fragment -->
-  <string name="browser_menu_add_to_shortcuts">Añadir a accesos directos</string>
+  <string name="browser_menu_add_to_shortcuts">Fijar al inicio del navegador</string>
   <!-- Browser menu button that removes a shortcut from the home fragment -->
-  <string name="browser_menu_remove_from_shortcuts">Eliminar de los accesos directos</string>
+  <string name="browser_menu_remove_from_shortcuts">Quitar del inicio del navegador</string>
   <!--
     text shown before the issuer name to indicate who its verified by, %1$s is the name of
     the certificate authority that verified the ticket
@@ -4029,4 +4029,60 @@
   <string name="preferences_keep_media_tabs_active_title">Mantener activas las pestañas que reproducen medios</string>
   <string name="preferences_keep_media_tabs_active_summary">Una pestaña que reproduce sonido o video sigue ejecutándose cuando cambias a otra.</string>
   <string name="firefox_suggest_header">Sugerencias</string>
+  <string name="home_dashboard_pinned_apps_title">Fijados</string>
+  <string name="home_dashboard_empty_apps_subtitle">Fija sitios web o marcadores favoritos como aplicaciones en tu inicio.</string>
+  <string name="home_dashboard_widgets_title">Widgets</string>
+  <string name="home_dashboard_empty_widgets_subtitle">Añade tarjetas en vivo para tus equipos, el clima local o fuentes RSS.</string>
+  <string name="home_dashboard_add_app_title">Fijar al inicio</string>
+  <string name="home_dashboard_edit_app_title">Editar app fijada</string>
+  <string name="home_dashboard_tab_website">Sitio web</string>
+  <string name="home_dashboard_tab_bookmarks">Marcadores</string>
+  <string name="home_dashboard_field_title">Título</string>
+  <string name="home_dashboard_field_url">URL</string>
+  <string name="home_dashboard_invalid_url">Introduce una URL http o https válida.</string>
+  <string name="home_dashboard_search_bookmarks">Filtrar marcadores</string>
+  <string name="home_dashboard_no_bookmarks">No se encontraron marcadores.</string>
+  <string name="home_dashboard_add_widget_title">Añadir widget</string>
+  <string name="home_dashboard_widget_sports">Deportes</string>
+  <string name="home_dashboard_widget_weather">Clima</string>
+  <string name="home_dashboard_widget_rss">RSS</string>
+  <string name="home_dashboard_search_team_hint">Buscar equipo (ej. Chicago Bulls)</string>
+  <string name="home_dashboard_search_city_hint">Buscar ciudad</string>
+  <string name="home_dashboard_search_action">Buscar</string>
+  <string name="home_dashboard_no_cities">No se encontraron ciudades.</string>
+  <string name="home_dashboard_rss_url_label">URL del sitio o fuente</string>
+  <string name="home_dashboard_rss_title_optional">Título (opcional)</string>
+  <string name="home_dashboard_rss_checking">Comprobando fuente...</string>
+  <string name="home_dashboard_rss_not_found">No se encontró una fuente RSS o Atom válida en esa URL.</string>
+  <string name="home_dashboard_rss_empty">No hay artículos recientes.</string>
+  <string name="home_dashboard_add">Añadir</string>
+  <string name="home_dashboard_save">Guardar</string>
+  <string name="home_dashboard_cancel">Cancelar</string>
+  <string name="home_dashboard_edit">Editar</string>
+  <string name="home_dashboard_remove">Quitar</string>
+  <string name="home_dashboard_refresh">Actualizar</string>
+  <string name="home_dashboard_retry">Reintentar</string>
+  <string name="home_dashboard_loading">Actualizando...</string>
+  <string name="home_dashboard_widget_load_error">No se pudieron cargar los datos en vivo.</string>
+  <string name="home_dashboard_widget_options">Opciones del widget</string>
+  <string name="home_dashboard_move_left">Mover a la izquierda</string>
+  <string name="home_dashboard_move_right">Mover a la derecha</string>
+  <string name="home_dashboard_move_up">Mover arriba</string>
+  <string name="home_dashboard_move_down">Mover abajo</string>
+  <string name="home_dashboard_sports_live">EN VIVO</string>
+  <string name="home_dashboard_sports_final">FINAL</string>
+  <string name="home_dashboard_sports_no_game">No hay próximo partido programado.</string>
+  <string name="home_dashboard_weather_switch_c">Cambiar a Celsius</string>
+  <string name="home_dashboard_weather_switch_f">Cambiar a Fahrenheit</string>
+  <string name="home_dashboard_weather_hilo_wind">Máx: %1$d°  Mín: %2$d°  -  Sens. %3$d°  -  %4$d %5$s</string>
+  <string name="home_dashboard_weather_clear">Despejado</string>
+  <string name="home_dashboard_weather_partly_cloudy">Parcialmente nublado</string>
+  <string name="home_dashboard_weather_cloudy">Nublado</string>
+  <string name="home_dashboard_weather_fog">Niebla</string>
+  <string name="home_dashboard_weather_drizzle">Llovizna</string>
+  <string name="home_dashboard_weather_rain">Lluvia</string>
+  <string name="home_dashboard_weather_snow">Nieve</string>
+  <string name="home_dashboard_weather_showers">Chubascos</string>
+  <string name="home_dashboard_weather_thunderstorm">Tormenta</string>
+  <string name="home_dashboard_weather_unknown">Clima</string>
 </resources>

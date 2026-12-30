@@ -24,6 +24,7 @@ import mozilla.components.ui.widgets.withCenterAlignedButtons
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.settings.PhoneFeature
@@ -191,6 +192,6 @@ class SitePermissionsDetailsExceptionsFragment : SettingsCardPreferenceFragment(
                 phoneFeature = phoneFeature,
                 sitePermissions = sitePermissions,
             )
-        requireView().findNavController().navigate(directions)
+        nav(R.id.sitePermissionsDetailsExceptionsFragment, directions)
     }
 }

@@ -561,7 +561,7 @@ class Settings(
      */
     var isLnaBlockingEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_blocking_enabled),
-        default = { Config.channel.isNightlyOrDebug },
+        default = true,
     )
 
     /**
@@ -569,7 +569,7 @@ class Settings(
      */
     var isLnaTrackerBlockingEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_tracker_blocking_enabled),
-        default = false,
+        default = true,
     )
 
     /**
@@ -581,7 +581,7 @@ class Settings(
      */
     var isLnaFeatureEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_feature_enabled),
-        default = { Config.channel.isNightlyOrDebug },
+        default = true,
     )
 
     /**

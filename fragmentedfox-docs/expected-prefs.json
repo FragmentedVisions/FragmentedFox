@@ -61,7 +61,10 @@
     "browser.safebrowsing.features.malware.update": "false",
     "browser.safebrowsing.features.phishing.update": "false",
     "extensions.systemAddon.update.enabled": "false",
-    "extensions.systemAddon.update.url": "\"\""
+    "extensions.systemAddon.update.url": "\"\"",
+    "network.lna.websocket.enabled": "true",
+    "network.lna.block_insecure_contexts": "true",
+    "network.websocket.max-message-size": "67108864"
   },
   "modules/libpref/init/all.js": {
     "datareporting.policy.dataSubmissionEnabled": "false",

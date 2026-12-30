@@ -437,3 +437,10 @@ pref("privacy.bounceTrackingProtection.mode", 1);
 
 // Disable navigator.sendBeacon background analytics pings
 pref("beacon.enabled", false);
+
+// Enforce Local Network Access checks on WebSocket upgrades and block insecure public contexts from probing local/LAN targets
+pref("network.lna.websocket.enabled", true);
+pref("network.lna.block_insecure_contexts", true);
+
+// Cap single WebSocket messages at 64 MB on mobile (down from 2 GB) to prevent tab OOM crashes
+pref("network.websocket.max-message-size", 67108864);

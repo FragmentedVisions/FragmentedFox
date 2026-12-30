@@ -9,5 +9,8 @@
   "dohDefaultProviderUrl": "QUAD9_URI",
   "toolbarSimpleShortcutKey": "{ ShortcutType.NONE.value }",
   "useStandardTrackingProtection": "false",
-  "useStrictTrackingProtection": "true"
+  "useStrictTrackingProtection": "true",
+  "isLnaFeatureEnabled": "true",
+  "isLnaBlockingEnabled": "true",
+  "isLnaTrackerBlockingEnabled": "true"
 }

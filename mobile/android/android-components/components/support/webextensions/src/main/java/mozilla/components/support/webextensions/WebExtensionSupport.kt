@@ -469,7 +469,8 @@ object WebExtensionSupport {
         // store (instead of querying it directly), as tabs can be restored asynchronously on
         // startup and might not be ready yet.
         closeUnsupportedTabsScope?.cancel()
-        closeUnsupportedTabsScope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
+        var scope: CoroutineScope? = null
+        scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.map { state -> state.tabs.filter { it.restored }.size }
                 .distinctUntilChanged()
                 .collect { size ->
@@ -480,11 +481,14 @@ object WebExtensionSupport {
                                 closeTab(tab.id, false, store, onCloseTabOverride)
                             }
                         }
-                        closeUnsupportedTabsScope = null
-                        this.cancel()
+                        if (closeUnsupportedTabsScope === scope) {
+                            closeUnsupportedTabsScope = null
+                        }
+                        scope?.cancel()
                     }
                 }
         }
+        closeUnsupportedTabsScope = scope
     }
 
     /**

@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    android:background="#FF0250BB">
+    android:background="@color/ffRedDark">
 
     <ImageView
         android:id="@+id/imageView"

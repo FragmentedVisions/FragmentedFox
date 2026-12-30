@@ -276,11 +276,6 @@ class Settings(
         default = false,
     )
 
-    var nimbusExperimentsFetched by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_nimbus_experiments_fetched),
-        default = false,
-    )
-
     var openLinksInAPrivateTab by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_open_links_in_a_private_tab),
         default = false,
@@ -496,11 +491,6 @@ class Settings(
         default = false,
     )
 
-    var nimbusUsePreview by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_nimbus_use_preview),
-        default = false,
-    )
-
     var isFirstNimbusRun: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_is_first_run),
         default = true,
@@ -509,11 +499,6 @@ class Settings(
     var isFirstSplashScreenShown: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_is_first_splash_screen_shown),
         default = false,
-    )
-
-    var nimbusLastFetchTime: Long by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_nimbus_last_fetch),
-        default = 0L,
     )
 
     /**

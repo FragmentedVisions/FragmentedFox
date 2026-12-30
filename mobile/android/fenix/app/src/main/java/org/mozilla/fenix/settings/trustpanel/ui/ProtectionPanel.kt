@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -80,10 +78,6 @@ private val BANNER_ROUNDED_CORNER_SHAPE = RoundedCornerShape(
 )
 
 private val BANNER_IMAGE_SIZE = 80.dp
-private val GradientAISubtleStop2Light = Color(0xFFE9DAFB)
-private val GradientAISubtleStop3Light = Color(0xFFFFE3CE)
-private val GradientAISubtleStop2Dark = Color(0xFFAB71FF)
-private val GradientAISubtleStop3Dark = Color(0xFFFF8A50)
 
 private const val DROPDOWN_TEXT_WIDTH_FRACTION = 0.5f
 
@@ -473,17 +467,11 @@ private fun ProtectionPanelGradientBanner(
     imageId: Int,
     modifier: Modifier = Modifier,
 ) {
-    val (stop2, stop3) = if (isSystemInDarkTheme()) {
-        GradientAISubtleStop2Dark to GradientAISubtleStop3Dark
-    } else {
-        GradientAISubtleStop2Light to GradientAISubtleStop3Light
-    }
     Box(
         modifier = Modifier
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(
-                brush = Brush.horizontalGradient(listOf(stop2, stop3)),
-            )
+            .background(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(brush = FirefoxTheme.gradients.accentSubtle.brush)
             .then(modifier),
     ) {
         Row(
@@ -497,7 +485,9 @@ private fun ProtectionPanelGradientBanner(
                     .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                BannerTexts(title = title, description = description)
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    BannerTexts(title = title, description = description)
+                }
             }
 
             Image(

@@ -11,7 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -200,10 +199,7 @@ fun Modifier.tabItemClickable(
 
 private val clickRipple: Indication
     @Composable get() = ripple(
-        color = when (isSystemInDarkTheme()) {
-            true -> PhotonColors.White
-            false -> PhotonColors.Black
-        },
+        color = MaterialTheme.colorScheme.onSurface,
     )
 
 /**

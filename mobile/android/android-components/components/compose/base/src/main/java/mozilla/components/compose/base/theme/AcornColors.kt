@@ -401,10 +401,10 @@ fun acornPrivateColorScheme(): ColorScheme = darkColorScheme(
     surfaceBright = FragmentedFoxColors.PrivateVariant,
     surfaceDim = FragmentedFoxColors.Void,
     surfaceContainer = FragmentedFoxColors.PrivateSurface,
-    surfaceContainerHigh = FragmentedFoxColors.PrivateLine,
+    surfaceContainerHigh = FragmentedFoxColors.PrivateVariant,
     surfaceContainerHighest = FragmentedFoxColors.PrivateLine,
     surfaceContainerLow = FragmentedFoxColors.PrivateBg,
-    surfaceContainerLowest = Color(0xFF0D0321),
+    surfaceContainerLowest = FragmentedFoxColors.Void,
 )
 
 // M3 color scheme extensions

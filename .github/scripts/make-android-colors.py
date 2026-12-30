@@ -170,6 +170,9 @@ LITERAL_FIXES = {
         "device_type_mobile_background": "LavenderTint",
         "mozac_additional_note_background": "PrivateVariant",
         "mozac_grey_button_text_color": "Charcoal2",
+        "protections_dashboard_chip_text": "LavenderInk",
+        "protections_dashboard_chip_background_private": "LavenderDark",
+        "protections_dashboard_chip_text_private": "LavenderTint",
         "fx_mobile_private_surface_dim": "Void",
         "fx_mobile_private_surface_container_high": "PrivateVariant",
         "fx_mobile_private_surface_container_low": "PrivateBg",
@@ -345,7 +348,7 @@ def set_kotlin_fields(text, start_marker, end_marker, roles):
     b = text.index(end_marker, a)
     body = text[a:b]
     for role, color in roles.items():
-        pattern = re.compile(r"(\b%s = )(?:NovaColors|PhotonColors|Color)[^\n]*,\n" % re.escape(role))
+        pattern = re.compile(r"(\b%s = )(?:FragmentedFoxColors|NovaColors|PhotonColors|Color)[^\n]*,\n" % re.escape(role))
         body = pattern.sub(lambda m: m.group(1) + kotlin_ref(color) + ",\n", body, count=1)
     return text[:a] + body + text[b:]
 
@@ -365,10 +368,10 @@ def apply_compose():
     text = set_kotlin_fields(text, "fun acornLightColorScheme()", "fun acornPrivateColorScheme()", LIGHT)
     marker = "fun acornPrivateColorScheme()"
     a = text.index(marker)
-    b = text.index("\n)\n", a)
+    b = text.index(")\n", a)
     body = text[a:b]
     for role, color in PRIVATE.items():
-        pattern = re.compile(r"(\b%s = )(?:NovaColors|PhotonColors|Color)[^\n]*,\n" % re.escape(role))
+        pattern = re.compile(r"(\b%s = )(?:FragmentedFoxColors|NovaColors|PhotonColors|Color)[^\n]*,\n" % re.escape(role))
         body = pattern.sub(lambda m: m.group(1) + kotlin_ref(color) + ",\n", body, count=1)
     text = text[:a] + body + text[b:]
     marker = "val privateColorPalette = darkColorPalette.copy(\n"

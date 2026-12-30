@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -308,10 +307,7 @@ private fun RecentTabIcon(
 private fun PlaceHolderTabIcon(modifier: Modifier) {
     Box(
         modifier = modifier.background(
-            color = when (isSystemInDarkTheme()) {
-                true -> PhotonColors.DarkGrey60
-                false -> PhotonColors.LightGrey30
-            },
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
         ),
     )
 }

@@ -754,7 +754,11 @@ private fun WidgetCardShell(
             }
 
             Spacer(Modifier.height(10.dp))
-            Box(modifier = Modifier.padding(end = 8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 8.dp),
+            ) {
                 content()
             }
         }

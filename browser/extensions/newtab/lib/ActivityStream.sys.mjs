@@ -437,12 +437,8 @@ export const PREFS_CONFIG = new Map([
     "showWeather",
     {
       title: "showWeather",
-<<<<<<< FragmentedFox
       value: false,
-=======
-      value: true,
       allowSetFromContent: { type: "boolean" },
->>>>>>> Mozilla
     },
   ],
   [
@@ -1339,12 +1335,8 @@ export const PREFS_CONFIG = new Map([
     "widgets.system.weather.enabled",
     {
       title: "Enables the weather widget experiment in Nimbus",
-<<<<<<< FragmentedFox
       value: false,
-=======
-      getValue: showWeather,
       allowSetFromContent: { type: "boolean" },
->>>>>>> Mozilla
     },
   ],
   [

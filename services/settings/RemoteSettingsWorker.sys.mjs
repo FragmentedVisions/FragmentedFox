@@ -88,6 +88,9 @@ class Worker {
 
   _onWorkerMessage(event) {
     const { callbackId, result, error } = event.data;
+    if (!this.callbacks.has(callbackId)) {
+      return;
+    }
     const { resolve, reject } = this.callbacks.get(callbackId);
     if (error) {
       reject(new RemoteSettingsWorkerError(error));

@@ -108,9 +108,6 @@ class SnackbarBinding(
         flow.map { state -> state.snackbarState }
             .distinctUntilChanged()
             .collect { state ->
-                if (state !is SnackbarState.None && !viewHasFocus()) {
-                    return@collect
-                }
                 when (state) {
                     is SnackbarState.ShowSnackbar -> {
                         snackbarDelegate.show(

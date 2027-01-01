@@ -699,6 +699,56 @@ class SnackbarBindingTest {
         assertEquals(None(DownloadInProgress("id")), appStore.state.snackbarState)
     }
 
+    @Test
+    fun `WHEN download starts or completes while host view lacks window focus THEN still display snackbars`() = runTest(testDispatcher) {
+        val downloadState = DownloadState(
+            url = "https://example.com/file.pdf",
+            fileName = "file.pdf",
+            directoryPath = "/downloads",
+        )
+        val binding = buildSnackbarBinding(
+            viewHasFocus = { false },
+        )
+        binding.start()
+
+        appStore.dispatch(AppAction.DownloadAction.DownloadInProgress(downloadId = downloadState.id))
+        waitForStoreToSettle()
+
+        verify {
+            snackbarDelegate.show(
+                text = eq(testContext.getString(R.string.download_in_progress_snackbar)),
+                subText = isNull(),
+                subTextOverflow = isNull(),
+                duration = eq(testContext.components.settings.getSnackbarTimeout(hasAction = true).value.toInt()),
+                isError = eq(false),
+                action = eq(testContext.getString(R.string.download_in_progress_snackbar_action_details)),
+                withDismissAction = eq(false),
+                listener = any(),
+            )
+        }
+        assertEquals(None(DownloadInProgress(downloadState.id)), appStore.state.snackbarState)
+
+        appStore.dispatch(AppAction.DownloadAction.DownloadCompleted(downloadState = downloadState))
+        waitForStoreToSettle()
+
+        verify {
+            snackbarDelegate.show(
+                text = eq(testContext.getString(R.string.download_completed_snackbar)),
+                subText = eq(downloadState.fileName),
+                subTextOverflow = eq(TextOverflow.MiddleEllipsis),
+                duration = eq(testContext.components.settings.getSnackbarTimeout(hasAction = true).value.toInt()),
+                isError = eq(false),
+                action = eq(testContext.getString(R.string.download_completed_snackbar_action_open)),
+                withDismissAction = eq(false),
+                listener = any(),
+            )
+        }
+        assertEquals(
+            None(org.mozilla.fenix.components.appstate.snackbar.SnackbarState.DownloadCompleted(downloadState)),
+            appStore.state.snackbarState,
+        )
+    }
+
     private fun buildSnackbarBinding(
         context: Context = testContext,
         browserStore: BrowserStore = BrowserStore(),
@@ -708,6 +758,7 @@ class SnackbarBindingTest {
         tabsUseCases: TabsUseCases = this.tabsUseCases,
         sendTabUseCases: SendTabUseCases? = null,
         customTabSessionId: String? = null,
+        viewHasFocus: () -> Boolean = { true },
     ) = SnackbarBinding(
         context = context,
         browserStore = browserStore,
@@ -717,6 +768,7 @@ class SnackbarBindingTest {
         tabsUseCases = tabsUseCases,
         sendTabUseCases = sendTabUseCases,
         customTabSessionId = customTabSessionId,
+        viewHasFocus = viewHasFocus,
         ioDispatcher = testDispatcher,
         mainDispatcher = testDispatcher,
     )

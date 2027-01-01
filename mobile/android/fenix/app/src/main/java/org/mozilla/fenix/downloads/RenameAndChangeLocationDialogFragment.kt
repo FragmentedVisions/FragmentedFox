@@ -164,11 +164,13 @@ class RenameAndChangeLocationDialogFragment : DialogFragment() {
                             directoryLauncher.launch(null)
                         },
                         onConfirm = {
-                            onConfirmSave(
-                                dialogState.fileName,
-                                dialogState.directoryPath,
-                            )
+                            val fileName = dialogState.fileName
+                            val directoryPath = dialogState.directoryPath
                             dismiss()
+                            onConfirmSave(
+                                fileName,
+                                directoryPath,
+                            )
                         },
                         onCancel = {
                             onCancel()

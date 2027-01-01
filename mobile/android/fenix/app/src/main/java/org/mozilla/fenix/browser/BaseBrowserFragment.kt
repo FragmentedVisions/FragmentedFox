@@ -2416,8 +2416,8 @@ abstract class BaseBrowserFragment :
             .setPositiveButton(
                 downloadsR.string.mozac_feature_downloads_dialog_download,
             ) { dialog, _ ->
-                positiveAction.value.invoke(currentDownloadState.value)
                 dialog.dismiss()
+                positiveAction.value.invoke(currentDownloadState.value)
             }
             .setNegativeButton(
                 downloadsR.string.mozac_feature_downloads_dialog_cancel,

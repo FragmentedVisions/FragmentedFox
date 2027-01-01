@@ -4,7 +4,9 @@
 
 package org.mozilla.fenix.settings.address.ui.edit
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.map
 import mozilla.components.compose.base.button.TextButton
 import org.mozilla.fenix.R
@@ -35,12 +38,14 @@ import org.mozilla.fenix.theme.Theme
  */
 @Composable
 internal fun DeleteAddressDialog(store: AddressStore) {
-    val dialogState by remember {
+    val dialogState by remember(store) {
         store.stateFlow.map { it.deleteDialog }
     }.collectAsState(store.state.deleteDialog)
 
     if (dialogState is DialogState.Presenting) {
         AlertDialog(
+            shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
             text = {
                 Text(
                     text = stringResource(R.string.addressess_confirm_dialog_message_2),

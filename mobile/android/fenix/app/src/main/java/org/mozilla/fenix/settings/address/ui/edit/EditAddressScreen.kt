@@ -4,20 +4,23 @@
 
 package org.mozilla.fenix.settings.address.ui.edit
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -70,22 +73,25 @@ fun EditAddressScreen(store: AddressStore) {
             EditAddressTopBar(store)
         },
     ) { paddingValues ->
-        val structureState by remember {
+        val structureState by remember(store) {
             store.stateFlow.map { it.structureState }
         }.collectAsState(initial = store.state.structureState)
         var hasRequestedFocus by remember { mutableStateOf(false) }
         val focusRequester = remember { FocusRequester() }
+        val fields = remember(structureState) {
+            structureState.structure.fields.filter { it.id !is AddressStructure.Field.ID.Unknown }
+        }
 
         LaunchedEffect(Unit) {
             store.dispatch(ViewAppeared)
         }
 
-        LaunchedEffect(structureState) {
+        LaunchedEffect(structureState, fields) {
             if (!hasRequestedFocus &&
                 structureState is AddressStructureState.Loaded &&
-                structureState.structure.fields.any { it is AddressStructure.Field.TextField }
+                fields.any { it is AddressStructure.Field.TextField }
             ) {
-                focusRequester.requestFocus()
+                runCatching { focusRequester.requestFocus() }
                 hasRequestedFocus = true
             }
         }
@@ -93,37 +99,50 @@ fun EditAddressScreen(store: AddressStore) {
         DeleteAddressDialog(store)
 
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             state = rememberLazyListState(),
             modifier = Modifier
-                .padding(top = paddingValues.calculateTopPadding())
+                .fillMaxSize()
+                .padding(paddingValues)
                 .consumeWindowInsets(paddingValues)
-                .padding(
-                    horizontal = FirefoxTheme.layout.space.static200,
-                    vertical = FirefoxTheme.layout.space.static100,
-                )
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .windowInsetsPadding(WindowInsets.ime)
                 .testTag(EditAddressTestTag.FORM),
         ) {
-            val firstTextField = structureState.structure.fields.firstOrNull {
+            val firstTextField = fields.firstOrNull {
                 it is AddressStructure.Field.TextField
             }
 
-            items(
-                items = structureState.structure.fields,
-                key = { it.id.id },
-            ) { item ->
-                when (item) {
-                    is AddressStructure.Field.TextField -> {
-                        TextField(
-                            store = store,
-                            field = item,
-                            modifier = Modifier.thenConditional(
-                                Modifier.focusRequester(focusRequester),
-                            ) { item == firstTextField },
-                        )
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        fields.forEach { item ->
+                            when (item) {
+                                is AddressStructure.Field.TextField -> {
+                                    TextField(
+                                        store = store,
+                                        field = item,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .thenConditional(
+                                                Modifier.focusRequester(focusRequester),
+                                            ) { item == firstTextField },
+                                    )
+                                }
+                                is AddressStructure.Field.SelectField -> SelectField(store, field = item)
+                            }
+                        }
                     }
-                    is AddressStructure.Field.SelectField -> SelectField(store, field = item)
                 }
             }
 
@@ -142,12 +161,14 @@ private fun TextField(
     field: AddressStructure.Field.TextField,
     modifier: Modifier = Modifier,
 ) {
-    val value by remember { store.stateFlow.map { it.address.valueForID(field.id) } }
+    val value by remember(store, field.id) { store.stateFlow.map { it.address.valueForID(field.id) } }
         .collectAsState(initial = store.state.address.valueForID(field.id))
 
     TextField(
         value = value,
-        onValueChange = { store.dispatch(field.id.formChangeAction(it)) },
+        onValueChange = {
+            field.id.formChangeAction(it)?.let(store::dispatch)
+        },
         placeholder = "",
         errorText = "",
         modifier = modifier.testTag(field.id.testTag),
@@ -160,7 +181,7 @@ private fun SelectField(
     store: AddressStore,
     field: AddressStructure.Field.SelectField,
 ) {
-    val value by remember { store.stateFlow.map { it.address.valueForID(field.id) } }
+    val value by remember(store, field.id) { store.stateFlow.map { it.address.valueForID(field.id) } }
         .collectAsState(store.state.address.valueForID(field.id))
 
     val items = field.options.map {
@@ -169,15 +190,19 @@ private fun SelectField(
             isChecked = value == it.key,
             testTag = field.id.testTag + ".${it.key}",
         ) {
-            store.dispatch(field.id.formChangeAction(it.key))
+            field.id.formChangeAction(it.key)?.let(store::dispatch)
         }
     }
 
+    val selectedLabel = field.options.firstOrNull { it.key == value }?.value.orEmpty()
+
     Dropdown(
         label = field.localizationKey.localizedString(),
-        placeholder = "",
+        placeholder = selectedLabel,
         dropdownItems = items,
-        modifier = Modifier.testTag(field.id.testTag),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(field.id.testTag),
     )
 }
 
@@ -185,27 +210,27 @@ private fun SelectField(
 private fun FormButtons(store: AddressStore) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OutlinedButton(
             text = stringResource(R.string.addresses_cancel_button),
-            modifier = Modifier.testTag(EditAddressTestTag.CANCEL_BUTTON),
+            modifier = Modifier
+                .weight(1f)
+                .testTag(EditAddressTestTag.CANCEL_BUTTON),
         ) {
             store.dispatch(CancelTapped)
         }
 
-        Spacer(Modifier.width(8.dp))
-
         FilledButton(
             text = stringResource(R.string.addresses_save_button),
-            modifier = Modifier.testTag(EditAddressTestTag.SAVE_BUTTON),
+            modifier = Modifier
+                .weight(1f)
+                .testTag(EditAddressTestTag.SAVE_BUTTON),
         ) {
             store.dispatch(SaveTapped)
         }
     }
 }
-
-private data class InvalidIDException(val id: String) : IllegalStateException("Invalid id: $id")
 
 private fun UpdatableAddressFields.valueForID(id: AddressStructure.Field.ID) = when (id) {
     is AddressStructure.Field.ID.Name -> name
@@ -218,10 +243,10 @@ private fun UpdatableAddressFields.valueForID(id: AddressStructure.Field.ID) = w
     is AddressStructure.Field.ID.Country -> country
     is AddressStructure.Field.ID.Tel -> tel
     is AddressStructure.Field.ID.Email -> email
-    is AddressStructure.Field.ID.Unknown -> throw InvalidIDException(id.value)
+    is AddressStructure.Field.ID.Unknown -> ""
 }
 
-private fun AddressStructure.Field.ID.formChangeAction(value: String) = when (this) {
+private fun AddressStructure.Field.ID.formChangeAction(value: String): FormChange? = when (this) {
     is AddressStructure.Field.ID.Name -> FormChange.Name(value)
     is AddressStructure.Field.ID.Organization -> FormChange.Organization(value)
     is AddressStructure.Field.ID.StreetAddress -> FormChange.StreetAddress(value)
@@ -232,7 +257,7 @@ private fun AddressStructure.Field.ID.formChangeAction(value: String) = when (th
     is AddressStructure.Field.ID.Country -> FormChange.Country(value)
     is AddressStructure.Field.ID.Tel -> FormChange.Tel(value)
     is AddressStructure.Field.ID.Email -> FormChange.Email(value)
-    is AddressStructure.Field.ID.Unknown -> throw InvalidIDException(value)
+    is AddressStructure.Field.ID.Unknown -> null
 }
 
 private val AddressStructure.Field.ID.testTag: String
@@ -247,7 +272,7 @@ private val AddressStructure.Field.ID.testTag: String
         is AddressStructure.Field.ID.Country -> EditAddressTestTag.COUNTRY_FIELD
         is AddressStructure.Field.ID.Tel -> EditAddressTestTag.TEL_FIELD
         is AddressStructure.Field.ID.Email -> EditAddressTestTag.EMAIL_FIELD
-        is AddressStructure.Field.ID.Unknown -> throw InvalidIDException(value)
+        is AddressStructure.Field.ID.Unknown -> "address.unknown.$value"
     }
 
 @Composable

@@ -11,7 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -54,11 +54,18 @@ class LanguageDialogPreferenceFragment : DialogFragment() {
             ModelState.NOT_DOWNLOADED,
             ModelState.ERROR_DOWNLOAD,
             -> setDownloadLanguageFileDialog(view)
-            ModelState.DOWNLOAD_IN_PROGRESS -> {}
             ModelState.DOWNLOADED,
             ModelState.ERROR_DELETION,
             -> setPrefDeleteLanguageFileDialog(view)
-            ModelState.DELETION_IN_PROGRESS -> {}
+            ModelState.DOWNLOAD_IN_PROGRESS,
+            ModelState.DELETION_IN_PROGRESS,
+            -> {
+                view.post {
+                    runIfFragmentIsAttached {
+                        findNavController().popBackStack()
+                    }
+                }
+            }
         }
         return view
     }
@@ -106,7 +113,7 @@ class LanguageDialogPreferenceFragment : DialogFragment() {
         composeView.apply {
             setContent {
                 FirefoxTheme {
-                    var checkBoxEnabled by remember { mutableStateOf(false) }
+                    var checkBoxEnabled by rememberSaveable { mutableStateOf(false) }
 
                     DownloadLanguageFileDialog(
                         downloadLanguageDialogType = if (args.itemType ==

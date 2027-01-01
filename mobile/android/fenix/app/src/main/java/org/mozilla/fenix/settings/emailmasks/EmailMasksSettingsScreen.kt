@@ -4,7 +4,9 @@
 
 package org.mozilla.fenix.settings.emailmasks
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,8 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,8 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import mozilla.components.compose.base.LinkText
-import mozilla.components.compose.base.LinkTextState
 import mozilla.components.lib.state.Store
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.list.SwitchListItem
@@ -41,31 +44,47 @@ internal fun EmailMasksSettingsScreen(
 ) {
     val state by store.stateFlow.collectAsState()
 
-    Surface {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            EmailMasksSummary(
-                isChecked = state.isSuggestMasksEnabled,
-                onEmailMaskPreferenceToggled = { enabled ->
-                    if (enabled) {
-                        store.dispatch(EmailMasksUserAction.SuggestEmailMasksEnabled)
-                    } else {
-                        store.dispatch(EmailMasksUserAction.SuggestEmailMasksDisabled)
-                    }
-                },
-                onLearnMoreClicked = {
-                    store.dispatch(EmailMasksUserAction.LearnMoreClicked)
-                },
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    EmailMasksSummary(
+                        isChecked = state.isSuggestMasksEnabled,
+                        onEmailMaskPreferenceToggled = { enabled ->
+                            if (enabled) {
+                                store.dispatch(EmailMasksUserAction.SuggestEmailMasksEnabled)
+                            } else {
+                                store.dispatch(EmailMasksUserAction.SuggestEmailMasksDisabled)
+                            }
+                        },
+                        onLearnMoreClicked = {
+                            store.dispatch(EmailMasksUserAction.LearnMoreClicked)
+                        },
+                    )
 
-            ManageEmailMasksRow(
-                onManageClicked = {
-                    store.dispatch(EmailMasksUserAction.ManageClicked)
-                },
-            )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    ManageEmailMasksRow(
+                        onManageClicked = {
+                            store.dispatch(EmailMasksUserAction.ManageClicked)
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -102,18 +121,21 @@ private fun ManageEmailMasksRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(52.dp)
             .clickable(role = Role.Button) { onManageClicked() }
-            .padding(horizontal = FirefoxTheme.layout.space.dynamic200),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(R.string.preferences_email_masks_manage_title),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = FirefoxTheme.typography.body1,
             modifier = Modifier.weight(1f),
         )
         Icon(
             painter = painterResource(iconsR.drawable.mozac_ic_external_link_24),
             contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -126,22 +148,17 @@ private fun LearnMoreLink(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = { onLearnMoreClicked() })
-            .padding(horizontal = FirefoxTheme.layout.space.dynamic200),
+            .height(48.dp)
+            .clickable(role = Role.Button, onClick = onLearnMoreClicked)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val learnMoreState = LinkTextState(
+        Text(
             text = learnMoreText,
-            url = "",
-            onClick = {
-                onLearnMoreClicked()
-            },
-        )
-        LinkText(
-            text = learnMoreText,
-            linkTextStates = listOf(learnMoreState),
-            linkTextDecoration = TextDecoration.Underline,
-            shouldApplyAccessibleSize = true,
+            style = FirefoxTheme.typography.body2.copy(
+                color = MaterialTheme.colorScheme.primary,
+                textDecoration = TextDecoration.Underline,
+            ),
         )
     }
 }

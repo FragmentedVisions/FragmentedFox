@@ -5,6 +5,7 @@
 package org.mozilla.fenix.settings.doh
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -187,7 +188,9 @@ private fun UpdateToolbar(
         DohSettingsDestinations.ADD_EXCEPTION -> R.string.preference_doh_exceptions_add
         else -> R.string.preference_doh_title
     }
-    onUpdateToolbar(titleResId)
+    LaunchedEffect(titleResId) {
+        onUpdateToolbar(titleResId)
+    }
 }
 
 /**

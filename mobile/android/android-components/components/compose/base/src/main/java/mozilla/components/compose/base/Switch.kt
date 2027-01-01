@@ -39,7 +39,7 @@ fun Switch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: SwitchColors = SwitchDefaults.colors(
-        checkedTrackColor = MaterialTheme.colorScheme.tertiary,
+        checkedTrackColor = MaterialTheme.colorScheme.primary,
     ),
 ) {
     M3Switch(

@@ -10,7 +10,7 @@ internal fun dohSettingsReducer(state: DohSettingsState, action: DohSettingsActi
             val selectedProvider = when (action.protectionLevel) {
                 is ProtectionLevel.Increased,
                 is ProtectionLevel.Max,
-                -> action.provider ?: state.providers.first()
+                -> action.provider ?: state.providers.firstOrNull()
 
                 else -> null
             }
@@ -68,6 +68,10 @@ internal fun dohSettingsReducer(state: DohSettingsState, action: DohSettingsActi
                 isCustomProviderDialogOn = false,
                 customProviderErrorState = CustomProviderErrorState.Valid,
             )
+        }
+
+        is ExceptionsAction.AddExceptionsClicked -> {
+            state.copy(isUserExceptionValid = true)
         }
 
         is ExceptionsAction.ExceptionsUpdated -> {

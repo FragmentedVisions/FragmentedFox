@@ -29,8 +29,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -83,7 +83,7 @@ fun OnboardingScreen(
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { pagesToDisplay.size })
     val isSetToDefault by components.appStore.observeAsComposableState { it.isDefaultBrowser }
-    var lastSettledPage by remember { mutableIntStateOf(pagerState.settledPage) }
+    var lastSettledPage by rememberSaveable { mutableIntStateOf(pagerState.settledPage) }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }
@@ -112,7 +112,7 @@ fun OnboardingScreen(
         }
     }
 
-    val hasScrolledToNextPage = remember { mutableStateOf(false) }
+    val hasScrolledToNextPage = rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(isSetToDefault) {
         val scrollToNextCard = scrollToNextCardFromSetToDefault(
@@ -202,7 +202,9 @@ private fun OnboardingContent(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.systemBarsPadding(),
         ) {
-            Spacer(Modifier.weight(1f)).takeIf { !layout.isSmall }
+            if (!layout.isSmall) {
+                Spacer(Modifier.weight(1f))
+            }
 
             HorizontalPager(
                 state = pagerState,
@@ -217,10 +219,10 @@ private fun OnboardingContent(
                 pageSize = PageSize.Fill,
                 beyondViewportPageCount = 2,
                 pageSpacing = pageSpacing(layout.isLarge, layout.isSmall, layout.pagePeekWidth),
-                key = { pagesToDisplay[it].type },
+                key = { pagesToDisplay.getOrNull(it)?.type ?: it },
                 overscrollEffect = null,
             ) { pageIndex ->
-                val pageUiState = pagesToDisplay.getOrElse(pageIndex) { pagesToDisplay[it.dec()] }
+                val pageUiState = pagesToDisplay.getOrNull(pageIndex) ?: return@HorizontalPager
                 val onboardingPageState = mapToOnboardingPageState(
                     onboardingPageUiData = pageUiState,
                     onMakeFirefoxDefaultClick = onMakeFirefoxDefaultClick,
@@ -236,7 +238,9 @@ private fun OnboardingContent(
                 )
             }
 
-            Spacer(Modifier.weight(1f)).takeIf { !layout.isSmall }
+            if (!layout.isSmall) {
+                Spacer(Modifier.weight(1f))
+            }
 
             if (!layout.isSmall) {
                 PagerIndicator(
@@ -255,9 +259,7 @@ private fun OnboardingContent(
 
 @Composable
 private fun OnboardingBackground(isVisible: Boolean, isSolidBackground: Boolean) {
-    if (!isVisible) return
-
-    val backgroundModifier = if (isSolidBackground) {
+    val backgroundModifier = if (!isVisible || isSolidBackground) {
         Modifier.background(color = MaterialTheme.colorScheme.surface)
     } else {
         Modifier.paint(

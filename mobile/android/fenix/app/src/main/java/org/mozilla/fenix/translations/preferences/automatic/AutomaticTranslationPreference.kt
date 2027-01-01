@@ -4,12 +4,18 @@
 
 package org.mozilla.fenix.translations.preferences.automatic
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,17 +49,20 @@ fun AutomaticTranslationPreference(
     hasLanguageError: Boolean = false,
     onItemClick: (AutomaticTranslationItemPreference) -> Unit,
 ) {
-    Surface {
-        LazyColumn {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item {
                 TextListItem(
                     label = stringResource(R.string.automatic_translation_header_preference),
                     modifier = Modifier
-                        .padding(
-                            start = 56.dp,
-                        )
                         .semantics { heading() }
-                        .defaultMinSize(minHeight = 76.dp)
                         .wrapContentHeight(),
                     maxLabelLines = Int.MAX_VALUE,
                 )
@@ -64,28 +73,44 @@ fun AutomaticTranslationPreference(
                 }
             }
 
-            items(automaticTranslationListPreferences) { item: AutomaticTranslationItemPreference ->
-                var description: String? = null
-                if (
-                    item.automaticTranslationOptionPreference !is
-                    AutomaticTranslationOptionPreference.OfferToTranslate
-                ) {
-                    description = stringResource(item.automaticTranslationOptionPreference.titleId)
-                }
+            if (automaticTranslationListPreferences.isNotEmpty()) {
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceBright,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            automaticTranslationListPreferences.forEachIndexed { index, item ->
+                                var description: String? = null
+                                if (
+                                    item.automaticTranslationOptionPreference !is
+                                    AutomaticTranslationOptionPreference.OfferToTranslate
+                                ) {
+                                    description = stringResource(item.automaticTranslationOptionPreference.titleId)
+                                }
 
-                item.language.localizedDisplayName?.let {
-                    TextListItem(
-                        label = it,
-                        description = description,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 56.dp)
-                            .defaultMinSize(minHeight = 56.dp)
-                            .wrapContentHeight(),
-                        onClick = {
-                            onItemClick(item)
-                        },
-                    )
+                                item.language.localizedDisplayName?.let {
+                                    TextListItem(
+                                        label = it,
+                                        description = description,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 56.dp)
+                                            .wrapContentHeight(),
+                                        onClick = {
+                                            onItemClick(item)
+                                        },
+                                    )
+                                }
+
+                                if (index < automaticTranslationListPreferences.lastIndex) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -96,7 +121,6 @@ fun AutomaticTranslationPreference(
 private fun CouldNotLoadLanguagesErrorWarning() {
     val modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 72.dp, end = 16.dp, bottom = 16.dp, top = 16.dp)
         .defaultMinSize(minHeight = 56.dp)
         .wrapContentHeight()
 

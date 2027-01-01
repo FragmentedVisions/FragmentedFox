@@ -4,10 +4,9 @@
 
 package org.mozilla.fenix.onboarding.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,13 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -48,11 +45,6 @@ import org.mozilla.fenix.theme.FirefoxTheme
 private val TOU_IMAGE_HEIGHT = 176.dp
 private val TOU_IMAGE_HEIGHT_SMALL_DEVICE = 130.dp
 
-private val kitImageResources = listOf(
-    R.drawable.nova_onboarding_tou,
-    R.drawable.nova_onboarding_tou_2,
-)
-
 /**
  * A Composable for displaying the terms of service onboarding page content.
  *
@@ -65,8 +57,20 @@ fun TermsOfServiceOnboardingPage(
     eventHandler: OnboardingTermsOfServiceEventHandler,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(if (!pageState.isSmallDevice) 6.dp else 0.dp),
+        shape = if (!pageState.isSmallDevice) RoundedCornerShape(16.dp) else CardDefaults.shape,
+        colors = CardDefaults.cardColors(
+            containerColor = if (!pageState.isSmallDevice) {
+                MaterialTheme.colorScheme.surfaceBright
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        ),
+        border = if (!pageState.isSmallDevice) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        } else {
+            null
+        },
+        elevation = CardDefaults.cardElevation(if (!pageState.isSmallDevice) 4.dp else 0.dp),
     ) {
         val verticalPadding = if (pageState.isSmallDevice) 0.dp else FirefoxTheme.layout.space.static300
         Column(
@@ -103,7 +107,7 @@ fun TermsOfServiceOnboardingPage(
                     ) {
                         Header(pageState)
 
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.height(24.dp))
 
                         pageState.termsOfService?.let { BodyText(it, eventHandler) }
 
@@ -133,22 +137,10 @@ fun TermsOfServiceOnboardingPage(
 
 @Composable
 private fun Header(pageState: OnboardingPageState) {
-    val currentImageIndex = remember { mutableIntStateOf(0) }
-    val currentImageRes = kitImageResources[currentImageIndex.intValue]
-
     Image(
-        painter = painterResource(id = currentImageRes),
-        contentDescription = null, // Decorative image only.
-        modifier = Modifier
-            .height(pageState.imageHeight())
-            .clickable(
-                role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null, // Prevents onClick press/ripple animation
-            ) {
-                currentImageIndex.intValue =
-                    nextCyclicImageIndex(currentImageIndex.intValue, kitImageResources.size)
-            },
+        painter = painterResource(id = R.drawable.nova_onboarding_tou),
+        contentDescription = null,
+        modifier = Modifier.height(pageState.imageHeight()),
     )
 
     Spacer(Modifier.height(20.dp))
@@ -169,15 +161,6 @@ private fun OnboardingPageState.imageHeight() = if (isSmallDevice) {
 } else {
     TOU_IMAGE_HEIGHT
 }
-
-/**
- * Advances the image index to the next item, wrapping back to the start when the end of the list
- * is reached. This ensures the index always stays within valid bounds.
- */
-private fun nextCyclicImageIndex(
-    currentImageIndex: Int,
-    imageResourcesSize: Int,
-) = (currentImageIndex + 1) % imageResourcesSize
 
 @Composable
 private fun SubHeader(text: String) {

@@ -5,17 +5,24 @@
 package org.mozilla.fenix.settings.logins.ui
 
 import android.util.Patterns
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -62,15 +69,29 @@ internal fun AddLoginScreen(store: LoginsStore) {
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .fillMaxWidth(),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-            AddLoginHost(store = store)
-            Spacer(modifier = Modifier.height(8.dp))
-            AddLoginUsername(store = store)
-            Spacer(modifier = Modifier.height(8.dp))
-            AddLoginPassword(store = store)
+            Surface(
+                modifier = Modifier.width(FirefoxTheme.layout.size.containerMaxWidth),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AddLoginHost(store = store)
+                    AddLoginUsername(store = store)
+                    AddLoginPassword(store = store)
+                }
+            }
         }
     }
 }
@@ -151,11 +172,7 @@ private fun AddLoginHost(store: LoginsStore) {
         isError = host.isNotBlank() && !Patterns.WEB_URL.matcher(host).matches(),
         modifier = Modifier
             .onFocusChanged { isFocused = it.isFocused }
-            .padding(
-                horizontal = FirefoxTheme.layout.space.static200,
-                vertical = FirefoxTheme.layout.space.static100,
-            )
-            .width(FirefoxTheme.layout.size.containerMaxWidth)
+            .fillMaxWidth()
             .semantics {
                 testTag = LoginsTestingTags.ADD_LOGIN_HOST_NAME_TEXT_FIELD
             },
@@ -170,13 +187,11 @@ private fun AddLoginHost(store: LoginsStore) {
     )
 
     if ((host.isEmpty() || isValidHost(host)) && !isHttpOrHttps(host)) {
-        Spacer(modifier = Modifier.height(4.dp))
-
         Text(
             text = stringResource(R.string.add_login_hostname_invalid_text_3),
-            modifier = Modifier
-                .padding(horizontal = FirefoxTheme.layout.space.static200)
-                .width(FirefoxTheme.layout.size.containerMaxWidth),
+            style = FirefoxTheme.typography.caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -202,11 +217,7 @@ private fun AddLoginUsername(store: LoginsStore) {
         isError = newLoginState == NewLoginState.Duplicate,
         modifier = Modifier
             .onFocusChanged { isFocused = it.isFocused }
-            .padding(
-                horizontal = FirefoxTheme.layout.space.static200,
-                vertical = FirefoxTheme.layout.space.static100,
-            )
-            .width(FirefoxTheme.layout.size.containerMaxWidth)
+            .fillMaxWidth()
             .semantics {
                 testTag = LoginsTestingTags.ADD_LOGIN_USER_NAME_TEXT_FIELD
             },
@@ -230,22 +241,25 @@ private fun AddLoginPassword(store: LoginsStore) {
     }.collectAsState(initial = store.state.loginsAddLoginState)
     val password = state?.password ?: ""
     var isFocused by remember { mutableStateOf(false) }
+    var hasInteracted by remember { mutableStateOf(false) }
 
     TextField(
         value = password,
         onValueChange = { newPassword ->
+            hasInteracted = true
             store.dispatch(AddLoginAction.PasswordChanged(newPassword))
         },
         placeholder = "",
         errorText = stringResource(R.string.saved_login_password_required_2),
-        isError = isFocused && password.isBlank(),
+        isError = hasInteracted && password.isBlank(),
         modifier = Modifier
-            .onFocusChanged { isFocused = it.isFocused }
-            .padding(
-                horizontal = FirefoxTheme.layout.space.static200,
-                vertical = FirefoxTheme.layout.space.static100,
-            )
-            .width(FirefoxTheme.layout.size.containerMaxWidth)
+            .onFocusChanged { focusState ->
+                if (isFocused && !focusState.isFocused) {
+                    hasInteracted = true
+                }
+                isFocused = focusState.isFocused
+            }
+            .fillMaxWidth()
             .semantics {
                 testTag = LoginsTestingTags.ADD_LOGIN_PASSWORD_TEXT_FIELD
             },

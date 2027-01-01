@@ -80,7 +80,7 @@ fun LinkText(
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     ),
-    linkTextColor: Color = MaterialTheme.colorScheme.tertiary,
+    linkTextColor: Color = MaterialTheme.colorScheme.primary,
     linkTextDecoration: TextDecoration = TextDecoration.None,
     textAlign: TextAlign? = null,
     contentDescription: String? = null,

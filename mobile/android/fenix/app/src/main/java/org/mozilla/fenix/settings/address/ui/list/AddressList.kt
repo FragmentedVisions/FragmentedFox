@@ -4,9 +4,15 @@
 
 package org.mozilla.fenix.settings.address.ui.list
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -38,23 +44,36 @@ fun AddressList(
     onAddressClick: (Address) -> Unit,
     onAddAddressButtonClick: () -> Unit,
 ) {
-    LazyColumn {
-        items(addresses) { address ->
-            TextListItem(
-                label = address.name,
-                modifier = Modifier.padding(start = 56.dp),
-                description = address.getAddressLabel(),
-                maxDescriptionLines = 2,
-                onClick = { onAddressClick(address) },
-            )
-        }
-
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
         item {
-            IconListItem(
-                label = stringResource(R.string.preferences_addresses_add_address),
-                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
-                onClick = onAddAddressButtonClick,
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    addresses.forEach { address ->
+                        TextListItem(
+                            label = address.name,
+                            description = address.getAddressLabel(),
+                            maxDescriptionLines = 2,
+                            onClick = { onAddressClick(address) },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+
+                    IconListItem(
+                        label = stringResource(R.string.preferences_addresses_add_address),
+                        beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
+                        onClick = onAddAddressButtonClick,
+                    )
+                }
+            }
         }
     }
 }

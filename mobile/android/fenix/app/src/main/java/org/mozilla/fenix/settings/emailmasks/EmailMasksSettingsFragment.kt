@@ -30,15 +30,17 @@ class EmailMasksSettingsFragment : Fragment(), SystemInsetsPaddedFragment {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ) = content {
-        FirefoxTheme {
-            val store by fragmentStore(
-                initialState = EmailMasksState(
-                    isSuggestMasksEnabled = requireComponents.emailMasksRepository.isSuggestionEnabled(),
-                ),
-            ) { state -> createEmailMasksStore(state) }
+    ): android.view.View {
+        val store by fragmentStore(
+            initialState = EmailMasksState(
+                isSuggestMasksEnabled = requireComponents.emailMasksRepository.isSuggestionEnabled(),
+            ),
+        ) { state -> createEmailMasksStore(state) }
 
-            EmailMasksSettingsScreen(store)
+        return content {
+            FirefoxTheme {
+                EmailMasksSettingsScreen(store)
+            }
         }
     }
 

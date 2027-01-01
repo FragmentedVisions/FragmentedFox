@@ -4,16 +4,20 @@
 
 package org.mozilla.fenix.translations.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,28 +72,45 @@ fun TranslationSettings(
 ) {
     val showHeader = state.showAutomaticTranslations || state.showNeverTranslate || state.showDownloads
 
-    Surface {
-        LazyColumn {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             item {
-                TranslationsControlSwitchItem(
-                    enabled = state.translationsEnabled,
-                    onFeatureControlToggled = onFeatureControlToggled,
-                    onNavigateToUrl = onNavigateToUrl,
-                )
-            }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        TranslationsControlSwitchItem(
+                            enabled = state.translationsEnabled,
+                            onFeatureControlToggled = onFeatureControlToggled,
+                            onNavigateToUrl = onNavigateToUrl,
+                        )
 
-            items(state.switchItems) { item: TranslationSwitchItem ->
-                SwitchListItem(
-                    label = item.textLabel,
-                    checked = item.isChecked,
-                    enabled = state.translationsEnabled && item.isEnabled,
-                    maxLabelLines = Int.MAX_VALUE,
-                    showSwitchAfter = true,
-                ) { checked ->
-                    item.onStateChange.invoke(
-                        item.type,
-                        checked,
-                    )
+                        state.switchItems.forEach { item: TranslationSwitchItem ->
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            SwitchListItem(
+                                label = item.textLabel,
+                                checked = item.isChecked,
+                                enabled = state.translationsEnabled && item.isEnabled,
+                                maxLabelLines = Int.MAX_VALUE,
+                                showSwitchAfter = true,
+                            ) { checked ->
+                                item.onStateChange.invoke(
+                                    item.type,
+                                    checked,
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -97,66 +118,77 @@ fun TranslationSettings(
                 item {
                     TranslationPageSettingsErrorWarning()
                 }
-            } else {
-                if (showHeader) {
-                    item {
-                        Spacer(modifier = Modifier.size(32.dp))
+            } else if (showHeader) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = stringResource(id = R.string.translation_settings_translation_preference),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(
-                                    horizontal = FirefoxTheme.layout.space.dynamic200,
-                                    vertical = FirefoxTheme.layout.space.static100,
-                                )
+                                .padding(horizontal = 4.dp)
                                 .semantics { heading() },
                             color = MaterialTheme.colorScheme.onSurface.copy(
                                 alpha = if (state.translationsEnabled) 1.0f else 0.3f,
                             ),
                             style = FirefoxTheme.typography.headline8,
                         )
-                    }
-                }
 
-                if (state.showAutomaticTranslations) {
-                    item {
-                        TextListItem(
-                            label = stringResource(id = R.string.translation_settings_automatic_translation),
-                            enabled = state.translationsEnabled,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 56.dp)
-                                .wrapContentHeight(),
-                            onClick = { onAutomaticTranslationClicked() },
-                        )
-                    }
-                }
-
-                if (state.showNeverTranslate) {
-                    item {
-                        TextListItem(
-                            label = stringResource(id = R.string.translation_settings_automatic_never_translate_sites),
-                            enabled = state.translationsEnabled,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 56.dp)
-                                .wrapContentHeight(),
-                            onClick = { onNeverTranslationClicked() },
-                        )
-                    }
-                }
-
-                if (state.showDownloads) {
-                    item {
-                        TextListItem(
-                            label = stringResource(id = R.string.translation_settings_download_language),
-                            enabled = state.translationsEnabled,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 56.dp)
-                                .wrapContentHeight(),
-                            onClick = { onDownloadLanguageClicked() },
-                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceBright,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                val rows = buildList<@Composable () -> Unit> {
+                                    if (state.showAutomaticTranslations) {
+                                        add {
+                                            TextListItem(
+                                                label = stringResource(id = R.string.translation_settings_automatic_translation),
+                                                enabled = state.translationsEnabled,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .defaultMinSize(minHeight = 56.dp)
+                                                    .wrapContentHeight(),
+                                                onClick = { onAutomaticTranslationClicked() },
+                                            )
+                                        }
+                                    }
+                                    if (state.showNeverTranslate) {
+                                        add {
+                                            TextListItem(
+                                                label = stringResource(id = R.string.translation_settings_automatic_never_translate_sites),
+                                                enabled = state.translationsEnabled,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .defaultMinSize(minHeight = 56.dp)
+                                                    .wrapContentHeight(),
+                                                onClick = { onNeverTranslationClicked() },
+                                            )
+                                        }
+                                    }
+                                    if (state.showDownloads) {
+                                        add {
+                                            TextListItem(
+                                                label = stringResource(id = R.string.translation_settings_download_language),
+                                                enabled = state.translationsEnabled,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .defaultMinSize(minHeight = 56.dp)
+                                                    .wrapContentHeight(),
+                                                onClick = { onDownloadLanguageClicked() },
+                                            )
+                                        }
+                                    }
+                                }
+                                rows.forEachIndexed { index, row ->
+                                    row()
+                                    if (index < rows.lastIndex) {
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -183,7 +215,7 @@ private fun TranslationsControlSwitchItem(
         modifier = Modifier
             .heightIn(min = 32.dp)
             .fillMaxWidth()
-            .padding(horizontal = FirefoxTheme.layout.space.dynamic200),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         LinkText(
             text = stringResource(R.string.translation_settings_control_learn_more),
@@ -212,7 +244,6 @@ private fun resolveTranslationsSumoUrl(): String {
 private fun TranslationPageSettingsErrorWarning() {
     val modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 72.dp, end = 16.dp, bottom = 16.dp, top = 16.dp)
         .defaultMinSize(minHeight = 56.dp)
         .wrapContentHeight()
 

@@ -8,10 +8,12 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -136,8 +138,14 @@ fun DownloadLanguagesPreference(
         }
     }
 
-    Surface {
-        LazyColumn {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 8.dp),
+        ) {
             item {
                 DownloadLanguagesHeaderPreference(
                     learnMoreUrl = learnMoreUrl,
@@ -208,14 +216,12 @@ fun DownloadLanguagesPreference(
                 }
             }
 
-            itemsNotDownloaded.forEach { item ->
-                item {
-                    LanguageItemPreference(
-                        item = item,
-                        fileSizeFormatter = fileSizeFormatter,
-                        onItemClick = onItemClick,
-                    )
-                }
+            items(itemsNotDownloaded) { item ->
+                LanguageItemPreference(
+                    item = item,
+                    fileSizeFormatter = fileSizeFormatter,
+                    onItemClick = onItemClick,
+                )
             }
         }
     }
@@ -225,7 +231,7 @@ fun DownloadLanguagesPreference(
 private fun DownloadLanguagesErrorWarning(title: String) {
     val modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 72.dp, end = 16.dp)
+        .padding(horizontal = 16.dp, vertical = 4.dp)
         .defaultMinSize(minHeight = 56.dp)
         .wrapContentHeight()
 
@@ -253,7 +259,7 @@ private fun DownloadLanguagesHeader(title: String) {
         text = title,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 72.dp, end = 16.dp)
+            .padding(horizontal = 16.dp)
             .defaultMinSize(minHeight = 36.dp)
             .wrapContentHeight(),
     )
@@ -299,9 +305,6 @@ private fun LanguageItemPreference(
         TextListItemInlineDescription(
             label = it,
             modifier = Modifier
-                .padding(
-                    start = 56.dp,
-                )
                 .clearAndSetSemantics {
                     role = Role.Button
                     this.contentDescription = contentDescription
@@ -354,12 +357,7 @@ private fun DownloadLanguagesHeaderPreference(
     )
     Box(
         modifier = Modifier
-            .padding(
-                start = 72.dp,
-                top = 6.dp,
-                bottom = 6.dp,
-                end = 16.dp,
-            )
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .semantics { heading() },
     ) {
         LinkText(

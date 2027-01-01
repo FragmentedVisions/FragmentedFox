@@ -5,24 +5,28 @@
 package org.mozilla.fenix.settings.logins.ui
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -96,24 +100,36 @@ internal fun LoginDetailsScreen(store: LoginsStore) {
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .fillMaxWidth()
-                .verticalScroll(scrollState),
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-            LoginDetailsUrl(store = store, url = detailState.login.url)
-            Spacer(modifier = Modifier.height(8.dp))
-            LoginDetailsUsername(
-                store = store,
-                snackbarHostState = snackbarHostState,
-                username = detailState.login.username,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            LoginDetailsPassword(
-                store = store,
-                snackbarHostState = snackbarHostState,
-                password = detailState.login.password,
-            )
+            Surface(
+                modifier = Modifier.width(FirefoxTheme.layout.size.containerMaxWidth),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    LoginDetailsUrl(store = store, url = detailState.login.url)
+                    LoginDetailsUsername(
+                        store = store,
+                        snackbarHostState = snackbarHostState,
+                        username = detailState.login.username,
+                    )
+                    LoginDetailsPassword(
+                        store = store,
+                        snackbarHostState = snackbarHostState,
+                        password = detailState.login.password,
+                    )
+                }
+            }
         }
     }
 }
@@ -215,9 +231,8 @@ private fun LoginDetailsUrl(store: LoginsStore, url: String) {
         errorText = "",
         label = stringResource(R.string.preferences_passwords_saved_logins_site),
         modifier = Modifier
-            .padding(horizontal = FirefoxTheme.layout.space.static200)
-            .wrapContentHeight()
-            .width(FirefoxTheme.layout.size.containerMaxWidth),
+            .fillMaxWidth()
+            .wrapContentHeight(),
         trailingIcon = {
             IconButton(
                 onClick = {
@@ -251,9 +266,8 @@ private fun LoginDetailsUsername(
         errorText = "",
         label = stringResource(R.string.preferences_passwords_saved_logins_username),
         modifier = Modifier
-            .padding(horizontal = FirefoxTheme.layout.space.static200)
-            .wrapContentHeight()
-            .width(FirefoxTheme.layout.size.containerMaxWidth),
+            .fillMaxWidth()
+            .wrapContentHeight(),
         trailingIcon = {
             IconButton(
                 onClick = {
@@ -295,9 +309,8 @@ private fun LoginDetailsPassword(
         errorText = "",
         label = stringResource(R.string.preferences_passwords_saved_logins_password),
         modifier = Modifier
-            .padding(horizontal = FirefoxTheme.layout.space.static200)
+            .fillMaxWidth()
             .wrapContentHeight()
-            .width(FirefoxTheme.layout.size.containerMaxWidth)
             .semantics {
                 testTagsAsResourceId = true
                 testTag = LoginsTestingTags.LOGIN_DETAILS_PASSWORD_TEXT_FIELD
@@ -349,6 +362,8 @@ private fun LoginDeletionDialog(
     onDeleteTapped: () -> Unit,
 ) {
     AlertDialog(
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
         onDismissRequest = onCancelTapped,
         text = {
             Text(

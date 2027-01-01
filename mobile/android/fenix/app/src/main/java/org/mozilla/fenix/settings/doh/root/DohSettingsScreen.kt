@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.settings.doh.root
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -86,32 +88,49 @@ internal fun DohSettingsScreen(
     onIncreasedInfoClicked: () -> Unit = {},
     onMaxInfoClicked: () -> Unit = {},
 ) {
-    Surface {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             DohSummary(
                 onLearnMoreClicked = onLearnMoreClicked,
             )
 
-            DohSelection(
-                state = state,
-                onDohOptionSelected = onDohOptionSelected,
-                onCustomClicked = onCustomClicked,
-                onCustomCancelClicked = onCustomCancelClicked,
-                onCustomAddClicked = onCustomAddClicked,
-                onDefaultInfoClicked = onDefaultInfoClicked,
-                onIncreasedInfoClicked = onIncreasedInfoClicked,
-                onMaxInfoClicked = onMaxInfoClicked,
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    DohSelection(
+                        state = state,
+                        onDohOptionSelected = onDohOptionSelected,
+                        onCustomClicked = onCustomClicked,
+                        onCustomCancelClicked = onCustomCancelClicked,
+                        onCustomAddClicked = onCustomAddClicked,
+                        onDefaultInfoClicked = onDefaultInfoClicked,
+                        onIncreasedInfoClicked = onIncreasedInfoClicked,
+                        onMaxInfoClicked = onMaxInfoClicked,
+                    )
+                }
+            }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(8.dp),
-            )
-
-            ExceptionsRow(onExceptionsClicked = onExceptionsClicked)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                ExceptionsRow(onExceptionsClicked = onExceptionsClicked)
+            }
         }
     }
 }
@@ -175,11 +194,12 @@ private fun DohProtectionLevel(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .clickable(onClick = onClick)
             .padding(
-                start = 72.dp,
-                top = 6.dp,
-                end = 16.dp,
-                bottom = 6.dp,
+                start = 8.dp,
+                top = 12.dp,
+                end = 12.dp,
+                bottom = 12.dp,
             ),
     ) {
         RadioButton(
@@ -226,7 +246,7 @@ private fun DohSelection(
     onIncreasedInfoClicked: () -> Unit,
     onMaxInfoClicked: () -> Unit,
 ) {
-    state.allProtectionLevels.forEach { protectionLevel ->
+    state.allProtectionLevels.forEachIndexed { index, protectionLevel ->
         when (protectionLevel) {
             is ProtectionLevel.Default -> DohProtectionLevel(
                 modifier = Modifier.fillMaxWidth(),
@@ -271,7 +291,7 @@ private fun DohSelection(
                 onInfoClick = onIncreasedInfoClicked,
                 onClick = {
                     val defaultProvider = state.providers.filterIsInstance<Provider.BuiltIn>()
-                        .firstOrNull { it.default } ?: state.providers.first()
+                        .firstOrNull { it.default } ?: state.providers.firstOrNull()
                     onDohOptionSelected(
                         protectionLevel,
                         state.selectedProvider ?: defaultProvider,
@@ -310,7 +330,7 @@ private fun DohSelection(
                 onInfoClick = onMaxInfoClicked,
                 onClick = {
                     val defaultProvider = state.providers.filterIsInstance<Provider.BuiltIn>()
-                        .firstOrNull { it.default } ?: state.providers.first()
+                        .firstOrNull { it.default } ?: state.providers.firstOrNull()
                     onDohOptionSelected(
                         protectionLevel,
                         state.selectedProvider ?: defaultProvider,
@@ -328,6 +348,10 @@ private fun DohSelection(
                     onDohOptionSelected(protectionLevel, null)
                 },
             )
+        }
+
+        if (index < state.allProtectionLevels.lastIndex) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 
@@ -450,12 +474,14 @@ private fun AlertDialogAddCustomProvider(
     onCustomCancelClicked: () -> Unit,
     onCustomAddClicked: (String) -> Unit,
 ) {
-    var customProviderInput by remember { mutableStateOf(customProviderUrl) }
+    var customProviderInput by remember(customProviderUrl) { mutableStateOf(customProviderUrl) }
     val onCustomProviderInputChange: (String) -> Unit = { it -> customProviderInput = it }
     val nonHttpsString = stringResource(R.string.preference_doh_provider_custom_dialog_error_https)
     val invalidString = stringResource(R.string.preference_doh_provider_custom_dialog_error_invalid)
 
     AlertDialog(
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
         title = {
             Text(
                 text = stringResource(R.string.preference_doh_provider_custom_dialog_title),

@@ -5,6 +5,7 @@
 package org.mozilla.fenix.settings.logins.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -30,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -125,6 +130,12 @@ internal object LoginsDestinations {
 @Composable
 private fun LoginsList(store: LoginsStore) {
     val state by store.stateFlow.collectAsState()
+    var searchActive by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = searchActive) {
+        searchActive = false
+        store.dispatch(SearchLogins(searchText = "", loginItems = state.loginItems))
+    }
 
     LaunchedEffect(Unit) {
         store.dispatch(LoginsListAppeared)
@@ -135,6 +146,9 @@ private fun LoginsList(store: LoginsStore) {
             LoginsListTopBar(
                 store = store,
                 text = state.searchText ?: "",
+                showPasswordsImport = state.showPasswordsImport,
+                searchActive = searchActive,
+                onSearchActiveChange = { searchActive = it },
             )
         },
         contentWindowInsets = WindowInsets(0.dp),
@@ -146,42 +160,61 @@ private fun LoginsList(store: LoginsStore) {
         }
 
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LazyColumn(
+            Surface(
                 modifier = Modifier
-                    .padding(paddingValues)
                     .width(FirefoxTheme.layout.size.containerMaxWidth)
-                    .weight(1f, false)
-                    .semantics {
+                    .weight(1f, false),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                LazyColumn(
+                    modifier = Modifier.semantics {
                         testTag = LoginsTestingTags.SAVED_LOGINS_LIST
                         collectionInfo =
                             CollectionInfo(rowCount = state.loginItems.size, columnCount = 1)
                     },
-            ) {
-                itemsIndexed(state.loginItems) { _, item ->
-                    if (state.isGuidToDelete(item.guid)) {
-                        return@itemsIndexed
-                    }
+                ) {
+                    itemsIndexed(state.loginItems) { index, item ->
+                        if (state.isGuidToDelete(item.guid)) {
+                            return@itemsIndexed
+                        }
 
-                    SelectableFaviconListItem(
-                        label = item.url.trimmed(),
-                        url = item.url,
-                        isSelected = false,
-                        onClick = { store.dispatch(LoginClicked(item)) },
-                        description = item.username.trimmed(),
-                        modifier = Modifier.semantics {
-                            testTag = LoginsTestingTags.SAVED_LOGINS_LIST_ITEM + ".${item.url.trimmed()}"
-                        },
-                    )
+                        SelectableFaviconListItem(
+                            label = item.url.trimmed(),
+                            url = item.url,
+                            isSelected = false,
+                            onClick = { store.dispatch(LoginClicked(item)) },
+                            description = item.username.trimmed(),
+                            modifier = Modifier.semantics {
+                                testTag = LoginsTestingTags.SAVED_LOGINS_LIST_ITEM + ".${item.url.trimmed()}"
+                            },
+                        )
+
+                        if (index < state.loginItems.lastIndex) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                    }
                 }
             }
 
-            AddPasswordItem(
+            Surface(
                 modifier = Modifier.width(FirefoxTheme.layout.size.containerMaxWidth),
-                onAddPasswordClicked = { store.dispatch(AddLoginAction.InitAdd) },
-            )
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                AddPasswordItem(
+                    onAddPasswordClicked = { store.dispatch(AddLoginAction.InitAdd) },
+                )
+            }
         }
     }
 }
@@ -195,7 +228,7 @@ private fun AddPasswordItem(
         label = stringResource(R.string.preferences_logins_add_login_2),
         modifier = modifier,
         beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
-        description = stringResource(R.string.saved_logins_add_new_login_button_content_description),
+        beforeIconDescription = stringResource(R.string.saved_logins_add_new_login_button_content_description),
         onClick = { onAddPasswordClicked() },
     )
 }
@@ -213,37 +246,46 @@ private fun EmptyList(
             .fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
+        Surface(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .width(FirefoxTheme.layout.size.containerMaxWidth),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            Text(
-                text = String.format(
-                    stringResource(R.string.preferences_passwords_saved_logins_description_empty_text_2),
-                    stringResource(R.string.app_name),
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = FirefoxTheme.typography.body2,
-            )
-
-            LinkText(
-                text = stringResource(R.string.preferences_passwords_saved_logins_description_empty_learn_more_link_2),
-                linkTextStates = listOf(
-                    LinkTextState(
-                        text = stringResource(R.string.preferences_passwords_saved_logins_description_empty_learn_more_link_2),
-                        url = "",
-                        onClick = { dispatcher(LearnMoreAboutSync) },
+            Column(
+                modifier = Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = String.format(
+                        stringResource(R.string.preferences_passwords_saved_logins_description_empty_text_2),
+                        stringResource(R.string.app_name),
                     ),
-                ),
-                linkTextDecoration = TextDecoration.Underline,
-            )
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = FirefoxTheme.typography.body2,
+                )
 
-            AddPasswordItem(
-                onAddPasswordClicked = { dispatcher(AddLoginAction.InitAdd) },
-            )
+                LinkText(
+                    text = stringResource(R.string.preferences_passwords_saved_logins_description_empty_learn_more_link_2),
+                    linkTextStates = listOf(
+                        LinkTextState(
+                            text = stringResource(R.string.preferences_passwords_saved_logins_description_empty_learn_more_link_2),
+                            url = "",
+                            onClick = { dispatcher(LearnMoreAboutSync) },
+                        ),
+                    ),
+                    linkTextDecoration = TextDecoration.Underline,
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                AddPasswordItem(
+                    onAddPasswordClicked = { dispatcher(AddLoginAction.InitAdd) },
+                )
+            }
         }
     }
 }
@@ -254,9 +296,11 @@ private fun EmptyList(
 private fun LoginsListTopBar(
     store: LoginsStore,
     text: String,
+    showPasswordsImport: Boolean,
+    searchActive: Boolean,
+    onSearchActiveChange: (Boolean) -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    var searchActive by remember { mutableStateOf(false) }
 
     TopAppBar(
         windowInsets = WindowInsets(
@@ -281,7 +325,7 @@ private fun LoginsListTopBar(
                     if (!searchActive) {
                         store.dispatch(LoginsListBackClicked)
                     } else {
-                        searchActive = false
+                        onSearchActiveChange(false)
                         store.dispatch(SearchLogins(searchText = "", loginItems = store.state.loginItems))
                     }
                 },
@@ -297,7 +341,7 @@ private fun LoginsListTopBar(
             if (searchActive) return@TopAppBar
 
             IconButton(
-                onClick = { searchActive = true },
+                onClick = { onSearchActiveChange(true) },
                 contentDescription = stringResource(R.string.preferences_passwords_saved_logins_search_2),
             ) {
                 Icon(
@@ -330,7 +374,7 @@ private fun LoginsListTopBar(
                 )
             }
 
-            if (store.state.showPasswordsImport) {
+            if (showPasswordsImport) {
                 Box {
                     IconButton(
                         onClick = { store.dispatch(ImportPasswordsOverflowMenuClicked) },

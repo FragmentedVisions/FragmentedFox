@@ -4,14 +4,19 @@
 
 package org.mozilla.fenix.settings.logins.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -67,15 +72,29 @@ internal fun EditLoginScreen(store: LoginsStore) {
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .fillMaxWidth(),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-            EditLoginUrl(url = editState.login.url)
-            Spacer(modifier = Modifier.height(8.dp))
-            EditLoginUsername(store = store, user = editState.login.username)
-            Spacer(modifier = Modifier.height(8.dp))
-            EditLoginPassword(store = store, pass = editState.login.password)
+            Surface(
+                modifier = Modifier.width(FirefoxTheme.layout.size.containerMaxWidth),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    EditLoginUrl(url = editState.login.url)
+                    EditLoginUsername(store = store, user = editState.login.username)
+                    EditLoginPassword(store = store, pass = editState.login.password)
+                }
+            }
         }
     }
 }
@@ -144,25 +163,19 @@ internal fun EditLoginTopBar(store: LoginsStore, loginItem: LoginItem) {
 
 @Composable
 private fun EditLoginUrl(url: String) {
-    Text(
-        text = stringResource(R.string.preferences_passwords_saved_logins_site),
-        style = FirefoxTheme.typography.caption,
-        modifier = Modifier
-            .padding(horizontal = FirefoxTheme.layout.space.static200)
-            .width(FirefoxTheme.layout.size.containerMaxWidth),
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.preferences_passwords_saved_logins_site),
+            style = FirefoxTheme.typography.caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
-    Text(
-        text = url,
-        style = FirefoxTheme.typography.subtitle1,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-        modifier = Modifier
-            .padding(
-                horizontal = FirefoxTheme.layout.space.static200,
-                vertical = FirefoxTheme.layout.space.static100,
-            )
-            .width(FirefoxTheme.layout.size.containerMaxWidth),
-    )
+        Text(
+            text = url,
+            style = FirefoxTheme.typography.subtitle1,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -188,11 +201,7 @@ private fun EditLoginUsername(store: LoginsStore, user: String) {
         },
         isError = username.isBlank() || updateLoginState == UpdateLoginState.Duplicate,
         modifier = Modifier
-            .padding(
-                horizontal = FirefoxTheme.layout.space.static200,
-                vertical = FirefoxTheme.layout.space.static100,
-            )
-            .width(FirefoxTheme.layout.size.containerMaxWidth)
+            .fillMaxWidth()
             .semantics {
                 testTag = LoginsTestingTags.EDIT_LOGIN_USERNAME_TEXT_FIELD
             },
@@ -232,11 +241,7 @@ private fun EditLoginPassword(store: LoginsStore, pass: String) {
             errorText = stringResource(R.string.saved_login_password_required_2),
             isError = password.isBlank(),
             modifier = Modifier
-                .padding(
-                    horizontal = FirefoxTheme.layout.space.static200,
-                    vertical = FirefoxTheme.layout.space.static100,
-                )
-                .width(FirefoxTheme.layout.size.containerMaxWidth)
+                .fillMaxWidth()
                 .semantics {
                     testTag = LoginsTestingTags.EDIT_LOGIN_PASSWORD_TEXT_FIELD
                 }

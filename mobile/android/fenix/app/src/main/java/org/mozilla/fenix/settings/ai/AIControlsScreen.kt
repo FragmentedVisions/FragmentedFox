@@ -5,9 +5,12 @@
 package org.mozilla.fenix.settings.ai
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -44,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mozilla.components.compose.base.InfoCard
 import mozilla.components.compose.base.InfoType
-import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.PromoCard
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
@@ -78,7 +81,10 @@ internal fun AIControlsScreen(
     onFeatureNavLinkClick: (AIFeatureMetadataDestination, String) -> Unit,
     onBannerLearnMoreClick: () -> Unit,
 ) {
-    Surface {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         if (showDialog) {
             BlockAIDialog(
                 registeredFeatures = registeredFeatures,
@@ -135,6 +141,8 @@ private fun AIControlsList(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = lazyListState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             AIControlsHeader(
@@ -167,17 +175,27 @@ private fun AIControlsHeader(
     onToggle: (Boolean) -> Unit,
     onBannerLearnMoreClick: () -> Unit,
 ) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AIChoiceBanner(onLearnMoreClick = onBannerLearnMoreClick)
-        BlockAIEnhancementsToggle(isBlocked = isBlocked, onToggle = onToggle)
-        NavLink(
-            text = stringResource(R.string.ai_controls_see_whats_included),
-            onClick = onBannerLearnMoreClick,
-        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                BlockAIEnhancementsToggle(isBlocked = isBlocked, onToggle = onToggle)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavLink(
+                    text = stringResource(R.string.ai_controls_see_whats_included),
+                    onClick = onBannerLearnMoreClick,
+                )
+            }
+        }
+
         if (isBlocked) {
-            BlockedInfoCard(
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
-            )
+            BlockedInfoCard()
         }
     }
 }
@@ -202,16 +220,10 @@ private fun BlockAIEnhancementsToggle(
 
 @Composable
 private fun AIFeaturesHeader() {
-    Column {
-        HorizontalDivider()
-        SettingsSectionHeader(
-            text = stringResource(R.string.ai_controls_ai_powered_features),
-            modifier = Modifier.padding(
-                horizontal = FirefoxTheme.layout.space.dynamic200,
-                vertical = 8.dp,
-            ),
-        )
-    }
+    SettingsSectionHeader(
+        text = stringResource(R.string.ai_controls_ai_powered_features),
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
@@ -222,23 +234,31 @@ private fun FeatureRow(
 ) {
     val isEnabled by feature.isEnabled.collectAsStateWithLifecycle(initialValue = null)
 
-    isEnabled?.let { isEnabled ->
-        Column {
-            SwitchListItem(
-                label = stringResource(feature.description.titleRes),
-                checked = isEnabled,
-                enabled = true,
-                description = stringResource(feature.description.descriptionRes),
-                maxDescriptionLines = Int.MAX_VALUE,
-                showSwitchAfter = true,
-                onClick = { onFeatureToggle(feature, !isEnabled) },
-            )
-
-            feature.destination?.let {
-                NavLink(
-                    text = stringResource(it.label),
-                    onClick = { onFeatureNavLinkClick(it, feature.id.value) },
+    isEnabled?.let { enabled ->
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                SwitchListItem(
+                    label = stringResource(feature.description.titleRes),
+                    checked = enabled,
+                    enabled = true,
+                    description = stringResource(feature.description.descriptionRes),
+                    maxDescriptionLines = Int.MAX_VALUE,
+                    showSwitchAfter = true,
+                    onClick = { onFeatureToggle(feature, !enabled) },
                 )
+
+                feature.destination?.let {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavLink(
+                        text = stringResource(it.label),
+                        onClick = { onFeatureNavLinkClick(it, feature.id.value) },
+                    )
+                }
             }
         }
     }
@@ -293,6 +313,8 @@ private fun BlockAIDialog(
     onConfirm: () -> Unit,
 ) {
     AlertDialog(
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -361,23 +383,14 @@ private fun NavLink(
         modifier = Modifier
             .clickable(onClick = onClick)
             .fillMaxWidth()
-            .padding(
-                start = FirefoxTheme.layout.space.dynamic200,
-                end = FirefoxTheme.layout.space.dynamic200,
-                top = 4.dp,
-            )
-            .height(48.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        LinkText(
+        Text(
             text = text,
-            linkTextStates = listOf(
-                LinkTextState(
-                    text = text,
-                    url = "",
-                    onClick = { onClick() },
-                ),
+            style = FirefoxTheme.typography.body2.copy(
+                color = MaterialTheme.colorScheme.primary,
+                textDecoration = TextDecoration.Underline,
             ),
-            linkTextDecoration = TextDecoration.Underline,
         )
     }
 }

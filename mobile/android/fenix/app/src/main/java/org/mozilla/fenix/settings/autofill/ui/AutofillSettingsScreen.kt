@@ -4,16 +4,22 @@
 
 package org.mozilla.fenix.settings.autofill.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -85,17 +91,12 @@ internal fun AutofillSettingsScreen(
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .fillMaxWidth(),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
-
             AutofillSettingsAddressSection(store, isAddressSyncEnabled)
-
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-
-            HorizontalDivider()
-
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
 
             AutofillSettingsCreditCardSection(store)
         }
@@ -139,54 +140,62 @@ private fun AutofillSettingsAddressSection(
 ) {
     val state by store.stateFlow.collectAsState()
 
-    SettingsSectionHeader(
-        text = stringResource(id = R.string.preferences_addresses),
-        modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsSectionHeader(
+            text = stringResource(id = R.string.preferences_addresses),
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                SwitchListItem(
+                    label = stringResource(id = R.string.preferences_addresses_save_and_autofill_addresses_2),
+                    checked = state.saveFillAddresses,
+                    description = stringResource(id = R.string.preferences_addresses_save_and_autofill_addresses_summary_2),
+                    maxDescriptionLines = Int.MAX_VALUE,
+                    showSwitchAfter = true,
+                    onClick = { store.dispatch(ChangeAddressSaveFillPreference(!state.saveFillAddresses)) },
+                )
 
-    SwitchListItem(
-        label = stringResource(id = R.string.preferences_addresses_save_and_autofill_addresses_2),
-        checked = state.saveFillAddresses,
-        description = stringResource(id = R.string.preferences_addresses_save_and_autofill_addresses_summary_2),
-        maxDescriptionLines = Int.MAX_VALUE,
-        showSwitchAfter = true,
-        onClick = { store.dispatch(ChangeAddressSaveFillPreference(!state.saveFillAddresses)) },
-    )
+                if (isAddressSyncEnabled) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (state.accountAuthState == AccountAuthState.Authenticated) {
+                        SwitchListItem(
+                            label = stringResource(id = R.string.preferences_addresses_sync_addresses),
+                            checked = state.syncAddresses,
+                            showSwitchAfter = true,
+                        ) {
+                            store.dispatch(UpdateAddressesSyncStatus(!state.syncAddresses))
+                        }
+                    } else {
+                        TextListItem(
+                            label = stringResource(id = R.string.preferences_addresses_sync_addresses_across_devices),
+                            onClick = { store.dispatch(SyncAddressesAcrossDevicesClicked) },
+                        )
+                    }
+                }
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-    if (isAddressSyncEnabled) {
-        if (state.accountAuthState == AccountAuthState.Authenticated) {
-            SwitchListItem(
-                label = stringResource(id = R.string.preferences_addresses_sync_addresses),
-                checked = state.syncAddresses,
-                showSwitchAfter = true,
-            ) {
-                store.dispatch(UpdateAddressesSyncStatus(!state.syncAddresses))
+                if (state.addresses.isEmpty()) {
+                    IconListItem(
+                        label = stringResource(R.string.preferences_addresses_add_address),
+                        beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
+                        onClick = { store.dispatch(AddAddressClicked) },
+                    )
+                } else {
+                    TextListItem(
+                        label = stringResource(id = R.string.preferences_addresses_manage_addresses),
+                        onClick = { store.dispatch(ManageAddressesClicked) },
+                    )
+                }
             }
-        } else {
-            TextListItem(
-                label = stringResource(id = R.string.preferences_addresses_sync_addresses_across_devices),
-                onClick = { store.dispatch(SyncAddressesAcrossDevicesClicked) },
-            )
         }
-    }
-
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-
-    if (state.addresses.isEmpty()) {
-        IconListItem(
-            label = stringResource(R.string.preferences_addresses_add_address),
-            beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
-            onClick = { store.dispatch(AddAddressClicked) },
-        )
-    } else {
-        TextListItem(
-            label = stringResource(id = R.string.preferences_addresses_manage_addresses),
-            onClick = { store.dispatch(ManageAddressesClicked) },
-        )
     }
 }
 
@@ -194,56 +203,65 @@ private fun AutofillSettingsAddressSection(
 private fun AutofillSettingsCreditCardSection(store: AutofillSettingsStore) {
     val state by store.stateFlow.collectAsState()
 
-    SettingsSectionHeader(
-        text = stringResource(id = R.string.preferences_credit_cards_2),
-        modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic200),
-    )
-
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-
-    SwitchListItem(
-        label = stringResource(id = R.string.preferences_credit_cards_save_and_autofill_cards_2),
-        checked = state.saveFillCards,
-        description = stringResource(
-            id = R.string.preferences_credit_cards_save_and_autofill_cards_summary_2,
-            stringResource(id = R.string.app_name),
-        ),
-        maxDescriptionLines = Int.MAX_VALUE,
-        showSwitchAfter = true,
-    ) {
-        store.dispatch(ChangeCardSaveFillPreference(!state.saveFillCards))
-    }
-
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
-
-    if (state.accountAuthState == AccountAuthState.Authenticated) {
-        SwitchListItem(
-            label = stringResource(id = R.string.preferences_credit_cards_sync_cards),
-            checked = state.syncCreditCards,
-            showSwitchAfter = true,
-        ) {
-            store.dispatch(UpdateCreditCardsSyncStatus(!state.syncCreditCards))
-        }
-    } else {
-        TextListItem(
-            label = stringResource(id = R.string.preferences_credit_cards_sync_cards_across_devices),
-            onClick = { store.dispatch(SyncCardsAcrossDevicesClicked) },
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsSectionHeader(
+            text = stringResource(id = R.string.preferences_credit_cards_2),
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
-    }
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
-
-    if (state.creditCards.isEmpty()) {
-        IconListItem(
-            label = stringResource(R.string.credit_cards_add_card),
-            beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
-            onClick = { store.dispatch(AddCardClicked) },
-        )
-    } else {
-        TextListItem(
-            label = stringResource(id = R.string.preferences_credit_cards_manage_saved_cards_2),
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            store.dispatch(ManageCreditCardsClicked)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                SwitchListItem(
+                    label = stringResource(id = R.string.preferences_credit_cards_save_and_autofill_cards_2),
+                    checked = state.saveFillCards,
+                    description = stringResource(
+                        id = R.string.preferences_credit_cards_save_and_autofill_cards_summary_2,
+                        stringResource(id = R.string.app_name),
+                    ),
+                    maxDescriptionLines = Int.MAX_VALUE,
+                    showSwitchAfter = true,
+                ) {
+                    store.dispatch(ChangeCardSaveFillPreference(!state.saveFillCards))
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                if (state.accountAuthState == AccountAuthState.Authenticated) {
+                    SwitchListItem(
+                        label = stringResource(id = R.string.preferences_credit_cards_sync_cards),
+                        checked = state.syncCreditCards,
+                        showSwitchAfter = true,
+                    ) {
+                        store.dispatch(UpdateCreditCardsSyncStatus(!state.syncCreditCards))
+                    }
+                } else {
+                    TextListItem(
+                        label = stringResource(id = R.string.preferences_credit_cards_sync_cards_across_devices),
+                        onClick = { store.dispatch(SyncCardsAcrossDevicesClicked) },
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                if (state.creditCards.isEmpty()) {
+                    IconListItem(
+                        label = stringResource(R.string.credit_cards_add_card),
+                        beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
+                        onClick = { store.dispatch(AddCardClicked) },
+                    )
+                } else {
+                    TextListItem(
+                        label = stringResource(id = R.string.preferences_credit_cards_manage_saved_cards_2),
+                    ) {
+                        store.dispatch(ManageCreditCardsClicked)
+                    }
+                }
+            }
         }
     }
 }

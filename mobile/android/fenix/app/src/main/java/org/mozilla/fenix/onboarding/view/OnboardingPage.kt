@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.onboarding.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -75,43 +77,56 @@ private fun SecondaryButton(
 private fun CardView(
     pageState: OnboardingPageState,
     isSmallDevice: Boolean,
-    ) {
+) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(if (!pageState.isSmallDevice) 6.dp else 0.dp),
+        shape = if (!isSmallDevice) RoundedCornerShape(16.dp) else CardDefaults.shape,
+        colors = CardDefaults.cardColors(
+            containerColor = if (!isSmallDevice) {
+                MaterialTheme.colorScheme.surfaceBright
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        ),
+        border = if (!isSmallDevice) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        } else {
+            null
+        },
+        elevation = CardDefaults.cardElevation(if (!pageState.isSmallDevice) 4.dp else 0.dp),
     ) {
-            val verticalPadding = if (isSmallDevice) 0.dp else FirefoxTheme.layout.space.static300
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = FirefoxTheme.layout.space.static200,
-                    vertical = verticalPadding,
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (pageState.isSmallDevice) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                } else {
-                    Spacer(modifier = Modifier.weight(TITLE_TOP_SPACER_WEIGHT))
-                }
-
-                Content(pageState, isSmallDevice)
-
-                pageState.secondaryButton?.let {
-                    SecondaryButton(title = pageState.title, secondaryButton = it)
-                }
-
-                FilledButton(
-                    modifier = Modifier
-                        .width(width = FirefoxTheme.layout.size.maxWidth.small)
-                        .semantics {
-                            testTag = pageState.title + "onboarding_card.positive_button"
-                        },
-                    text = pageState.primaryButton.text,
-                    onClick = pageState.primaryButton.onClick,
-                )
+        val verticalPadding = if (isSmallDevice) 0.dp else FirefoxTheme.layout.space.static300
+        Column(
+            modifier = Modifier.padding(
+                horizontal = FirefoxTheme.layout.space.static200,
+                vertical = verticalPadding,
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (pageState.isSmallDevice) {
+                Spacer(modifier = Modifier.height(16.dp))
+            } else {
+                Spacer(modifier = Modifier.weight(TITLE_TOP_SPACER_WEIGHT))
             }
+
+            Content(pageState, isSmallDevice)
+
+            pageState.secondaryButton?.let {
+                SecondaryButton(title = pageState.title, secondaryButton = it)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            FilledButton(
+                modifier = Modifier
+                    .width(width = FirefoxTheme.layout.size.maxWidth.small)
+                    .semantics {
+                        testTag = pageState.title + "onboarding_card.positive_button"
+                    },
+                text = pageState.primaryButton.text,
+                onClick = pageState.primaryButton.onClick,
+            )
         }
     }
+}
 
 @Composable
 private fun ColumnScope.Content(

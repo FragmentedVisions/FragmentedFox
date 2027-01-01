@@ -5,10 +5,16 @@
 package org.mozilla.fenix.settings.doh.info
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,23 +66,41 @@ internal fun InfoScreen(
         bulletText to sumoTopic
     }
 
-    Surface {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Title(
-                title = title,
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Title(title = title)
 
-            bulletPoints.forEach { (text, url) ->
-                val learnMoreUrl = url?.let {
-                    SupportUtils.getGenericSumoURLForTopic(it)
+                    bulletPoints.forEach { (text, url) ->
+                        val learnMoreUrl = url?.let {
+                            SupportUtils.getGenericSumoURLForTopic(it)
+                        }
+                        BulletTextWithOptionalLink(
+                            text = text,
+                            learnMoreUrl = learnMoreUrl,
+                            onLearnMoreClicked = onLearnMoreClicked,
+                        )
+                    }
                 }
-                BulletTextWithOptionalLink(
-                    text = text,
-                    learnMoreUrl = learnMoreUrl,
-                    onLearnMoreClicked = onLearnMoreClicked,
-                )
             }
         }
     }
@@ -87,13 +111,7 @@ private fun Title(
     title: String,
 ) {
     Row(
-        modifier = Modifier
-            .padding(
-                start = 72.dp,
-                top = 6.dp,
-                end = 16.dp,
-                bottom = 6.dp,
-            ),
+        modifier = Modifier.padding(bottom = 4.dp),
     ) {
         Text(
             text = title,
@@ -110,16 +128,10 @@ private fun BulletTextWithOptionalLink(
     modifier: Modifier = Modifier,
     learnMoreUrl: String? = null,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    style: TextStyle = FirefoxTheme.typography.body2, // Follows the same TextStyle of LinkText
+    style: TextStyle = FirefoxTheme.typography.body2,
 ) {
     Row(
-        modifier = modifier
-            .padding(
-                start = 72.dp,
-                top = 6.dp,
-                end = 16.dp,
-                bottom = 6.dp,
-            ),
+        modifier = modifier.fillMaxWidth(),
     ) {
         CompositionLocalProvider(LocalContentColor provides color) {
             Text(

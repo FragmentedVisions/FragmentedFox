@@ -96,7 +96,7 @@ fun FilledButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = ButtonDefaults.buttonColors().contentColor,
-    containerColor: Color = MaterialTheme.colorScheme.tertiary,
+    containerColor: Color = ButtonDefaults.buttonColors().containerColor,
     icon: Painter? = null,
     iconModifier: Modifier = Modifier,
     iconTint: Color = contentColor,

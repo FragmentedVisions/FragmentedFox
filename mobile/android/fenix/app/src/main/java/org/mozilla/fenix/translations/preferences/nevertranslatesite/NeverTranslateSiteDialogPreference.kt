@@ -4,11 +4,14 @@
 
 package org.mozilla.fenix.translations.preferences.nevertranslatesite
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.TextButton
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -27,6 +30,8 @@ fun NeverTranslateSiteDialogPreference(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
         onDismissRequest = onCancel,
         text = {
             Text(

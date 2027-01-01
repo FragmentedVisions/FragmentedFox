@@ -25,12 +25,16 @@ import org.mozilla.fenix.theme.FirefoxTheme
  */
 internal class DohSettingsFragment : Fragment(), SystemInsetsPaddedFragment {
 
+    private var currentComposeNavController: NavHostController? = null
+    private var currentToolbarTitleRes: Int = R.string.preference_doh_title
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ) = content {
         val buildStore = { composeNavController: NavHostController ->
+            currentComposeNavController = composeNavController
             val navController = findNavController()
             val settingsProvider = DefaultDohSettingsProvider(
                 engine = requireContext().components.core.engine,
@@ -43,7 +47,7 @@ internal class DohSettingsFragment : Fragment(), SystemInsetsPaddedFragment {
                     middleware = listOf(
                         DohSettingsMiddleware(
                             getSettingsProvider = { settingsProvider },
-                            getNavController = { composeNavController },
+                            getNavController = { currentComposeNavController },
                             openUrlInBrowser = { url ->
                                 navController.openToBrowser()
                                 requireComponents.useCases.fenixBrowserUseCases.loadUrlOrSearch(
@@ -64,14 +68,19 @@ internal class DohSettingsFragment : Fragment(), SystemInsetsPaddedFragment {
             DohSettingsNavHost(
                 buildStore = buildStore,
                 onUpdateToolbar = { titleResId ->
+                    currentToolbarTitleRes = titleResId
                     safeShowToolbar(titleResId)
                 },
             )
         }
     }
 
+    override fun onDestroyView() {
+        currentComposeNavController = null
+        super.onDestroyView()
+    }
+
     private fun safeShowToolbar(titleResId: Int) {
-        // Only update the toolbar if the Fragment is still visible
         if (isResumed && isVisible) {
             showToolbar(getString(titleResId))
         }
@@ -79,6 +88,6 @@ internal class DohSettingsFragment : Fragment(), SystemInsetsPaddedFragment {
 
     override fun onResume() {
         super.onResume()
-        showToolbar(getString(R.string.preference_doh_title))
+        showToolbar(getString(currentToolbarTitleRes))
     }
 }

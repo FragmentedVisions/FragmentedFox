@@ -4,15 +4,22 @@
 
 package org.mozilla.fenix.settings.biometric.ui
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -77,23 +84,33 @@ internal fun SecureScreenImpl(
 
     when (state) {
         is BiometricAuthenticationState.Inert -> {
-            StartAuthorization(
-                onStart = {
-                    handleAction(AuthenticationFlowAction.Started)
-                },
-            )
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                StartAuthorization(
+                    onStart = {
+                        handleAction(AuthenticationFlowAction.Started)
+                    },
+                )
+            }
         }
 
         is BiometricAuthenticationState.InProgress -> {
-            BiometricAuthenticationDialog(
-                title = title,
-                onAuthSuccess = {
-                    handleAction(AuthenticationFlowAction.Succeeded)
-                },
-                onAuthFailure = {
-                    handleAction(AuthenticationFlowAction.Failed)
-                },
-            )
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                BiometricAuthenticationDialog(
+                    title = title,
+                    onAuthSuccess = {
+                        handleAction(AuthenticationFlowAction.Succeeded)
+                    },
+                    onAuthFailure = {
+                        handleAction(AuthenticationFlowAction.Failed)
+                    },
+                )
+            }
         }
 
         is BiometricAuthenticationState.ReadyToLock,
@@ -142,23 +159,24 @@ private fun ObserveLifecycle(
     onResume: () -> Unit = {},
     onDispose: () -> Unit = {},
 ) {
-    val activityContext = LocalActivity.current as ComponentActivity
+    val context = LocalContext.current
+    val activityContext = (LocalActivity.current as? ComponentActivity) ?: context.findComponentActivity()
 
-    DisposableEffect(LocalLifecycleOwner.current) {
+    DisposableEffect(LocalLifecycleOwner.current, activityContext) {
         val lifecycle = ProcessLifecycleOwner.get().lifecycle
         val observer = object : DefaultLifecycleObserver {
             override fun onPause(owner: LifecycleOwner) {
                 super.onPause(owner)
-                activityContext.window?.lock()
+                activityContext?.window?.lock()
                 onPause()
             }
 
             override fun onResume(owner: LifecycleOwner) {
                 super.onResume(owner)
-                if (activityContext.components.settings.allowScreenCaptureInSecureScreens) {
+                if (activityContext?.components?.settings?.allowScreenCaptureInSecureScreens == true) {
                     activityContext.window?.unlock()
                 } else {
-                    activityContext.window?.lock()
+                    activityContext?.window?.lock()
                 }
                 onResume()
             }
@@ -169,7 +187,7 @@ private fun ObserveLifecycle(
             val homeActivity = activityContext as? org.mozilla.fenix.HomeActivity
             if (homeActivity != null) {
                 homeActivity.updateSecureWindowFlags()
-            } else {
+            } else if (activityContext != null) {
                 val settings = activityContext.components.settings
                 if (settings.shouldSecureModeBeOverridden || !settings.lastKnownMode.isPrivate) {
                     activityContext.window?.unlock()
@@ -179,6 +197,12 @@ private fun ObserveLifecycle(
             lifecycle.removeObserver(observer)
         }
     }
+}
+
+private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.findComponentActivity()
+    else -> null
 }
 
 private fun Window.lock() = addFlags(WindowManager.LayoutParams.FLAG_SECURE)

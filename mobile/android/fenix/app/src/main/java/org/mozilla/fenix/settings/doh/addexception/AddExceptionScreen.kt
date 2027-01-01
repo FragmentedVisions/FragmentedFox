@@ -4,17 +4,25 @@
 
 package org.mozilla.fenix.settings.doh.addexception
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -41,35 +49,66 @@ internal fun AddExceptionScreen(
     state: DohSettingsState,
     onSaveClicked: (String) -> Unit = {},
 ) {
-    var urlInput by remember { mutableStateOf("") }
+    var urlInput by rememberSaveable { mutableStateOf("") }
+    var dismissedError by rememberSaveable { mutableStateOf(false) }
 
-    Surface {
+    LaunchedEffect(state.isUserExceptionValid) {
+        if (!state.isUserExceptionValid) {
+            dismissedError = false
+        }
+    }
+
+    val showError = !state.isUserExceptionValid && !dismissedError
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            TextField(
-                value = urlInput,
-                onValueChange = {
-                    urlInput = it
-                },
-                placeholder = stringResource(R.string.preference_doh_exceptions_add_placeholder),
-                errorText = stringResource(R.string.preference_doh_exceptions_add_error),
-                label = stringResource(R.string.preference_doh_exceptions_add_site),
-                isError = !state.isUserExceptionValid,
-                singleLine = true,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            FilledButton(
-                text = stringResource(R.string.preference_doh_exceptions_add_save),
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { onSaveClicked(urlInput) },
-            )
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) {
+                    TextField(
+                        value = urlInput,
+                        onValueChange = {
+                            urlInput = it
+                            dismissedError = true
+                        },
+                        placeholder = stringResource(R.string.preference_doh_exceptions_add_placeholder),
+                        errorText = stringResource(R.string.preference_doh_exceptions_add_error),
+                        label = stringResource(R.string.preference_doh_exceptions_add_site),
+                        isError = showError,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    FilledButton(
+                        text = stringResource(R.string.preference_doh_exceptions_add_save),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            dismissedError = false
+                            onSaveClicked(urlInput)
+                        },
+                    )
+                }
+            }
         }
     }
 }

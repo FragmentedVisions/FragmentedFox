@@ -4,23 +4,25 @@
 
 package org.mozilla.fenix.settings.creditcards.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -224,9 +226,9 @@ private fun EditorContent(
         modifier = Modifier
             .widthIn(max = FirefoxTheme.layout.size.containerMaxWidth)
             .verticalScroll(rememberScrollState())
-            .padding(FirefoxTheme.layout.space.static200)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .imePadding(),
-        verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val focusRequester = remember { FocusRequester() }
 
@@ -234,43 +236,57 @@ private fun EditorContent(
             focusRequester.requestFocus()
         }
 
-        TextInput(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(CreditCardEditorTestTags.CARD_NUMBER_FIELD)
-                .semantics { contentDataType = ContentDataType.None }
-                .focusRequester(focusRequester),
-            errorText = stringResource(R.string.credit_cards_number_validation_error_message_2),
-            label = stringResource(R.string.credit_cards_card_number),
-            isError = state.showCardNumberError,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next,
-            ),
-            value = state.cardNumber,
-            onValueChange = onCardNumberChanged,
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceBright,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextInput(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(CreditCardEditorTestTags.CARD_NUMBER_FIELD)
+                        .semantics { contentDataType = ContentDataType.None }
+                        .focusRequester(focusRequester),
+                    errorText = stringResource(R.string.credit_cards_number_validation_error_message_2),
+                    label = stringResource(R.string.credit_cards_card_number),
+                    isError = state.showCardNumberError,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
+                    value = state.cardNumber,
+                    onValueChange = onCardNumberChanged,
+                )
 
-        TextInput(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(CreditCardEditorTestTags.NAME_ON_CARD_FIELD)
-                .semantics { contentDataType = ContentDataType.None },
-            errorText = stringResource(R.string.credit_cards_name_on_card_validation_error_message_2),
-            label = stringResource(R.string.credit_cards_name_on_card),
-            isError = state.showNameOnCardError,
-            value = state.nameOnCard,
-            onValueChange = onNameOnCardChanged,
-        )
+                TextInput(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(CreditCardEditorTestTags.NAME_ON_CARD_FIELD)
+                        .semantics { contentDataType = ContentDataType.None },
+                    errorText = stringResource(R.string.credit_cards_name_on_card_validation_error_message_2),
+                    label = stringResource(R.string.credit_cards_name_on_card),
+                    isError = state.showNameOnCardError,
+                    value = state.nameOnCard,
+                    onValueChange = onNameOnCardChanged,
+                )
 
-        ExpirationDateRow(
-            months = state.expiryMonths,
-            years = state.expiryYears,
-            selectedMonthIndex = state.selectedExpiryMonthIndex,
-            selectedYearIndex = state.selectedExpiryYearIndex,
-            onMonthSelected = onMonthSelected,
-            onYearSelected = onYearSelected,
-        )
+                ExpirationDateRow(
+                    months = state.expiryMonths,
+                    years = state.expiryYears,
+                    selectedMonthIndex = state.selectedExpiryMonthIndex,
+                    selectedYearIndex = state.selectedExpiryYearIndex,
+                    onMonthSelected = onMonthSelected,
+                    onYearSelected = onYearSelected,
+                )
+            }
+        }
 
         ButtonsRow(
             inEditMode = state.inEditMode,
@@ -325,30 +341,40 @@ private fun ButtonsRow(
     onCancelClicked: () -> Unit,
     onSaveClicked: () -> Unit,
 ) {
-    Row {
-        if (inEditMode) {
-            DestructiveButton(
-                text = stringResource(R.string.credit_cards_delete_card_button),
-                modifier = Modifier.testTag(CreditCardEditorTestTags.DELETE_BUTTON),
-                onClick = onDeleteClicked,
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(CreditCardEditorTestTags.CANCEL_BUTTON),
+                text = stringResource(R.string.credit_cards_cancel_button),
+                onClick = onCancelClicked,
+            )
+
+            FilledButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(CreditCardEditorTestTags.SAVE_BUTTON),
+                text = stringResource(R.string.credit_cards_save_button),
+                onClick = onSaveClicked,
             )
         }
 
-        Spacer(Modifier.weight(1f))
-
-        OutlinedButton(
-            modifier = Modifier.testTag(CreditCardEditorTestTags.CANCEL_BUTTON),
-            text = stringResource(R.string.credit_cards_cancel_button),
-            onClick = onCancelClicked,
-        )
-
-        Spacer(Modifier.width(FirefoxTheme.layout.space.static200))
-
-        FilledButton(
-            modifier = Modifier.testTag(CreditCardEditorTestTags.SAVE_BUTTON),
-            text = stringResource(R.string.credit_cards_save_button),
-            onClick = onSaveClicked,
-        )
+        if (inEditMode) {
+            DestructiveButton(
+                text = stringResource(R.string.credit_cards_delete_card_button),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(CreditCardEditorTestTags.DELETE_BUTTON),
+                onClick = onDeleteClicked,
+            )
+        }
     }
 }
 
@@ -372,7 +398,7 @@ private fun ExpirationDateDropdown(
                 },
             )
         },
-        placeholder = "",
+        placeholder = items.getOrElse(selectedIndex) { "" },
     )
 }
 

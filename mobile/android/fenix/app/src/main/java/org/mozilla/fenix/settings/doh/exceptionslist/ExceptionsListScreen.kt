@@ -4,6 +4,8 @@
 
 package org.mozilla.fenix.settings.doh.exceptionslist
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,52 +52,62 @@ internal fun ExceptionsListScreen(
     onRemoveClicked: (String) -> Unit = {},
     onRemoveAllClicked: () -> Unit = {},
 ) {
-    Surface {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
             Text(
                 text = stringResource(
                     R.string.preference_doh_exceptions_summary,
                     stringResource(id = R.string.app_name),
                 ),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = FirefoxTheme.typography.body1,
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = FirefoxTheme.typography.body2,
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceBright,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    state.exceptionsList.forEach { exception ->
+                        FaviconListItem(
+                            label = exception,
+                            url = exception,
+                            iconPainter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                            onIconClick = { onRemoveClicked(exception) },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
 
-            state.exceptionsList.forEach { exception ->
-                FaviconListItem(
-                    label = exception,
-                    url = exception,
-                    iconPainter = painterResource(iconsR.drawable.mozac_ic_cross_24),
-                    onIconClick = { onRemoveClicked(exception) },
+                    IconListItem(
+                        label = stringResource(R.string.preference_doh_exceptions_add),
+                        onClick = onAddExceptionsClicked,
+                        beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
+                        beforeIconDescription = stringResource(R.string.preference_doh_add_site_description),
+                    )
+                }
+            }
+
+            if (state.exceptionsList.isNotEmpty()) {
+                DestructiveButton(
+                    text = stringResource(R.string.preference_doh_exceptions_remove_all_exceptions),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onRemoveAllClicked,
                 )
             }
 
-            IconListItem(
-                label = stringResource(R.string.preference_doh_exceptions_add),
-                onClick = onAddExceptionsClicked,
-                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
-                beforeIconDescription = stringResource(R.string.preference_doh_add_site_description),
-            )
-
-            DestructiveButton(
-                text = stringResource(R.string.preference_doh_exceptions_remove_all_exceptions),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        vertical = 12.dp,
-                        horizontal = 16.dp,
-                    ),
-                onClick = onRemoveAllClicked,
-            )
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

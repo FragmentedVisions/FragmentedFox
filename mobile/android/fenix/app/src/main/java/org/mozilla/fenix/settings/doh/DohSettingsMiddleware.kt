@@ -11,7 +11,7 @@ import java.net.URI
 import java.util.Locale
 
 internal class DohSettingsMiddleware(
-    private val getNavController: () -> NavController,
+    private val getNavController: () -> NavController?,
     private val getSettingsProvider: () -> DohSettingsProvider,
     private val openUrlInBrowser: (String) -> Unit,
     private val exitDohSettings: () -> Unit,
@@ -39,7 +39,7 @@ internal class DohSettingsMiddleware(
             }
 
             is BackClicked -> {
-                if (!getNavController().popBackStack()) {
+                if (getNavController()?.popBackStack() != true) {
                     exitDohSettings()
                 }
             }
@@ -49,7 +49,7 @@ internal class DohSettingsMiddleware(
             }
 
             is DohSettingsRootAction.ExceptionsClicked -> {
-                getNavController().navigate(DohSettingsDestinations.EXCEPTIONS_LIST)
+                getNavController()?.navigate(DohSettingsDestinations.EXCEPTIONS_LIST)
             }
 
             is DohSettingsRootAction.DohOptionSelected -> {
@@ -63,19 +63,19 @@ internal class DohSettingsMiddleware(
             }
 
             is DohSettingsRootAction.DefaultInfoClicked -> {
-                getNavController().navigate(DohSettingsDestinations.INFO_DEFAULT)
+                getNavController()?.navigate(DohSettingsDestinations.INFO_DEFAULT)
             }
 
             is DohSettingsRootAction.IncreasedInfoClicked -> {
-                getNavController().navigate(DohSettingsDestinations.INFO_INCREASED)
+                getNavController()?.navigate(DohSettingsDestinations.INFO_INCREASED)
             }
 
             is DohSettingsRootAction.MaxInfoClicked -> {
-                getNavController().navigate(DohSettingsDestinations.INFO_MAX)
+                getNavController()?.navigate(DohSettingsDestinations.INFO_MAX)
             }
 
             is ExceptionsAction.AddExceptionsClicked -> {
-                getNavController().navigate(DohSettingsDestinations.ADD_EXCEPTION)
+                getNavController()?.navigate(DohSettingsDestinations.ADD_EXCEPTION)
             }
 
             is ExceptionsAction.RemoveClicked -> {

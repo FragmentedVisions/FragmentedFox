@@ -289,7 +289,7 @@ class DefaultTabManagerController(
         } else {
             navController.popBackStack()
             navController.nav(
-                R.id.tabManagementFragment,
+                null,
                 TabManagementFragmentDirections.actionGlobalHome(focusOnAddressBar = true),
             )
         }
@@ -315,9 +315,7 @@ class DefaultTabManagerController(
     }
 
     override fun handleNavigateToBrowser() {
-        if (!navController.popBackStack(R.id.browserFragment, false)) {
-            navController.nav(R.id.tabManagementFragment, R.id.browserFragment)
-        }
+        navController.openToBrowser()
     }
 
     override fun handleNavigateToHome() {

@@ -68,7 +68,6 @@ import mozilla.components.compose.base.badge.BADGE_SIZE_SMALL
 import mozilla.components.compose.base.badge.BadgedIcon
 import mozilla.components.compose.base.button.RadioButton
 import mozilla.components.compose.base.modifier.thenConditional
-import mozilla.components.compose.base.theme.information
 import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.theme.FirefoxTheme
 import mozilla.components.ui.icons.R as iconsR
@@ -353,7 +352,7 @@ private fun IconListItemBeforeIcon(
         tint = tint,
         size = BADGE_SIZE_SMALL,
         contentDescription = description,
-        containerColor = MaterialTheme.colorScheme.information,
+        containerColor = MaterialTheme.colorScheme.primary,
         modifier = Modifier.size(ICON_SIZE),
     )
 }
@@ -378,7 +377,11 @@ private fun IconListItemAfterIcon(
     }
 
     if (showDivider) {
-        VerticalDivider()
+        VerticalDivider(
+            modifier = Modifier.height(24.dp),
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        )
     }
 
     if (onClick == null) {

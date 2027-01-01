@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -149,7 +150,6 @@ internal fun MenuItem(
                 }
             }
             .wrapContentSize()
-            .clip(shape = MaterialTheme.shapes.extraSmall)
             .background(
                 color = MaterialTheme.colorScheme.surfaceBright,
             ),
@@ -208,7 +208,6 @@ internal fun MenuTextItem(
             MENU_ITEM_HEIGHT_WITHOUT_DESC
         },
         modifier = modifier
-            .clip(shape = MaterialTheme.shapes.extraSmall)
             .background(
                 color = MaterialTheme.colorScheme.surfaceBright,
             ),
@@ -262,7 +261,6 @@ internal fun WebExtensionMenuItem(
                 testTagsAsResourceId = true
             }
             .wrapContentSize()
-            .clip(shape = MaterialTheme.shapes.extraSmall)
             .background(
                 color = MaterialTheme.colorScheme.surfaceBright,
             ),
@@ -279,7 +277,11 @@ internal fun WebExtensionMenuItem(
                 }
 
                 if (onSettingsClick != null) {
-                    VerticalDivider()
+                    VerticalDivider(
+                        modifier = Modifier.height(24.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    )
 
                     IconButton(
                         onClick = onSettingsClick,
@@ -308,28 +310,37 @@ internal fun MenuBadgeItem(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val state: MenuItemState = if (checked) {
-        MenuItemState.ACTIVE
+    val state: MenuItemState = when {
+        !enabled -> MenuItemState.DISABLED
+        checked -> MenuItemState.ACTIVE
+        else -> MenuItemState.ENABLED
+    }
+    val labelColor = if (enabled) {
+        getLabelTextColor(state)
     } else {
-        MenuItemState.DISABLED
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+    val descriptionColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
     }
 
     Row(
         modifier = modifier
+            .background(
+                color = MaterialTheme.colorScheme.surfaceBright,
+            )
             .thenConditional(
                 Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = LocalIndication.current,
                 ) { onClick() },
-                ) { enabled }
+            ) { enabled }
             .thenConditional(
                 Modifier.semantics { disabled() },
             ) { !enabled }
-            .clip(shape = MaterialTheme.shapes.extraSmall)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceBright,
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -341,7 +352,7 @@ internal fun MenuBadgeItem(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 24.dp)
                     .wrapContentHeight(),
-                color = getLabelTextColor(state),
+                color = labelColor,
                 style = FirefoxTheme.typography.body1,
             )
 
@@ -350,7 +361,7 @@ internal fun MenuBadgeItem(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 20.dp)
                     .wrapContentHeight(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = descriptionColor,
                 style = FirefoxTheme.typography.caption,
             )
         }
@@ -456,7 +467,7 @@ enum class MenuItemState {
 @Composable
 private fun getLabelTextColor(state: MenuItemState): Color {
     return when (state) {
-        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.tertiary
+        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.primary
         MenuItemState.WARNING -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -465,7 +476,7 @@ private fun getLabelTextColor(state: MenuItemState): Color {
 @Composable
 private fun getDescriptionTextColor(state: MenuItemState): Color {
     return when (state) {
-        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.tertiary
+        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.primary
         MenuItemState.WARNING -> MaterialTheme.colorScheme.error
         MenuItemState.DISABLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -475,7 +486,7 @@ private fun getDescriptionTextColor(state: MenuItemState): Color {
 @Composable
 private fun getIconTint(state: MenuItemState): Color {
     return when (state) {
-        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.tertiary
+        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.primary
         MenuItemState.WARNING -> MaterialTheme.colorScheme.error
         MenuItemState.CRITICAL -> Color.Unspecified
         else -> MaterialTheme.colorScheme.onSurface
@@ -485,8 +496,8 @@ private fun getIconTint(state: MenuItemState): Color {
 @Composable
 private fun getBadgeColor(state: MenuItemState): Color {
     return when (state) {
-        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.tertiaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
 }
 

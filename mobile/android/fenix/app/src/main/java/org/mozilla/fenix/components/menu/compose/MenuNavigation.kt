@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
@@ -62,14 +64,8 @@ internal fun MenuNavigation(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                color = if (isExtensionsExpanded || isMoreMenuExpanded) {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
-            )
-            .padding(horizontal = 4.dp, vertical = 12.dp)
+            .background(color = MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .verticalScroll(rememberScrollState())
             .semantics(mergeDescendants = true) {
                 contentDescription = navigationHeaderContentDescription
@@ -136,6 +132,7 @@ private fun MenuNavItem(
     Column(
         modifier = modifier
             .fillMaxHeight()
+            .clip(RoundedCornerShape(12.dp))
             .combinedClickable(
                 interactionSource = null,
                 indication = LocalIndication.current,
@@ -143,7 +140,8 @@ private fun MenuNavItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
                 role = Role.Button,
-            ),
+            )
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -169,7 +167,7 @@ private fun MenuNavItem(
 @Composable
 private fun getLabelTextColor(state: MenuItemState): Color {
     return when (state) {
-        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.tertiary
+        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.primary
         MenuItemState.WARNING -> MaterialTheme.colorScheme.error
         MenuItemState.DISABLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         else -> MaterialTheme.colorScheme.onSurface
@@ -179,7 +177,7 @@ private fun getLabelTextColor(state: MenuItemState): Color {
 @Composable
 private fun getIconTint(state: MenuItemState): Color {
     return when (state) {
-        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.tertiary
+        MenuItemState.ACTIVE -> MaterialTheme.colorScheme.primary
         MenuItemState.WARNING -> MaterialTheme.colorScheme.error
         MenuItemState.DISABLED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         else -> MaterialTheme.colorScheme.onSurface

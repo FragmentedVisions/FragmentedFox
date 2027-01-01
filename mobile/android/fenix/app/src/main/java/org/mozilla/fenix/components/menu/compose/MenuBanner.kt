@@ -4,9 +4,9 @@
 
 package org.mozilla.fenix.components.menu.compose
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,8 +40,10 @@ import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
+private val MENU_BANNER_SHAPE = RoundedCornerShape(16.dp)
+
 /**
- * A full-width banner shown in the menu prompting the user to set Firefox as their default browser.
+ * A full-width banner shown in the menu prompting the user to set FragmentedFox as their default browser.
  *
  * The entire banner (icon, illustration, and text) is clickable to launch the
  * system default-browser picker. An “X” icon at the end lets the user permanently dismiss the
@@ -60,18 +63,18 @@ fun MenuBanner(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.extraLarge,
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = MENU_BANNER_SHAPE,
         color = MaterialTheme.colorScheme.surfaceBright,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {
         Box {
             Row {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = 24.dp, top = 12.dp, bottom = 10.dp),
+                        .padding(start = 20.dp, top = 14.dp, bottom = 14.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.browser_menu_default_banner_title, appName),
@@ -115,10 +118,8 @@ fun MenuBanner(
                 Icon(
                     painter = painterResource(id = iconsR.drawable.mozac_ic_cross_20),
                     contentDescription = null,
-                    modifier = Modifier
-                        .padding(top = 8.dp, end = 12.dp)
-                        .align(Alignment.TopEnd),
-                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(top = 6.dp, end = 8.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

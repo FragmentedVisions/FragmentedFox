@@ -6,9 +6,11 @@ package org.mozilla.fenix.components.menu.compose
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -17,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -42,10 +47,12 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.badge.BADGE_SIZE_SMALL
 import mozilla.components.compose.base.badge.BadgedIcon
-import mozilla.components.compose.base.theme.information
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
 import mozilla.components.ui.icons.R as iconsR
+
+private val LIBRARY_TILE_SHAPE = RoundedCornerShape(16.dp)
+private val LIBRARY_ICON_BADGE_SHAPE = RoundedCornerShape(10.dp)
 
 /**
  * A [Surface]-backed menu item used in the library menu group, displaying an icon above a label
@@ -67,17 +74,33 @@ fun LibraryMenuItem(
     @DrawableRes iconRes: Int,
     @StringRes labelRes: Int,
     state: MenuItemState = MenuItemState.ENABLED,
-    shape: Shape = MaterialTheme.shapes.extraSmall,
+    shape: Shape = LIBRARY_TILE_SHAPE,
     index: Int = 0,
     onClick: () -> Unit,
 ) {
     val contentDescription = stringResource(labelRes)
+    val isDisabled = state == MenuItemState.DISABLED
+    val iconTint = if (isDisabled) {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val textColor = if (isDisabled) {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val badgeBackground = if (isDisabled) {
+        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .clickable(enabled = state != MenuItemState.DISABLED, onClick = onClick)
+            .clickable(enabled = !isDisabled, onClick = onClick)
             .clearAndSetSemantics {
                 collectionItemInfo =
                     CollectionItemInfo(
@@ -91,33 +114,43 @@ fun LibraryMenuItem(
             },
         color = MaterialTheme.colorScheme.surfaceBright,
         shape = shape,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
         ) {
-            BadgedIcon(
-                painter = painterResource(iconRes),
-                isHighlighted = isHighlighted,
-                size = BADGE_SIZE_SMALL,
-                contentDescription = null,
-                containerColor = MaterialTheme.colorScheme.information,
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(color = badgeBackground, shape = LIBRARY_ICON_BADGE_SHAPE),
+                contentAlignment = Alignment.Center,
+            ) {
+                BadgedIcon(
+                    painter = painterResource(iconRes),
+                    isHighlighted = isHighlighted,
+                    size = BADGE_SIZE_SMALL,
+                    contentDescription = null,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
 
             Text(
                 text = stringResource(labelRes),
                 style = FirefoxTheme.typography.caption.copy(
                     hyphens = Hyphens.Auto,
                 ),
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 softWrap = true,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = textColor,
             )
         }
     }

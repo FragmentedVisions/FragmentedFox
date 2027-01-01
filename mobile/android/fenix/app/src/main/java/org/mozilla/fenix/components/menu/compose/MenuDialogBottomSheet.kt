@@ -116,11 +116,7 @@ private fun MenuBottomSheetHandle(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (isMenuDragBarDark) {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                } else {
-                    Color.Transparent
-                },
+                color = Color.Transparent,
                 shape = cornerShape,
             )
             .verticalScroll(rememberScrollState()),

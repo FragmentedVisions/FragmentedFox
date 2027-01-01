@@ -5,6 +5,7 @@
 package org.mozilla.fenix.components.menu.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -145,14 +146,7 @@ private fun stateDescriptionForExtensions(
 private fun beforeIconPainterForExtensions(
     isExtensionsProcessDisabled: Boolean,
     isPrivate: Boolean,
-) = when {
-    isExtensionsProcessDisabled && isPrivate ->
-        painterResource(id = iconsR.drawable.mozac_ic_extension_warning_private_24)
-    isExtensionsProcessDisabled ->
-        painterResource(id = iconsR.drawable.mozac_ic_extension_warning_24)
-    else ->
-        painterResource(id = iconsR.drawable.mozac_ic_extension_24)
-}
+) = painterResource(id = iconsR.drawable.mozac_ic_extension_24)
 
 private fun descriptionStateForExtensions(
     isExtensionsProcessDisabled: Boolean,
@@ -169,7 +163,7 @@ private fun menuItemStateForExtensions(
     inCustomTab && (isExtensionsProcessDisabled || isAllWebExtensionsDisabled) ->
         MenuItemState.DISABLED
     isExtensionsProcessDisabled ->
-        MenuItemState.CRITICAL
+        MenuItemState.WARNING
     else ->
         MenuItemState.ENABLED
 }
@@ -179,10 +173,25 @@ private fun NumberedChevronBadge(
     count: Int,
     isExpanded: Boolean,
 ) {
+    val badgeBg = if (count > 0) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val badgeTextColor = if (count > 0) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
     Row(
         modifier = Modifier
             .background(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = badgeBg,
+                shape = MaterialTheme.shapes.large,
+            )
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                 shape = MaterialTheme.shapes.large,
             )
             .padding(
@@ -191,13 +200,13 @@ private fun NumberedChevronBadge(
                 bottom = 2.dp,
                 end = 2.dp,
             ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (count > 0) {
             Text(
                 text = count.toString(),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = badgeTextColor,
                 overflow = TextOverflow.Ellipsis,
                 style = FirefoxTheme.typography.caption,
                 maxLines = 1,
@@ -211,7 +220,7 @@ private fun NumberedChevronBadge(
                 painterResource(id = iconsR.drawable.mozac_ic_chevron_down_20)
             },
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = badgeTextColor,
             modifier = Modifier.semantics {
                 testTagsAsResourceId = true
                 testTag = EXTENSIONS_OPTION_CHEVRON
@@ -229,16 +238,16 @@ internal fun WebExtensionMenuItems(
 ) {
     Column(
         modifier = Modifier
-            .padding(top = 2.dp)
+            .padding(top = 0.5.dp)
             .semantics {
                 collectionInfo = CollectionInfo(
                     rowCount = webExtensionMenuItems.size,
                     columnCount = 1,
                 )
             },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(0.5.dp),
     ) {
-        for (webExtensionMenuItem in webExtensionMenuItems) {
+        webExtensionMenuItems.entries.forEachIndexed { index, webExtensionMenuItem ->
             val extension = webExtensionMenuItem.key
             val addon = webExtensionMenuItem.value
 
@@ -254,6 +263,7 @@ internal fun WebExtensionMenuItems(
                 },
                 enabled = extension.enabled,
                 badgeText = extension.badgeText,
+                index = index,
                 onClick = {
                     if (accessPoint != MenuAccessPoint.External) {
                         onWebExtensionMenuItemClick()

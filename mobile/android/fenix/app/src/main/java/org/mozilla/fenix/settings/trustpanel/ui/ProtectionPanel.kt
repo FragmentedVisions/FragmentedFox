@@ -5,8 +5,10 @@
 package org.mozilla.fenix.settings.trustpanel.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -41,20 +41,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import mozilla.components.compose.base.LinkText
-import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.menu.DropdownMenu
 import mozilla.components.compose.base.menu.MenuItem.CheckableItem
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.text.value
-import mozilla.components.compose.base.theme.surfaceDimVariant
 import mozilla.components.support.utils.CertificateUtils
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.compose.MenuBadgeItem
@@ -70,14 +68,10 @@ import org.mozilla.fenix.settings.trustpanel.store.WebsitePermission
 import org.mozilla.fenix.theme.FirefoxTheme
 import mozilla.components.ui.icons.R as iconsR
 
-private val BANNER_ROUNDED_CORNER_SHAPE = RoundedCornerShape(
-    topStart = 28.dp,
-    topEnd = 28.dp,
-    bottomStart = 4.dp,
-    bottomEnd = 4.dp,
-)
-
-private val BANNER_IMAGE_SIZE = 80.dp
+private val PANEL_CARD_SHAPE = RoundedCornerShape(16.dp)
+private val PANEL_BADGE_SHAPE = RoundedCornerShape(10.dp)
+private val BANNER_BADGE_SHAPE = RoundedCornerShape(12.dp)
+private val BANNER_IMAGE_SIZE = 52.dp
 
 private const val DROPDOWN_TEXT_WIDTH_FRACTION = 0.5f
 
@@ -122,12 +116,13 @@ internal fun ProtectionPanel(
             onTrackerBlockedMenuClick = onTrackerBlockedMenuClick,
         )
 
-        TrackingProtectionMenuGroup(
-            isLocalPdf = isLocalPdf,
-            isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
-            isSiteProtectionEnabled = isSiteProtectionEnabled,
-            onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
-        )
+        if (!isLocalPdf) {
+            TrackingProtectionMenuGroup(
+                isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
+                isSiteProtectionEnabled = isSiteProtectionEnabled,
+                onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
+            )
+        }
 
         ConnectionSecurityMenuGroup(
             websiteInfoState = websiteInfoState,
@@ -156,18 +151,55 @@ internal fun ProtectionPanel(
             )
         }
 
-        LinkText(
-            text = stringResource(id = R.string.protection_panel_privacy_and_security_settings_2),
-            linkTextStates = listOf(
-                LinkTextState(
-                    text = stringResource(id = R.string.protection_panel_privacy_and_security_settings_2),
-                    url = "",
-                    onClick = { onPrivacySecuritySettingsClick() },
-                ),
-            ),
-            linkTextColor = MaterialTheme.colorScheme.tertiary,
-            linkTextDecoration = TextDecoration.Underline,
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(PANEL_CARD_SHAPE)
+                .background(MaterialTheme.colorScheme.surfaceBright)
+                .border(
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    shape = PANEL_CARD_SHAPE,
+                )
+                .clickable(onClick = onPrivacySecuritySettingsClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        shape = PANEL_BADGE_SHAPE,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = iconsR.drawable.mozac_ic_settings_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Text(
+                text = stringResource(id = R.string.protection_panel_privacy_and_security_settings_2),
+                modifier = Modifier.weight(1f),
+                style = FirefoxTheme.typography.body1,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Icon(
+                painter = painterResource(id = iconsR.drawable.mozac_ic_chevron_right_16),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -191,22 +223,19 @@ private fun TrackingProtectionHeader(
 
 @Composable
 private fun TrackingProtectionMenuGroup(
-    isLocalPdf: Boolean,
     isGlobalTrackingProtectionEnabled: Boolean,
     isSiteProtectionEnabled: Boolean,
     onTrackingProtectionToggleClick: () -> Unit,
 ) {
     MenuGroup {
-        if (!isLocalPdf) {
-            TrackingProtectionToggleItem(
-                isSiteProtectionEnabled = isSiteProtectionEnabled,
-                isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
-                onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
-            )
-            TrackersBlockedMenuItem(
-                isSiteProtectionEnabled = isSiteProtectionEnabled,
-            )
-        }
+        TrackingProtectionToggleItem(
+            isSiteProtectionEnabled = isSiteProtectionEnabled,
+            isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
+            onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
+        )
+        TrackersBlockedMenuItem(
+            isSiteProtectionEnabled = isSiteProtectionEnabled,
+        )
     }
 }
 
@@ -244,8 +273,8 @@ private fun TrackersBlockedMenuItem(
     if (!isSiteProtectionEnabled) {
         MenuItem(
             label = stringResource(id = R.string.protection_panel_etp_disabled_no_trackers_blocked),
-            beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_shield_slash_critical_24),
-            state = MenuItemState.CRITICAL,
+            beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_shield_slash_24),
+            state = MenuItemState.WARNING,
         )
     }
 }
@@ -269,7 +298,7 @@ private fun ConnectionSecurityMenuGroup(
             MenuItem(
                 label = stringResource(id = R.string.security_blocked_dialog_title),
                 beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_shield_cross_24),
-                state = MenuItemState.CRITICAL,
+                state = MenuItemState.WARNING,
             )
         } else if (websiteInfoState.isSecured) {
             MenuItem(
@@ -296,8 +325,8 @@ private fun ConnectionSecurityMenuGroup(
         } else {
             MenuItem(
                 label = stringResource(id = R.string.connection_security_panel_not_secure),
-                beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lock_slash_critical_24),
-                state = MenuItemState.CRITICAL,
+                beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lock_slash_24),
+                state = MenuItemState.WARNING,
             )
         }
 
@@ -312,7 +341,7 @@ private fun ConnectionSecurityMenuGroup(
                             iconsR.drawable.mozac_ic_shield_exclamation_mark_24
                         },
                     ),
-                    state = if (isSecurityBlocked) MenuItemState.CRITICAL else MenuItemState.WARNING,
+                    state = MenuItemState.WARNING,
                 )
             }
         }
@@ -321,10 +350,11 @@ private fun ConnectionSecurityMenuGroup(
 
 @Immutable
 private data class ProtectionPanelBannerContent(
-    val imageId: Int,
     val title: String,
     val description: String?,
-    val backgroundColor: Color,
+    val imageId: Int? = null,
+    val iconId: Int? = null,
+    val badgeTint: Color = Color.Unspecified,
     val isGradient: Boolean = false,
 )
 
@@ -334,24 +364,23 @@ private fun protectionPanelBannerContent(
     isTrackingProtectionEnabled: Boolean,
     numberOfTrackersBlocked: Int,
 ): ProtectionPanelBannerContent {
-    val defaultBackground = MaterialTheme.colorScheme.surfaceDimVariant
     val appName = stringResource(id = R.string.app_name_firefox)
     val protectedTitle = stringResource(id = R.string.protection_panel_banner_protected_title, appName)
     return when {
         !isSecured -> ProtectionPanelBannerContent(
-            imageId = R.drawable.protection_panel_not_secure,
+            iconId = iconsR.drawable.mozac_ic_lock_slash_24,
+            badgeTint = MaterialTheme.colorScheme.error,
             title = stringResource(id = R.string.protection_panel_banner_not_secure_title),
             description = stringResource(id = R.string.protection_panel_banner_not_secure_description),
-            backgroundColor = defaultBackground,
         )
         !isTrackingProtectionEnabled -> ProtectionPanelBannerContent(
-            imageId = R.drawable.protection_panel_not_protected,
+            iconId = iconsR.drawable.mozac_ic_shield_slash_24,
+            badgeTint = MaterialTheme.colorScheme.error,
             title = stringResource(id = R.string.protection_panel_banner_not_protected_title),
             description = stringResource(
                 id = R.string.protection_panel_banner_not_protected_description,
                 appName,
             ),
-            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
         else -> ProtectionPanelBannerContent(
             imageId = R.drawable.kit_head_protection_blocker_banner,
@@ -365,7 +394,6 @@ private fun protectionPanelBannerContent(
             } else {
                 stringResource(id = R.string.protection_panel_banner_protected_no_blocked_trackers_description)
             },
-            backgroundColor = defaultBackground,
             isGradient = true,
         )
     }
@@ -388,31 +416,82 @@ private fun ProtectionPanelBanner(
     } else {
         "${content.title}. ${content.description}"
     }
-    val bannerModifier = Modifier
-        .fillMaxWidth()
-        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        .clearAndSetSemantics {
-            contentDescription = mergedContentDescription
-            if (onClick != null) {
-                role = Role.Button
-                onClick { onClick(); true }
-            }
-        }
+    val borderStroke = BorderStroke(
+        width = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    )
 
-    if (content.isGradient) {
-        ProtectionPanelGradientBanner(
-            title = content.title,
-            description = content.description,
-            imageId = content.imageId,
-            modifier = bannerModifier,
-        )
-    } else {
-        Card(
-            modifier = bannerModifier,
-            colors = CardDefaults.cardColors(containerColor = content.backgroundColor),
-            shape = BANNER_ROUNDED_CORNER_SHAPE,
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(PANEL_CARD_SHAPE)
+            .background(color = MaterialTheme.colorScheme.surfaceBright)
+            .then(
+                if (content.isGradient) {
+                    Modifier.background(brush = FirefoxTheme.gradients.accentSubtle.brush)
+                } else {
+                    Modifier
+                },
+            )
+            .border(border = borderStroke, shape = PANEL_CARD_SHAPE)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = mergedContentDescription
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick { onClick(); true }
+                }
+            },
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = FirefoxTheme.layout.space.static200,
+                vertical = FirefoxTheme.layout.space.static150,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProtectionPanelBannerRow(content = content, showChevron = onClick != null)
+            if (content.iconId != null) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(
+                            color = content.badgeTint.copy(alpha = 0.14f),
+                            shape = BANNER_BADGE_SHAPE,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(id = content.iconId),
+                        contentDescription = null,
+                        tint = content.badgeTint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            } else if (content.imageId != null) {
+                Image(
+                    modifier = Modifier.size(BANNER_IMAGE_SIZE),
+                    painter = painterResource(id = content.imageId),
+                    contentDescription = null,
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    BannerTexts(title = content.title, description = content.description)
+                }
+            }
+
+            if (onClick != null) {
+                Icon(
+                    painter = painterResource(id = iconsR.drawable.mozac_ic_chevron_right_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -421,81 +500,11 @@ private fun ProtectionPanelBanner(
 private fun BannerTexts(title: String, description: String?) {
     Text(text = title, style = FirefoxTheme.typography.headline7)
     if (description != null) {
-        Text(text = description, style = FirefoxTheme.typography.body2)
-    }
-}
-
-@Composable
-private fun ProtectionPanelBannerRow(
-    content: ProtectionPanelBannerContent,
-    showChevron: Boolean,
-) {
-    Row(
-        modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            modifier = Modifier.size(BANNER_IMAGE_SIZE),
-            painter = painterResource(id = content.imageId),
-            contentDescription = null,
+        Text(
+            text = description,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = FirefoxTheme.typography.body2,
         )
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                BannerTexts(title = content.title, description = content.description)
-            }
-        }
-
-        if (showChevron) {
-            Icon(
-                painter = painterResource(id = iconsR.drawable.mozac_ic_chevron_right_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProtectionPanelGradientBanner(
-    title: String,
-    description: String?,
-    imageId: Int,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(color = MaterialTheme.colorScheme.surfaceContainerHigh)
-            .background(brush = FirefoxTheme.gradients.accentSubtle.brush)
-            .then(modifier),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(vertical = FirefoxTheme.layout.space.static150)
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                    BannerTexts(title = title, description = description)
-                }
-            }
-
-            Image(
-                painter = painterResource(id = imageId),
-                contentDescription = null,
-                modifier = Modifier.size(BANNER_IMAGE_SIZE),
-            )
-        }
     }
 }
 
@@ -514,13 +523,14 @@ private fun WebsitePermissionsMenuGroup(
         ) {
             Text(
                 text = stringResource(id = R.string.protection_panel_permissions_title),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = FirefoxTheme.typography.headline8,
+                color = MaterialTheme.colorScheme.primary,
+                style = FirefoxTheme.typography.subtitle2.copy(fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.semantics { heading() },
             )
         }
 
         MenuGroup {
-            websitePermissions.forEachIndexed { index, websitePermission ->
+            websitePermissions.forEach { websitePermission ->
                 val stateDescription: String = when (websitePermission) {
                     is WebsitePermission.Autoplay -> {
                         AutoplayValue.entries.find { it == websitePermission.autoplayValue }?.title?.let {
@@ -531,7 +541,7 @@ private fun WebsitePermissionsMenuGroup(
                     }
 
                     is WebsitePermission.Toggleable -> {
-                         if (websitePermission.isBlockedByAndroid) {
+                        if (websitePermission.isBlockedByAndroid) {
                             stringResource(id = R.string.phone_feature_blocked_by_android)
                         } else if (websitePermission.isEnabled) {
                             stringResource(id = R.string.preference_option_phone_feature_allowed)
@@ -574,13 +584,15 @@ private fun WebsitePermissionToggle(
 ) {
     Column(
         modifier = Modifier
+            .clip(PANEL_BADGE_SHAPE)
             .clickable { onToggleablePermissionClick(websitePermission) }
+            .padding(horizontal = 8.dp, vertical = 4.dp)
             .semantics { role = Role.Switch },
     ) {
         Text(
             text = toggleLabel,
             modifier = Modifier.fillMaxWidth(DROPDOWN_TEXT_WIDTH_FRACTION),
-            color = MaterialTheme.colorScheme.tertiary,
+            color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.End,
             maxLines = 2,
             style = FirefoxTheme.typography.body1,
@@ -608,7 +620,9 @@ private fun AutoplayDropdownMenu(
 
     Column(
         modifier = Modifier
+            .clip(PANEL_BADGE_SHAPE)
             .clickable { expanded = true }
+            .padding(horizontal = 8.dp, vertical = 4.dp)
             .semantics { role = Role.DropdownList },
     ) {
         val placeholderText = dropdownItems.find { it.isChecked }?.text?.value ?: ""
@@ -619,7 +633,7 @@ private fun AutoplayDropdownMenu(
             Text(
                 text = placeholderText,
                 modifier = Modifier.fillMaxWidth(DROPDOWN_TEXT_WIDTH_FRACTION),
-                color = MaterialTheme.colorScheme.tertiary,
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.End,
                 maxLines = 2,
                 style = FirefoxTheme.typography.body1,
@@ -631,7 +645,7 @@ private fun AutoplayDropdownMenu(
                 Icon(
                     painter = painterResource(id = iconsR.drawable.mozac_ic_dropdown_arrow),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    tint = MaterialTheme.colorScheme.primary,
                 )
 
                 if (expanded) {

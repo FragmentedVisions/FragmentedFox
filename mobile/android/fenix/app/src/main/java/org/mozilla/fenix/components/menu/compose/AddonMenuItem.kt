@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
@@ -73,7 +72,6 @@ internal fun AddonMenuItem(
             url = addon.iconUrl,
             modifier = Modifier
                 .testTag(RECOMMENDED_ADDON_ITEM)
-                .clip(shape = MaterialTheme.shapes.extraSmall)
                 .background(
                     color = MaterialTheme.colorScheme.surfaceBright,
                 )
@@ -114,7 +112,11 @@ internal fun AddonMenuItem(
             maxDescriptionLines = 1,
             onClick = onClick,
             showDivider = showDivider,
-            afterIconPainter = iconPainter,
+            afterIconPainter = if (isInstallAddonInProgress) {
+                painterResource(id = iconsR.drawable.mozac_ic_sync_24)
+            } else {
+                iconPainter
+            },
             afterIconDescription = iconDescription ?: stringResource(
                 R.string.browser_menu_extension_plus_icon_content_description_2,
                 label,
@@ -128,7 +130,7 @@ internal fun AddonMenuItem(
             ),
             stateDescription = stateDescription,
             labelModifier = Modifier.testTag(RECOMMENDED_ADDON_ITEM_TITLE),
-            onAfterIconClick = onIconClick,
+            onAfterIconClick = if (isInstallAddonInProgress) null else onIconClick,
         )
     }
 }

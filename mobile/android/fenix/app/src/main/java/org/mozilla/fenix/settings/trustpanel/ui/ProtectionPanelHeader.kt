@@ -5,8 +5,11 @@
 package org.mozilla.fenix.settings.trustpanel.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -35,9 +39,10 @@ import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
 
-private val ICON_SIZE = 16.dp
-private val ICON_PADDING = 8.dp
-private val INNER_ICON_SHAPE = RoundedCornerShape(0.dp)
+private val ICON_CONTAINER_SIZE = 36.dp
+private val ICON_SIZE = 20.dp
+private val ICON_CONTAINER_SHAPE = RoundedCornerShape(10.dp)
+private val INNER_ICON_SHAPE = RoundedCornerShape(6.dp)
 
 @Composable
 internal fun ProtectionPanelHeader(
@@ -54,7 +59,7 @@ internal fun ProtectionPanelHeader(
     ) {
         ProtectionPanelIcon(url = websiteInfoState.websiteUrl, icon = icon, isPrivate = isPrivate)
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(14.dp))
 
         Column(
             modifier = Modifier.weight(1f),
@@ -77,6 +82,8 @@ internal fun ProtectionPanelHeader(
                 Text(
                     text = websiteInfoState.websiteUrl.tryGetHostFromUrl(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = FirefoxTheme.typography.body2,
                     modifier = Modifier.semantics {
                         testTagsAsResourceId = true
@@ -94,31 +101,35 @@ private fun ProtectionPanelIcon(
     icon: Bitmap?,
     isPrivate: Boolean,
 ) {
-    if (icon != null && !icon.isRecycled) {
-        Image(
-            bitmap = icon.asImageBitmap(),
-            contentDescription = null,
-            modifier = Modifier
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shape = MaterialTheme.shapes.extraSmall,
-                )
-                .padding(all = ICON_PADDING)
-                .size(ICON_SIZE),
-        )
-    } else {
-        Favicon(
-            url = url,
-            modifier = Modifier
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shape = MaterialTheme.shapes.extraSmall,
-                )
-                .padding(all = ICON_PADDING),
-            size = ICON_SIZE,
-            isPrivate = isPrivate,
-            shape = INNER_ICON_SHAPE,
-        )
+    Box(
+        modifier = Modifier
+            .size(ICON_CONTAINER_SIZE)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceBright,
+                shape = ICON_CONTAINER_SHAPE,
+            )
+            .border(
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                shape = ICON_CONTAINER_SHAPE,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null && !icon.isRecycled) {
+            Image(
+                bitmap = icon.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(ICON_SIZE)
+                    .clip(INNER_ICON_SHAPE),
+            )
+        } else {
+            Favicon(
+                url = url,
+                size = ICON_SIZE,
+                isPrivate = isPrivate,
+                shape = INNER_ICON_SHAPE,
+            )
+        }
     }
 }
 

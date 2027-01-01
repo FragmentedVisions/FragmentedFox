@@ -49,7 +49,10 @@ internal fun MenuScaffold(
         }
 
         if (scrollState.canScrollBackward) {
-            HorizontalDivider()
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
         }
 
         Column(

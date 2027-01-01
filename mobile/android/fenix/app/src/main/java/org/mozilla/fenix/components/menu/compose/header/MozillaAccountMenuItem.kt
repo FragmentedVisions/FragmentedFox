@@ -7,6 +7,7 @@ package org.mozilla.fenix.components.menu.compose.header
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +29,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -101,11 +102,10 @@ internal fun MozillaAccountMenuItem(
                 this.contentDescription = contentDescription
             }
             .wrapContentSize()
-            .clip(MaterialTheme.shapes.extraSmall)
             .background(color = MaterialTheme.colorScheme.surfaceBright)
             .height(IntrinsicSize.Min)
             .defaultMinSize(minHeight = BUTTON_HEIGHT)
-            .clickable { onClick() }
+            .clickable(enabled = accountState !is Authenticating) { onClick() }
             .padding(
                 horizontal = FirefoxTheme.layout.space.dynamic200,
                 vertical = FirefoxTheme.layout.space.static100,
@@ -151,28 +151,62 @@ internal fun MozillaAccountMenuItem(
 
 @Composable
 private fun FallbackAvatarIcon() {
-    Icon(
-        painter = painterResource(id = iconsR.drawable.mozac_ic_avatar_circle_24),
-        contentDescription = null,
-    )
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(10.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(id = iconsR.drawable.mozac_ic_avatar_circle_24),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+    }
 }
 
 @Composable
 private fun PrivateWarningAvatarIcon() {
-    Icon(
-        painter = painterResource(id = iconsR.drawable.mozac_ic_avatar_warning_circle_fill_critical_private_24),
-        contentDescription = null,
-        tint = Color.Unspecified,
-    )
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .background(
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(10.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(id = iconsR.drawable.mozac_ic_avatar_circle_24),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.error,
+        )
+    }
 }
 
 @Composable
 private fun WarningAvatarIcon() {
-    Icon(
-        painter = painterResource(id = iconsR.drawable.mozac_ic_avatar_warning_circle_fill_critical_24),
-        contentDescription = null,
-        tint = Color.Unspecified,
-    )
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .background(
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(10.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(id = iconsR.drawable.mozac_ic_avatar_circle_24),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.error,
+        )
+    }
 }
 
 @Composable

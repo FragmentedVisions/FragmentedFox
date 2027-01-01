@@ -46,7 +46,7 @@ internal fun MoreSettingsSubmenu(
     onMoveToNonPrivateTabMenuClick: () -> Unit,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(0.5.dp),
     ) {
         TranslationSection(
             translationInfo = translationInfo,

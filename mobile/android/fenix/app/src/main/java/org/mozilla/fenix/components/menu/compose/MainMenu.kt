@@ -7,6 +7,7 @@ package org.mozilla.fenix.components.menu.compose
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -206,14 +207,20 @@ fun MainMenu(
                 )
 
                 if (scrollState.canScrollBackward) {
-                    HorizontalDivider()
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    )
                 }
             }
         },
         footer = {
             if (accessPoint != MenuAccessPoint.Home && (isBottomToolbar || isExpandedToolbarEnabled)) {
-                if (scrollState.canScrollBackward) {
-                    HorizontalDivider()
+                if (scrollState.canScrollForward) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    )
                 }
 
                 MenuNavigation(
@@ -462,7 +469,12 @@ private fun MoreMenuButtonGroup(
         Row(
             modifier = Modifier
                 .background(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = MaterialTheme.shapes.large,
+                )
+                .border(
+                    width = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     shape = MaterialTheme.shapes.large,
                 )
                 .padding(2.dp),
@@ -491,17 +503,8 @@ private fun LibraryMenuGroup(
     onDownloadsMenuClick: () -> Unit,
     onPasswordsMenuClick: () -> Unit,
 ) {
-    val spacerWidth = 2.dp
-
-    val leftShape = MaterialTheme.shapes.extraLarge.copy(
-        topEnd = MaterialTheme.shapes.extraSmall.topEnd,
-        bottomEnd = MaterialTheme.shapes.extraSmall.bottomEnd,
-    )
-    val middleShape = MaterialTheme.shapes.extraSmall
-    val rightShape = MaterialTheme.shapes.extraLarge.copy(
-        topStart = MaterialTheme.shapes.extraSmall.topStart,
-        bottomStart = MaterialTheme.shapes.extraSmall.bottomStart,
-    )
+    val spacerWidth = 8.dp
+    val itemShape = RoundedCornerShape(16.dp)
 
     Row(
         Modifier
@@ -522,7 +525,7 @@ private fun LibraryMenuGroup(
                 .fillMaxHeight(),
             iconRes = iconsR.drawable.mozac_ic_history_24,
             labelRes = R.string.library_history,
-            shape = leftShape,
+            shape = itemShape,
             index = 0,
             onClick = onHistoryMenuClick,
         )
@@ -535,7 +538,7 @@ private fun LibraryMenuGroup(
                 .fillMaxHeight(),
             iconRes = iconsR.drawable.mozac_ic_bookmark_tray_fill_24,
             labelRes = R.string.library_bookmarks,
-            shape = middleShape,
+            shape = itemShape,
             index = 1,
             onClick = onBookmarksMenuClick,
         )
@@ -549,7 +552,7 @@ private fun LibraryMenuGroup(
             isHighlighted = isDownloadHighlighted,
             iconRes = iconsR.drawable.mozac_ic_download_24,
             labelRes = R.string.library_downloads,
-            shape = middleShape,
+            shape = itemShape,
             index = 2,
             onClick = onDownloadsMenuClick,
         )
@@ -562,7 +565,7 @@ private fun LibraryMenuGroup(
                 .fillMaxHeight(),
             iconRes = iconsR.drawable.mozac_ic_login_24,
             labelRes = R.string.browser_menu_passwords,
-            shape = rightShape,
+            shape = itemShape,
             index = 3,
             onClick = onPasswordsMenuClick,
         )
@@ -585,7 +588,7 @@ internal fun Addons(
     onWebExtensionMenuItemClick: () -> Unit,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(0.5.dp),
     ) {
         if (accessPoint == MenuAccessPoint.Browser && webExtensionMenuItems.isNotEmpty()) {
             WebExtensionMenuItems(
@@ -629,14 +632,14 @@ private fun AddonsMenuItems(
     onIconClick: (Addon) -> Unit,
 ) {
     Column(
-        modifier = Modifier.padding(top = 2.dp)
+        modifier = Modifier
             .semantics {
                 collectionInfo = CollectionInfo(
                     rowCount = availableAddons.size,
                     columnCount = 1,
                 )
             },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(0.5.dp),
     ) {
         for ((index, addon) in availableAddons.withIndex()) {
             val description = stringResource(
@@ -665,6 +668,8 @@ private fun MoreExtensionsMenuItem(
 ) {
     Column(
         modifier = Modifier
+            .wrapContentSize()
+            .background(color = MaterialTheme.colorScheme.surfaceBright)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = LocalIndication.current,
@@ -672,12 +677,7 @@ private fun MoreExtensionsMenuItem(
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = label
-            }
-            .wrapContentSize()
-            .clip(shape = MaterialTheme.shapes.extraSmall)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceBright,
-            ),
+            },
     ) {
         MenuTextItem(
             label = label,

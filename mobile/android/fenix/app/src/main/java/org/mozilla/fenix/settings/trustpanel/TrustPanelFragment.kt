@@ -218,11 +218,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                     visible = !isShowingProtectionsDashboard,
                 ),
                 snackbarHostState = snackbarHostState,
-                cornerShape = if (isShowingProtectionsDashboard) {
-                    MaterialTheme.shapes.extraLarge
-                } else {
-                    MaterialTheme.shapes.large
-                }.copy(
+                cornerShape = MaterialTheme.shapes.extraLarge.copy(
                     bottomStart = CornerSize(0.dp),
                     bottomEnd = CornerSize(0.dp),
                 ),
@@ -330,7 +326,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                     label = "MenuDialogAnimation",
                 ) { route ->
                     when (route) {
-                        Route.ProtectionPanel -> {
+                        Route.ProtectionPanel, Route.ClearSiteDataDialog -> {
                             val context = LocalContext.current
                             val isSecurityBlocked = remember(sessionState, interceptorVersion) {
                                 components.core.requestInterceptor
@@ -392,6 +388,16 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 securityIssues = securityIssues,
                                 isSecurityBlocked = isSecurityBlocked,
                             )
+
+                            if (route == Route.ClearSiteDataDialog) {
+                                ClearSiteDataDialog(
+                                    baseDomain = baseDomain ?: "",
+                                    onClearSiteDataClick = {
+                                        store.dispatch(TrustPanelAction.ClearSiteData)
+                                    },
+                                    onCancelClick = { contentState = Route.ProtectionPanel },
+                                )
+                            }
                         }
 
                         Route.TrackersPanel -> {
@@ -440,16 +446,6 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 onDismiss = {
                                     contentState = Route.TrackersPanel
                                 },
-                            )
-                        }
-
-                        Route.ClearSiteDataDialog -> {
-                            ClearSiteDataDialog(
-                                baseDomain = baseDomain ?: "",
-                                onClearSiteDataClick = {
-                                    store.dispatch(TrustPanelAction.ClearSiteData)
-                                },
-                                onCancelClick = { contentState = Route.ProtectionPanel },
                             )
                         }
                     }

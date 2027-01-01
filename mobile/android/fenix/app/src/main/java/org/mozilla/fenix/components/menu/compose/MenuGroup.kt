@@ -4,10 +4,14 @@
 
 package org.mozilla.fenix.components.menu.compose
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,8 +24,10 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
 import mozilla.components.ui.icons.R as iconsR
 
+private val MENU_CARD_SHAPE = RoundedCornerShape(16.dp)
+
 /**
- * A menu group container.
+ * A menu group container rendered as a unified rounded card with hairline borders and dividers.
  *
  * @param content The children composable to be laid out.
  */
@@ -29,8 +35,14 @@ import mozilla.components.ui.icons.R as iconsR
 internal fun MenuGroup(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
-            .clip(shape = MaterialTheme.shapes.extraLarge),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .fillMaxWidth()
+            .clip(shape = MENU_CARD_SHAPE)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+            .border(
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                shape = MENU_CARD_SHAPE,
+            ),
+        verticalArrangement = Arrangement.spacedBy(0.5.dp),
     ) {
         content()
     }

@@ -131,14 +131,20 @@ internal fun CustomTabMenu(
                 )
 
                 if (scrollState.canScrollBackward) {
-                    HorizontalDivider()
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    )
                 }
             }
         },
         footer = {
             if (isBottomToolbar) {
-                if (scrollState.canScrollBackward) {
-                    HorizontalDivider()
+                if (scrollState.canScrollForward) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    )
                 }
 
                 MenuNavigation(
@@ -203,6 +209,7 @@ internal fun CustomTabMenu(
                     }
                 },
                 label = stringResource(id = R.string.browser_menu_desktop_site),
+                stateDescription = badgeText,
                 beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_device_desktop_24),
                 state = menuItemState,
                 onClick = onSwitchToDesktopSiteMenuClick,
@@ -279,6 +286,7 @@ internal fun CustomTabAddons(
 private fun PoweredByFirefoxItem(modifier: Modifier = Modifier) {
     Row(
         horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth(),
     ) {
         Image(

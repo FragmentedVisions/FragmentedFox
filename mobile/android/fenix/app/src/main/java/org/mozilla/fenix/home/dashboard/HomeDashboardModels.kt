@@ -86,7 +86,70 @@ sealed class HomeWidget {
         val targetDate: String,
         val accentHex: String? = null,
     ) : HomeWidget()
+
+    data class Checklist(
+        override val id: String,
+        val title: String,
+        val items: List<ChecklistItem> = emptyList(),
+        val accentHex: String? = null,
+    ) : HomeWidget()
+
+    data class WorldClock(
+        override val id: String,
+        val title: String,
+        val zones: List<WorldClockZone> = emptyList(),
+        val use24Hour: Boolean = false,
+        val accentHex: String? = null,
+    ) : HomeWidget()
+
+    data class BookmarkFolder(
+        override val id: String,
+        val title: String,
+        val folderGuid: String,
+        val accentHex: String? = null,
+    ) : HomeWidget()
 }
+
+data class ChecklistItem(
+    val id: String,
+    val text: String,
+    val checked: Boolean = false,
+)
+
+data class WorldClockZone(
+    val zoneId: String,
+    val label: String,
+)
+
+data class BookmarkFolderCandidate(
+    val guid: String,
+    val title: String,
+    val itemCount: Int,
+)
+
+enum class AppSaveResult {
+    SAVED,
+    INVALID_URL,
+    DUPLICATE,
+    LIMIT_REACHED,
+}
+
+enum class WidgetAddResult {
+    ADDED,
+    DUPLICATE,
+    LIMIT_REACHED,
+}
+
+data class DashboardImportResult(
+    val success: Boolean,
+    val appsImported: Int = 0,
+    val widgetsImported: Int = 0,
+)
+
+data class LiveFetchResult<T>(
+    val data: T,
+    val fetchedAtMs: Long,
+)
 
 /**
  * Persisted configuration for the FragmentedFox browser home screen.

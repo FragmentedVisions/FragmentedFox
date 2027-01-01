@@ -37,6 +37,7 @@ class HomeWidgetFetcher(private val client: Client) {
     private data class CacheEntry<T>(val value: T, val timestampMs: Long)
 
     private val leagueTeamsCache = ConcurrentHashMap<String, CacheEntry<List<SportsTeamCandidate>>>()
+    private val scoreboardCache = ConcurrentHashMap<String, CacheEntry<String>>()
     private val sportsLiveCache = ConcurrentHashMap<String, CacheEntry<SportsTeamLiveData>>()
     private val weatherCache = ConcurrentHashMap<String, CacheEntry<WeatherLiveData>>()
     private val rssCache = ConcurrentHashMap<String, CacheEntry<RssFeedLiveData>>()
@@ -60,12 +61,12 @@ class HomeWidgetFetcher(private val client: Client) {
     suspend fun fetchSportsTeamLiveData(
         widget: HomeWidget.SportsTeam,
         forceRefresh: Boolean = false,
-    ): Result<SportsTeamLiveData> = withContext(Dispatchers.IO) {
+    ): Result<LiveFetchResult<SportsTeamLiveData>> = withContext(Dispatchers.IO) {
         val cacheKey = "${widget.leagueId}:${widget.teamId}"
         val now = System.currentTimeMillis()
         if (!forceRefresh) {
             sportsLiveCache[cacheKey]?.takeIf { now - it.timestampMs < SPORTS_LIVE_TTL_MS }?.let {
-                return@withContext Result.success(it.value)
+                return@withContext Result.success(LiveFetchResult(it.value, it.timestampMs))
             }
         }
 
@@ -83,8 +84,7 @@ class HomeWidgetFetcher(private val client: Client) {
         }
 
         val finalData = if (parsed.gameState != SportsGameState.LIVE) {
-            val scoreboardUrl = "$ESPN_API_BASE/${league.sportPath}/${league.leaguePath}/scoreboard"
-            val scoreboardBody = fetchText(scoreboardUrl, allowHttp = false)
+            val scoreboardBody = fetchScoreboardBody(league, forceRefresh, now)
             val scoreboardGame = scoreboardBody?.let {
                 try {
                     findTeamGameInScoreboard(league, widget.teamId, it)
@@ -110,14 +110,27 @@ class HomeWidgetFetcher(private val client: Client) {
         }
 
         sportsLiveCache[cacheKey] = CacheEntry(finalData, now)
-        Result.success(finalData)
+        Result.success(LiveFetchResult(finalData, now))
+    }
+
+    private fun fetchScoreboardBody(league: SportsLeague, forceRefresh: Boolean, now: Long): String? {
+        if (!forceRefresh) {
+            scoreboardCache[league.id]?.takeIf { now - it.timestampMs < SPORTS_LIVE_TTL_MS }?.let {
+                return it.value
+            }
+        }
+        val scoreboardUrl = "$ESPN_API_BASE/${league.sportPath}/${league.leaguePath}/scoreboard?limit=500"
+        val body = fetchText(scoreboardUrl, allowHttp = false) ?: return null
+        scoreboardCache[league.id] = CacheEntry(body, now)
+        return body
     }
 
     suspend fun searchCities(query: String): List<WeatherCityCandidate> =
         withContext(Dispatchers.IO) {
             val trimmed = query.trim()
             if (trimmed.length < 2) return@withContext emptyList()
-            val url = "$OPEN_METEO_GEOCODING_URL?name=${Uri.encode(trimmed)}&count=8&language=en&format=json"
+            val lang = Locale.getDefault().language.ifBlank { "en" }
+            val url = "$OPEN_METEO_GEOCODING_URL?name=${Uri.encode(trimmed)}&count=8&language=${Uri.encode(lang)}&format=json"
             val body = fetchText(url, allowHttp = false) ?: return@withContext emptyList()
             parseCityResults(body)
         }
@@ -125,12 +138,12 @@ class HomeWidgetFetcher(private val client: Client) {
     suspend fun fetchWeatherLiveData(
         widget: HomeWidget.Weather,
         forceRefresh: Boolean = false,
-    ): Result<WeatherLiveData> = withContext(Dispatchers.IO) {
+    ): Result<LiveFetchResult<WeatherLiveData>> = withContext(Dispatchers.IO) {
         val cacheKey = "${widget.latitude},${widget.longitude}:${widget.useCelsius}"
         val now = System.currentTimeMillis()
         if (!forceRefresh) {
             weatherCache[cacheKey]?.takeIf { now - it.timestampMs < WEATHER_TTL_MS }?.let {
-                return@withContext Result.success(it.value)
+                return@withContext Result.success(LiveFetchResult(it.value, it.timestampMs))
             }
         }
 
@@ -152,7 +165,7 @@ class HomeWidgetFetcher(private val client: Client) {
         }
 
         weatherCache[cacheKey] = CacheEntry(liveData, now)
-        Result.success(liveData)
+        Result.success(LiveFetchResult(liveData, now))
     }
 
     suspend fun resolveFeedInfo(rawUrl: String): Result<Pair<String, String>> =
@@ -162,35 +175,39 @@ class HomeWidgetFetcher(private val client: Client) {
             val (feedUrl, feedData) = discoverAndFetchFeed(normalized)
                 ?: return@withContext Result.failure(IOException("No valid RSS or Atom feed found"))
             val title = feedData.feedTitle.ifBlank { HomeDashboardStorage.deriveTitleFromUrl(feedUrl) }
+            rssCache[feedUrl] = CacheEntry(feedData, System.currentTimeMillis())
             Result.success(feedUrl to title)
         }
 
     suspend fun fetchRssFeedLiveData(
         widget: HomeWidget.RssFeed,
         forceRefresh: Boolean = false,
-    ): Result<RssFeedLiveData> = withContext(Dispatchers.IO) {
+    ): Result<LiveFetchResult<RssFeedLiveData>> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!forceRefresh) {
             rssCache[widget.feedUrl]?.takeIf { now - it.timestampMs < RSS_TTL_MS }?.let {
-                return@withContext Result.success(it.value)
+                val cached = if (widget.title.isNotBlank()) it.value.copy(feedTitle = widget.title) else it.value
+                return@withContext Result.success(LiveFetchResult(cached, it.timestampMs))
             }
         }
 
         val (_, feedData) = discoverAndFetchFeed(widget.feedUrl)
             ?: return@withContext Result.failure(IOException("Unable to load feed"))
 
-        val merged = if (widget.title.isNotBlank()) {
-            feedData.copy(feedTitle = widget.title)
-        } else {
-            feedData
-        }
+        val resolvedSite = feedData.siteUrl.takeIf { it.isNotBlank() && it != widget.feedUrl }
+            ?: widget.siteUrl.takeIf { it.isNotBlank() }
+            ?: feedData.siteUrl
+        val merged = feedData.copy(
+            feedTitle = widget.title.ifBlank { feedData.feedTitle },
+            siteUrl = resolvedSite,
+        )
         rssCache[widget.feedUrl] = CacheEntry(merged, now)
-        Result.success(merged)
+        Result.success(LiveFetchResult(merged, now))
     }
 
     private fun discoverAndFetchFeed(initialUrl: String): Pair<String, RssFeedLiveData>? {
         val initialBody = fetchText(initialUrl, allowHttp = true) ?: return null
-        val directParsed = parseFeedXml(initialBody, fallbackSiteUrl = initialUrl)
+        val directParsed = parseFeedXml(initialBody, baseUrl = initialUrl, fallbackSiteUrl = initialUrl)
         if (directParsed != null && directParsed.articles.isNotEmpty()) {
             return initialUrl to directParsed
         }
@@ -200,7 +217,7 @@ class HomeWidgetFetcher(private val client: Client) {
         if (looksLikeHtml) {
             val discoveredUrl = findAlternateFeedUrl(initialUrl, initialBody) ?: return null
             val feedBody = fetchText(discoveredUrl, allowHttp = true) ?: return null
-            val parsed = parseFeedXml(feedBody, fallbackSiteUrl = initialUrl) ?: return null
+            val parsed = parseFeedXml(feedBody, baseUrl = discoveredUrl, fallbackSiteUrl = initialUrl) ?: return null
             return discoveredUrl to parsed
         }
 
@@ -557,7 +574,7 @@ class HomeWidgetFetcher(private val client: Client) {
         return null
     }
 
-    private fun parseFeedXml(xmlText: String, fallbackSiteUrl: String): RssFeedLiveData? {
+    private fun parseFeedXml(xmlText: String, baseUrl: String, fallbackSiteUrl: String): RssFeedLiveData? {
         return try {
             val parser = Xml.newPullParser()
             parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
@@ -571,7 +588,7 @@ class HomeWidgetFetcher(private val client: Client) {
             var itemTitle = ""
             var itemLink = ""
             var itemDate = ""
-            var currentTag = ""
+            val tagStack = ArrayDeque<String>()
             val articles = mutableListOf<RssArticle>()
 
             var eventType = parser.eventType
@@ -579,7 +596,7 @@ class HomeWidgetFetcher(private val client: Client) {
                 when (eventType) {
                     XmlPullParser.START_TAG -> {
                         val name = parser.name.orEmpty().lowercase(Locale.ROOT)
-                        currentTag = name
+                        tagStack.addLast(name)
                         when (name) {
                             "feed" -> isAtom = true
                             "item", "entry" -> {
@@ -590,20 +607,20 @@ class HomeWidgetFetcher(private val client: Client) {
                             }
 
                             "link" -> if (isAtom) {
-                                val rel = parser.getAttributeValue(null, "rel")?.lowercase(Locale.ROOT)
-                                val href = parser.getAttributeValue(null, "href").orEmpty()
-                                val resolvedHref = if (href.isNotBlank()) {
-                                    runCatching { URI(fallbackSiteUrl).resolve(href).toString() }
-                                        .getOrNull() ?: href
-                                } else {
-                                    href
-                                }
-                                val normalized = HomeDashboardStorage.normalizeHttpUrl(resolvedHref)
-                                if (normalized != null && (rel == null || rel == "alternate")) {
-                                    if (inItem && itemLink.isEmpty()) {
-                                        itemLink = normalized
-                                    } else if (!inItem && siteUrl == fallbackSiteUrl) {
-                                        siteUrl = normalized
+                                val parent = tagStack.getOrNull(tagStack.lastIndex - 1)
+                                val isDirectItemChild = inItem && parent == "entry"
+                                val isDirectFeedChild = !inItem && parent == "feed"
+                                if (isDirectItemChild || isDirectFeedChild) {
+                                    val rel = parser.getAttributeValue(null, "rel")?.lowercase(Locale.ROOT)
+                                    val href = parser.getAttributeValue(null, "href").orEmpty().trim()
+                                    val resolvedHref = resolveUrl(baseUrl, href)
+                                    val normalized = resolvedHref?.let { HomeDashboardStorage.normalizeHttpUrl(it) }
+                                    if (normalized != null && (rel == null || rel == "alternate")) {
+                                        if (isDirectItemChild && itemLink.isEmpty()) {
+                                            itemLink = normalized
+                                        } else if (isDirectFeedChild && siteUrl == fallbackSiteUrl) {
+                                            siteUrl = normalized
+                                        }
                                     }
                                 }
                             }
@@ -612,18 +629,32 @@ class HomeWidgetFetcher(private val client: Client) {
 
                     XmlPullParser.TEXT -> {
                         val text = parser.text.orEmpty()
-                        if (text.isNotBlank()) {
+                        if (text.isNotBlank() && tagStack.isNotEmpty()) {
+                            val currentTag = tagStack.last()
+                            val parentTag = tagStack.getOrNull(tagStack.lastIndex - 1)
                             if (inItem) {
-                                when (currentTag) {
-                                    "title" -> itemTitle += text
-                                    "link" -> if (!isAtom) itemLink += text
-                                    "pubdate", "published", "updated", "dc:date" -> if (itemDate.isEmpty()) itemDate = text
+                                val isDirectItemChild = parentTag == "item" || parentTag == "entry"
+                                if (isDirectItemChild) {
+                                    when (currentTag) {
+                                        "title" -> itemTitle += text
+                                        "link" -> if (!isAtom) itemLink += text
+                                        "pubdate", "published", "updated", "dc:date" ->
+                                            if (itemDate.isEmpty()) itemDate = text
+                                    }
                                 }
                             } else {
-                                when (currentTag) {
-                                    "title" -> if (!feedTitleDone) feedTitle += text
-                                    "link" -> if (!isAtom && siteUrl == fallbackSiteUrl) {
-                                        HomeDashboardStorage.normalizeHttpUrl(text)?.let { siteUrl = it }
+                                val isDirectChannelChild = parentTag == "channel" || parentTag == "feed"
+                                if (isDirectChannelChild) {
+                                    when (currentTag) {
+                                        "title" -> if (!feedTitleDone) feedTitle += text
+                                        "link" -> if (!isAtom) {
+                                            val resolved = resolveUrl(baseUrl, text.trim())
+                                            resolved?.let { HomeDashboardStorage.normalizeHttpUrl(it) }?.let {
+                                                if (siteUrl == fallbackSiteUrl) {
+                                                    siteUrl = it
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -632,12 +663,17 @@ class HomeWidgetFetcher(private val client: Client) {
 
                     XmlPullParser.END_TAG -> {
                         val name = parser.name.orEmpty().lowercase(Locale.ROOT)
-                        if (!inItem && name == "title" && feedTitle.isNotBlank()) {
+                        val parentTag = tagStack.getOrNull(tagStack.lastIndex - 1)
+                        if (!inItem && name == "title" &&
+                            (parentTag == "channel" || parentTag == "feed") &&
+                            feedTitle.isNotBlank()
+                        ) {
                             feedTitleDone = true
                         }
                         if (name == "item" || name == "entry") {
                             val cleanTitle = cleanHtmlText(itemTitle)
-                            val normalizedLink = HomeDashboardStorage.normalizeHttpUrl(itemLink)
+                            val resolvedItemLink = resolveUrl(baseUrl, itemLink.trim())
+                            val normalizedLink = resolvedItemLink?.let { HomeDashboardStorage.normalizeHttpUrl(it) }
                             if (cleanTitle.isNotEmpty() && normalizedLink != null && articles.size < MAX_RSS_ARTICLES) {
                                 articles.add(
                                     RssArticle(
@@ -649,7 +685,9 @@ class HomeWidgetFetcher(private val client: Client) {
                             }
                             inItem = false
                         }
-                        currentTag = ""
+                        if (tagStack.isNotEmpty()) {
+                            tagStack.removeLast()
+                        }
                     }
                 }
                 eventType = parser.next()
@@ -669,6 +707,11 @@ class HomeWidgetFetcher(private val client: Client) {
         } catch (_: IOException) {
             null
         }
+    }
+
+    private fun resolveUrl(baseUrl: String, candidate: String): String? {
+        if (candidate.isBlank()) return null
+        return runCatching { URI(baseUrl).resolve(candidate).toString() }.getOrNull() ?: candidate
     }
 
     private fun cleanHtmlText(raw: String): String {
@@ -696,6 +739,7 @@ class HomeWidgetFetcher(private val client: Client) {
     private fun formatFeedDate(raw: String): String {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return ""
+        val sanitized = trimmed.replace(FRACTIONAL_SECONDS_REGEX, "")
         val patterns = listOf(
             "EEE, dd MMM yyyy HH:mm:ss Z",
             "EEE, dd MMM yyyy HH:mm:ss zzz",
@@ -710,19 +754,24 @@ class HomeWidgetFetcher(private val client: Client) {
                 if (pattern.endsWith("'Z'")) {
                     fmt.timeZone = TimeZone.getTimeZone("UTC")
                 }
-                parsed = fmt.parse(trimmed)
+                parsed = fmt.parse(sanitized)
                 if (parsed != null) break
             } catch (_: ParseException) {
                 // Try next format
             }
         }
         val date = parsed ?: return ""
-        val diffMinutes = (System.currentTimeMillis() - date.time) / MINUTE_MS
-        return when {
-            diffMinutes in 0..59 -> "${maxOf(1L, diffMinutes)}m ago"
-            diffMinutes in 60..1439 -> "${diffMinutes / 60}h ago"
-            diffMinutes in 1440..10079 -> "${diffMinutes / 1440}d ago"
-            else -> SimpleDateFormat("MMM d", Locale.getDefault()).format(date)
+        val now = System.currentTimeMillis()
+        val diffMs = now - date.time
+        return if (diffMs in 0..WEEK_MS) {
+            android.text.format.DateUtils.getRelativeTimeSpanString(
+                date.time,
+                now,
+                MINUTE_MS,
+                android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
+            ).toString()
+        } else {
+            SimpleDateFormat("MMM d", Locale.getDefault()).format(date)
         }
     }
 
@@ -738,6 +787,9 @@ class HomeWidgetFetcher(private val client: Client) {
         private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
         private const val MAX_RSS_ARTICLES = 4
         private const val MINUTE_MS = 60_000L
+        private const val WEEK_MS = 7L * 24L * 60L * 60L * 1000L
+
+        private val FRACTIONAL_SECONDS_REGEX = Regex("""\.\d+(?=(Z|[+-]\d\d:?\d\d|$))""")
 
         private const val SPORTS_TEAMS_TTL_MS = 24 * 60 * 60 * 1000L
         private const val SPORTS_LIVE_TTL_MS = 60 * 1000L

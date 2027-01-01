@@ -18,8 +18,10 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
 
 /**
@@ -39,8 +41,11 @@ class HomeDashboardStorage(appContext: Context) {
         return _config.value.pinnedApps.any { normalizeForCompare(it.url) == normalized }
     }
 
-    fun pinApp(title: String, url: String, accentHex: String? = null): Boolean {
-        val normalizedUrl = normalizeHttpUrl(url) ?: return false
+    fun pinApp(title: String, url: String, accentHex: String? = null): Boolean =
+        pinAppResult(title, url, accentHex) == AppSaveResult.SAVED
+
+    fun pinAppResult(title: String, url: String, accentHex: String? = null): AppSaveResult {
+        val normalizedUrl = normalizeHttpUrl(url) ?: return AppSaveResult.INVALID_URL
         val resolvedTitle = title.trim().ifEmpty { deriveTitleFromUrl(normalizedUrl) }
         val targetCompare = normalizeForCompare(normalizedUrl)
         val cleanAccent = accentHex?.trim()?.takeIf { it.isNotEmpty() }
@@ -57,9 +62,9 @@ class HomeDashboardStorage(appContext: Context) {
                     url = normalizedUrl,
                     accentHex = cleanAccent ?: existing.accentHex,
                 )
-                current.copy(pinnedApps = updated) to true
+                current.copy(pinnedApps = updated) to AppSaveResult.SAVED
             } else if (current.pinnedApps.size >= MAX_PINNED_APPS) {
-                current to false
+                current to AppSaveResult.LIMIT_REACHED
             } else {
                 val app = PinnedApp(
                     id = UUID.randomUUID().toString(),
@@ -67,7 +72,7 @@ class HomeDashboardStorage(appContext: Context) {
                     url = normalizedUrl,
                     accentHex = cleanAccent,
                 )
-                current.copy(pinnedApps = current.pinnedApps + app) to true
+                current.copy(pinnedApps = current.pinnedApps + app) to AppSaveResult.SAVED
             }
         }
     }
@@ -88,14 +93,34 @@ class HomeDashboardStorage(appContext: Context) {
         }
     }
 
-    fun updateApp(id: String, title: String, url: String, accentHex: String? = null): Boolean {
-        val normalizedUrl = normalizeHttpUrl(url) ?: return false
+    fun restoreAppAt(app: PinnedApp, index: Int) {
+        updateAndPersist { current ->
+            if (current.pinnedApps.any { it.id == app.id || normalizeForCompare(it.url) == normalizeForCompare(app.url) }) {
+                current to Unit
+            } else if (current.pinnedApps.size >= MAX_PINNED_APPS) {
+                current to Unit
+            } else {
+                val list = current.pinnedApps.toMutableList()
+                list.add(index.coerceIn(0, list.size), app)
+                current.copy(pinnedApps = list) to Unit
+            }
+        }
+    }
+
+    fun updateApp(id: String, title: String, url: String, accentHex: String? = null): Boolean =
+        updateAppResult(id, title, url, accentHex) == AppSaveResult.SAVED
+
+    fun updateAppResult(id: String, title: String, url: String, accentHex: String? = null): AppSaveResult {
+        val normalizedUrl = normalizeHttpUrl(url) ?: return AppSaveResult.INVALID_URL
+        val targetCompare = normalizeForCompare(normalizedUrl)
         val resolvedTitle = title.trim().ifEmpty { deriveTitleFromUrl(normalizedUrl) }
         val cleanAccent = accentHex?.trim()?.takeIf { it.isNotEmpty() }
         return updateAndPersist { current ->
             val index = current.pinnedApps.indexOfFirst { it.id == id }
             if (index < 0) {
-                current to false
+                current to AppSaveResult.INVALID_URL
+            } else if (current.pinnedApps.any { it.id != id && normalizeForCompare(it.url) == targetCompare }) {
+                current to AppSaveResult.DUPLICATE
             } else {
                 val updated = current.pinnedApps.toMutableList()
                 updated[index] = updated[index].copy(
@@ -103,7 +128,7 @@ class HomeDashboardStorage(appContext: Context) {
                     url = normalizedUrl,
                     accentHex = cleanAccent,
                 )
-                current.copy(pinnedApps = updated) to true
+                current.copy(pinnedApps = updated) to AppSaveResult.SAVED
             }
         }
     }
@@ -124,14 +149,17 @@ class HomeDashboardStorage(appContext: Context) {
         }
     }
 
-    fun addWidget(widget: HomeWidget): Boolean {
+    fun addWidget(widget: HomeWidget): Boolean =
+        addWidgetResult(widget) != WidgetAddResult.LIMIT_REACHED
+
+    fun addWidgetResult(widget: HomeWidget): WidgetAddResult {
         return updateAndPersist { current ->
             if (current.widgets.size >= MAX_WIDGETS) {
-                current to false
+                current to WidgetAddResult.LIMIT_REACHED
             } else if (isDuplicateWidget(current.widgets, widget)) {
-                current to true
+                current to WidgetAddResult.DUPLICATE
             } else {
-                current.copy(widgets = current.widgets + widget) to true
+                current.copy(widgets = current.widgets + widget) to WidgetAddResult.ADDED
             }
         }
     }
@@ -155,6 +183,18 @@ class HomeDashboardStorage(appContext: Context) {
         }
     }
 
+    fun restoreWidgetAt(widget: HomeWidget, index: Int) {
+        updateAndPersist { current ->
+            if (current.widgets.any { it.id == widget.id } || current.widgets.size >= MAX_WIDGETS) {
+                current to Unit
+            } else {
+                val list = current.widgets.toMutableList()
+                list.add(index.coerceIn(0, list.size), widget)
+                current.copy(widgets = list) to Unit
+            }
+        }
+    }
+
     fun moveWidget(id: String, delta: Int) {
         if (delta == 0) return
         updateAndPersist { current ->
@@ -171,6 +211,72 @@ class HomeDashboardStorage(appContext: Context) {
         }
     }
 
+    fun exportToJson(): String = serializeConfig(_config.value)
+
+    fun importFromJson(rawJson: String, replace: Boolean): DashboardImportResult {
+        val bytes = rawJson.toByteArray(Charsets.UTF_8)
+        if (bytes.size > MAX_IMPORT_BYTES) {
+            return DashboardImportResult(success = false)
+        }
+        val parsed = try {
+            parseConfig(rawJson)
+        } catch (_: JSONException) {
+            return DashboardImportResult(success = false)
+        } catch (_: IllegalArgumentException) {
+            return DashboardImportResult(success = false)
+        }
+
+        return updateAndPersist { current ->
+            val baseApps = if (replace) emptyList() else current.pinnedApps
+            val seenAppUrls = baseApps.map { normalizeForCompare(it.url) }.toMutableSet()
+            val newApps = buildList {
+                for (app in parsed.pinnedApps) {
+                    if (baseApps.size + size >= MAX_PINNED_APPS) break
+                    val norm = normalizeForCompare(app.url)
+                    if (seenAppUrls.add(norm)) {
+                        add(app.copy(id = UUID.randomUUID().toString()))
+                    }
+                }
+            }
+
+            val baseWidgets = if (replace) emptyList() else current.widgets
+            val mergedWidgets = baseWidgets.toMutableList()
+            var addedWidgets = 0
+            for (widget in parsed.widgets) {
+                if (mergedWidgets.size >= MAX_WIDGETS) break
+                if (!isDuplicateWidget(mergedWidgets, widget)) {
+                    val fresh = withFreshId(widget)
+                    mergedWidgets.add(fresh)
+                    addedWidgets++
+                }
+            }
+
+            val next = HomeDashboardConfig(
+                pinnedApps = baseApps + newApps,
+                widgets = mergedWidgets,
+            )
+            next to DashboardImportResult(
+                success = true,
+                appsImported = newApps.size,
+                widgetsImported = addedWidgets,
+            )
+        }
+    }
+
+    private fun withFreshId(widget: HomeWidget): HomeWidget {
+        val freshId = UUID.randomUUID().toString()
+        return when (widget) {
+            is HomeWidget.SportsTeam -> widget.copy(id = freshId)
+            is HomeWidget.Weather -> widget.copy(id = freshId)
+            is HomeWidget.RssFeed -> widget.copy(id = freshId)
+            is HomeWidget.QuickNote -> widget.copy(id = freshId)
+            is HomeWidget.Countdown -> widget.copy(id = freshId)
+            is HomeWidget.Checklist -> widget.copy(id = freshId)
+            is HomeWidget.WorldClock -> widget.copy(id = freshId)
+            is HomeWidget.BookmarkFolder -> widget.copy(id = freshId)
+        }
+    }
+
     private fun isDuplicateWidget(existing: List<HomeWidget>, candidate: HomeWidget): Boolean {
         return existing.any { item ->
             when {
@@ -181,6 +287,8 @@ class HomeDashboardStorage(appContext: Context) {
                 item is HomeWidget.Weather && candidate is HomeWidget.Weather ->
                     item.cityName.equals(candidate.cityName, ignoreCase = true) &&
                         item.region.equals(candidate.region, ignoreCase = true)
+                item is HomeWidget.BookmarkFolder && candidate is HomeWidget.BookmarkFolder ->
+                    item.folderGuid == candidate.folderGuid
                 else -> false
             }
         }
@@ -205,12 +313,12 @@ class HomeDashboardStorage(appContext: Context) {
 
     private fun loadSync(): HomeDashboardConfig {
         return synchronized(fileLock) {
-            if (!atomicFile.baseFile.exists()) {
-                return@synchronized HomeDashboardConfig()
-            }
             try {
+                // AtomicFile.readFully() restores from .bak automatically if the base file is missing.
                 val raw = atomicFile.readFully().toString(Charsets.UTF_8)
                 parseConfig(raw)
+            } catch (_: FileNotFoundException) {
+                HomeDashboardConfig()
             } catch (_: IOException) {
                 HomeDashboardConfig()
             } catch (_: JSONException) {
@@ -250,6 +358,7 @@ class HomeDashboardStorage(appContext: Context) {
             }
         }
 
+        val validZoneIds = VALID_TIME_ZONE_IDS
         val widgetsArray = root.optJSONArray(KEY_WIDGETS) ?: JSONArray()
         val widgets = buildList {
             for (i in 0 until widgetsArray.length()) {
@@ -335,6 +444,78 @@ class HomeDashboardStorage(appContext: Context) {
                             )
                         }
                     }
+
+                    TYPE_CHECKLIST -> {
+                        val title = obj.optString(KEY_TITLE).trim()
+                        val itemsArray = obj.optJSONArray(KEY_ITEMS) ?: JSONArray()
+                        val items = buildList {
+                            for (j in 0 until minOf(itemsArray.length(), MAX_CHECKLIST_ITEMS)) {
+                                val itemObj = itemsArray.optJSONObject(j) ?: continue
+                                val text = itemObj.optString(KEY_TEXT).trim()
+                                if (text.isEmpty()) continue
+                                val itemId = itemObj.optString(KEY_ID).takeIf { it.isNotBlank() }
+                                    ?: UUID.randomUUID().toString()
+                                add(
+                                    ChecklistItem(
+                                        id = itemId,
+                                        text = text,
+                                        checked = itemObj.optBoolean(KEY_CHECKED, false),
+                                    ),
+                                )
+                            }
+                        }
+                        if (title.isNotEmpty() || items.isNotEmpty()) {
+                            add(
+                                HomeWidget.Checklist(
+                                    id = id,
+                                    title = title,
+                                    items = items,
+                                    accentHex = obj.optString(KEY_ACCENT_HEX).takeIf { it.isNotBlank() },
+                                ),
+                            )
+                        }
+                    }
+
+                    TYPE_WORLD_CLOCK -> {
+                        val title = obj.optString(KEY_TITLE).trim()
+                        val zonesArray = obj.optJSONArray(KEY_ZONES) ?: JSONArray()
+                        val zones = buildList {
+                            for (j in 0 until minOf(zonesArray.length(), MAX_WORLD_CLOCK_ZONES)) {
+                                val zoneObj = zonesArray.optJSONObject(j) ?: continue
+                                val zoneId = zoneObj.optString(KEY_ZONE_ID).trim()
+                                if (zoneId.isEmpty() || zoneId !in validZoneIds) continue
+                                val label = zoneObj.optString(KEY_LABEL).trim()
+                                    .ifEmpty { zoneId.substringAfterLast('/').replace('_', ' ') }
+                                add(WorldClockZone(zoneId = zoneId, label = label))
+                            }
+                        }
+                        if (zones.isNotEmpty()) {
+                            add(
+                                HomeWidget.WorldClock(
+                                    id = id,
+                                    title = title,
+                                    zones = zones,
+                                    use24Hour = obj.optBoolean(KEY_USE_24H, false),
+                                    accentHex = obj.optString(KEY_ACCENT_HEX).takeIf { it.isNotBlank() },
+                                ),
+                            )
+                        }
+                    }
+
+                    TYPE_BOOKMARK_FOLDER -> {
+                        val folderGuid = obj.optString(KEY_FOLDER_GUID).trim()
+                        val title = obj.optString(KEY_TITLE).trim()
+                        if (folderGuid.isNotEmpty()) {
+                            add(
+                                HomeWidget.BookmarkFolder(
+                                    id = id,
+                                    title = title,
+                                    folderGuid = folderGuid,
+                                    accentHex = obj.optString(KEY_ACCENT_HEX).takeIf { it.isNotBlank() },
+                                ),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -343,7 +524,7 @@ class HomeDashboardStorage(appContext: Context) {
     }
 
     private fun serializeConfig(config: HomeDashboardConfig): String {
-        val root = JSONObject()
+        val root = JSONObject().put(KEY_SCHEMA_VERSION, SCHEMA_VERSION)
         val appsArray = JSONArray()
         for (app in config.pinnedApps) {
             appsArray.put(
@@ -398,6 +579,45 @@ class HomeDashboardStorage(appContext: Context) {
                         .put(KEY_TARGET_DATE, widget.targetDate)
                         .put(KEY_ACCENT_HEX, widget.accentHex ?: "")
                 }
+
+                is HomeWidget.Checklist -> {
+                    val itemsArray = JSONArray()
+                    for (item in widget.items.take(MAX_CHECKLIST_ITEMS)) {
+                        itemsArray.put(
+                            JSONObject()
+                                .put(KEY_ID, item.id)
+                                .put(KEY_TEXT, item.text)
+                                .put(KEY_CHECKED, item.checked),
+                        )
+                    }
+                    obj.put(KEY_TYPE, TYPE_CHECKLIST)
+                        .put(KEY_TITLE, widget.title)
+                        .put(KEY_ITEMS, itemsArray)
+                        .put(KEY_ACCENT_HEX, widget.accentHex ?: "")
+                }
+
+                is HomeWidget.WorldClock -> {
+                    val zonesArray = JSONArray()
+                    for (zone in widget.zones.take(MAX_WORLD_CLOCK_ZONES)) {
+                        zonesArray.put(
+                            JSONObject()
+                                .put(KEY_ZONE_ID, zone.zoneId)
+                                .put(KEY_LABEL, zone.label),
+                        )
+                    }
+                    obj.put(KEY_TYPE, TYPE_WORLD_CLOCK)
+                        .put(KEY_TITLE, widget.title)
+                        .put(KEY_ZONES, zonesArray)
+                        .put(KEY_USE_24H, widget.use24Hour)
+                        .put(KEY_ACCENT_HEX, widget.accentHex ?: "")
+                }
+
+                is HomeWidget.BookmarkFolder -> {
+                    obj.put(KEY_TYPE, TYPE_BOOKMARK_FOLDER)
+                        .put(KEY_TITLE, widget.title)
+                        .put(KEY_FOLDER_GUID, widget.folderGuid)
+                        .put(KEY_ACCENT_HEX, widget.accentHex ?: "")
+                }
             }
             widgetsArray.put(obj)
         }
@@ -407,9 +627,16 @@ class HomeDashboardStorage(appContext: Context) {
 
     companion object {
         private const val STORAGE_FILE_NAME = "fragmentedfox_home_dashboard.json"
-        private const val MAX_PINNED_APPS = 48
-        private const val MAX_WIDGETS = 12
+        private const val SCHEMA_VERSION = 1
+        const val MAX_PINNED_APPS = 48
+        const val MAX_WIDGETS = 12
+        const val MAX_CHECKLIST_ITEMS = 20
+        const val MAX_WORLD_CLOCK_ZONES = 6
+        const val MAX_IMPORT_BYTES = 512 * 1024
 
+        private val VALID_TIME_ZONE_IDS: Set<String> by lazy { TimeZone.getAvailableIDs().toSet() }
+
+        private const val KEY_SCHEMA_VERSION = "version"
         private const val KEY_PINNED_APPS = "pinnedApps"
         private const val KEY_WIDGETS = "widgets"
         private const val KEY_ID = "id"
@@ -430,16 +657,27 @@ class HomeDashboardStorage(appContext: Context) {
         private const val KEY_SITE_URL = "siteUrl"
         private const val KEY_BODY = "body"
         private const val KEY_TARGET_DATE = "targetDate"
+        private const val KEY_ITEMS = "items"
+        private const val KEY_TEXT = "text"
+        private const val KEY_CHECKED = "checked"
+        private const val KEY_ZONES = "zones"
+        private const val KEY_ZONE_ID = "zoneId"
+        private const val KEY_LABEL = "label"
+        private const val KEY_USE_24H = "use24Hour"
+        private const val KEY_FOLDER_GUID = "folderGuid"
 
         private const val TYPE_SPORTS = "sports"
         private const val TYPE_WEATHER = "weather"
         private const val TYPE_RSS = "rss"
         private const val TYPE_NOTE = "note"
         private const val TYPE_COUNTDOWN = "countdown"
+        private const val TYPE_CHECKLIST = "checklist"
+        private const val TYPE_WORLD_CLOCK = "world_clock"
+        private const val TYPE_BOOKMARK_FOLDER = "bookmark_folder"
 
         fun normalizeHttpUrl(raw: String): String? {
             val trimmed = raw.trim()
-            if (trimmed.isEmpty()) return null
+            if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return null
 
             val schemeEnd = trimmed.indexOf(':')
             val slashPos = trimmed.indexOf('/')
@@ -454,7 +692,7 @@ class HomeDashboardStorage(appContext: Context) {
 
             val parsed = Uri.parse(candidate)
             val host = parsed.host
-            if (host.isNullOrBlank()) return null
+            if (host.isNullOrBlank() || host.any { it.isWhitespace() || it == '\\' }) return null
             return candidate
         }
 

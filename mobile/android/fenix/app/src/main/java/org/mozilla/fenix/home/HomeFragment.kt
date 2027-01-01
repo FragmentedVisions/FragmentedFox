@@ -403,6 +403,7 @@ class HomeFragment : Fragment() {
                         storage = components.core.homeDashboardStorage,
                         fetcher = components.core.homeWidgetFetcher,
                         bookmarksStorage = components.core.bookmarksStorage,
+                        snackbarHostState = snackbarHostState,
                         onOpenUrl = ::openDashboardUrl,
                     )
                 },

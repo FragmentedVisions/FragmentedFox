@@ -51,6 +51,8 @@ fun ProtectionsDashboardContent(
     totalTrackersBlocked: Int,
     trackersBlockedThisWeek: List<TrackersBlockedCategory>,
     earliestTrackingDate: Long?,
+    protectionModeLabel: String? = null,
+    onManageSettingsClick: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     BackHandler {
@@ -89,6 +91,9 @@ fun ProtectionsDashboardContent(
                 contentPadding = PaddingValues(
                     top = FirefoxTheme.layout.size.static300, // handle height + its top padding
                 ),
+                settingsTitle = stringResource(R.string.preference_enhanced_tracking_protection),
+                settingsSummary = protectionModeLabel,
+                onSettingsClick = onManageSettingsClick,
             )
 
             BottomSheetHandle(

@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.modifier.thenConditional
@@ -55,7 +56,7 @@ fun TrackersBlockedCard(
                 shape = shape,
             )
             .border(
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
                 shape = shape,
             )
             .clip(shape)
@@ -71,7 +72,7 @@ fun TrackersBlockedCard(
             painter = painterResource(iconsR.drawable.mozac_ic_shield_checkmark_20),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.tertiary,
+            tint = MaterialTheme.colorScheme.primary,
         )
 
         Text(
@@ -85,6 +86,7 @@ fun TrackersBlockedCard(
                 stringResource(R.string.trackers_blocked_empty)
             },
             style = FirefoxTheme.typography.body2,
+            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
         )
 

@@ -106,9 +106,9 @@
     <!-- Protections Dashboard colors -->
     <color name="protections_dashboard_chip_background">@color/ffLavenderDark</color>
     <color name="protections_dashboard_chip_text">@color/ffLavenderTint</color>
-    <color name="protections_dashboard_progress_bar">@color/novaViolet50</color>
-    <color name="protections_dashboard_gradient_start">@color/novaVioletDesaturated90</color>
-    <color name="protections_dashboard_gradient_end">@color/novaOrange70</color>
+    <color name="protections_dashboard_progress_bar">@color/ffBrightRed</color>
+    <color name="protections_dashboard_gradient_start">@color/ffRedDark</color>
+    <color name="protections_dashboard_gradient_end">@color/ffCharcoal</color>
 
     <!-- Colors for Edge to Edge background  -->
     <color name="homepage_edge_to_edge_gradient_start">@color/ffCharcoal0</color>

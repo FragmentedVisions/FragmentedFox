@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.fragment.compose.content
+import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -23,6 +24,7 @@ import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.fenix.GleanMetrics.TrackingProtection
 import org.mozilla.fenix.R
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 import com.google.android.material.R as materialR
@@ -71,11 +73,26 @@ class ProtectionsDashboardFragment : BottomSheetDialogFragment() {
         val blockedTrackersState by appStore.observeAsComposableState { state ->
             state.blockedTrackersState
         }
+        val settings = requireComponents.settings
+        val protectionModeLabel = when {
+            !settings.shouldUseTrackingProtection -> getString(R.string.tracking_protection_off)
+            settings.useStandardTrackingProtection -> getString(R.string.tracking_protection_standard)
+            settings.useStrictTrackingProtection -> getString(R.string.tracking_protection_strict)
+            settings.useCustomTrackingProtection -> getString(R.string.tracking_protection_custom)
+            else -> null
+        }
 
         ProtectionsDashboardContent(
             totalTrackersBlocked = blockedTrackersState.trackersBlockedCount,
             trackersBlockedThisWeek = blockedTrackersState.trackersBlockedThisWeek,
             earliestTrackingDate = blockedTrackersState.earliestTrackingDate,
+            protectionModeLabel = protectionModeLabel,
+            onManageSettingsClick = {
+                findNavController().nav(
+                    R.id.global_protections_dashboard,
+                    ProtectionsDashboardFragmentDirections.actionGlobalTrackingProtectionFragment(),
+                )
+            },
         ) { dismiss() }
     }
 

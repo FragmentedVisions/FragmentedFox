@@ -51,4 +51,6 @@
     <item quantity="one">%1$d rastreador bloqueado desde %2$s</item>
     <item quantity="other">%1$d rastreadores bloqueados desde %2$s</item>
   </plurals>
+  <!-- Section header above the tracker category breakdown card -->
+  <string name="mozac_protections_dashboard_breakdown_title">Desglose</string>
 </resources>

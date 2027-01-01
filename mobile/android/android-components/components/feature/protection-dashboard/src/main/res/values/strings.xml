@@ -21,4 +21,7 @@
         <item quantity="other">%1$d trackers blocked since %2$s</item>
     </plurals>
 
+    <!-- Section header above the tracker category breakdown card -->
+    <string name="mozac_protections_dashboard_breakdown_title">Breakdown</string>
+
 </resources>

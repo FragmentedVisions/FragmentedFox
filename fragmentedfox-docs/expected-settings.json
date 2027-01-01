@@ -1,0 +1,16 @@
+{
+  "isTelemetryEnabled": "false",
+  "shouldUseHttpsOnly": "true",
+  "shouldUseHttpsOnlyInAllTabs": "true",
+  "limitBackgroundTabs": "true",
+  "keepMediaTabsActive": "false",
+  "trrMode": "DOH_SETTINGS_INCREASED",
+  "dohProviderUrl": "QUAD9_URI",
+  "dohDefaultProviderUrl": "QUAD9_URI",
+  "toolbarSimpleShortcutKey": "{ ShortcutType.NONE.value }",
+  "useStandardTrackingProtection": "false",
+  "useStrictTrackingProtection": "true",
+  "isLnaFeatureEnabled": "true",
+  "isLnaBlockingEnabled": "true",
+  "isLnaTrackerBlockingEnabled": "true"
+}

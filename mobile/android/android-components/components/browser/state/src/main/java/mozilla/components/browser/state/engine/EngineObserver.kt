@@ -170,6 +170,31 @@ internal class EngineObserver(
         )
     }
 
+    override fun onSecurityDetailsChange(
+        secure: Boolean,
+        host: String?,
+        issuer: String?,
+        certificate: X509Certificate?,
+        hasMixedContent: Boolean,
+        isException: Boolean,
+        hasActiveMixedContent: Boolean,
+    ) {
+        dispatchAsync(
+            ContentAction.UpdateSecurityInfoAction(
+                tabId,
+                SecurityInfo.from(
+                    isSecure = secure,
+                    host = host ?: "",
+                    issuer = issuer ?: "",
+                    certificate = certificate,
+                    hasMixedContent = hasMixedContent,
+                    isException = isException,
+                    hasActiveMixedContent = hasActiveMixedContent,
+                ),
+            ),
+        )
+    }
+
     override fun onTrackerBlocked(tracker: Tracker) {
         dispatchAsync(TrackingProtectionAction.TrackerBlockedAction(tabId, tracker))
     }

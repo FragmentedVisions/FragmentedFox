@@ -51,12 +51,15 @@ internal fun dohSettingsReducer(state: DohSettingsState, action: DohSettingsActi
         }
 
         is DohSettingsRootAction.DohCustomProviderDialogAction.ValidUrlDetected -> {
+            val updatedCustom = action.customProvider.copy(url = action.url)
+            val updatedProviders = state.providers.map { provider ->
+                if (provider is Provider.Custom) updatedCustom else provider
+            }
             state.copy(
                 isCustomProviderDialogOn = false,
                 customProviderErrorState = CustomProviderErrorState.Valid,
-                selectedProvider = action.customProvider.copy(
-                    url = action.url,
-                ),
+                providers = updatedProviders,
+                selectedProvider = updatedCustom,
             )
         }
 

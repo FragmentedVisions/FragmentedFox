@@ -6,12 +6,17 @@ package org.mozilla.fenix.translations
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import mozilla.components.support.base.log.logger.Logger
 
 /**
  * Interface defining cached properties that controlled the enabled state of translations.
@@ -47,21 +52,36 @@ interface TranslationsEnabledSettings {
 internal class DataStoreBackedTranslationsEnabledSettings(
     private val dataStore: DataStore<Preferences>,
 ) : TranslationsEnabledSettings {
+    private val logger = Logger("TranslationsEnabledSettings")
     private val isEnabledKey = booleanPreferencesKey("is_enabled_key")
 
-    override val isEnabled: Flow<Boolean> = dataStore.data.map { preferences ->
-        preferences[isEnabledKey] ?: true
-    }
+    override val isEnabled: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                logger.error("Error reading translations enabled preferences", exception)
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[isEnabledKey] ?: true
+        }
 
     override suspend fun setEnabled(isEnabled: Boolean) {
-        dataStore.updateData {
-            it.toMutablePreferences().also { preferences ->
-                preferences[isEnabledKey] = isEnabled
+        try {
+            dataStore.updateData {
+                it.toMutablePreferences().also { preferences ->
+                    preferences[isEnabledKey] = isEnabled
+                }
             }
+        } catch (exception: IOException) {
+            logger.error("Error writing translations enabled preferences", exception)
         }
     }
 }
 
 private val Context.translationsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "translations_enabled_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )

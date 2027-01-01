@@ -26,6 +26,7 @@ import mozilla.components.support.base.feature.UserInteractionHandler
 import org.mozilla.fenix.GleanMetrics.Translations
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -80,21 +81,24 @@ class TranslationSettingsFragment : Fragment(), UserInteractionHandler, SystemIn
                 }.value,
                 onAutomaticTranslationClicked = {
                     Translations.action.record(Translations.ActionExtra("global_lang_settings"))
-                    findNavController().navigate(
+                    findNavController().nav(
+                        R.id.translationSettingsFragment,
                         TranslationSettingsFragmentDirections
                             .actionTranslationSettingsFragmentToAutomaticTranslationPreferenceFragment(),
                     )
                 },
                 onNeverTranslationClicked = {
                     Translations.action.record(Translations.ActionExtra("global_site_settings"))
-                    findNavController().navigate(
+                    findNavController().nav(
+                        R.id.translationSettingsFragment,
                         TranslationSettingsFragmentDirections
                             .actionTranslationSettingsToNeverTranslateSitePreference(),
                     )
                 },
                 onDownloadLanguageClicked = {
                     Translations.action.record(Translations.ActionExtra("downloads"))
-                    findNavController().navigate(
+                    findNavController().nav(
+                        R.id.translationSettingsFragment,
                         TranslationSettingsFragmentDirections
                             .actionTranslationSettingsFragmentToDownloadLanguagesPreferenceFragment(),
                     )
@@ -172,7 +176,8 @@ class TranslationSettingsFragment : Fragment(), UserInteractionHandler, SystemIn
     override fun onBackPressed(): Boolean {
         return if (findNavController().previousBackStackEntry?.destination?.id == R.id.browserFragment) {
             if (browserStore.state.translationEngine.isTranslationsEnabled) {
-                findNavController().navigate(
+                findNavController().nav(
+                    R.id.translationSettingsFragment,
                     TranslationSettingsFragmentDirections.actionTranslationSettingsFragmentToTranslationsDialogFragment(
                         translationsDialogAccessPoint = TranslationsDialogAccessPoint.TranslationsOptions,
                     ),

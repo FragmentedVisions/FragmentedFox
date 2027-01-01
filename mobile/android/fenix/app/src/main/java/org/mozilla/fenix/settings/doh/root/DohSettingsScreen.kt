@@ -270,9 +270,11 @@ private fun DohSelection(
                 },
                 onInfoClick = onIncreasedInfoClicked,
                 onClick = {
+                    val defaultProvider = state.providers.filterIsInstance<Provider.BuiltIn>()
+                        .firstOrNull { it.default } ?: state.providers.first()
                     onDohOptionSelected(
                         protectionLevel,
-                        state.selectedProvider ?: state.providers.first(),
+                        state.selectedProvider ?: defaultProvider,
                     )
                 },
             )
@@ -307,9 +309,11 @@ private fun DohSelection(
                 },
                 onInfoClick = onMaxInfoClicked,
                 onClick = {
+                    val defaultProvider = state.providers.filterIsInstance<Provider.BuiltIn>()
+                        .firstOrNull { it.default } ?: state.providers.first()
                     onDohOptionSelected(
                         protectionLevel,
-                        state.selectedProvider ?: state.providers.first(),
+                        state.selectedProvider ?: defaultProvider,
                     )
                 },
             )
@@ -327,13 +331,14 @@ private fun DohSelection(
         }
     }
 
-    if (state.selectedProvider is Provider.Custom && state.isCustomProviderDialogOn) {
+    val customProvider = state.providers.filterIsInstance<Provider.Custom>().firstOrNull()
+    if (customProvider != null && state.isCustomProviderDialogOn) {
         AlertDialogAddCustomProvider(
-            customProviderUrl = state.selectedProvider.url,
+            customProviderUrl = customProvider.url,
             customProviderErrorState = state.customProviderErrorState,
             onCustomCancelClicked = { onCustomCancelClicked() },
             onCustomAddClicked = { url ->
-                onCustomAddClicked(state.selectedProvider, url)
+                onCustomAddClicked(customProvider, url)
             },
         )
     }
@@ -427,7 +432,9 @@ private fun buildProviderMenuItems(
             text = Text.String(text),
             isChecked = (provider == selectedProvider),
             onClick = {
-                onProviderSelected(provider)
+                if (provider !is Provider.Custom || provider.url.isNotBlank()) {
+                    onProviderSelected(provider)
+                }
                 if (provider is Provider.Custom) {
                     onCustomClicked()
                 }

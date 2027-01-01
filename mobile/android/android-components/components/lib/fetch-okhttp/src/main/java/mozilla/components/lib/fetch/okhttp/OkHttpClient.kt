@@ -19,6 +19,7 @@ import okhttp3.CacheControl
 import okhttp3.JavaNetCookieJar
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.net.CookieHandler
 import java.net.CookieManager
 
@@ -31,6 +32,10 @@ class OkHttpClient(
     private val client: OkHttpClient = OkHttpClient(),
     private val context: Context? = null,
 ) : Client() {
+    private val cache: Cache? by lazy {
+        context?.let { Cache(File(it.cacheDir, CACHE_DIR_NAME), CACHE_MAX_SIZE) }
+    }
+
     private val defaultHeaders: Headers = MutableHeaders(
         "User-Agent" to "MozacFetch/${BuildConfig.LIBRARY_VERSION}",
         "Accept-Encoding" to "gzip",
@@ -45,7 +50,7 @@ class OkHttpClient(
             return fetchDataUri(request)
         }
 
-        val requestClient = client.rebuildFor(request, context)
+        val requestClient = client.rebuildFor(request, cache)
 
         val requestBuilder = createRequestBuilderWithBody(request)
         requestBuilder.addHeadersFrom(request, defaultHeaders = defaultHeaders)
@@ -63,17 +68,23 @@ class OkHttpClient(
 
     companion object {
         internal const val CACHE_MAX_SIZE: Long = 10L * 1024L * 1024L
+        private const val CACHE_DIR_NAME = "mozac_fetch_okhttp_cache"
 
+        @Synchronized
         fun getOrCreateCookieManager(): CookieManager {
-            if (CookieHandler.getDefault() == null) {
-                CookieHandler.setDefault(CookieManager())
+            val current = CookieHandler.getDefault()
+            if (current is CookieManager) {
+                return current
             }
-            return CookieHandler.getDefault() as CookieManager
+            if (current == null) {
+                return CookieManager().also { CookieHandler.setDefault(it) }
+            }
+            return CookieManager()
         }
     }
 }
 
-private fun OkHttpClient.rebuildFor(request: Request, context: Context?): OkHttpClient {
+private fun OkHttpClient.rebuildFor(request: Request, sharedCache: Cache?): OkHttpClient {
     @Suppress("ComplexCondition")
     if (request.connectTimeout != null ||
         request.readTimeout != null ||
@@ -93,8 +104,8 @@ private fun OkHttpClient.rebuildFor(request: Request, context: Context?): OkHttp
             clientBuilder.cookieJar(JavaNetCookieJar(getOrCreateCookieManager()))
         }
 
-        context?.let {
-            clientBuilder.cache(Cache(context.cacheDir, CACHE_MAX_SIZE))
+        sharedCache?.let {
+            clientBuilder.cache(it)
         }
 
         return clientBuilder.build()

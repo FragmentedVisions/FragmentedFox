@@ -7,6 +7,9 @@ package org.mozilla.fenix.library.history
 import androidx.annotation.VisibleForTesting
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.mozilla.fenix.components.history.HistoryDB
 import org.mozilla.fenix.components.history.PagedHistoryProvider
 
@@ -22,23 +25,31 @@ class HistoryDataSource(
     // updates such as pull to refresh, and return the user to the start of the list.
     override fun getRefreshKey(state: PagingState<Int, History>): Int? = null
 
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, History> {
         // Get the offset of the last loaded page or default to 0 when it is null on the initial
         // load or a refresh.
         val offset = params.key ?: 0
-        val historyItems = historyProvider.getHistory(offset, params.loadSize).run {
-            positionWithOffset(offset)
+        return try {
+            val rawItems = withContext(Dispatchers.IO) {
+                historyProvider.getHistory(offset, params.loadSize)
+            }
+            val historyItems = rawItems.positionWithOffset(offset)
+            val nextOffset = if (rawItems.isEmpty()) {
+                null
+            } else {
+                offset + params.loadSize
+            }
+            LoadResult.Page(
+                data = historyItems,
+                prevKey = null, // Only paging forward.
+                nextKey = nextOffset,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LoadResult.Error(e)
         }
-        val nextOffset = if (historyItems.isEmpty()) {
-            null
-        } else {
-            offset + params.loadSize
-        }
-        return LoadResult.Page(
-            data = historyItems,
-            prevKey = null, // Only paging forward.
-            nextKey = nextOffset,
-        )
     }
 }
 

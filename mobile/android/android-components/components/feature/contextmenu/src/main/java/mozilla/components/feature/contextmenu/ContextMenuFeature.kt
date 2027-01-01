@@ -119,6 +119,7 @@ class ContextMenuFeature(
         val fragment = ContextMenuFragment.create(tab, hitResult.getLink(), ids, labels, additionalNote(hitResult))
         fragment.feature = this
         emitDisplayFact(labels.joinToString())
+        if (fragmentManager.isStateSaved) return
         fragment.show(fragmentManager, FRAGMENT_TAG)
     }
 

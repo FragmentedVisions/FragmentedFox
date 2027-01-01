@@ -27,7 +27,6 @@ import org.mozilla.fenix.GleanMetrics.PrivateBrowsingLocked
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.registerForActivityResult
 import org.mozilla.fenix.ext.requireComponents
@@ -40,7 +39,10 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * Fragment used to display biometric authentication when the app is locked.
  */
 class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInsetsPaddedFragment {
-    private lateinit var startForResult: ActivityResultLauncher<Intent>
+    private val startForResult: ActivityResultLauncher<Intent> = registerForActivityResult(
+        onSuccess = { onAuthSuccess() },
+        onFailure = { onAuthFailure() },
+    )
     private val args: UnlockPrivateTabsFragmentArgs by navArgs()
     private val navigationOrigin by lazy { args.navigationOrigin }
 
@@ -49,11 +51,6 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-        startForResult = registerForActivityResult(
-            onSuccess = { onAuthSuccess() },
-            onFailure = { onAuthFailure() },
-        )
-
         return ComposeView(requireContext()).apply {
             isTransitionGroup = true
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -126,7 +123,6 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
             // home page, then, when leaving without authentication, we want to navigate user back
             // to normal mode. If they have opened regular tabs, we open the tabs tray as well.
             NavigationOrigin.TAB, NavigationOrigin.HOME_PAGE -> {
-                requireComponents.appStore.dispatch(AppAction.BrowsingModeManagerModeChanged(BrowsingMode.Normal))
                 findNavController().navigate(UnlockPrivateTabsFragmentDirections.actionGlobalHome())
 
                 val hasNormalTabs = requireComponents.core.store.state.normalTabs.isNotEmpty()
@@ -137,18 +133,8 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
                         ),
                     )
                 }
-            }
-            // If we locked private mode while the user had the tabs tray private page opened, then
-            // going to the previous state means just closing the fragment and defaulting to tabs
-            // tray regular page
-            NavigationOrigin.TABS_TRAY -> {
-                findNavController().popBackStack()
 
-                findNavController().navigate(
-                    HomeFragmentDirections.actionGlobalTabManagementFragment(
-                        page = Page.NormalTabs,
-                    ),
-                )
+                (activity as? HomeActivity)?.browsingModeManager?.mode = BrowsingMode.Normal
             }
             // If private mode is locked and the user opens a private custom tab,
             // close the activity when they leave without authenticating to return to the host app.
@@ -162,14 +148,6 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
         requireComponents.useCases.privateBrowsingLockUseCases.authenticatedUseCase()
 
         findNavController().popBackStack()
-
-        if (navigationOrigin == NavigationOrigin.TABS_TRAY) {
-            findNavController().navigate(
-                HomeFragmentDirections.actionGlobalTabManagementFragment(
-                    page = Page.PrivateTabs,
-                ),
-            )
-        }
     }
 
     private fun onAuthFailure() {
@@ -183,7 +161,6 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
  * It helps determine the correct navigation behaviour when the user is leaving the fragment.
  */
 enum class NavigationOrigin {
-    TABS_TRAY,
     HOME_PAGE,
     TAB,
     CUSTOM_TAB,

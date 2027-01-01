@@ -38,7 +38,7 @@ open class HttpIconLoader(
     private val logger = Logger("HttpIconLoader")
 
     override fun load(context: Context, request: IconRequest, resource: IconRequest.Resource): IconLoader.Result {
-        if (!shouldDownload(resource)) {
+        if (!shouldDownload(request, resource)) {
             return IconLoader.Result.NoResult
         }
 
@@ -60,7 +60,7 @@ open class HttpIconLoader(
             connectTimeout = Pair(CONNECT_TIMEOUT, TimeUnit.SECONDS),
             readTimeout = Pair(READ_TIMEOUT, TimeUnit.SECONDS),
             redirect = Request.Redirect.FOLLOW,
-            useCaches = true,
+            useCaches = !request.isPrivate,
             private = request.isPrivate,
         )
 
@@ -70,7 +70,9 @@ open class HttpIconLoader(
                 response.toIconLoaderResult()
             } else {
                 response.close()
-                failureCache.rememberFailure(resource.url)
+                if (!request.isPrivate) {
+                    failureCache.rememberFailure(resource.url)
+                }
                 IconLoader.Result.NoResult
             }
         } catch (e: IOException) {
@@ -79,42 +81,44 @@ open class HttpIconLoader(
         }
     }
 
+    protected fun shouldDownload(request: IconRequest, resource: IconRequest.Resource): Boolean {
+        return resource.url.sanitizeURL().toUri().isHttpOrHttps &&
+            (request.isPrivate || !failureCache.hasFailedRecently(resource.url))
+    }
+
     protected fun shouldDownload(resource: IconRequest.Resource): Boolean {
         return resource.url.sanitizeURL().toUri().isHttpOrHttps && !failureCache.hasFailedRecently(resource.url)
     }
 
     @Suppress("CognitiveComplexMethod")
-    private fun Response.toIconLoaderResult(): IconLoader.Result {
+    private fun Response.toIconLoaderResult(): IconLoader.Result = use {
         // Compare the Response Content-Length header with the available memory on device
         val contentLengthHeader = headers[Headers.Names.CONTENT_LENGTH]
         if (!contentLengthHeader.isNullOrEmpty()) {
-            val contentLength = contentLengthHeader.toLong()
-            return if (contentLength > MAX_DOWNLOAD_BYTES || contentLength > memoryInfoProvider.getAvailMem()) {
-                IconLoader.Result.NoResult
-            } else {
-                // Load the icon without reading to buffers since the checks above passed
-                body.useStream {
-                    IconLoader.Result.BytesResult(it.readBytes(), Icon.Source.DOWNLOAD)
-                }
+            val contentLength = contentLengthHeader.trim().toLongOrNull()
+            if (contentLength != null &&
+                (contentLength < 0 || contentLength > MAX_DOWNLOAD_BYTES || contentLength > memoryInfoProvider.getAvailMem())
+            ) {
+                return@use IconLoader.Result.NoResult
             }
-        } else {
-            // Read the response body in chunks and check with available memory to prevent exceeding it
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            return ByteArrayOutputStream().use { outStream ->
-                body.useStream { inputStream ->
-                    var bytesRead = 0
-                    var bytesInChunk: Int
+        }
 
-                    while (inputStream.read(buffer).also { bytesInChunk = it } != -1) {
-                        outStream.write(buffer, 0, bytesInChunk)
-                        bytesRead += bytesInChunk
+        // Read the response body in chunks and check with available memory to prevent exceeding it
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        ByteArrayOutputStream().use { outStream ->
+            body.useStream { inputStream ->
+                var bytesRead = 0
+                var bytesInChunk: Int
 
-                        if (bytesRead > MAX_DOWNLOAD_BYTES || bytesRead > memoryInfoProvider.getAvailMem()) {
-                            return@useStream IconLoader.Result.NoResult
-                        }
+                while (inputStream.read(buffer).also { bytesInChunk = it } != -1) {
+                    outStream.write(buffer, 0, bytesInChunk)
+                    bytesRead += bytesInChunk
+
+                    if (bytesRead > MAX_DOWNLOAD_BYTES || bytesRead > memoryInfoProvider.getAvailMem()) {
+                        return@useStream IconLoader.Result.NoResult
                     }
-                    IconLoader.Result.BytesResult(outStream.toByteArray(), Icon.Source.DOWNLOAD)
                 }
+                IconLoader.Result.BytesResult(outStream.toByteArray(), Icon.Source.DOWNLOAD)
             }
         }
     }

@@ -11,6 +11,7 @@ import android.net.Uri
 import androidx.activity.result.ActivityResultCaller
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.net.toUri
 import mozilla.components.concept.engine.webextension.InstallationMethod
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.AddonManager
@@ -57,14 +58,20 @@ class AddonFilePicker(
 
     internal fun handleUriSelected(uri: Uri?) {
         uri?.let { safeUri ->
-            val fileUri = convertToFileUri(safeUri)
+            val fileUri = try {
+                convertToFileUri(safeUri)
+            } catch (e: Exception) {
+                logger.error("Unable to copy selected add-on file", e)
+                return@let
+            }
+            val tempFileUri = fileUri.toUri()
             val onSuccess: ((Addon) -> Unit) = {
                 logger.info("Add-on from $fileUri installed successfully")
-                removeTemporaryFile(safeUri)
+                removeTemporaryFile(tempFileUri)
             }
             val onError: ((Throwable) -> Unit) = { throwable ->
                 logger.error("Unable to install add-on from $fileUri", throwable)
-                removeTemporaryFile(safeUri)
+                removeTemporaryFile(tempFileUri)
             }
             addonManager.installAddon(
                 fileUri,
@@ -76,8 +83,12 @@ class AddonFilePicker(
     }
 
     internal fun removeTemporaryFile(fileUri: Uri) {
-        val contentResolver = context.contentResolver
-        File(File(context.cacheDir, XPI_DIR), fileUri.getFileName(contentResolver)).delete()
+        if (fileUri.scheme == "file") {
+            fileUri.path?.let(::File)?.delete()
+        } else {
+            val contentResolver = context.contentResolver
+            File(File(context.cacheDir, XPI_DIR), fileUri.getFileName(contentResolver)).delete()
+        }
     }
 
     internal fun convertToFileUri(uri: Uri): String = uri.toFileUri(context, XPI_DIR).toString()

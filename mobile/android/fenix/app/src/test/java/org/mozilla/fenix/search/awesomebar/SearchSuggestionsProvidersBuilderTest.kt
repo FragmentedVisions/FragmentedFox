@@ -7,12 +7,10 @@ package org.mozilla.fenix.search.awesomebar
 import androidx.core.net.toUri
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.test.TestScope
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.search.SearchEngineProvider
 import mozilla.components.feature.awesomebar.provider.BookmarksStorageSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.CombinedHistorySuggestionProvider
-import mozilla.components.feature.awesomebar.provider.FlightsOnlineSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.HistoryStorageSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.RecentSearchSuggestionsProvider
 import mozilla.components.feature.awesomebar.provider.SearchActionProvider
@@ -20,10 +18,7 @@ import mozilla.components.feature.awesomebar.provider.SearchEngineSuggestionProv
 import mozilla.components.feature.awesomebar.provider.SearchSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.SearchTermSuggestionsProvider
 import mozilla.components.feature.awesomebar.provider.SessionSuggestionProvider
-import mozilla.components.feature.awesomebar.provider.SportsOnlineSuggestionProvider
-import mozilla.components.feature.awesomebar.provider.StocksOnlineSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.TrendingSearchProvider
-import mozilla.components.feature.fxsuggest.FxSuggestSuggestionProvider
 import mozilla.components.feature.syncedtabs.SyncedTabsStorageSuggestionProvider
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
@@ -68,7 +63,6 @@ class SearchSuggestionsProvidersBuilderTest {
 
         builder = SearchSuggestionsProvidersBuilder(
             components = components,
-            scope = TestScope(),
             browsingModeManager = browsingModeManager,
             includeSelectedTab = false,
             loadUrlUseCase = mockk(),
@@ -81,35 +75,13 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN a search from history and history metadata is enabled and sponsored suggestions are enabled WHEN setting the providers THEN set less suggestions to be shown`() {
+    fun `GIVEN a search from history and history metadata is enabled WHEN setting the providers THEN set more suggestions to be shown`() {
         val settings: Settings = mockk(relaxed = true) {
             every { historyMetadataUIFeature } returns true
         }
         every { components.settings } returns settings
         val state = getSearchProviderState(
             searchEngineSource = SearchEngineSource.History(mockk(relaxed = true)),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val historyProvider = result.firstOrNull { it is CombinedHistorySuggestionProvider }
-        assertNotNull(historyProvider)
-        assertEquals(
-            SearchSuggestionsProvidersBuilder.METADATA_SUGGESTION_LIMIT,
-            (historyProvider as CombinedHistorySuggestionProvider).getMaxNumberOfSuggestions(),
-        )
-    }
-
-    @Test
-    fun `GIVEN a search from history and history metadata is enabled and sponsored suggestions are disabled WHEN setting the providers THEN set more suggestions to be shown`() {
-        val settings: Settings = mockk(relaxed = true) {
-            every { historyMetadataUIFeature } returns true
-        }
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.History(mockk(relaxed = true)),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -123,35 +95,13 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN a search from history and history metadata is disabled and sponsored suggestions are enabled WHEN setting the providers THEN set less suggestions to be shown`() {
+    fun `GIVEN a search from history and history metadata is disabled WHEN setting the providers THEN set more suggestions to be shown`() {
         val settings: Settings = mockk(relaxed = true) {
             every { historyMetadataUIFeature } returns false
         }
         every { components.settings } returns settings
         val state = getSearchProviderState(
             searchEngineSource = SearchEngineSource.History(mockk(relaxed = true)),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val historyProvider = result.firstOrNull { it is HistoryStorageSuggestionProvider }
-        assertNotNull(historyProvider)
-        assertEquals(
-            SearchSuggestionsProvidersBuilder.METADATA_SUGGESTION_LIMIT,
-            (historyProvider as HistoryStorageSuggestionProvider).getMaxNumberOfSuggestions(),
-        )
-    }
-
-    @Test
-    fun `GIVEN a search from history and history metadata is disabled and sponsored suggestions are disabled WHEN setting the providers THEN set more suggestions to be shown`() {
-        val settings: Settings = mockk(relaxed = true) {
-            every { historyMetadataUIFeature } returns false
-        }
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.History(mockk(relaxed = true)),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -165,56 +115,13 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN a search not from history and history metadata is enabled and sponsored suggestions are enabled WHEN setting the providers THEN set less suggestions to be shown`() {
+    fun `GIVEN a search not from history and history metadata is enabled WHEN setting the providers THEN set less suggestions to be shown`() {
         val settings: Settings = mockk(relaxed = true) {
             every { historyMetadataUIFeature } returns true
         }
         every { components.settings } returns settings
         val state = getSearchProviderState(
             searchEngineSource = SearchEngineSource.Shortcut(mockk(relaxed = true)),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val historyProvider = result.firstOrNull { it is CombinedHistorySuggestionProvider }
-        assertNotNull(historyProvider)
-        assertEquals(
-            SearchSuggestionsProvidersBuilder.METADATA_SUGGESTION_LIMIT,
-            (historyProvider as CombinedHistorySuggestionProvider).getMaxNumberOfSuggestions(),
-        )
-    }
-
-    @Test
-    fun `GIVEN a search not from history and history metadata is enabled and sponsored suggestions are disabled WHEN setting the providers THEN set less suggestions to be shown`() {
-        val settings: Settings = mockk(relaxed = true) {
-            every { historyMetadataUIFeature } returns true
-        }
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Shortcut(mockk(relaxed = true)),
-            showSponsoredSuggestions = false,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val historyProvider = result.firstOrNull { it is CombinedHistorySuggestionProvider }
-        assertNotNull(historyProvider)
-        assertEquals(
-            SearchSuggestionsProvidersBuilder.METADATA_SUGGESTION_LIMIT,
-            (historyProvider as CombinedHistorySuggestionProvider).getMaxNumberOfSuggestions(),
-        )
-    }
-
-    @Test
-    fun `GIVEN a search not from history and history metadata is disabled and sponsored suggestions are enabled WHEN setting the providers THEN set less suggestions to be shown`() {
-        val settings: Settings = mockk(relaxed = true) {
-            every { historyMetadataUIFeature } returns true
-        }
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Bookmarks(mockk(relaxed = true)),
-            showSponsoredSuggestions = true,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -248,7 +155,7 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN a search that should show filtered history WHEN history metadata is enabled and sponsored suggestions are enabled THEN return a history metadata provider with an engine filter`() {
+    fun `GIVEN a search that should show filtered history WHEN history metadata is enabled THEN return a history metadata provider with an engine filter`() {
         val settings: Settings = mockk(relaxed = true) {
             every { historyMetadataUIFeature } returns true
         }
@@ -261,32 +168,6 @@ class SearchSuggestionsProvidersBuilderTest {
                     every { resultsUrl } returns url
                 },
             ),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val historyProvider = result.firstOrNull { it is CombinedHistorySuggestionProvider }
-        assertNotNull(historyProvider)
-        assertNotNull((historyProvider as CombinedHistorySuggestionProvider).resultsUriFilter)
-        assertEquals(SearchSuggestionsProvidersBuilder.METADATA_SUGGESTION_LIMIT, historyProvider.getMaxNumberOfSuggestions())
-    }
-
-    @Test
-    fun `GIVEN a search that should show filtered history WHEN history metadata is enabled and sponsored suggestions are disabled THEN return a history metadata provider with an engine filter`() {
-        val settings: Settings = mockk(relaxed = true) {
-            every { historyMetadataUIFeature } returns true
-        }
-        val url = "test.com".toUri()
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            showAllHistorySuggestions = false,
-            searchEngineSource = SearchEngineSource.Shortcut(
-                mockk(relaxed = true) {
-                    every { resultsUrl } returns url
-                },
-            ),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -641,7 +522,7 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN a search that should show filtered history WHEN history metadata is disabled and sponsored suggestions are enabled THEN return a history provider with an engine filter`() {
+    fun `GIVEN a search that should show filtered history WHEN history metadata is disabled THEN return a history provider with an engine filter`() {
         val settings: Settings = mockk(relaxed = true) {
             every { historyMetadataUIFeature } returns false
         }
@@ -654,32 +535,6 @@ class SearchSuggestionsProvidersBuilderTest {
                     every { resultsUrl } returns url
                 },
             ),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val historyProvider = result.firstOrNull { it is HistoryStorageSuggestionProvider }
-        assertNotNull(historyProvider)
-        assertNotNull((historyProvider as HistoryStorageSuggestionProvider).resultsUriFilter)
-        assertEquals(SearchSuggestionsProvidersBuilder.METADATA_SUGGESTION_LIMIT, historyProvider.getMaxNumberOfSuggestions())
-    }
-
-    @Test
-    fun `GIVEN a search that should show filtered history WHEN history metadata is disabled and sponsored suggestions are disabled THEN return a history provider with an engine filter`() {
-        val settings: Settings = mockk(relaxed = true) {
-            every { historyMetadataUIFeature } returns false
-        }
-        val url = "test.com".toUri()
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            showAllHistorySuggestions = false,
-            searchEngineSource = SearchEngineSource.Shortcut(
-                mockk(relaxed = true) {
-                    every { resultsUrl } returns url
-                },
-            ),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -747,7 +602,7 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN normal browsing mode and needing to show all local tabs suggestions and sponsored suggestions are enabled WHEN configuring providers THEN add the tabs provider`() {
+    fun `GIVEN normal browsing mode and needing to show all local tabs suggestions WHEN configuring providers THEN add the tabs provider`() {
         val settings: Settings = mockk(relaxed = true)
         val url = "https://www.test.com".toUri()
         every { components.settings } returns settings
@@ -759,30 +614,6 @@ class SearchSuggestionsProvidersBuilderTest {
                     every { resultsUrl } returns url
                 },
             ),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val localSessionsProviders = result.filterIsInstance<SessionSuggestionProvider>()
-        assertEquals(1, localSessionsProviders.size)
-        assertNull(localSessionsProviders[0].resultsUriFilter)
-    }
-
-    @Test
-    fun `GIVEN normal browsing mode and needing to show all local tabs suggestions and sponsored suggestions are disabled WHEN configuring providers THEN add the tabs provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        val url = "https://www.test.com".toUri()
-        every { components.settings } returns settings
-        every { browsingModeManager.mode } returns BrowsingMode.Normal
-        val state = getSearchProviderState(
-            showSessionSuggestionsForCurrentEngine = false,
-            searchEngineSource = SearchEngineSource.Shortcut(
-                mockk(relaxed = true) {
-                    every { resultsUrl } returns url
-                },
-            ),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -829,30 +660,7 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN needing to show all synced tabs suggestions and sponsored suggestions are enabled WHEN configuring providers THEN add the synced tabs provider with a sponsored filter`() {
-        val settings: Settings = mockk(relaxed = true)
-        val url = "https://www.test.com".toUri()
-        every { components.settings } returns settings
-        every { browsingModeManager.mode } returns BrowsingMode.Normal
-        val state = getSearchProviderState(
-            showSyncedTabsSuggestionsForCurrentEngine = false,
-            searchEngineSource = SearchEngineSource.Shortcut(
-                mockk(relaxed = true) {
-                    every { resultsUrl } returns url
-                },
-            ),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val localSessionsProviders = result.filterIsInstance<SyncedTabsStorageSuggestionProvider>()
-        assertEquals(1, localSessionsProviders.size)
-        assertNotNull(localSessionsProviders[0].resultsUrlFilter)
-    }
-
-    @Test
-    fun `GIVEN needing to show filtered synced tabs suggestions and sponsored suggestions are enabled WHEN configuring providers THEN add the synced tabs provider with an engine filter`() {
+    fun `GIVEN needing to show filtered synced tabs suggestions WHEN configuring providers THEN add the synced tabs provider with an engine filter`() {
         val settings: Settings = mockk(relaxed = true)
         val url = "https://www.test.com".toUri()
         every { components.settings } returns settings
@@ -864,7 +672,6 @@ class SearchSuggestionsProvidersBuilderTest {
                     every { resultsUrl } returns url
                 },
             ),
-            showSponsoredSuggestions = true,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -875,7 +682,7 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN needing to show all synced tabs suggestions and sponsored suggestions are disabled WHEN configuring providers THEN add the synced tabs provider`() {
+    fun `GIVEN needing to show all synced tabs suggestions WHEN configuring providers THEN add the synced tabs provider`() {
         val settings: Settings = mockk(relaxed = true)
         val url = "https://www.test.com".toUri()
         every { components.settings } returns settings
@@ -887,7 +694,6 @@ class SearchSuggestionsProvidersBuilderTest {
                     every { resultsUrl } returns url
                 },
             ),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -898,7 +704,7 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN needing to show all bookmarks suggestions and sponsored suggestions are enabled WHEN configuring providers THEN add the bookmarks provider with a sponsored filter`() {
+    fun `GIVEN needing to show all bookmarks suggestions WHEN configuring providers THEN add the bookmarks provider`() {
         val settings: Settings = mockk(relaxed = true)
         val url = "https://www.test.com".toUri()
         every { components.settings } returns settings
@@ -910,30 +716,6 @@ class SearchSuggestionsProvidersBuilderTest {
                     every { resultsUrl } returns url
                 },
             ),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val localSessionsProviders = result.filterIsInstance<BookmarksStorageSuggestionProvider>()
-        assertEquals(1, localSessionsProviders.size)
-        assertNotNull(localSessionsProviders[0].resultsUriFilter)
-    }
-
-    @Test
-    fun `GIVEN needing to show all bookmarks suggestions and sponsored suggestions are disabled WHEN configuring providers THEN add the bookmarks provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        val url = "https://www.test.com".toUri()
-        every { components.settings } returns settings
-        every { browsingModeManager.mode } returns BrowsingMode.Normal
-        val state = getSearchProviderState(
-            showBookmarksSuggestionsForCurrentEngine = false,
-            searchEngineSource = SearchEngineSource.Shortcut(
-                mockk(relaxed = true) {
-                    every { resultsUrl } returns url
-                },
-            ),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -979,7 +761,7 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN a search from the default engine with all suggestions asked and sponsored suggestions are enabled WHEN configuring providers THEN add them all`() {
+    fun `GIVEN a search from the default engine with all suggestions asked WHEN configuring providers THEN add them all`() {
         val settings: Settings = mockk(relaxed = true)
         val url = "https://www.test.com".toUri()
         every { components.settings } returns settings
@@ -990,45 +772,6 @@ class SearchSuggestionsProvidersBuilderTest {
                     every { resultsUrl } returns url
                 },
             ),
-            showSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val historyProviders: List<HistoryStorageSuggestionProvider> = result.filterIsInstance<HistoryStorageSuggestionProvider>()
-        assertEquals(2, historyProviders.size)
-        assertNotNull(historyProviders[0].resultsUriFilter) // the general history provider
-        assertNotNull(historyProviders[1].resultsUriFilter) // the filtered history provider
-        val bookmarksProviders: List<BookmarksStorageSuggestionProvider> = result.filterIsInstance<BookmarksStorageSuggestionProvider>()
-        assertEquals(2, bookmarksProviders.size)
-        assertNotNull(bookmarksProviders[0].resultsUriFilter) // the general bookmarks provider
-        assertNotNull(bookmarksProviders[1].resultsUriFilter) // the filtered bookmarks provider
-        assertEquals(1, result.filterIsInstance<SearchActionProvider>().size)
-        assertEquals(1, result.filterIsInstance<SearchSuggestionProvider>().size)
-        val syncedTabsProviders: List<SyncedTabsStorageSuggestionProvider> = result.filterIsInstance<SyncedTabsStorageSuggestionProvider>()
-        assertEquals(2, syncedTabsProviders.size)
-        assertNotNull(syncedTabsProviders[0].resultsUrlFilter) // the general synced tabs provider
-        assertNotNull(syncedTabsProviders[1].resultsUrlFilter) // the filtered synced tabs provider
-        val localTabsProviders: List<SessionSuggestionProvider> = result.filterIsInstance<SessionSuggestionProvider>()
-        assertEquals(2, localTabsProviders.size)
-        assertNull(localTabsProviders[0].resultsUriFilter) // the general tabs provider
-        assertNotNull(localTabsProviders[1].resultsUriFilter) // the filtered tabs provider
-        assertEquals(1, result.filterIsInstance<SearchEngineSuggestionProvider>().size)
-    }
-
-    @Test
-    fun `GIVEN a search from the default engine with all suggestions asked and sponsored suggestions are disabled WHEN configuring providers THEN add them all`() {
-        val settings: Settings = mockk(relaxed = true)
-        val url = "https://www.test.com".toUri()
-        every { components.settings } returns settings
-        every { browsingModeManager.mode } returns BrowsingMode.Normal
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(
-                mockk(relaxed = true) {
-                    every { resultsUrl } returns url
-                },
-            ),
-            showSponsoredSuggestions = false,
         )
 
         val result = builder.getProvidersToAdd(state)
@@ -1081,66 +824,6 @@ class SearchSuggestionsProvidersBuilderTest {
         assertEquals(0, result.filterIsInstance<SyncedTabsStorageSuggestionProvider>().size)
         assertEquals(0, result.filterIsInstance<SessionSuggestionProvider>().size)
         assertEquals(1, result.filterIsInstance<SearchEngineSuggestionProvider>().size)
-    }
-
-    @Test
-    fun `GIVEN sponsored suggestions are enabled WHEN configuring providers THEN add the Firefox Suggest suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            showSponsoredSuggestions = true,
-            showNonSponsoredSuggestions = false,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val fxSuggestProvider = result.firstOrNull { it is FxSuggestSuggestionProvider }
-        assertNotNull(fxSuggestProvider)
-    }
-
-    @Test
-    fun `GIVEN non-sponsored suggestions are enabled WHEN configuring providers THEN add the Firefox Suggest suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            showSponsoredSuggestions = false,
-            showNonSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val fxSuggestProvider = result.firstOrNull { it is FxSuggestSuggestionProvider }
-        assertNotNull(fxSuggestProvider)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled WHEN configuring providers THEN add the Firefox Suggest suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            showSponsoredSuggestions = true,
-            showNonSponsoredSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val fxSuggestProvider = result.firstOrNull { it is FxSuggestSuggestionProvider }
-        assertNotNull(fxSuggestProvider)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are disabled WHEN configuring providers THEN don't add the Firefox Suggest suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            showSponsoredSuggestions = false,
-            showNonSponsoredSuggestions = false,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        val fxSuggestProvider = result.firstOrNull { it is FxSuggestSuggestionProvider }
-        assertNull(fxSuggestProvider)
     }
 
     @Test
@@ -1271,80 +954,6 @@ class SearchSuggestionsProvidersBuilderTest {
     }
 
     @Test
-    fun `GIVEN sponsored suggestions are enabled WHEN getting a filter to exclude sponsored suggestions THEN return the filter`() {
-        every { components.settings } returns mockk(relaxed = true) {
-            every { frecencyFilterQuery } returns "query=value"
-        }
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showSponsoredSuggestions = true,
-        )
-        val filter = builder.getFilterToExcludeSponsoredResults(state)
-
-        assertEquals(SearchSuggestionsProvidersBuilder.SearchResultFilter.ExcludeSponsored("query=value"), filter)
-    }
-
-    @Test
-    fun `GIVEN sponsored suggestions are disabled WHEN getting a filter to exclude sponsored suggestions THEN return null`() {
-        every { components.settings } returns mockk(relaxed = true) {
-            every { frecencyFilterQuery } returns "query=value"
-        }
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showSponsoredSuggestions = false,
-        )
-        val filter = builder.getFilterToExcludeSponsoredResults(state)
-
-        assertNull(filter)
-    }
-
-    @Test
-    fun `GIVEN a sponsored query parameter and a sponsored filter WHEN a URL contains the sponsored query parameter THEN that URL should be excluded`() {
-        every { components.settings } returns mockk(relaxed = true) {
-            every { frecencyFilterQuery } returns "query=value"
-        }
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showSponsoredSuggestions = true,
-        )
-        val filter = requireNotNull(builder.getFilterToExcludeSponsoredResults(state))
-
-        assertFalse(filter.shouldIncludeUri("http://example.com?query=value".toUri()))
-        assertFalse(filter.shouldIncludeUri("http://example.com/a?query=value".toUri()))
-        assertFalse(filter.shouldIncludeUri("http://example.com/a?b=c&query=value".toUri()))
-        assertFalse(filter.shouldIncludeUri("http://example.com/a?b=c&query=value&d=e".toUri()))
-
-        assertFalse(filter.shouldIncludeUrl("http://example.com?query=value"))
-        assertFalse(filter.shouldIncludeUrl("http://example.com/a?query=value"))
-        assertFalse(filter.shouldIncludeUrl("http://example.com/a?b=c&query=value"))
-        assertFalse(filter.shouldIncludeUrl("http://example.com/a?b=c&query=value&d=e"))
-    }
-
-    @Test
-    fun `GIVEN a sponsored query parameter and a sponsored filter WHEN a URL does not contain the sponsored query parameter THEN that URL should be included`() {
-        every { components.settings } returns mockk(relaxed = true) {
-            every { frecencyFilterQuery } returns "query=value"
-        }
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showSponsoredSuggestions = true,
-        )
-        val filter = requireNotNull(builder.getFilterToExcludeSponsoredResults(state))
-
-        assertTrue(filter.shouldIncludeUri("http://example.com".toUri()))
-        assertTrue(filter.shouldIncludeUri("http://example.com?query".toUri()))
-        assertTrue(filter.shouldIncludeUri("http://example.com/a".toUri()))
-        assertTrue(filter.shouldIncludeUri("http://example.com/a?b".toUri()))
-        assertTrue(filter.shouldIncludeUri("http://example.com/a?b&c=d".toUri()))
-
-        assertTrue(filter.shouldIncludeUrl("http://example.com"))
-        assertTrue(filter.shouldIncludeUrl("http://example.com?query"))
-        assertTrue(filter.shouldIncludeUrl("http://example.com/a"))
-        assertTrue(filter.shouldIncludeUrl("http://example.com/a?b"))
-        assertTrue(filter.shouldIncludeUrl("http://example.com/a?b&c=d"))
-    }
-
-    @Test
     fun `GIVEN an engine with a results URL and an engine filter WHEN a URL matches the results URL THEN that URL should be included`() {
         val url = "http://test.com".toUri()
         val state = getSearchProviderState(
@@ -1441,89 +1050,6 @@ class SearchSuggestionsProvidersBuilderTest {
         assertEquals(0, result.filterIsInstance<RecentSearchSuggestionsProvider>().size)
     }
 
-    @Test
-    fun `GIVEN should show stock cards WHEN configuring providers THEN add the stocks online suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showStocksSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        assertEquals(1, result.filterIsInstance<StocksOnlineSuggestionProvider>().size)
-    }
-
-    @Test
-    fun `GIVEN should not show stock cards WHEN configuring providers THEN don't add the stocks online suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showStocksSuggestions = false,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        assertEquals(0, result.filterIsInstance<StocksOnlineSuggestionProvider>().size)
-    }
-
-    @Test
-    fun `GIVEN should show sport cards WHEN configuring providers THEN add the sports online suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showSportsSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        assertEquals(1, result.filterIsInstance<SportsOnlineSuggestionProvider>().size)
-    }
-
-    @Test
-    fun `GIVEN should not show sport cards WHEN configuring providers THEN don't add the sports online suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showSportsSuggestions = false,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        assertEquals(0, result.filterIsInstance<SportsOnlineSuggestionProvider>().size)
-    }
-
-    @Test
-    fun `GIVEN should show flight cards WHEN configuring providers THEN add the flights online suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showFlightsSuggestions = true,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        assertEquals(1, result.filterIsInstance<FlightsOnlineSuggestionProvider>().size)
-    }
-
-    @Test
-    fun `GIVEN should not show flight cards WHEN configuring providers THEN don't add the flights online suggestion provider`() {
-        val settings: Settings = mockk(relaxed = true)
-        every { components.settings } returns settings
-        val state = getSearchProviderState(
-            searchEngineSource = SearchEngineSource.Default(mockk(relaxed = true)),
-            showFlightsSuggestions = false,
-        )
-
-        val result = builder.getProvidersToAdd(state)
-
-        assertEquals(0, result.filterIsInstance<FlightsOnlineSuggestionProvider>().size)
-    }
 }
 
 /**
@@ -1541,11 +1067,6 @@ private fun getSearchProviderState(
     showSessionSuggestionsForCurrentEngine: Boolean = true,
     showAllSessionSuggestions: Boolean = true,
     searchEngineSource: SearchEngineSource = SearchEngineSource.None,
-    showSponsoredSuggestions: Boolean = true,
-    showNonSponsoredSuggestions: Boolean = true,
-    showStocksSuggestions: Boolean = true,
-    showSportsSuggestions: Boolean = true,
-    showFlightsSuggestions: Boolean = true,
     showTrendingSearches: Boolean = true,
     showRecentSearches: Boolean = true,
 ) = SearchProviderState(
@@ -1559,11 +1080,6 @@ private fun getSearchProviderState(
     showAllSyncedTabsSuggestions = showAllSyncedTabsSuggestions,
     showSessionSuggestionsForCurrentEngine = showSessionSuggestionsForCurrentEngine,
     showAllSessionSuggestions = showAllSessionSuggestions,
-    showSponsoredSuggestions = showSponsoredSuggestions,
-    showNonSponsoredSuggestions = showNonSponsoredSuggestions,
-    showStocksSuggestions = showStocksSuggestions,
-    showSportsSuggestions = showSportsSuggestions,
-    showFlightsSuggestions = showFlightsSuggestions,
     showTrendingSearches = showTrendingSearches,
     showRecentSearches = showRecentSearches,
     searchEngineSource = searchEngineSource,

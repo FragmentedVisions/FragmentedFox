@@ -30,9 +30,10 @@ fun String.last4Digits(): String {
  * credit card issuer network passes the Luhn Algorithm, and false otherwise.
  */
 fun String.validateCreditCardNumber(): Boolean {
-    val creditCardNumber = this.toCreditCardNumber()
+    val sanitized = this.filterNot { it == ' ' || it == '-' }
+    val creditCardNumber = sanitized.toCreditCardNumber()
 
-    if (creditCardNumber != this || creditCardNumber.creditCardIIN() == null) {
+    if (creditCardNumber != sanitized || creditCardNumber.creditCardIIN() == null) {
         return false
     }
 

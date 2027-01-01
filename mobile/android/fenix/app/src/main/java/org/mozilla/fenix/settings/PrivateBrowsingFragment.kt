@@ -32,7 +32,7 @@ import org.mozilla.fenix.settings.biometric.ext.isHardwareAvailable
 /**
  * Lets the user customize Private browsing options.
  */
-class PrivateBrowsingFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class PrivateBrowsingFragment : SettingsCardPreferenceFragment() {
     private lateinit var startForResult: ActivityResultLauncher<Intent>
 
     override fun onResume() {

@@ -60,8 +60,9 @@ open class BaseDomainAutocompleteProvider(
     var domains: List<Domain> = emptyList()
 
     fun initialize(context: Context) {
+        val appContext = context.applicationContext ?: context
         scope.launch {
-            domains = async { domainsLoader(context) }.await()
+            domains = domainsLoader(appContext)
         }
     }
 
@@ -73,28 +74,30 @@ open class BaseDomainAutocompleteProvider(
      * @return the result of auto-completion, or null if no match is found.
      */
     override suspend fun getAutocompleteSuggestion(query: String): AutocompleteResult? {
+        if (query.isEmpty()) return null
         // Search terms are all lowercase already, we just need to lowercase the search text
         val searchText = query.lowercase(Locale.US)
+        val currentDomains = domains
 
-        domains.forEach {
+        currentDomains.forEach {
             val wwwDomain = "www.${it.host}"
-            if (wwwDomain.startsWith(searchText)) {
+            if (wwwDomain.startsWith(searchText, ignoreCase = true)) {
                 return AutocompleteResult(
                     input = searchText,
-                    text = getResultText(query, wwwDomain),
+                    text = getResultText(query, searchText.length, wwwDomain),
                     url = it.url,
                     source = list.listName,
-                    totalItems = domains.size,
+                    totalItems = currentDomains.size,
                 )
             }
 
-            if (it.host.startsWith(searchText)) {
+            if (it.host.startsWith(searchText, ignoreCase = true)) {
                 return AutocompleteResult(
                     input = searchText,
-                    text = getResultText(query, it.host),
+                    text = getResultText(query, searchText.length, it.host),
                     url = it.url,
                     source = list.listName,
-                    totalItems = domains.size,
+                    totalItems = currentDomains.size,
                 )
             }
         }
@@ -109,6 +112,6 @@ open class BaseDomainAutocompleteProvider(
      * if casing differs). It's simplest to just build a suggestion
      * that exactly matches the search text - which is what this method is for:
      */
-    private fun getResultText(rawSearchText: String, autocomplete: String) =
-        rawSearchText + autocomplete.substring(rawSearchText.length)
+    private fun getResultText(rawSearchText: String, prefixLength: Int, autocomplete: String) =
+        rawSearchText + autocomplete.substring(prefixLength.coerceAtMost(autocomplete.length))
 }

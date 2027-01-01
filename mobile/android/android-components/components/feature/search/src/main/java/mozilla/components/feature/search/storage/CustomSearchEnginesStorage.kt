@@ -12,7 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.feature.search.middleware.SearchMiddleware
+import org.xmlpull.v1.XmlPullParserException
 import java.io.File
+import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 
 internal const val SEARCH_FILE_EXTENSION = ".xml"
@@ -31,10 +33,20 @@ internal class CustomSearchEngineStorage(
 
     override suspend fun loadSearchEngineList(): List<SearchEngine> = withContext(coroutineContext) {
         val searchEngineList = mutableListOf<SearchEngine>()
-        getFileDirectory().listFiles()?.forEach {
+        getFileDirectory().listFiles()?.filter { it.name.endsWith(SEARCH_FILE_EXTENSION) }?.forEach {
             val filename = it.name.removeSuffix(SEARCH_FILE_EXTENSION)
-            val identifier = String(Base64.decode(filename, Base64.NO_WRAP or Base64.URL_SAFE))
-            searchEngineList.add(loadSearchEngine(identifier))
+            val identifier = try {
+                String(Base64.decode(filename, Base64.NO_WRAP or Base64.URL_SAFE))
+            } catch (_: IllegalArgumentException) {
+                return@forEach
+            }
+            try {
+                searchEngineList.add(loadSearchEngine(identifier))
+            } catch (_: IOException) {
+                return@forEach
+            } catch (_: XmlPullParserException) {
+                return@forEach
+            }
         }
         searchEngineList.toList()
     }

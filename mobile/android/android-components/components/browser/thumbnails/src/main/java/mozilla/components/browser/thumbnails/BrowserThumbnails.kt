@@ -43,6 +43,7 @@ class BrowserThumbnails(
      * Starts observing the selected session to listen for when a session finishes loading.
      */
     override fun start() {
+        scope?.cancel()
         scope = store.flowScoped(dispatcher = dispatcher) { flow ->
             flow.map { it.selectedTab }
                 .ifAnyChanged { arrayOf(it?.content?.loading, it?.content?.firstContentfulPaint) }
@@ -60,6 +61,7 @@ class BrowserThumbnails(
      */
     fun requestScreenshot() {
         if (!isLowOnMemory()) {
+            val capturedTabId = store.state.selectedTabId ?: return
             // Create a local reference to prevent capturing "this" in the lambda
             // which would leak the context if the view is destroyed before the
             // callback is invoked. This is a workaround for:
@@ -67,9 +69,9 @@ class BrowserThumbnails(
             val store = this.store
             engineView.captureThumbnail {
                 val bitmap = it ?: return@captureThumbnail
-                val tabId = store.state.selectedTabId ?: return@captureThumbnail
+                if (store.state.tabs.none { tab -> tab.id == capturedTabId }) return@captureThumbnail
 
-                store.dispatch(ContentAction.UpdateThumbnailAction(tabId, bitmap))
+                store.dispatch(ContentAction.UpdateThumbnailAction(capturedTabId, bitmap))
             }
         }
     }
@@ -79,6 +81,7 @@ class BrowserThumbnails(
      */
     override fun stop() {
         scope?.cancel()
+        scope = null
     }
 
     @VisibleForTesting

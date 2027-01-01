@@ -4,24 +4,10 @@
 
 package org.mozilla.fenix.crashes
 
-import android.content.Intent
-import androidx.core.net.toUri
-import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.lib.crash.ui.AbstractCrashListFragment
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
-import org.mozilla.fenix.ext.components
 
 /**
- * Fragment showing the list of past crashes.
+ * Fragment showing the list of past local crashes.
  */
-class CrashListFragment : AbstractCrashListFragment(), SystemInsetsPaddedFragment {
-    override val reporter: CrashReporter by lazy { requireContext().components.analytics.crashReporter }
-
-    override fun onCrashServiceSelected(url: String) {
-        val intent = Intent(Intent.ACTION_VIEW)
-        intent.data = url.toUri()
-        intent.`package` = requireContext().packageName
-        startActivity(intent)
-        requireActivity().finish()
-    }
-}
+class CrashListFragment : AbstractCrashListFragment(), SystemInsetsPaddedFragment

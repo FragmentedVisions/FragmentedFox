@@ -12,10 +12,9 @@ import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,6 +28,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.base.utils.NamedThreadFactory
+import java.lang.ref.WeakReference
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -50,8 +50,16 @@ class AutoSave(
     }
 
     internal val logger = Logger("SessionStorage/AutoSave")
+    private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     internal var saveJob: Job? = null
     private var lastSaveTimestamp: Long = now()
+    @Volatile
+    private var isDelaying = false
+    private var pendingSave = false
+    private var pendingSkipIfUnchanged = true
+
+    @Volatile
+    private var lastSavedState = WeakReference<BrowserState>(null)
 
     /**
      * Saves the state periodically when the app is in the foreground.
@@ -92,7 +100,7 @@ class AutoSave(
      * Saves the state automatically when the sessions change, e.g. sessions get added and removed.
      */
     fun whenSessionsChange(
-        scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     ): AutoSave {
         scope.launch {
             val monitoring = StateMonitoring(this@AutoSave)
@@ -108,35 +116,71 @@ class AutoSave(
      * interval passed to [SessionStorage.autoSave]; job may get delayed.
      *
      * @param delaySave Whether to delay the save job to obey the interval passed to [SessionStorage.autoSave].
+     * @param skipIfUnchanged Whether to skip writing when the state is the one that was last saved successfully.
      */
     @Synchronized
-    internal fun triggerSave(delaySave: Boolean = true): Job {
+    internal fun triggerSave(delaySave: Boolean = true, skipIfUnchanged: Boolean = false): Job {
         val currentJob = saveJob
 
         if (currentJob != null && currentJob.isActive) {
-            logger.debug("Skipping save, other job already in flight")
-            return currentJob
+            if (!delaySave && isDelaying) {
+                currentJob.cancel()
+            } else {
+                pendingSave = true
+                pendingSkipIfUnchanged = pendingSkipIfUnchanged && skipIfUnchanged
+                logger.debug("Queuing save, other job already in flight")
+                return currentJob
+            }
         }
 
         val now = now()
         val delayMs = lastSaveTimestamp + minimumIntervalMs - now
         lastSaveTimestamp = now
+        pendingSave = false
+        pendingSkipIfUnchanged = true
 
-        @OptIn(DelicateCoroutinesApi::class)
-        GlobalScope.launch(Dispatchers.IO) {
-            if (delaySave && delayMs > 0) {
-                logger.debug("Delaying save (${delayMs}ms)")
-                delay(delayMs)
-            }
+        saveScope.launch {
+            var nextDelaySave = delaySave
+            var nextSkipIfUnchanged = skipIfUnchanged
 
-            val start = now()
+            while (true) {
+                if (nextDelaySave && delayMs > 0) {
+                    logger.debug("Delaying save (${delayMs}ms)")
+                    isDelaying = true
+                    try {
+                        delay(delayMs)
+                    } finally {
+                        isDelaying = false
+                    }
+                }
 
-            try {
                 val state = store.state
-                sessionStorage.save(state)
-            } finally {
-                val took = now() - start
-                logger.debug("Saved state to disk [${took}ms]")
+                if (nextSkipIfUnchanged && state === lastSavedState.get()) {
+                    logger.debug("Skipping save, state unchanged since last save")
+                } else {
+                    val start = now()
+                    try {
+                        if (sessionStorage.save(state)) {
+                            lastSavedState = WeakReference(state)
+                        }
+                    } finally {
+                        val took = now() - start
+                        logger.debug("Saved state to disk [${took}ms]")
+                    }
+                }
+
+                val runAgain = synchronized(this@AutoSave) {
+                    if (pendingSave) {
+                        nextDelaySave = false
+                        nextSkipIfUnchanged = pendingSkipIfUnchanged
+                        pendingSave = false
+                        pendingSkipIfUnchanged = true
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (!runAgain) break
             }
         }.also {
             saveJob = it
@@ -169,10 +213,11 @@ private class AutoSavePeriodically(
     // is going to the background (see onStop below).
     @Suppress("DiscouragedApi")
     override fun onStart(owner: LifecycleOwner) {
+        scheduledFuture?.cancel(false)
         scheduledFuture = scheduler.scheduleAtFixedRate(
             {
                 autoSave.logger.info("Save: Periodic")
-                autoSave.triggerSave()
+                autoSave.triggerSave(skipIfUnchanged = true)
             },
             interval,
             interval,
@@ -182,6 +227,7 @@ private class AutoSavePeriodically(
 
     override fun onStop(owner: LifecycleOwner) {
         scheduledFuture?.cancel(false)
+        scheduledFuture = null
     }
 }
 
@@ -206,10 +252,12 @@ private class StateMonitoring(
     suspend fun monitor(flow: Flow<BrowserState>) {
         flow
             .map { state ->
+                val selectedTab = state.selectedTab
+                val isPrivateSelected = selectedTab?.content?.private == true
                 Observation(
-                    selectedTabId = state.selectedTabId,
+                    selectedTabId = if (isPrivateSelected) null else state.selectedTabId,
                     tabs = state.normalTabs.size,
-                    loading = state.selectedTab?.content?.loading,
+                    loading = if (isPrivateSelected) null else selectedTab?.content?.loading,
                     tabPartitions = state.tabPartitions,
                 )
             }

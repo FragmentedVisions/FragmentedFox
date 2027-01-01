@@ -21,6 +21,7 @@
 
 #include "api/audio/echo_canceller3_config.h"
 #include "api/environment/environment.h"
+#include "api/environment/environment_factory.h"
 #include "modules/audio_processing/aec3/adaptive_fir_filter.h"
 #include "modules/audio_processing/aec3/adaptive_fir_filter_erl.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
@@ -38,7 +39,6 @@
 #include "rtc_base/numerics/safe_minmax.h"
 #include "rtc_base/random.h"
 #include "rtc_base/strings/string_builder.h"
-#include "test/create_test_environment.h"
 #include "test/gtest.h"
 
 namespace webrtc {
@@ -267,7 +267,7 @@ TEST(RefinedFilterUpdateGainDeathTest, NullDataOutputGain) {
 
 // Verifies that the gain formed causes the filter using it to converge.
 TEST(RefinedFilterUpdateGain, GainCausesFilterToConverge) {
-  const Environment env = CreateTestEnvironment();
+  const Environment env = CreateEnvironment();
   std::vector<int> blocks_with_echo_path_changes;
   std::vector<int> blocks_with_saturation;
   for (size_t filter_length_blocks : {12, 20, 30}) {
@@ -298,7 +298,7 @@ TEST(RefinedFilterUpdateGain, GainCausesFilterToConverge) {
 // Verifies that the magnitude of the gain on average decreases for a
 // persistently exciting signal.
 TEST(RefinedFilterUpdateGain, DecreasingGain) {
-  const Environment env = CreateTestEnvironment();
+  const Environment env = CreateEnvironment();
   std::vector<int> blocks_with_echo_path_changes;
   std::vector<int> blocks_with_saturation;
 
@@ -332,7 +332,7 @@ TEST(RefinedFilterUpdateGain, DecreasingGain) {
 // Verifies that the gain is zero when there is saturation and that the internal
 // error estimates cause the gain to increase after a period of saturation.
 TEST(RefinedFilterUpdateGain, SaturationBehavior) {
-  const Environment env = CreateTestEnvironment();
+  const Environment env = CreateEnvironment();
   std::vector<int> blocks_with_echo_path_changes;
   std::vector<int> blocks_with_saturation;
   for (int k = 99; k < 200; ++k) {
@@ -377,7 +377,7 @@ TEST(RefinedFilterUpdateGain, SaturationBehavior) {
 // Verifies that the gain increases after an echo path change.
 // TODO(peah): Correct and reactivate this test.
 TEST(RefinedFilterUpdateGain, DISABLED_EchoPathChangeBehavior) {
-  const Environment env = CreateTestEnvironment();
+  const Environment env = CreateEnvironment();
   for (size_t filter_length_blocks : {12, 20, 30}) {
     SCOPED_TRACE(ProduceDebugText(filter_length_blocks));
     std::vector<int> blocks_with_echo_path_changes;

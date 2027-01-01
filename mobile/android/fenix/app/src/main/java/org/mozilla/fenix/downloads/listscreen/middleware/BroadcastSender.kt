@@ -42,7 +42,10 @@ class DefaultBroadcastSender(
             setPackage(context.applicationContext.packageName)
             putExtra(INTENT_EXTRA_DOWNLOAD_ID, downloadId)
         }
-        context.sendBroadcast(intent)
+        context.sendBroadcast(
+            intent,
+            "${context.applicationContext.packageName}.permission.RECEIVE_DOWNLOAD_BROADCAST",
+        )
         logger.debug("Sent broadcast: ACTION=$action for Download ID=$downloadId")
     }
 }

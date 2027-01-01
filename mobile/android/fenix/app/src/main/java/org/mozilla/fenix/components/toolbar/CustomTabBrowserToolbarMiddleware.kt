@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.toolbar
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.state.CustomTabSessionState
-import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton
@@ -45,9 +45,6 @@ import mozilla.components.concept.engine.cookiehandling.CookieBannersStorage
 import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.engine.prompt.ShareData
-import mozilla.components.feature.ipprotection.store.IPProtectionAction
-import mozilla.components.feature.ipprotection.store.IPProtectionStore
-import mozilla.components.feature.ipprotection.store.state.Authorized
 import mozilla.components.feature.session.TrackingProtectionUseCases
 import mozilla.components.feature.tabs.CustomTabsUseCases
 import mozilla.components.lib.publicsuffixlist.PublicSuffixList
@@ -55,6 +52,7 @@ import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.State
 import mozilla.components.lib.state.Store
 import mozilla.components.lib.state.ext.flow
+import mozilla.components.support.ktx.android.net.isHttpOrHttps
 import mozilla.components.support.ktx.kotlin.applyRegistrableDomainSpan
 import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.isContentUrl
@@ -77,6 +75,7 @@ import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Co
 import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Companion.StartBrowserActions.CloseClicked
 import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware.Companion.StartPageActions.SiteInfoClicked
 import org.mozilla.fenix.customtabs.ExternalAppBrowserFragmentDirections
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.settings.quicksettings.protections.cookiebanners.getCookieBannerUIMode
 import org.mozilla.fenix.telemetry.ACTION_CLOSE_CLICKED
@@ -103,7 +102,6 @@ private const val CUSTOM_BUTTON_CLICK_RETURN_CODE = 0
  * @param customTabId [String] of the custom tab in which the toolbar is shown.
  * @param browserStore [BrowserStore] to sync from.
  * @param appStore [AppStore] allowing to integrate with other features of the applications.
- * @param ipProtectionStore [IPProtectionStore] to observe IP protection proxy status.
  * @param permissionsStorage [SitePermissionsStorage] to sync from.
  * @param cookieBannersStorage [CookieBannersStorage] to sync from.
  * @param useCases [CustomTabsUseCases] used for cleanup when closing the custom tab.
@@ -123,7 +121,6 @@ class CustomTabBrowserToolbarMiddleware(
     private val customTabId: String,
     private val browserStore: BrowserStore,
     private val appStore: AppStore,
-    private val ipProtectionStore: IPProtectionStore,
     private val permissionsStorage: SitePermissionsStorage,
     private val cookieBannersStorage: CookieBannersStorage,
     private val useCases: CustomTabsUseCases,
@@ -139,6 +136,7 @@ class CustomTabBrowserToolbarMiddleware(
     private val customTab
         get() = browserStore.state.findCustomTab(customTabId)
     private var wasTitleShown = false
+    private var originUpdateJob: Job? = null
 
     @Suppress("LongMethod")
     override fun invoke(
@@ -161,7 +159,6 @@ class CustomTabBrowserToolbarMiddleware(
                 observePageOriginUpdates(store)
                 observePageSecurityUpdates(store)
                 observePageTrackingProtectionUpdates(store)
-                observeIPProtectionUpdates(store)
             }
 
             is CloseClicked -> {
@@ -239,11 +236,15 @@ class CustomTabBrowserToolbarMiddleware(
                     Toolbar.ButtonTappedExtra(source = SOURCE_CUSTOM_BAR, item = ACTION_SITE_CUSTOM_CLICKED),
                 )
                 val customTab = customTab
-                customTab?.config?.actionButtonConfig?.pendingIntent?.send(
-                    uiContext,
-                    CUSTOM_BUTTON_CLICK_RETURN_CODE,
-                    Intent(null, customTab.content.url.toUri()),
-                )
+                try {
+                    customTab?.config?.actionButtonConfig?.pendingIntent?.send(
+                        uiContext,
+                        CUSTOM_BUTTON_CLICK_RETURN_CODE,
+                        Intent(null, customTab.content.url.toUri()),
+                    )
+                } catch (_: PendingIntent.CanceledException) {
+                    // Ignore cancelled PendingIntent from calling app.
+                }
             }
 
             is ShareClicked -> {
@@ -334,7 +335,7 @@ class CustomTabBrowserToolbarMiddleware(
     private fun observePageSecurityUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         browserStore.observeWhileActive {
             mapNotNull { state -> state.findCustomTab(customTabId) }
-                .distinctUntilChangedBy { tab -> tab.content.securityInfo }
+                .distinctUntilChangedBy { tab -> Pair(tab.content.securityInfo, tab.content.url) }
                 .collect {
                     updateStartPageActions(store, it)
                 }
@@ -348,15 +349,6 @@ class CustomTabBrowserToolbarMiddleware(
             mapNotNull { state -> state.findCustomTab(customTabId) }
                 .distinctUntilChangedBy { tab -> tab.trackingProtection }
                 .collect { updateStartPageActions(store, it) }
-        }
-    }
-
-    private fun observeIPProtectionUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
-        ipProtectionStore.observeWhileActive {
-            distinctUntilChangedBy { it.proxyStatus }
-                .collect {
-                    updateStartPageActions(store, customTab)
-                }
         }
     }
 
@@ -382,7 +374,8 @@ class CustomTabBrowserToolbarMiddleware(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
         customTab: CustomTabSessionState?,
     ) {
-        scope.launch {
+        originUpdateJob?.cancel()
+        originUpdateJob = scope.launch {
             store.dispatch(
                 BrowserDisplayToolbarAction.PageOriginUpdated(
                     PageOrigin(
@@ -441,70 +434,32 @@ class CustomTabBrowserToolbarMiddleware(
     }
 
     private fun buildStartPageActions(customTab: CustomTabSessionState?) = buildList {
-        if (customTab?.content?.url?.isContentUrl() == true) {
-            add(
-                ActionButtonRes(
-                    drawableResId = iconsR.drawable.mozac_ic_page_portrait_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = SiteInfoClicked,
-                ),
-            )
-        } else if (customTab?.content?.securityInfo == null ||
-            customTab.content.securityInfo == SecurityInfo.Unknown
-        ) {
-            add(
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_globe_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = object : BrowserToolbarEvent {},
-                ),
-            )
-        } else if (
-                customTab.content.securityInfo.isSecure &&
-                customTab.trackingProtection.enabled &&
-                !customTab.trackingProtection.ignoredOnTrackingProtection
-            ) {
-            add(
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = SiteInfoClicked,
-                ),
-            )
-        } else {
-            add(
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_slash_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    onClick = SiteInfoClicked,
-                ),
-            )
-        }
+        val interceptor = uiContext.components.core.requestInterceptor
+        val isSecurityBlocked = interceptor.isSecurityBlocked(customTab?.id, customTab?.content?.url)
+        val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(customTab?.id, customTab?.content?.url)
+        val indicator = resolveSiteSecurityIndicator(customTab, isSecurityBlocked, isHttpsOnlyWarning)
+        add(
+            buildSiteInfoAction(
+                drawableResId = indicator.drawableResId,
+                contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                iconTint = indicator.iconTint,
+                onClick = if (indicator.isClickable) SiteInfoClicked else object : BrowserToolbarEvent {},
+            ),
+        )
     }
 
     private fun buildSiteInfoAction(
         drawableResId: Int,
         contentDescription: Int,
+        iconTint: ActionButton.IconTint = ActionButton.IconTint.DEFAULT,
         onClick: BrowserToolbarInteraction,
     ): Action {
-        return if (ipProtectionStore.state.proxyStatus == Authorized.Active) {
-            Action.AnimatedPillActionRes(
-                iconResId = drawableResId,
-                overlayResId = iconsR.drawable.mozac_ic_globe_24,
-                textResId = R.string.ip_protection_toolbar_pill_label,
-                contentDescriptionResId = R.string.ip_protection_toolbar_pill_description,
-                animated = !ipProtectionStore.state.proxyActiveShown,
-                onClick = onClick,
-            ).also {
-                ipProtectionStore.dispatch(IPProtectionAction.ProxyActiveShown)
-            }
-        } else {
-            ActionButtonRes(
-                drawableResId = drawableResId,
-                contentDescription = contentDescription,
-                onClick = onClick,
-            )
-        }
+        return ActionButtonRes(
+            drawableResId = drawableResId,
+            contentDescription = contentDescription,
+            onClick = onClick,
+            iconTint = iconTint,
+        )
     }
 
     private fun buildEndPageActions(customTab: CustomTabSessionState?): List<ActionButton> {
@@ -541,13 +496,27 @@ class CustomTabBrowserToolbarMiddleware(
      * If this cannot be done, the original URL is returned.
      */
     private suspend fun getHostFromUrl(): CharSequence? {
-        val url = customTab?.content?.url
-        val host = url?.toUri()?.host
+        val url = customTab?.content?.url ?: return null
+        val uri = url.toUri()
+        if (!uri.isHttpOrHttps) {
+            return url
+        }
+        val host = uri.host
         return when {
             host.isNullOrEmpty() -> url
             host.isIpv4OrIpv6() -> host
             else -> {
-                val hostStart = url.indexOf(host)
+                val schemeSep = url.indexOf("://")
+                if (schemeSep == -1) return host
+                val authorityStart = schemeSep + 3
+                val authorityEnd = url.indexOfAny(charArrayOf('/', '?', '#'), startIndex = authorityStart)
+                    .let { if (it == -1) url.length else it }
+                val userInfoEnd = url.lastIndexOf('@', startIndex = (authorityEnd - 1).coerceAtLeast(authorityStart))
+                    .let { if (it >= authorityStart) it + 1 else authorityStart }
+                val hostStart = url.indexOf(host, startIndex = userInfoEnd, ignoreCase = true)
+                if (hostStart == -1 || hostStart + host.length > authorityEnd) {
+                    return host
+                }
                 try {
                     url.applyRegistrableDomainSpan(publicSuffixList)
                         .subSequence(

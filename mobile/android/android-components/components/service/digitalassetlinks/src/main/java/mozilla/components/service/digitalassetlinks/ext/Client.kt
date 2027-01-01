@@ -13,7 +13,12 @@ import java.io.IOException
 internal fun Client.safeFetch(request: Request): Response? {
     return try {
         val response = fetch(request)
-        if (response.status == SUCCESS) response else null
+        if (response.status == SUCCESS) {
+            response
+        } else {
+            response.close()
+            null
+        }
     } catch (e: IOException) {
         null
     }

@@ -47,6 +47,13 @@ class DeleteHistoryEntryDelegate(
     fun handleDeletingHistoryEntry(
         item: GroupedSuggestion,
     ) {
+        val suggestion = item.suggestion as? AwesomeBar.Suggestion ?: return
+        val displayLabel = if (item.isSearchTerm) {
+            suggestion.title
+        } else {
+            suggestion.description?.toShortUrl(components.publicSuffixList)
+        } ?: return
+
         searchStore.dispatch(SuggestionHidden(item))
 
         val historyStorage = components.core.historyStorage
@@ -55,25 +62,7 @@ class DeleteHistoryEntryDelegate(
             settings = components.settings,
             message = container.context.getString(
                 R.string.search_suggestions_delete_history_item_snackbar,
-                when (item.isSearchTerm) {
-                    true -> {
-                        if (item.suggestion is AwesomeBar.Suggestion) {
-                            (item.suggestion as AwesomeBar.Suggestion).title
-                        } else {
-                            return
-                        }
-                    }
-
-                    false -> {
-                        if (item.suggestion is AwesomeBar.Suggestion) {
-                            (item.suggestion as AwesomeBar.Suggestion).description?.toShortUrl(
-                                components.publicSuffixList,
-                            )
-                        } else {
-                            return
-                        }
-                    }
-                },
+                displayLabel,
             ),
             undoActionTitle = container.context.getString(R.string.snackbar_deleted_undo),
             onCancel = {

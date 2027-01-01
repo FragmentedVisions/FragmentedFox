@@ -146,9 +146,9 @@ var IdentityHandler = {
 
     try {
       result.securityException = lazy.OverrideService.hasMatchingOverride(
-        uri.host,
+        uri.asciiHost,
         uri.port,
-        {},
+        aBrowser.contentPrincipal?.originAttributes ?? {},
         cert,
         {}
       );

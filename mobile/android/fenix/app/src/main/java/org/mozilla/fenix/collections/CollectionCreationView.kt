@@ -4,8 +4,6 @@
 
 package org.mozilla.fenix.collections
 
-import android.os.Handler
-import android.os.Looper
 import android.text.InputFilter
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -55,6 +53,7 @@ class CollectionCreationView(
 
     private var selectedCollection: TabCollection? = null
     private var selectedTabs: Set<Tab> = setOf()
+    private var pendingBackRunnable: Runnable? = null
     var step: SaveCollectionStep = SaveCollectionStep.SelectTabs
         private set
 
@@ -184,13 +183,11 @@ class CollectionCreationView(
             text = context.getString(R.string.create_collection_name_collection)
             setOnClickListener {
                 binding.nameCollectionEdittext.hideKeyboard()
-                val handler = Handler(Looper.getMainLooper())
-                handler.postDelayed(
-                    {
-                        interactor.onBackPressed(SaveCollectionStep.NameCollection)
-                    },
-                    TRANSITION_DURATION,
-                )
+                container.removeCallbacks(pendingBackRunnable)
+                pendingBackRunnable = Runnable {
+                    interactor.onBackPressed(SaveCollectionStep.NameCollection)
+                }
+                container.postDelayed(pendingBackRunnable, TRANSITION_DURATION)
             }
         }
 
@@ -233,13 +230,11 @@ class CollectionCreationView(
             text = context.getString(R.string.collection_rename)
             setOnClickListener {
                 binding.nameCollectionEdittext.hideKeyboard()
-                val handler = Handler(Looper.getMainLooper())
-                handler.postDelayed(
-                    {
-                        interactor.onBackPressed(SaveCollectionStep.RenameCollection)
-                    },
-                    TRANSITION_DURATION,
-                )
+                container.removeCallbacks(pendingBackRunnable)
+                pendingBackRunnable = Runnable {
+                    interactor.onBackPressed(SaveCollectionStep.RenameCollection)
+                }
+                container.postDelayed(pendingBackRunnable, TRANSITION_DURATION)
             }
         }
         transition.addListener(
@@ -269,6 +264,11 @@ class CollectionCreationView(
         if (step == SaveCollectionStep.NameCollection || step == SaveCollectionStep.RenameCollection) {
             binding.nameCollectionEdittext.showKeyboard()
         }
+    }
+
+    fun clearPendingCallbacks() {
+        pendingBackRunnable?.let { container.removeCallbacks(it) }
+        pendingBackRunnable = null
     }
 
     /**

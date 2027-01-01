@@ -28,7 +28,7 @@ class TopSitesPagerComposableTest {
         count: Int,
         isPager: Boolean,
     ) {
-        val topSites = FakeHomepagePreview.topSites(providedCount = 0, pinnedCount = 0, defaultCount = count)
+        val topSites = FakeHomepagePreview.topSites(pinnedCount = 0, defaultCount = count)
         composeTestRule.setContent {
             FirefoxTheme(theme = Theme.Light) {
                 Surface {
@@ -36,12 +36,9 @@ class TopSitesPagerComposableTest {
                         topSites = topSites,
                         onTopSiteClick = {},
                         onTopSiteLongClick = {},
-                        onTopSiteImpression = { _, _ -> },
                         onOpenInPrivateTabClicked = {},
                         onEditTopSiteClicked = {},
                         onRemoveTopSiteClicked = {},
-                        onSettingsClicked = {},
-                        onSponsorPrivacyClicked = {},
                         onTopSitesItemBound = {},
                         onAddShortcutClicked = {},
                         isPager = isPager,

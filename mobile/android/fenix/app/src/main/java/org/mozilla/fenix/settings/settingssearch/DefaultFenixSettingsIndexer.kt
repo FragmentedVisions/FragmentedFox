@@ -365,9 +365,7 @@ class DefaultFenixSettingsIndexer(
             PreferenceFileInformation.TabsPreferences,
             PreferenceFileInformation.TrackingProtectionPreferences,
             PreferenceFileInformation.SaveLoginsPreferences,
-            PreferenceFileInformation.DataChoicesPreferences,
             PreferenceFileInformation.AIControlsPreferences,
-            PreferenceFileInformation.FirefoxLabsPreferences,
         )
 
         /**
@@ -376,7 +374,6 @@ class DefaultFenixSettingsIndexer(
          * All of them require the app name.
          */
         val stringsWithRequiredFormatting = listOf(
-            R.string.preferences_show_nonsponsored_suggestions,
             R.string.preferences_about,
         )
     }

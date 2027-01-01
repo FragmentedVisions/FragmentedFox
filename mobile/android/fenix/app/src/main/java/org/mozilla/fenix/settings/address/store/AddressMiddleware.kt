@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
 import org.mozilla.fenix.GleanMetrics.Addresses
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Middleware that handles [AddressStore] side-effects.
@@ -28,6 +29,8 @@ class AddressMiddleware(
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val ioDispatcher: CoroutineDispatcher = IO,
 ) : Middleware<AddressState, AddressAction> {
+    private val isSubmitting = AtomicBoolean(false)
+
     override fun invoke(
         store: Store<AddressState, AddressAction>,
         next: (AddressAction) -> Unit,
@@ -55,11 +58,18 @@ class AddressMiddleware(
         }
     }
 
-    private fun runAndNavigateBack(action: suspend () -> Unit) = scope.launch(ioDispatcher) {
-        action()
+    private fun runAndNavigateBack(action: suspend () -> Unit) {
+        if (!isSubmitting.compareAndSet(false, true)) return
+        scope.launch(ioDispatcher) {
+            try {
+                action()
 
-        withContext(mainDispatcher) {
-            environment.navigateBack()
+                withContext(mainDispatcher) {
+                    environment.navigateBack()
+                }
+            } finally {
+                isSubmitting.set(false)
+            }
         }
     }
 }

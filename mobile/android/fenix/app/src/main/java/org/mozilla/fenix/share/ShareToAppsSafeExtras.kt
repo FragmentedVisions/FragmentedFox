@@ -40,12 +40,8 @@ private val allowedTelemetryPackages = setOf(
     "org.mozilla.fenix.COPY_LINK_TO_CLIPBOARD",
 )
 
-internal fun getShareToAppSafeExtra(
-    appPackage: String,
-    sentFromFirefoxEnabled: Boolean,
-): Events.ShareToAppExtra {
+internal fun getShareToAppSafeExtra(appPackage: String): Events.ShareToAppExtra {
     return Events.ShareToAppExtra(
         appPackage = if (allowedTelemetryPackages.contains(appPackage)) appPackage else TELEMETRY_OTHER,
-        sentFromFirefoxEnabled = sentFromFirefoxEnabled,
     )
 }

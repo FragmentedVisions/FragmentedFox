@@ -48,7 +48,8 @@ class WebAppActivityFeature(
     @VisibleForTesting
     internal suspend fun updateRecentEntry() {
         val icon = icons.loadIcon(manifest.toIconRequest()).await()
+        val bitmap = icon.bitmap.takeUnless { it.isRecycled }
 
-        activity.setTaskDescription(manifest.toTaskDescription(icon.bitmap))
+        activity.setTaskDescription(manifest.toTaskDescription(bitmap))
     }
 }

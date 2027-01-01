@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.action.BrowserAction
+import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.UndoAction
 import mozilla.components.browser.state.selector.findTab
@@ -46,6 +47,7 @@ class UndoMiddleware(
     ) {
         val state = store.state
 
+        var shouldClearUndo = false
         when (action) {
             // Remember removed tabs
             is TabListAction.RemoveAllNormalTabsAction -> onTabsRemoved(
@@ -61,7 +63,12 @@ class UndoMiddleware(
             is TabListAction.RemoveAllTabsAction -> {
                 if (action.recoverable) {
                     onTabsRemoved(store, state.tabs, state.selectedTabId)
+                } else {
+                    shouldClearUndo = true
                 }
+            }
+            is RecentlyClosedAction.RemoveAllClosedTabAction -> {
+                shouldClearUndo = true
             }
             is TabListAction.RemoveTabAction -> state.findTab(action.tabId)?.let {
                 onTabsRemoved(store, listOf(it), state.selectedTabId)
@@ -80,6 +87,19 @@ class UndoMiddleware(
         }
 
         next(action)
+
+        if (shouldClearUndo) {
+            clearUndoHistory(store)
+        }
+    }
+
+    private fun clearUndoHistory(store: Store<BrowserState, BrowserAction>) {
+        clearJob?.cancel()
+        clearJob = null
+        val tag = store.state.undoHistory.tag
+        if (tag.isNotEmpty()) {
+            store.dispatch(UndoAction.ClearRecoverableTabs(tag))
+        }
     }
 
     private fun onTabsRemoved(

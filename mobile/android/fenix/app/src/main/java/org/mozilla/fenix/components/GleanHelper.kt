@@ -16,7 +16,6 @@ import org.mozilla.fenix.GleanMetrics.GleanBuildInfo
 import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.ext.getCustomGleanServerUrlIfAvailable
 import org.mozilla.fenix.ext.setCustomEndpointIfAvailable
-import org.mozilla.fenix.nimbus.FxNimbus
 
 /**
  * Helper function to initialize Glean.
@@ -27,7 +26,7 @@ import org.mozilla.fenix.nimbus.FxNimbus
  * [client] an instance of [Client] used to upload metrics.
  */
 fun initializeGlean(applicationContext: Context, logger: Logger, isTelemetryUploadEnabled: Boolean, client: Client) {
-    logger.debug("Initializing Glean (uploadEnabled=$isTelemetryUploadEnabled})")
+    logger.debug("Initializing Glean (uploadEnabled=${isTelemetryUploadEnabled && BuildConfig.TELEMETRY})")
 
     // for performance reasons, this is only available in Nightly or Debug builds
     val customEndpoint = if (Config.channel.isNightlyOrDebug) {
@@ -43,10 +42,10 @@ fun initializeGlean(applicationContext: Context, logger: Logger, isTelemetryUplo
             lazy(LazyThreadSafetyMode.NONE) { client },
             supportsOhttp = true,
         ),
-        enableEventTimestamps = FxNimbus.features.glean.value().enableEventTimestamps,
-        delayPingLifetimeIo = FxNimbus.features.glean.value().delayPingLifetimeIo,
-        pingLifetimeThreshold = FxNimbus.features.glean.value().pingLifetimeThreshold,
-        pingLifetimeMaxTime = FxNimbus.features.glean.value().pingLifetimeMaxTime,
+        enableEventTimestamps = true,
+        delayPingLifetimeIo = true,
+        pingLifetimeThreshold = 1000,
+        pingLifetimeMaxTime = 2000,
     )
 
     // Since Glean v63.0.0, custom pings need to be registered prior to Glean init
@@ -54,13 +53,10 @@ fun initializeGlean(applicationContext: Context, logger: Logger, isTelemetryUplo
     // See https://bugzilla.mozilla.org/1934931 for more information.
     Glean.registerPings(Pings)
 
-    // Set the metric configuration from Nimbus.
-    Glean.applyServerKnobsConfig(FxNimbus.features.glean.value().gleanMetricConfiguration.toJSONObject().toString())
-
     Glean.initialize(
         applicationContext = applicationContext,
         configuration = configuration.setCustomEndpointIfAvailable(customEndpoint),
-        uploadEnabled = isTelemetryUploadEnabled,
+        uploadEnabled = isTelemetryUploadEnabled && BuildConfig.TELEMETRY,
         buildInfo = GleanBuildInfo.buildInfo,
     )
 }

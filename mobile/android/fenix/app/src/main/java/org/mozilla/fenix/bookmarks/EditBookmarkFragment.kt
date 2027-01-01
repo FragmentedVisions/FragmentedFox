@@ -90,7 +90,7 @@ class EditBookmarkFragment : Fragment(), SystemInsetsPaddedFragment {
                                             source = ShareSource.BOOKMARKS,
                                             navigateToShareFragment = {
                                                 navController.nav(
-                                                    R.id.bookmarkFragment,
+                                                    R.id.bookmarkEditFragment,
                                                     BookmarkFragmentDirections.actionGlobalShareFragment(
                                                         data = bookmarks.asShareDataArray(),
                                                     ),

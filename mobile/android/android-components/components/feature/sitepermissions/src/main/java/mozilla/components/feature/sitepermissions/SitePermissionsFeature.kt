@@ -18,7 +18,9 @@ import androidx.fragment.app.FragmentManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
@@ -77,6 +79,7 @@ import mozilla.components.support.ktx.android.content.isPermissionGranted
 import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import mozilla.components.support.ktx.kotlinx.coroutines.flow.filterChanged
+import java.net.MalformedURLException
 import java.net.URL
 import java.security.InvalidParameterException
 import mozilla.components.ui.icons.R as iconsR
@@ -142,7 +145,7 @@ class SitePermissionsFeature(
     internal val ioCoroutineScope by lazy { coroutineScopeInitializer() }
 
     internal var coroutineScopeInitializer = {
-        CoroutineScope(ioDispatcher)
+        CoroutineScope(SupervisorJob() + ioDispatcher)
     }
     private var sitePermissionScope: CoroutineScope? = null
     private var appPermissionScope: CoroutineScope? = null
@@ -270,6 +273,7 @@ class SitePermissionsFeature(
         sitePermissionScope?.cancel()
         appPermissionScope?.cancel()
         loadingScope?.cancel()
+        ioCoroutineScope.coroutineContext.cancelChildren()
         storage.clearTemporaryPermissions()
         learnMoreUrlProvider = null
         if (shouldHide()) {
@@ -286,14 +290,16 @@ class SitePermissionsFeature(
     @Suppress("NestedBlockDepth")
     override fun onPermissionsResult(permissions: Array<String>, grantResults: IntArray) {
         val currentContentState = getCurrentContentState()
-        val appPermissionRequest = findRequestedAppPermission(permissions) ?: return
-
-        if (currentContentState == null) {
+        val appPermissionRequest = findRequestedAppPermission(permissions)
+        if (appPermissionRequest == null || currentContentState == null) {
             store.dispatch(SystemPermissionRequestAction.SystemPermissionStateRequestNotInProgress)
             return
         }
 
-        if (grantResults.isNotEmpty() && areAllPermissionsGranted(permissions, grantResults)) {
+        if (grantResults.isNotEmpty() &&
+            grantResults.size == permissions.size &&
+            areAllPermissionsGranted(permissions, grantResults)
+        ) {
             appPermissionRequest.grant()
         } else {
             appPermissionRequest.reject()
@@ -356,13 +362,21 @@ class SitePermissionsFeature(
     @VisibleForTesting
     internal fun findRequestedAppPermission(permissions: Array<String>): PermissionRequest? {
         return getCurrentContentState()?.appPermissionRequestsList?.find {
-            permissions.contains(it.permissions.first().id)
+            permissions.contains(it.permissions.firstOrNull()?.id)
         }
     }
 
     @VisibleForTesting
-    internal fun findRequestedPermission(permissionId: String): PermissionRequest? {
-        return getCurrentContentState()?.permissionRequestsList?.find {
+    internal fun findRequestedPermission(
+        permissionId: String,
+        targetSessionId: String? = null,
+    ): PermissionRequest? {
+        val targetContent = if (targetSessionId != null) {
+            store.state.findTabOrCustomTabOrSelectedTab(targetSessionId)?.content
+        } else {
+            getCurrentContentState()
+        }
+        return targetContent?.permissionRequestsList?.find {
             it.id == permissionId
         }
     }
@@ -378,7 +392,7 @@ class SitePermissionsFeature(
             getCurrentContentState()?.let { contentState ->
                 storeSitePermissions(contentState, permissionRequest, ALLOWED)
             }
-            val requestedPermission = permissionRequest.permissions[0]
+            val requestedPermission = permissionRequest.permissions.firstOrNull()
             if (requestedPermission is ContentNotification) {
                 onCheckSystemNotificationPermission()
             }
@@ -393,14 +407,14 @@ class SitePermissionsFeature(
         shouldStore: Boolean,
         onCheckSystemNotificationPermission: () -> Unit = {},
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             consumePermissionRequest(permissionRequest, sessionId)
             onContentPermissionGranted(permissionRequest, shouldStore) {
                 onCheckSystemNotificationPermission()
             }
 
             if (!permissionRequest.containsVideoAndAudioSources()) {
-                emitPermissionAllowed(permissionRequest.permissions.first())
+                permissionRequest.permissions.firstOrNull()?.let { emitPermissionAllowed(it) }
             } else {
                 emitPermissionsAllowed(permissionRequest.permissions)
             }
@@ -412,12 +426,12 @@ class SitePermissionsFeature(
         sessionId: String,
         shouldStore: Boolean,
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             consumePermissionRequest(permissionRequest, sessionId)
             onContentPermissionDeny(permissionRequest, shouldStore)
 
             if (!permissionRequest.containsVideoAndAudioSources()) {
-                emitPermissionDenied(permissionRequest.permissions.first())
+                permissionRequest.permissions.firstOrNull()?.let { emitPermissionDenied(it) }
             } else {
                 emitPermissionsDenied(permissionRequest.permissions)
             }
@@ -429,7 +443,7 @@ class SitePermissionsFeature(
         sessionId: String,
         learnMoreLink: String,
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             consumePermissionRequest(permissionRequest, sessionId)
             onContentPermissionDeny(permissionRequest, false)
 
@@ -449,13 +463,13 @@ class SitePermissionsFeature(
         permissionId: String,
         sessionId: String,
     ) {
-        findRequestedPermission(permissionId)?.let { permissionRequest ->
+        findRequestedPermission(permissionId, sessionId)?.let { permissionRequest ->
             // When the screen is locked, shouldHide() is true.
-            // Interactions with the UnlockScreen should not dismiss the prompt.
+            // Interactions with the UnlockScreen should not dismiss or deny the prompt.
             if (!shouldHide()) {
                 consumePermissionRequest(permissionRequest, sessionId)
+                onContentPermissionDeny(permissionRequest, false)
             }
-            onContentPermissionDeny(permissionRequest, false)
         }
     }
 
@@ -527,6 +541,12 @@ class SitePermissionsFeature(
         val permissionFromStorage = withContext(coroutineScope.coroutineContext) {
             storage.findSitePermissionsBy(origin, private = tab.content.private)
         }
+        val currentTab = store.state.findTabOrCustomTabOrSelectedTab(tab.id)
+        if (currentTab == null) {
+            permissionRequest.reject()
+            consumePermissionRequest(permissionRequest, tab.id)
+            return null
+        }
         val prompt = if (shouldApplyRules(permissionFromStorage)) {
             handleRuledFlow(permissionRequest, origin)
         } else {
@@ -535,10 +555,16 @@ class SitePermissionsFeature(
 
         return if (prompt == null) {
             null
+        } else if (fragmentManager.isStateSaved || fragmentManager.isDestroyed ||
+            fragmentManager.findFragmentByTag(PROMPT_FRAGMENT_TAG) != null
+        ) {
+            permissionRequest.reject()
+            consumePermissionRequest(permissionRequest, currentTab.id)
+            null
         } else {
             // If we are in fullscreen, then exit to show the permission prompt.
             // This won't have any effect if we are not in fullscreen.
-            exitFullscreenUseCase.invoke(tab.id)
+            exitFullscreenUseCase.invoke(currentTab.id)
             prompt.show(fragmentManager, PROMPT_FRAGMENT_TAG)
             permissionRequest.notifyShown()
             prompt
@@ -608,6 +634,7 @@ class SitePermissionsFeature(
                 createPrompt(permissionRequest, origin)
             }
             null -> {
+                permissionRequest.reject()
                 consumePermissionRequest(permissionRequest)
                 null
             }
@@ -974,7 +1001,8 @@ class SitePermissionsFeature(
                     permissionRequest,
                     titleId = R.string.mozac_feature_sitepermissions_local_device_access_title,
                     iconId = iconsR.drawable.mozac_ic_device_desktop_24,
-                    showDoNotAskAgainCheckBox = true,
+                    showDoNotAskAgainCheckBox = shouldShowDoNotAskAgainCheckBox &&
+                        getCurrentContentState()?.private != true,
                     doNotAskAgainCheckBoxLabel = R.string.mozac_feature_sitepermissions_do_not_ask_again_on_this_site4,
                     shouldSelectRememberChoice = false,
                     negativeButtonResId = R.string.mozac_feature_sitepermissions_block,
@@ -988,7 +1016,8 @@ class SitePermissionsFeature(
                     permissionRequest,
                     titleId = R.string.mozac_feature_sitepermissions_local_network_access_title,
                     iconId = iconsR.drawable.mozac_ic_local_network_24,
-                    showDoNotAskAgainCheckBox = true,
+                    showDoNotAskAgainCheckBox = shouldShowDoNotAskAgainCheckBox &&
+                        getCurrentContentState()?.private != true,
                     doNotAskAgainCheckBoxLabel = R.string.mozac_feature_sitepermissions_do_not_ask_again_on_this_site4,
                     shouldSelectRememberChoice = false,
                     negativeButtonResId = R.string.mozac_feature_sitepermissions_block,
@@ -1006,9 +1035,13 @@ class SitePermissionsFeature(
         // all permission checks to use origins, not just hostnames like "www.example.com". Only
         // when we format the origin for the permission prompt UI here do we trim the HTTPS scheme
         // or default HTTP ports 80 and 443. Any other scheme or port is unusual, so show them!
-        val url = URL(origin)
+        val url = try {
+            URL(origin)
+        } catch (_: MalformedURLException) {
+            return origin
+        }
         val scheme = if (url.protocol == "https") { "" } else { "${url.protocol}://" }
-        val port = if (url.port == url.defaultPort) { "" } else { ":${url.port}" }
+        val port = if (url.port == -1 || url.port == url.defaultPort) { "" } else { ":${url.port}" }
         return "$scheme${url.host}$port"
     }
 
@@ -1092,7 +1125,7 @@ class SitePermissionsFeature(
 
     private val PermissionRequest.isMedia: Boolean
         get() {
-            return when (permissions.first()) {
+            return when (permissions.firstOrNull()) {
                 is ContentVideoCamera, is ContentVideoCapture,
                 is ContentAudioCapture, is ContentAudioMicrophone,
                 -> true

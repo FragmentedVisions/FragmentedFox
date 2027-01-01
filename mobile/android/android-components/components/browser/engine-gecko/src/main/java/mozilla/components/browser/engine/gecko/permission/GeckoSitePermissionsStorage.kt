@@ -6,7 +6,6 @@ package mozilla.components.browser.engine.gecko.permission
 
 import androidx.annotation.VisibleForTesting
 import androidx.paging.DataSource
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.engine.gecko.await
@@ -18,6 +17,7 @@ import mozilla.components.concept.engine.permission.SitePermissions.Status.ALLOW
 import mozilla.components.concept.engine.permission.SitePermissions.Status.BLOCKED
 import mozilla.components.concept.engine.permission.SitePermissions.Status.NO_DECISION
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
+import mozilla.components.support.ktx.kotlin.getOrigin
 import mozilla.components.support.ktx.kotlin.stripDefaultPort
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import org.mozilla.geckoview.GeckoRuntime
@@ -37,6 +37,7 @@ import org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_STORAGE_
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_TRACKING
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.StorageController.ClearFlags
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * A storage to save [SitePermissions] using GeckoView APIs.
@@ -48,7 +49,6 @@ class GeckoSitePermissionsStorage(
 ) : SitePermissionsStorage {
 
     private val geckoStorage: StorageController = runtime.storageController
-    private val mainScope = CoroutineScope(Dispatchers.Main)
 
     /*
      * Temporary permissions are created when users doesn't
@@ -59,7 +59,7 @@ class GeckoSitePermissionsStorage(
      * https://bugzilla.mozilla.org/show_bug.cgi?id=1710447
      */
     @VisibleForTesting
-    internal val geckoTemporaryPermissions = mutableListOf<ContentPermission>()
+    internal val geckoTemporaryPermissions = CopyOnWriteArrayList<ContentPermission>()
 
     override suspend fun save(sitePermissions: SitePermissions, request: PermissionRequest?, private: Boolean) {
         val geckoSavedPermissions = updateGeckoPermissionIfNeeded(sitePermissions, request, private)
@@ -98,8 +98,13 @@ class GeckoSitePermissionsStorage(
         val onDiskPermission: SitePermissions? =
             onDiskStorage.findSitePermissionsBy(origin, private = private)
         val geckoPermissions = findGeckoContentPermissionBy(origin, includeTemporary, private).groupByType()
+        val basePermissions = onDiskPermission ?: if (private && geckoPermissions.isNotEmpty()) {
+            SitePermissions(origin = origin, savedAt = 0L)
+        } else {
+            null
+        }
 
-        return mergePermissions(onDiskPermission, geckoPermissions)
+        return mergePermissions(basePermissions, geckoPermissions)
     }
 
     override suspend fun getSitePermissionsPaged(): DataSource.Factory<Int, SitePermissions> {
@@ -133,7 +138,7 @@ class GeckoSitePermissionsStorage(
 
     @VisibleForTesting
     internal suspend fun findAllGeckoContentPermissions(): List<ContentPermission>? {
-        return withContext(mainScope.coroutineContext) {
+        return withContext(Dispatchers.Main) {
             geckoStorage.allPermissions.await()
                 .filterNotTemporaryPermissions(geckoTemporaryPermissions)
         }
@@ -361,7 +366,7 @@ class GeckoSitePermissionsStorage(
         includeTemporary: Boolean = false,
         private: Boolean,
     ): List<ContentPermission>? {
-        return withContext(mainScope.coroutineContext) {
+        return withContext(Dispatchers.Main) {
             try {
                 val geckoPermissions = geckoStorage.getPermissions(origin, private).await()
                 if (includeTemporary) {
@@ -377,14 +382,16 @@ class GeckoSitePermissionsStorage(
 
     @VisibleForTesting
     internal suspend fun clearGeckoCacheFor(origin: String) {
-        withContext(mainScope.coroutineContext) {
+        withContext(Dispatchers.Main) {
             geckoStorage.clearDataFromHost(origin, ClearFlags.PERMISSIONS).await()
         }
     }
 
     @VisibleForTesting
-    internal fun clearAllPermissionsGeckoCache() {
-        geckoStorage.clearData(ClearFlags.PERMISSIONS)
+    internal suspend fun clearAllPermissionsGeckoCache() {
+        withContext(Dispatchers.Main) {
+            geckoStorage.clearData(ClearFlags.PERMISSIONS).await()
+        }
     }
 
     @VisibleForTesting
@@ -420,6 +427,7 @@ class GeckoSitePermissionsStorage(
         findAllGeckoContentPermissions()?.forEach { geckoPermissions ->
             removeGeckoContentPermission(geckoPermissions)
         }
+        geckoTemporaryPermissions.clear()
         clearAllPermissionsGeckoCache()
     }
 
@@ -438,7 +446,7 @@ class GeckoSitePermissionsStorage(
 @VisibleForTesting
 internal fun List<ContentPermission>?.groupByDomain(): Map<String, List<ContentPermission>> {
     return this?.groupBy {
-        it.uri.tryGetHostFromUrl()
+        it.uri.getOrigin() ?: it.uri.tryGetHostFromUrl()
     }.orEmpty()
 }
 
@@ -457,9 +465,12 @@ internal fun List<ContentPermission>?.filterNotTemporaryPermissions(
 }
 
 @VisibleForTesting
-internal fun ContentPermission.areSame(other: ContentPermission) =
-    other.uri.tryGetHostFromUrl() == this.uri.tryGetHostFromUrl() &&
+internal fun ContentPermission.areSame(other: ContentPermission): Boolean {
+    val thisKey = this.uri.getOrigin() ?: this.uri.tryGetHostFromUrl()
+    val otherKey = other.uri.getOrigin() ?: other.uri.tryGetHostFromUrl()
+    return otherKey == thisKey &&
         other.permission == this.permission && other.privateMode == this.privateMode
+}
 
 @VisibleForTesting
 internal fun Int.toStatus(): Status {

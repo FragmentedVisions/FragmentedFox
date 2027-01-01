@@ -57,9 +57,7 @@ class GeckoCreditCardsAddressesStorageDelegate(
         }
     }
 
-    override suspend fun onAddressSave(address: Address) {
-        TODO("Not yet implemented")
-    }
+    override suspend fun onAddressSave(address: Address) = Unit
 
     override suspend fun onCreditCardsFetch(): List<CreditCard> =
         withContext(dispatcher) {
@@ -71,7 +69,7 @@ class GeckoCreditCardsAddressesStorageDelegate(
         }
 
     override suspend fun onCreditCardSave(creditCard: CreditCardEntry) {
-        if (!creditCard.isValid) return
+        if (!isCreditCardAutofillEnabled() || !creditCard.isValid) return
 
         withContext(dispatcher) {
             when (val result = validationDelegate.shouldCreateOrUpdate(creditCard)) {

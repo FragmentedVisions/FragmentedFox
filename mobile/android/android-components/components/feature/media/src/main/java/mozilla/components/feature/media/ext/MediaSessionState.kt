@@ -35,13 +35,3 @@ internal fun MediaSessionState.toPlaybackState() =
             },
         )
         .build()
-
-/**
- * If this state is [MediaSession.PlaybackState.PLAYING] then return true, else return false.
- */
-fun MediaSessionState.playing(): Boolean {
-    return when (playbackState) {
-        MediaSession.PlaybackState.PLAYING -> true
-        else -> false
-    }
-}

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -60,18 +61,22 @@ fun createGridReorderState(
     val scope = rememberCoroutineScope()
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val hapticFeedback = LocalHapticFeedback.current
+    val currentOnMove by rememberUpdatedState(onMove)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     val state = remember(gridState) {
         GridReorderState(
             gridState = gridState,
-            onMove = onMove,
+            onMove = { from, to -> currentOnMove(from, to) },
             scope = scope,
             touchSlop = touchSlop,
             ignoredItems = ignoredItems,
-            onLongPress = onLongPress,
+            onLongPress = { item -> currentOnLongPress(item) },
             hapticFeedback = hapticFeedback,
             tabInteractionHandler = tabInteractionHandler,
         )
     }
+    state.ignoredItems = ignoredItems
+    state.tabInteractionHandler = tabInteractionHandler
     return state
 }
 
@@ -94,8 +99,8 @@ class GridReorderState internal constructor(
     private val touchSlop: Float,
     private val onMove: (LazyGridItemInfo, LazyGridItemInfo) -> Unit,
     private val onLongPress: (LazyGridItemInfo) -> Unit = {},
-    private val ignoredItems: List<Any> = emptyList(),
-    private val tabInteractionHandler: TabInteractionHandler,
+    internal var ignoredItems: List<Any> = emptyList(),
+    internal var tabInteractionHandler: TabInteractionHandler,
 ) {
     internal var draggingItemKey by mutableStateOf<GridItemKey?>(null)
         private set
@@ -156,6 +161,7 @@ class GridReorderState internal constructor(
         draggingItemKey = null
         draggingItemInitialOffset = Offset.Zero
         if (moved) {
+            moved = false
             tabInteractionHandler.onDragCancel()
         }
     }

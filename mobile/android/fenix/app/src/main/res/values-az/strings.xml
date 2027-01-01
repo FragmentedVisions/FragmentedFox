@@ -114,7 +114,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Axtarış</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play-də qiymətləndir</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -145,7 +144,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">Dil</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Məlumat yığma</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB ilə məsafəli sazlama</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -580,11 +579,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">Köçür</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">Yapışdır və get</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">Yapışdır</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL mübadilə buferinə köçürüldü</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -644,8 +638,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">Təsdiqləyən: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Sil</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

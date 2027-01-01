@@ -24,6 +24,7 @@ const val EXTRA_IS_SANDBOX_CUSTOM_TAB = "org.mozilla.fenix.customtabs.EXTRA_IS_S
  */
 @Suppress("TooManyFunctions")
 open class ExternalAppBrowserActivity : HomeActivity() {
+    override val shouldPersistBrowsingMode: Boolean = false
     private var isFinishedAnimating = false
 
     override fun onResume() {
@@ -72,8 +73,11 @@ open class ExternalAppBrowserActivity : HomeActivity() {
 
     override fun onProvideAssistContent(outContent: AssistContent?) {
         super.onProvideAssistContent(outContent)
-        val currentTabUrl = getExternalTab()?.content?.url
-        outContent?.webUri = currentTabUrl?.let { it.toUri() }
+        outContent?.webUri = null
+        val tab = getExternalTab()
+        if (tab != null && !tab.content.private) {
+            outContent?.webUri = tab.content.url.toUri()
+        }
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {

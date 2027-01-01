@@ -13,6 +13,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.mapNotNull
 import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.ReaderAction
+import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.store.BrowserStore
@@ -113,6 +114,8 @@ class ReaderViewFeature(
 
     override fun stop() {
         scope?.cancel()
+        scope = null
+        lastNotified = null
         controlsInteractor.stop()
     }
 
@@ -137,16 +140,16 @@ class ReaderViewFeature(
         session?.let {
             if (!it.readerState.active) {
                 val id = createUUID()
+                val readerUrl = extensionController.createReaderUrl(it.content.url, id) ?: run {
+                    Logger.error("FeatureReaderView unable to create ReaderUrl.")
+                    return@let
+                }
+
                 extensionController.sendContentMessage(
                     createCachePageMessage(id),
                     it.engineState.engineSession,
                     READER_VIEW_CONTENT_PORT,
                 )
-
-                val readerUrl = extensionController.createReaderUrl(it.content.url, id) ?: run {
-                    Logger.error("FeatureReaderView unable to create ReaderUrl.")
-                    return@let
-                }
 
                 store.dispatch(EngineAction.LoadUrlAction(it.id, readerUrl))
                 store.dispatch(ReaderAction.UpdateReaderActiveAction(it.id, true))
@@ -239,7 +242,7 @@ class ReaderViewFeature(
             engine,
             onSuccess = {
                 it.getMetadata()?.run {
-                    readerBaseUrl = baseUrl
+                    feature.get()?.readerBaseUrl = baseUrl
                 } ?: run {
                     Logger.error("ReaderView extension missing Metadata")
                 }
@@ -285,13 +288,17 @@ class ReaderViewFeature(
             super.onPortMessage(message, port)
 
             if (message is JSONObject) {
-                val baseUrl = message.getString(BASE_URL_RESPONSE_MESSAGE_KEY)
-                store.dispatch(ReaderAction.UpdateReaderBaseUrlAction(sessionId, baseUrl))
+                val baseUrl = message.optString(BASE_URL_RESPONSE_MESSAGE_KEY)
+                if (baseUrl.isNotEmpty()) {
+                    store.dispatch(ReaderAction.UpdateReaderBaseUrlAction(sessionId, baseUrl))
+                }
 
-                port.postMessage(createShowReaderMessage(config.get(), store.state.selectedTab?.readerState?.scrollY))
+                port.postMessage(createShowReaderMessage(config.get(), store.state.findTab(sessionId)?.readerState?.scrollY))
 
-                val activeUrl = message.getString(ACTIVE_URL_RESPONSE_MESSAGE_KEY)
-                store.dispatch(ReaderAction.UpdateReaderActiveUrlAction(sessionId, activeUrl))
+                val activeUrl = message.optString(ACTIVE_URL_RESPONSE_MESSAGE_KEY)
+                if (activeUrl.isNotEmpty()) {
+                    store.dispatch(ReaderAction.UpdateReaderActiveUrlAction(sessionId, activeUrl))
+                }
             }
         }
     }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -155,8 +157,9 @@ private fun SuggestionIcon(
             contentScale = ContentScale.Crop,
         )
         if (indicator != null) {
+            val indicatorBitmap = remember(indicator) { indicator.toBitmap().asImageBitmap() }
             Image(
-                indicator.toBitmap().asImageBitmap(),
+                indicatorBitmap,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(top = 22.dp, start = 14.dp)
@@ -188,7 +191,7 @@ private fun AutocompleteButton(
                     0f
                 },
             )
-            .clickable { onAutoComplete() }
+            .clickable(role = Role.Button) { onAutoComplete() }
             .padding(12.dp),
     )
 }
@@ -205,7 +208,7 @@ private fun RemoveButton(
         contentDescription = stringResource(R.string.mozac_browser_awesomebar_remove_suggestion),
         modifier = modifier
             .size(48.dp)
-            .clickable { onRemoveClicked() }
+            .clickable(role = Role.Button) { onRemoveClicked() }
             .padding(12.dp),
     )
 }

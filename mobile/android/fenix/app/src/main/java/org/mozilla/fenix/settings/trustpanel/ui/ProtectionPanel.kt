@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,10 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -61,14 +57,12 @@ import mozilla.components.compose.base.text.value
 import mozilla.components.compose.base.theme.surfaceDimVariant
 import mozilla.components.support.utils.CertificateUtils
 import org.mozilla.fenix.R
-import org.mozilla.fenix.components.menu.compose.IPProtectionMenuItem
 import org.mozilla.fenix.components.menu.compose.MenuBadgeItem
 import org.mozilla.fenix.components.menu.compose.MenuGroup
 import org.mozilla.fenix.components.menu.compose.MenuItem
 import org.mozilla.fenix.components.menu.compose.MenuItemState
 import org.mozilla.fenix.components.menu.compose.MenuScaffold
 import org.mozilla.fenix.components.menu.compose.MenuTextItem
-import org.mozilla.fenix.components.menu.store.IPProtectionMenuState
 import org.mozilla.fenix.settings.PhoneFeature
 import org.mozilla.fenix.settings.trustpanel.store.AutoplayValue
 import org.mozilla.fenix.settings.trustpanel.store.WebsiteInfoState
@@ -84,10 +78,6 @@ private val BANNER_ROUNDED_CORNER_SHAPE = RoundedCornerShape(
 )
 
 private val BANNER_IMAGE_SIZE = 80.dp
-private val GradientAISubtleStop2Light = Color(0xFFE9DAFB)
-private val GradientAISubtleStop3Light = Color(0xFFFFE3CE)
-private val GradientAISubtleStop2Dark = Color(0xFFAB71FF)
-private val GradientAISubtleStop3Dark = Color(0xFFFF8A50)
 
 private const val DROPDOWN_TEXT_WIDTH_FRACTION = 0.5f
 
@@ -95,12 +85,10 @@ private const val DROPDOWN_TEXT_WIDTH_FRACTION = 0.5f
 @Composable
 internal fun ProtectionPanel(
     websiteInfoState: WebsiteInfoState,
-    ipProtectionMenuState: IPProtectionMenuState,
     icon: Bitmap?,
     isTrackingProtectionEnabled: Boolean,
     isGlobalTrackingProtectionEnabled: Boolean,
     isLocalPdf: Boolean,
-    showIPProtection: Boolean,
     numberOfTrackersBlocked: Int,
     websitePermissions: List<WebsitePermission>,
     onTrackerBlockedMenuClick: () -> Unit,
@@ -111,8 +99,9 @@ internal fun ProtectionPanel(
     onToggleablePermissionClick: (WebsitePermission.Toggleable) -> Unit,
     onViewCertificateClick: () -> Unit,
     onViewQWACClick: () -> Unit,
-    onIPProtectionToggle: () -> Unit,
-    onIPProtectionNavigate: () -> Unit,
+    isPrivate: Boolean = false,
+    securityIssues: List<String> = emptyList(),
+    isSecurityBlocked: Boolean = false,
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
     MenuScaffold(
@@ -120,11 +109,12 @@ internal fun ProtectionPanel(
             ProtectionPanelHeader(
                 websiteInfoState = websiteInfoState,
                 icon = icon,
+                isPrivate = isPrivate,
             )
         },
     ) {
         TrackingProtectionHeader(
-            websiteIsSecured = websiteInfoState.isSecured,
+            websiteIsSecured = websiteInfoState.isSecured && !isSecurityBlocked && securityIssues.isEmpty(),
             isLocalPdf = isLocalPdf,
             isTrackingProtectionEnabled = isTrackingProtectionEnabled,
             isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
@@ -139,18 +129,13 @@ internal fun ProtectionPanel(
             onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
         )
 
-        IPProtectionMenuGroup(
-            visible = showIPProtection,
-            ipProtectionMenuState = ipProtectionMenuState,
-            onIPProtectionToggle = onIPProtectionToggle,
-            onIPProtectionNavigate = onIPProtectionNavigate,
-        )
-
         ConnectionSecurityMenuGroup(
             websiteInfoState = websiteInfoState,
             isLocalPdf = isLocalPdf,
             onViewCertificateClick = onViewCertificateClick,
             onViewQWACClick = onViewQWACClick,
+            securityIssues = securityIssues,
+            isSecurityBlocked = isSecurityBlocked,
         )
 
         if (!isLocalPdf) {
@@ -271,6 +256,8 @@ private fun ConnectionSecurityMenuGroup(
     isLocalPdf: Boolean,
     onViewCertificateClick: () -> Unit,
     onViewQWACClick: () -> Unit,
+    securityIssues: List<String> = emptyList(),
+    isSecurityBlocked: Boolean = false,
 ) {
     MenuGroup {
         if (isLocalPdf) {
@@ -278,14 +265,22 @@ private fun ConnectionSecurityMenuGroup(
                 label = stringResource(id = R.string.connection_security_panel_local_pdf),
                 beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_save_file_24),
             )
+        } else if (isSecurityBlocked) {
+            MenuItem(
+                label = stringResource(id = R.string.security_blocked_dialog_title),
+                beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_shield_cross_24),
+                state = MenuItemState.CRITICAL,
+            )
         } else if (websiteInfoState.isSecured) {
             MenuItem(
                 label = stringResource(id = R.string.connection_security_panel_secure),
                 beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lock_24),
-                description = stringResource(
-                    id = R.string.connection_security_panel_verified_by,
-                    CertificateUtils.issuerOrganization(websiteInfoState.certificate) ?: "",
-                ),
+                description = CertificateUtils.issuerOrganization(websiteInfoState.certificate)?.let {
+                    stringResource(
+                        id = R.string.connection_security_panel_verified_by,
+                        it,
+                    )
+                },
                 onClick = onViewCertificateClick,
             )
             websiteInfoState.qwac?.let {
@@ -305,23 +300,21 @@ private fun ConnectionSecurityMenuGroup(
                 state = MenuItemState.CRITICAL,
             )
         }
-    }
-}
 
-@Composable
-private fun IPProtectionMenuGroup(
-    visible: Boolean,
-    ipProtectionMenuState: IPProtectionMenuState,
-    onIPProtectionToggle: () -> Unit,
-    onIPProtectionNavigate: () -> Unit,
-) {
-    if (visible) {
-        MenuGroup {
-            IPProtectionMenuItem(
-                state = ipProtectionMenuState,
-                onToggle = onIPProtectionToggle,
-                onNavigate = onIPProtectionNavigate,
-            )
+        if (!isLocalPdf && securityIssues.isNotEmpty()) {
+            securityIssues.forEach { issue ->
+                MenuItem(
+                    label = issue,
+                    beforeIconPainter = painterResource(
+                        id = if (isSecurityBlocked) {
+                            iconsR.drawable.mozac_ic_shield_cross_24
+                        } else {
+                            iconsR.drawable.mozac_ic_shield_exclamation_mark_24
+                        },
+                    ),
+                    state = if (isSecurityBlocked) MenuItemState.CRITICAL else MenuItemState.WARNING,
+                )
+            }
         }
     }
 }
@@ -474,17 +467,11 @@ private fun ProtectionPanelGradientBanner(
     imageId: Int,
     modifier: Modifier = Modifier,
 ) {
-    val (stop2, stop3) = if (isSystemInDarkTheme()) {
-        GradientAISubtleStop2Dark to GradientAISubtleStop3Dark
-    } else {
-        GradientAISubtleStop2Light to GradientAISubtleStop3Light
-    }
     Box(
         modifier = Modifier
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(
-                brush = Brush.horizontalGradient(listOf(stop2, stop3)),
-            )
+            .background(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(brush = FirefoxTheme.gradients.accentSubtle.brush)
             .then(modifier),
     ) {
         Row(
@@ -498,7 +485,9 @@ private fun ProtectionPanelGradientBanner(
                     .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                BannerTexts(title = title, description = description)
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    BannerTexts(title = title, description = description)
+                }
             }
 
             Image(
@@ -604,15 +593,16 @@ private fun AutoplayDropdownMenu(
     websitePermission: WebsitePermission.Autoplay,
     onAutoplayValueClick: (AutoplayValue) -> Unit,
 ) {
-    val density = LocalDensity.current
     var expanded by remember { mutableStateOf(false) }
-    var contextMenuWidthDp by remember { mutableStateOf(0.dp) }
 
     val dropdownItems = AutoplayValue.entries.map { autoplayValueEntry ->
         CheckableItem(
             text = Text.String(stringResource(id = autoplayValueEntry.title)),
             isChecked = autoplayValueEntry == websitePermission.autoplayValue,
-            onClick = { onAutoplayValueClick(autoplayValueEntry) },
+            onClick = {
+                expanded = false
+                onAutoplayValueClick(autoplayValueEntry)
+            },
         )
     }
 
@@ -648,12 +638,6 @@ private fun AutoplayDropdownMenu(
                     DropdownMenu(
                         expanded = true,
                         menuItems = dropdownItems,
-                        modifier = Modifier
-                            .onGloballyPositioned { coordinates ->
-                                contextMenuWidthDp = with(density) {
-                                    coordinates.size.width.toDp()
-                                }
-                            },
                         onDismissRequest = { expanded = false },
                     )
                 }
@@ -677,12 +661,10 @@ private fun ProtectionPanelPreview() {
                     websiteTitle = "Mozilla",
                     certificate = null,
                 ),
-                ipProtectionMenuState = IPProtectionMenuState(),
                 icon = null,
                 isTrackingProtectionEnabled = true,
                 isGlobalTrackingProtectionEnabled = true,
                 isLocalPdf = false,
-                showIPProtection = true,
                 numberOfTrackersBlocked = 5,
                 websitePermissions = listOf(
                     WebsitePermission.Autoplay(
@@ -699,8 +681,6 @@ private fun ProtectionPanelPreview() {
                 onToggleablePermissionClick = {},
                 onViewCertificateClick = {},
                 onViewQWACClick = {},
-                onIPProtectionToggle = {},
-                onIPProtectionNavigate = {},
             )
         }
     }

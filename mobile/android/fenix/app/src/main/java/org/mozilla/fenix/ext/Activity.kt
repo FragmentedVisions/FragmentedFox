@@ -39,12 +39,10 @@ import org.mozilla.fenix.bookmarks.BookmarkFragmentDirections
 import org.mozilla.fenix.components.menu.MenuDialogFragmentDirections
 import org.mozilla.fenix.customtabs.EXTRA_IS_SANDBOX_CUSTOM_TAB
 import org.mozilla.fenix.customtabs.ExternalAppBrowserActivity
-import org.mozilla.fenix.debugsettings.gleandebugtools.GleanDebugToolsFragmentDirections
 import org.mozilla.fenix.exceptions.trackingprotection.TrackingProtectionExceptionsFragmentDirections
 import org.mozilla.fenix.home.HomeFragmentDirections
 import org.mozilla.fenix.library.history.HistoryFragmentDirections
 import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentDirections
-import org.mozilla.fenix.library.recentlyclosed.RecentlyClosedFragmentDirections
 import org.mozilla.fenix.settings.HttpsOnlyFragmentDirections
 import org.mozilla.fenix.settings.SettingsFragmentDirections
 import org.mozilla.fenix.settings.SupportUtils
@@ -54,14 +52,11 @@ import org.mozilla.fenix.settings.doh.DohSettingsFragmentDirections
 import org.mozilla.fenix.settings.logins.fragment.SavedLoginsAuthFragmentDirections
 import org.mozilla.fenix.settings.search.SaveSearchEngineFragmentDirections
 import org.mozilla.fenix.settings.search.SearchEngineFragmentDirections
-import org.mozilla.fenix.settings.studies.StudiesFragmentDirections
-import org.mozilla.fenix.settings.wallpaper.WallpaperSettingsFragmentDirections
 import org.mozilla.fenix.share.AddNewDeviceFragmentDirections
 import org.mozilla.fenix.tabstray.ui.TabManagementFragmentDirections
 import org.mozilla.fenix.trackingprotection.TrackingProtectionPanelDialogFragmentDirections
 import org.mozilla.fenix.translations.TranslationsDialogFragmentDirections
 import org.mozilla.fenix.translations.preferences.downloadlanguages.DownloadLanguagesPreferenceFragmentDirections
-import org.mozilla.fenix.webcompat.ui.WebCompatReporterFragmentDirections
 import java.security.InvalidParameterException
 import com.google.android.material.R as materialR
 
@@ -286,15 +281,11 @@ private fun getHomeNavDirections(
 
     BrowserDirection.FromHome -> HomeFragmentDirections.actionGlobalBrowser()
 
-    BrowserDirection.FromWallpaper -> WallpaperSettingsFragmentDirections.actionGlobalBrowser()
-
     BrowserDirection.FromSettings -> SettingsFragmentDirections.actionGlobalBrowser()
 
     BrowserDirection.FromBookmarks -> BookmarkFragmentDirections.actionGlobalBrowser()
 
     BrowserDirection.FromHistory -> HistoryFragmentDirections.actionGlobalBrowser()
-
-    BrowserDirection.FromGleanDebugToolsFragment -> GleanDebugToolsFragmentDirections.actionGlobalBrowser()
 
     BrowserDirection.FromHistoryMetadataGroup -> HistoryMetadataGroupFragmentDirections.actionGlobalBrowser()
 
@@ -327,10 +318,6 @@ private fun getHomeNavDirections(
 
     BrowserDirection.FromTabManager -> TabManagementFragmentDirections.actionGlobalBrowser()
 
-    BrowserDirection.FromRecentlyClosed -> RecentlyClosedFragmentDirections.actionGlobalBrowser()
-
-    BrowserDirection.FromStudiesFragment -> StudiesFragmentDirections.actionGlobalBrowser()
-
     BrowserDirection.FromAddonsManagementFragment -> AddonsManagementFragmentDirections.actionGlobalBrowser()
 
     BrowserDirection.FromTranslationsDialogFragment -> TranslationsDialogFragmentDirections.actionGlobalBrowser()
@@ -339,9 +326,6 @@ private fun getHomeNavDirections(
 
     BrowserDirection.FromDownloadLanguagesPreferenceFragment ->
         DownloadLanguagesPreferenceFragmentDirections.actionGlobalBrowser()
-
-    BrowserDirection.FromWebCompatReporterFragment ->
-        WebCompatReporterFragmentDirections.actionGlobalBrowser()
 }
 
 const val REQUEST_CODE_BROWSER_ROLE = 1

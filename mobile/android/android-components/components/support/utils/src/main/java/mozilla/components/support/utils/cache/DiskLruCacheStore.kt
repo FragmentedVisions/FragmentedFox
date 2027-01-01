@@ -62,14 +62,21 @@ class DiskLruCacheStore(
      * @return the cached bytes, or null if the entry is missing or unreadable.
      */
     fun readBytes(context: Context, key: String): ByteArray? {
-        val snapshot = getCache(context)?.get(key) ?: return null
-
         return try {
-            snapshot.getInputStream(0).use {
-                it.buffered().readBytes()
+            val snapshot = getCache(context)?.get(key) ?: return null
+            snapshot.use {
+                it.getInputStream(0).use { stream ->
+                    stream.buffered().readBytes()
+                }
             }
         } catch (e: IOException) {
             logger.info("Failed to read data from disk", e)
+            null
+        } catch (e: IllegalStateException) {
+            logger.info("Cache closed while reading data from disk", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Invalid cache key when reading data from disk", e)
             null
         }
     }
@@ -82,14 +89,21 @@ class DiskLruCacheStore(
      * @return the cached string, or null if the entry is missing or unreadable.
      */
     fun readString(context: Context, key: String): String? {
-        val snapshot = getCache(context)?.get(key) ?: return null
-
         return try {
-            snapshot.getInputStream(0).use {
-                it.buffered().reader().readText()
+            val snapshot = getCache(context)?.get(key) ?: return null
+            snapshot.use {
+                it.getInputStream(0).use { stream ->
+                    stream.buffered().reader().readText()
+                }
             }
         } catch (e: IOException) {
             logger.info("Failed to load resources from disk", e)
+            null
+        } catch (e: IllegalStateException) {
+            logger.info("Cache closed while loading resources from disk", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Invalid cache key when loading resources from disk", e)
             null
         }
     }
@@ -106,13 +120,22 @@ class DiskLruCacheStore(
         return try {
             synchronized(cacheLock) {
                 val editor = getCache(context)?.edit(key) ?: return false
-
-                editor.newOutputStream(0).use(writer)
-                editor.commit()
-                true
+                try {
+                    editor.newOutputStream(0).use(writer)
+                    editor.commit()
+                    true
+                } finally {
+                    editor.abortUnlessCommitted()
+                }
             }
         } catch (e: IOException) {
             logger.info("Failed to save data to disk", e)
+            false
+        } catch (e: IllegalStateException) {
+            logger.info("Cache state invalid while saving data to disk", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Invalid cache key when saving data to disk", e)
             false
         }
     }
@@ -129,13 +152,22 @@ class DiskLruCacheStore(
         return try {
             synchronized(cacheLock) {
                 val editor = getCache(context)?.edit(key) ?: return false
-
-                editor.set(0, value)
-                editor.commit()
-                true
+                try {
+                    editor.set(0, value)
+                    editor.commit()
+                    true
+                } finally {
+                    editor.abortUnlessCommitted()
+                }
             }
         } catch (e: IOException) {
             logger.info("Failed to save resources to disk", e)
+            false
+        } catch (e: IllegalStateException) {
+            logger.info("Cache state invalid while saving resources to disk", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Invalid cache key when saving resources to disk", e)
             false
         }
     }
@@ -154,6 +186,12 @@ class DiskLruCacheStore(
             }
         } catch (e: IOException) {
             logger.info("Failed to remove data from disk", e)
+            false
+        } catch (e: IllegalStateException) {
+            logger.info("Cache state invalid while removing data from disk", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Invalid cache key when removing data from disk", e)
             false
         }
     }

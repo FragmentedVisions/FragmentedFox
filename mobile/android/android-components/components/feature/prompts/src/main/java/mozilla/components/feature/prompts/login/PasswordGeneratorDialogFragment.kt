@@ -111,6 +111,11 @@ internal class PasswordGeneratorDialogFragment : PromptDialogFragment() {
         dismiss()
     }
 
+    override fun onCancel(dialog: android.content.DialogInterface) {
+        super.onCancel(dialog)
+        feature?.onCancel(sessionId, promptRequestUID)
+    }
+
     companion object {
 
         /**

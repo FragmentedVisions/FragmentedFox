@@ -142,7 +142,7 @@ internal class WorkManagerSyncDispatcher(
 ) : SyncDispatcher, Observable<SyncStatusObserver> by ObserverRegistry(), Closeable {
     private val logger = Logger("WMSyncDispatcher")
 
-    // TODO does this need to be volatile?
+    @Volatile
     private var isSyncActive = false
 
     init {
@@ -335,7 +335,6 @@ internal class WorkManagerSyncWorker(
                 else -> throw IllegalStateException("Invalid syncable store: $it")
             }
 
-            updateEngineSyncedTime(engine.nativeName)
             engine to checkNotNull(GlobalSyncableStoreProvider.getLazyStoreWithKey(engine)) {
                 "SyncableStore missing from GlobalSyncableStoreProvider: ${engine.nativeName}"
             }
@@ -369,11 +368,11 @@ internal class WorkManagerSyncWorker(
                 SyncEngine.CreditCards -> {
                     it.value.lazyStore.value.registerWithSyncManager()
 
-                    checkNotNull(it.value.keyProvider) {
+                    val keyProvider = checkNotNull(it.value.keyProvider) {
                         "CreditCards store must be configured with a KeyProvider"
                     }
 
-                    engineKeyProviders[it.key] = it.value.keyProvider!!.value
+                    engineKeyProviders[it.key] = keyProvider.value
                 }
                 SyncEngine.Addresses -> {
                     it.value.lazyStore.value.registerWithSyncManager()
@@ -389,7 +388,7 @@ internal class WorkManagerSyncWorker(
         }
 
         // We need to know the reason we're syncing.
-        val reason = params.inputData.getString(KEY_REASON)!!.toSyncReason()
+        val reason = params.inputData.getString(KEY_REASON)?.toSyncReason() ?: return Result.failure()
 
         // We need a cached "sync auth info" object.
         val syncAuthInfo = SyncAuthInfoCache(context).getCached() ?: return Result.failure()
@@ -431,7 +430,7 @@ internal class WorkManagerSyncWorker(
         // or re-configure our workers every time a change is made to the device name.
         // We have the same basic story already with syncAuthInfo cache, and a cache is much easier
         // to implement/reason about than worker reconfiguration.
-        val deviceSettings = FxaDeviceSettingsCache(context).getCached()!!
+        val deviceSettings = FxaDeviceSettingsCache(context).getCached() ?: return Result.failure()
 
         // Obtain encryption keys for stores that came along with KeyProviders.
         // This can take a bit of time!
@@ -489,11 +488,7 @@ internal class WorkManagerSyncWorker(
         return when (syncResult.status) {
             // Happy case.
             ServiceStatus.OK -> {
-                // Worker should set the "last-synced" timestamp, and since we have a single timestamp,
-                // it's not clear if a single failure should prevent its update. That's the current behaviour
-                // in Fennec, but for very specific reasons that aren't relevant here. We could have
-                // a timestamp per store, or whatever we want here really.
-                // For now, we just update it every time we succeed to sync.
+                syncableStores.keys.forEach { updateEngineSyncedTime(it.nativeName) }
                 setLastSynced(context, System.currentTimeMillis())
                 Result.success()
             }

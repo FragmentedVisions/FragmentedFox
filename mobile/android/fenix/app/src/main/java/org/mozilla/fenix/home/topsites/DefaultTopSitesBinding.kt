@@ -47,6 +47,7 @@ class DefaultTopSitesBinding(
     private val settings: Settings,
     private val resources: Resources,
     private val crashReporter: CrashReporter,
+    @Suppress("unused")
     private val isReleased: Boolean = Config.channel.isReleased,
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -59,9 +60,7 @@ class DefaultTopSitesBinding(
             .mapNotNull { it.search.region }
             .distinctUntilChanged()
             .collect { regionState ->
-                if (isReleased && regionState == RegionState.Default) {
-                    return@collect
-                }
+                if (settings.defaultTopSitesAdded) return@collect
 
                 val defaultTopSites = getTopSites(region = regionState.current)
 
@@ -84,16 +83,7 @@ class DefaultTopSitesBinding(
                 val notExcludedInRegions =
                     item.excludeRegions.isEmpty() || region !in item.excludeRegions
 
-                val includedInExperiments =
-                    if (item.includeExperiments.isNotEmpty() &&
-                        item.includeExperiments.first() == "firefox-jp-guide-default-site"
-                    ) {
-                        settings.showFirefoxJpGuideDefaultSite
-                    } else {
-                        true
-                    }
-
-                includedInRegions && notExcludedInRegions && includedInExperiments
+                includedInRegions && notExcludedInRegions
             }.map {
                 Pair(
                     it.title?.takeIf(String::isNotBlank) ?: it.url.tryGetHostFromUrl(),

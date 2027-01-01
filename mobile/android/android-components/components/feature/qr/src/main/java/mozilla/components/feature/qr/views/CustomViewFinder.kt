@@ -219,6 +219,7 @@ class CustomViewFinder @JvmOverloads constructor(
 
     /** Draws text below the ViewFinder.  */
     private fun drawMessage(canvas: Canvas) {
+        if (!::viewFinderRectangle.isInitialized) return
         canvas.withTranslation(
             viewFinderRectangle.left.toFloat(),
             viewFinderRectangle.bottom.toFloat() +

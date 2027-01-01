@@ -87,8 +87,12 @@ internal class RegionManager(
             homeRegion -> {
                 // If we are in the home region (again) then we can clear a previously seen different
                 // "current" region.
-                currentRegion = null
-                firstSeen = null
+                if (currentRegion != null) {
+                    currentRegion = null
+                }
+                if (firstSeen != null) {
+                    firstSeen = null
+                }
                 null
             }
 

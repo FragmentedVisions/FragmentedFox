@@ -7,6 +7,7 @@ package mozilla.components.concept.storage
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -24,6 +25,9 @@ abstract class StorageMaintenanceWorker(context: Context, params: WorkerParamete
         try {
             operate()
             Result.success()
+        } catch (exception: CancellationException) {
+            onError(exception)
+            throw exception
         } catch (exception: Exception) {
             onError(exception)
             Result.failure()

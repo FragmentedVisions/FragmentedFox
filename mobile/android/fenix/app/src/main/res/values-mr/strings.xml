@@ -124,7 +124,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">शोधा</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play वर प्रमाण द्या</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -159,7 +158,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">भाषा</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">माहिती संकलन</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB द्वारे दूरस्थ डीबगिंग</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -300,8 +299,6 @@
   <string name="close_tab_title">%s टॅब बंद करा</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">टॅबचा मेनू उघडा</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">संग्रहात टॅब जतन करा</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">संग्रह नष्ट करा</string>
   <!-- Text for the menu button to rename a collection -->
@@ -340,7 +337,7 @@
   -->
   <string name="tab_crash_title_2">क्षमस्व. %1$s ते पृष्ठ लोड करू शकत नाही.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Mozilla ला क्रॅश अहवाल पाठवा</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">टॅब बंद करा</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -721,11 +718,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">प्रत बनवा</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">चिकटवा व जा</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">चिकटवा</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">क्लिपबोर्डवर URL ची प्रत बनवली</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -813,8 +805,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">%1$s : द्वारे सत्यापित</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">काढून टाका</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

@@ -17,6 +17,7 @@ import mozilla.appservices.search.SearchUrlParam
 import mozilla.components.browser.icons.decoder.ICOIconDecoder
 import mozilla.components.browser.icons.decoder.SvgIconDecoder
 import mozilla.components.browser.state.search.SearchEngine
+import mozilla.components.feature.search.R
 import mozilla.components.feature.search.middleware.SearchExtraParams
 import mozilla.components.support.images.DesiredSize
 import mozilla.components.support.locale.LocaleManager
@@ -49,7 +50,6 @@ internal val GENERAL_SEARCH_ENGINE_IDS = setOf(
     "yahoo-jp",
     "seznam-cz",
     "coccoc",
-    "baidu",
 )
 
 /**
@@ -86,7 +86,7 @@ internal class SearchEngineReader(
             name = name!!,
             icon = icon!!,
             type = type,
-            resultUrls = resultsUrls,
+            resultUrls = if (type == SearchEngine.Type.CUSTOM) resultsUrls else resultsUrls.map(PartnerParams::strip),
             suggestUrl = suggestUrl,
             trendingUrl = trendingUrl,
             inputEncoding = inputEncoding,
@@ -109,7 +109,7 @@ internal class SearchEngineReader(
      * Loads [SearchEngine] from a provided [file]
      */
     fun loadFile(identifier: String, file: AtomicFile): SearchEngine {
-        return loadStream(identifier, file.openRead())
+        return file.openRead().use { loadStream(identifier, it) }
     }
 
     /**
@@ -125,6 +125,16 @@ internal class SearchEngineReader(
         parser.next()
 
         readSearchPlugin(parser, builder)
+
+        if (builder.name == null) {
+            throw XmlPullParserException("Search engine has no name: $identifier")
+        }
+        if (builder.icon == null) {
+            builder.icon = BitmapFactory.decodeResource(
+                applicationContext.resources,
+                R.drawable.search_engine_placeholder,
+            )
+        }
 
         return builder.toSearchEngine()
     }
@@ -163,6 +173,10 @@ internal class SearchEngineReader(
 
         val type = parser.getAttributeValue(null, "type")
         val template = parser.getAttributeValue(null, "template")
+        if (template == null) {
+            skip(parser)
+            return
+        }
         val rel = parser.getAttributeValue(null, "rel")
 
         val url = buildString {
@@ -247,12 +261,19 @@ internal class SearchEngineReader(
 
         val uri = parser.text
         if (!uri.startsWith(IMAGE_URI_PREFIX)) {
+            parser.nextTag()
             return
         }
 
-        val raw = Base64.decode(uri.substring(IMAGE_URI_PREFIX.length), Base64.DEFAULT)
+        val raw = try {
+            Base64.decode(uri.substring(IMAGE_URI_PREFIX.length), Base64.DEFAULT)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
-        builder.icon = BitmapFactory.decodeByteArray(raw, 0, raw.size)
+        if (raw != null) {
+            builder.icon = BitmapFactory.decodeByteArray(raw, 0, raw.size)
+        }
 
         parser.nextTag()
     }
@@ -306,6 +327,7 @@ internal class SearchEngineReader(
                 template = engineDefinition.urls.search.base,
                 partnerCode = engineDefinition.partnerCode,
                 builderName = builder.name,
+                dropPartnerCode = true,
             ),
         )
         engineDefinition.urls.suggestions?.let { suggestions ->
@@ -315,6 +337,7 @@ internal class SearchEngineReader(
                 template = suggestions.base,
                 partnerCode = engineDefinition.partnerCode,
                 builderName = builder.name,
+                dropPartnerCode = true,
             )
         }
         engineDefinition.urls.trending?.let { trending ->
@@ -324,6 +347,7 @@ internal class SearchEngineReader(
                 template = trending.base,
                 partnerCode = engineDefinition.partnerCode,
                 builderName = builder.name,
+                dropPartnerCode = true,
             )
         }
     }
@@ -334,6 +358,7 @@ internal class SearchEngineReader(
         template: String,
         partnerCode: String?,
         builderName: String?,
+        dropPartnerCode: Boolean = false,
     ): String {
         return buildString {
             val newParams = params.toMutableList()
@@ -347,7 +372,7 @@ internal class SearchEngineReader(
                     ),
                 )
             }
-            append(readUriAPI(newParams, template, partnerCode))
+            append(readUriAPI(newParams, template, partnerCode, dropPartnerCode))
             searchExtraParams?.let {
                 with(it) {
                     if (builderName == searchEngineName) {
@@ -360,12 +385,17 @@ internal class SearchEngineReader(
     }
 
     @Throws(IllegalArgumentException::class)
-    private fun readUriAPI(params: List<SearchUrlParam>, template: String, partnerCode: String?): Uri {
+    private fun readUriAPI(
+        params: List<SearchUrlParam>,
+        template: String,
+        partnerCode: String?,
+        dropPartnerCode: Boolean,
+    ): Uri {
         require(template.isNotBlank()) { "URI cannot be blank" }
         val uriBuilder = template.toUri().buildUpon()
         for (param in params) {
             if (param.value == "{partnerCode}") {
-                uriBuilder.appendQueryParameter(param.name, partnerCode)
+                if (!dropPartnerCode) uriBuilder.appendQueryParameter(param.name, partnerCode)
             } else if (param.value == "{acceptLanguages}") {
                 uriBuilder.appendQueryParameter(param.name, applicationContext.getAcceptLanguage())
             } else if (param.value != null) {

@@ -10,9 +10,10 @@ import androidx.navigation.NavController
 import com.google.android.material.snackbar.BaseTransientBottomBar.LENGTH_INDEFINITE
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -25,13 +26,11 @@ import mozilla.components.lib.state.helpers.AbstractBinding
 import mozilla.components.support.utils.DefaultDownloadFileUtils
 import mozilla.components.support.utils.DownloadFileUtils
 import mozilla.components.ui.widgets.SnackbarDelegate
-import org.mozilla.fenix.GleanMetrics.SentFromFirefox
 import org.mozilla.fenix.R
 import org.mozilla.fenix.bookmarks.BookmarksGlobalResultReport
 import org.mozilla.fenix.bookmarks.friendlyRootTitle
 import org.mozilla.fenix.browser.BrowserFragmentDirections
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.ShareAction
 import org.mozilla.fenix.components.appstate.AppAction.SnackbarAction
@@ -39,9 +38,9 @@ import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState
 import org.mozilla.fenix.downloads.getCannotOpenFileErrorMessage
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.navigateWithBreadcrumb
 import org.mozilla.fenix.ext.tabClosedUndoMessage
-import org.mozilla.fenix.ipprotection.ui.IPProtectionSnackbarBinding
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
 import org.mozilla.fenix.utils.getSnackbarTimeout
 
@@ -87,6 +86,20 @@ class SnackbarBinding(
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : AbstractBinding<AppState>(appStore, mainDispatcher) {
 
+    private var retryScope: CoroutineScope? = null
+
+    override fun start() {
+        retryScope?.cancel()
+        retryScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+        super.start()
+    }
+
+    override fun stop() {
+        retryScope?.cancel()
+        retryScope = null
+        super.stop()
+    }
+
     private val currentSession
         get() = browserStore.state.findCustomTabOrSelectedTab(customTabSessionId)
 
@@ -95,6 +108,9 @@ class SnackbarBinding(
         flow.map { state -> state.snackbarState }
             .distinctUntilChanged()
             .collect { state ->
+                if (state !is SnackbarState.None && !viewHasFocus()) {
+                    return@collect
+                }
                 when (state) {
                     is SnackbarState.ShowSnackbar -> {
                         snackbarDelegate.show(
@@ -111,15 +127,6 @@ class SnackbarBinding(
 
                     is SnackbarState.BookmarkOperationResultReported -> {
                         showBookmarkResultSnackbar(state)
-                    }
-
-                    is SnackbarState.ReportSent -> {
-                        snackbarDelegate.show(
-                            text = R.string.crash_reporting_snack_bar_message,
-                            duration = Snackbar.LENGTH_SHORT,
-                        )
-
-                        appStore.dispatch(SnackbarAction.SnackbarShown)
                     }
 
                     is SnackbarState.BookmarkDeleted -> {
@@ -184,31 +191,6 @@ class SnackbarBinding(
                         appStore.dispatch(SnackbarAction.SnackbarShown)
                     }
 
-                    is SnackbarState.ShareToWhatsApp -> {
-                        snackbarDelegate.show(
-                            text = R.string.link_shared_snackbar_message,
-                            duration = Snackbar.LENGTH_LONG,
-                            action = R.string.link_shared_snackbar_action,
-                        ) {
-                            SentFromFirefox.snackbarClicked.record()
-                            // Navigating twice ensures the correct behavior when opening the link
-                            // sharing settings screen. The first navigation scrolls to the link
-                            // sharing section in the settings screen. The second navigation opens
-                            // the dedicated link sharing settings screen.
-                            navController.navigate(
-                                BrowserFragmentDirections.actionBrowserFragmentToSettingsFragment(
-                                    preferenceToScrollTo = context.getString(R.string.pref_key_link_sharing),
-                                ),
-                            )
-                            navController.navigate(
-                                BrowserFragmentDirections.actionGlobalLinkSharingFragment(),
-                            )
-                        }
-
-                        context.components.settings.linkSharingSettingsSnackbarShown = true
-                        appStore.dispatch(SnackbarAction.SnackbarShown)
-                    }
-
                     is SnackbarState.SharedTabsSuccessfully -> {
                         snackbarDelegate.show(
                             text = when (state.tabs.size) {
@@ -222,7 +204,6 @@ class SnackbarBinding(
                     }
 
                     is SnackbarState.ShareTabsFailed -> {
-                        @OptIn(DelicateCoroutinesApi::class)
                         snackbarDelegate.show(
                             text = R.string.sync_sent_tab_error_snackbar,
                             duration = Snackbar.LENGTH_LONG,
@@ -230,8 +211,12 @@ class SnackbarBinding(
                             action = R.string.sync_sent_tab_error_snackbar_action,
                         ) {
                             sendTabUseCases ?: return@show
+                            val scope = retryScope ?: return@show
+                            if (state.destination.isEmpty()) {
+                                return@show
+                            }
 
-                            GlobalScope.launch(ioDispatcher) {
+                            scope.launch {
                                 val operation = when (state.destination.size) {
                                     1 -> sendTabUseCases.sendToDeviceAsync(
                                         deviceId = state.destination[0],
@@ -271,16 +256,6 @@ class SnackbarBinding(
                         appStore.dispatch(SnackbarAction.SnackbarShown)
                     }
 
-                    SnackbarState.WebCompatReportSent -> {
-                        snackbarDelegate.show(
-                            text = context.getString(R.string.webcompat_reporter_success_snackbar_text_2),
-                            duration = context.components.settings.getSnackbarTimeout().value.toInt(),
-                            listener = { snackbarDelegate.dismiss() },
-                        )
-
-                        appStore.dispatch(SnackbarAction.SnackbarShown)
-                    }
-
                     is SnackbarState.CurrentTabClosed -> {
                         snackbarDelegate.show(
                             text = context.tabClosedUndoMessage(state.isPrivate),
@@ -298,7 +273,8 @@ class SnackbarBinding(
                             duration = context.components.settings.getSnackbarTimeout(hasAction = true).value.toInt(),
                             action = context.getString(R.string.download_in_progress_snackbar_action_details),
                         ) {
-                            navController.navigate(
+                            navController.nav(
+                                null,
                                 BrowserFragmentDirections.actionGlobalDownloadsFragment(),
                             )
                         }
@@ -315,7 +291,8 @@ class SnackbarBinding(
                             action = context.getString(R.string.download_failed_snackbar_action_details),
                             withDismissAction = true,
                         ) {
-                            navController.navigate(
+                            navController.nav(
+                                null,
                                 BrowserFragmentDirections.actionGlobalDownloadsFragment(),
                             )
                         }
@@ -364,23 +341,14 @@ class SnackbarBinding(
                     }
 
                     is SnackbarState.None -> Unit
-
-                    is SnackbarState.IPProtectionDataLimitReached ->
-                        handleIPProtectionDataLimitReachedSnackbarState(state)
-
-                    is SnackbarState.IPProtectionConnectionError ->
-                        handleIPProtectionConnectionErrorSnackbarSate(state)
                 }
             }
     }
 
     private fun showBookmarkAddedSnackbarFor(state: SnackbarState.BookmarkAdded) {
-        Result.runCatching {
-            // We don't get smart compiler casts if we check these for nullity, so we'll just
-            // use runCatching to short-circuit. Since guidToEdit wouldn't get hit until the lambda
-            // invocation, we'll need to test them early.
-            val guidToEdit = state.guidToEdit!!
-            val parentNode = state.parentNode!!
+        val guidToEdit = state.guidToEdit
+        val parentNode = state.parentNode
+        if (guidToEdit != null && parentNode != null) {
             snackbarDelegate.show(
                 text = context.getString(
                     R.string.bookmark_saved_in_folder_snackbar,
@@ -392,14 +360,13 @@ class SnackbarBinding(
                 navController.navigateWithBreadcrumb(
                     directions = BrowserFragmentDirections.actionGlobalBookmarkEditFragment(
                         guidToEdit = guidToEdit,
-                        requiresSnackbarPaddingForToolbar = true,
                     ),
                     navigateFrom = "BrowserFragment",
                     navigateTo = "ActionGlobalBookmarkEditFragment",
                     crashReporter = view.context.components.analytics.crashReporter,
                 )
             }
-        }.onFailure {
+        } else {
             snackbarDelegate.show(
                 text = R.string.bookmark_invalid_url_error,
                 duration = Snackbar.LENGTH_LONG,
@@ -420,42 +387,6 @@ class SnackbarBinding(
             text = context.getString(id),
             duration = Snackbar.LENGTH_LONG,
         )
-    }
-
-    /**
-     * The state could be consumed by [IPProtectionSnackbarBinding] as well (e.g. three dot menu or trust panel opened),
-     * in which case, to avoid showing snackbar twice, we only show it here if the view is active.
-     */
-    private fun handleIPProtectionDataLimitReachedSnackbarState(state: SnackbarState.IPProtectionDataLimitReached) {
-        if (viewHasFocus()) {
-            snackbarDelegate.show(
-                text = state.title,
-                duration = Snackbar.LENGTH_LONG,
-                action = context.getString(R.string.ip_protection_data_limit_reached_snackbar_action),
-            ) {
-                navController.navigate(
-                    BrowserFragmentDirections.actionGlobalIpProtectionFragment(
-                        entrypoint = FenixFxAEntryPoint.IPProtectionSettings,
-                    ),
-                )
-            }
-
-            appStore.dispatch(SnackbarAction.SnackbarShown)
-        }
-    }
-
-    /**
-     * The state could be consumed by [IPProtectionSnackbarBinding] as well (e.g. three dot menu or trust panel opened),
-     * in which case, to avoid showing snackbar twice, we only show it here if the view is active.
-     */
-    private fun handleIPProtectionConnectionErrorSnackbarSate(state: SnackbarState.IPProtectionConnectionError) {
-        if (viewHasFocus()) {
-            snackbarDelegate.show(
-                text = state.title,
-                duration = Snackbar.LENGTH_SHORT,
-            )
-
-            appStore.dispatch(SnackbarAction.SnackbarShown)
-        }
+        appStore.dispatch(SnackbarAction.SnackbarShown)
     }
 }

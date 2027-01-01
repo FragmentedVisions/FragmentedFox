@@ -9,7 +9,6 @@ import android.app.PictureInPictureParams
 import android.content.pm.PackageManager
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
-import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.concept.engine.mediasession.MediaSession
@@ -71,8 +70,8 @@ class PictureInPictureFeature(
      * @param isInPipMode True if the activity is in picture-in-picture mode.
      */
     fun onPictureInPictureModeChanged(isInPipMode: Boolean) {
-        val sessionId = tabId ?: store.state.selectedTabId ?: return
-        store.state.selectedTab?.engineState?.engineSession?.onPipModeChanged(isInPipMode)
-        store.dispatch(ContentAction.PictureInPictureChangedAction(sessionId, isInPipMode))
+        val session = store.state.findTabOrCustomTabOrSelectedTab(tabId) ?: return
+        session.engineState.engineSession?.onPipModeChanged(isInPipMode)
+        store.dispatch(ContentAction.PictureInPictureChangedAction(session.id, isInPipMode))
     }
 }

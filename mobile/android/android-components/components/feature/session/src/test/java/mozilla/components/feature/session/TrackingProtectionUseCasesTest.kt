@@ -278,20 +278,6 @@ class TrackingProtectionUseCasesTest {
     }
 
     @Test
-    fun `GIVEN a request to fetch total trackers blocked WHEN successful THEN invoke the success callback`() {
-        val total = 42
-        whenever(engine.sumAllTrackingProtectionEvents(any(), any())).then {
-            it.getArgument<(Int) -> Unit>(0).invoke(total)
-        }
-        var capturedTotal = -1
-
-        useCases.fetchTotalTrackersBlocked(onSuccess = { capturedTotal = it })
-
-        verify(engine).sumAllTrackingProtectionEvents(any(), any())
-        assertEquals(total, capturedTotal)
-    }
-
-    @Test
     fun `GIVEN a request to fetch earliest tracking date WHEN successful THEN invoke the success callback`() {
         val date = 123456789L
         whenever(engine.getEarliestTrackingProtectionDate(any(), any())).then {
@@ -314,19 +300,6 @@ class TrackingProtectionUseCasesTest {
         }
 
         useCases.fetchTrackingEvents(0L, 0L, onSuccess = {}, onError = onError)
-
-        verify(onError).invoke(error)
-    }
-
-    @Test
-    fun `GIVEN a request to fetch total trackers blocked WHEN an error is encountered THEN call the error callback`() {
-        val error = Exception("Test error")
-        val onError: (Throwable) -> Unit = mock()
-        whenever(engine.sumAllTrackingProtectionEvents(any(), any())).then {
-            it.getArgument<(Throwable) -> Unit>(1).invoke(error)
-        }
-
-        useCases.fetchTotalTrackersBlocked(onSuccess = {}, onError = onError)
 
         verify(onError).invoke(error)
     }

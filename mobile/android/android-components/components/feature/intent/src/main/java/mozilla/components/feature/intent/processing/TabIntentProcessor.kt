@@ -22,7 +22,10 @@ import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.externalPackage
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
+import mozilla.components.concept.engine.EngineSession.LoadUrlFlags.Companion.APP_LINK_LAUNCH_TYPE_COLD
+import mozilla.components.concept.engine.EngineSession.LoadUrlFlags.Companion.APP_LINK_LAUNCH_TYPE_HOT
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags.Companion.APP_LINK_LAUNCH_TYPE_UNKNOWN
+import mozilla.components.concept.engine.EngineSession.LoadUrlFlags.Companion.APP_LINK_LAUNCH_TYPE_WARM
 import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.support.base.log.logger.Logger
@@ -61,14 +64,17 @@ class TabIntentProcessor(
         return if (url.isNullOrEmpty()) {
             false
         } else {
-            warmupNativeDNS(url.toNormalizedUrl())
-            createSpeculativeConnection(url.toNormalizedUrl())
+            val normalizedUrl = url.toNormalizedUrl()
+            if (!isPrivate) {
+                warmupNativeDNS(normalizedUrl)
+                createSpeculativeConnection(normalizedUrl)
+            }
 
             val flags = computeLoadUrlFlags(intent)
 
             val caller = intent.externalPackage()
             tabsUseCases.selectOrAddTab(
-                url.toNormalizedUrl(),
+                normalizedUrl,
                 private = isPrivate,
                 source = SessionState.Source.External.ActionView(caller),
                 flags = flags,
@@ -80,9 +86,16 @@ class TabIntentProcessor(
     @VisibleForTesting
     internal fun computeLoadUrlFlags(intent: SafeIntent): LoadUrlFlags {
         return if (intent.hasExtra(EXTRA_APP_LINK_LAUNCH_TYPE)) {
-            val intentLaunchType =
+            val rawType =
                 intent.getIntExtra(EXTRA_APP_LINK_LAUNCH_TYPE, APP_LINK_LAUNCH_TYPE_UNKNOWN)
-            LoadUrlFlags.select(LoadUrlFlags.external().value, intentLaunchType)
+            val validLaunchType = when (rawType) {
+                APP_LINK_LAUNCH_TYPE_COLD,
+                APP_LINK_LAUNCH_TYPE_WARM,
+                APP_LINK_LAUNCH_TYPE_HOT,
+                -> rawType
+                else -> APP_LINK_LAUNCH_TYPE_UNKNOWN
+            }
+            LoadUrlFlags.select(LoadUrlFlags.EXTERNAL, validLaunchType)
         } else {
             LoadUrlFlags.external()
         }
@@ -90,11 +103,17 @@ class TabIntentProcessor(
 
     @OptIn(DelicateCoroutinesApi::class) // GlobalScope usage for DNS warmup in the background
     private fun warmupNativeDNS(normalizedUrl: String) {
+        if (isPrivate) {
+            return
+        }
+        val engineSettings = engine?.settings
+        if (engineSettings != null && engineSettings.dohSettingsMode != Engine.DohSettingsMode.OFF) {
+            return
+        }
         GlobalScope.launch(IO) {
             try {
                 val hostToWarmup = getHostForDnsWarmup(normalizedUrl)
                 if (hostToWarmup != null) {
-                    logger.debug("DNS warmup for host: $hostToWarmup (original URL: $normalizedUrl)")
                     InetAddress.getByName(hostToWarmup)
                 } else {
                     logger.debug("Skipping DNS warmup (DoH enabled but no provider URL)")
@@ -185,10 +204,13 @@ class TabIntentProcessor(
     }
 
     private fun addNewTab(url: String, source: SessionState.Source) {
-        createSpeculativeConnection(url.toNormalizedUrl())
+        val normalizedUrl = url.toNormalizedUrl()
+        if (!isPrivate) {
+            createSpeculativeConnection(normalizedUrl)
+        }
 
         tabsUseCases.addTab(
-            url.toNormalizedUrl(),
+            normalizedUrl,
             source = source,
             flags = LoadUrlFlags.external(),
             private = isPrivate,

@@ -52,7 +52,7 @@ class TranslationsDialogStore(
  * @property translatedPageTitle Title of the bottom sheet dialogue if the page was translated.
  */
 data class TranslationsDialogState(
-    var isTranslated: Boolean = false,
+    val isTranslated: Boolean = false,
     val isTranslationInProgress: Boolean = false,
     val positiveButtonType: PositiveButtonType? = null,
     val translationDownloadSize: TranslationDownloadSize? = null,
@@ -235,6 +235,7 @@ internal object TranslationsDialogReducer {
             is TranslationsDialogAction.UpdateFromSelectedLanguage -> {
                 state.copy(
                     initialFrom = action.language,
+                    translationDownloadSize = null,
                     positiveButtonType = if (state.initialTo != null && action.language != state.initialTo) {
                         PositiveButtonType.Enabled
                     } else {
@@ -246,6 +247,7 @@ internal object TranslationsDialogReducer {
             is TranslationsDialogAction.UpdateToSelectedLanguage -> {
                 state.copy(
                     initialTo = action.language,
+                    translationDownloadSize = null,
                     positiveButtonType = if (state.initialFrom != null && action.language != state.initialFrom) {
                         PositiveButtonType.Enabled
                     } else {
@@ -314,7 +316,6 @@ internal object TranslationsDialogReducer {
             }
 
             TranslationsDialogAction.InitTranslationsDialog,
-            is TranslationsDialogAction.TranslateAction,
             is TranslationsDialogAction.UpdatePageSettingsValue,
             TranslationsDialogAction.TranslateAction,
             TranslationsDialogAction.FetchPageSettings,
@@ -329,6 +330,7 @@ internal object TranslationsDialogReducer {
     }
 
     private fun isTranslationDownloadSizeValid(translationDownloadSize: TranslationDownloadSize?) =
-        translationDownloadSize?.size != 0L &&
-            translationDownloadSize?.error == null
+        translationDownloadSize?.size != null &&
+            translationDownloadSize.size != 0L &&
+            translationDownloadSize.error == null
 }

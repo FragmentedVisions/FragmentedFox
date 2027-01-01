@@ -11,7 +11,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers.IO
@@ -24,6 +24,7 @@ import mozilla.components.ui.widgets.withCenterAlignedButtons
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.settings.PhoneFeature
@@ -46,7 +47,7 @@ import com.google.android.material.R as materialR
  * Settings screen allowing users to manage the status of all browser permissions.
  */
 @SuppressWarnings("TooManyFunctions")
-class SitePermissionsDetailsExceptionsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class SitePermissionsDetailsExceptionsFragment : SettingsCardPreferenceFragment() {
     @VisibleForTesting
     internal lateinit var sitePermissions: SitePermissions
 
@@ -66,13 +67,15 @@ class SitePermissionsDetailsExceptionsFragment : PreferenceFragmentCompat(), Sys
         super.onResume()
         showToolbar(sitePermissions.origin.stripDefaultPort())
         viewLifecycleOwner.lifecycleScope.launch(Main) {
-            sitePermissions =
-                requireNotNull(
-                    requireComponents.core.permissionStorage.findSitePermissionsBy(
-                        sitePermissions.origin,
-                        private = false,
-                    ),
-                )
+            val found = requireComponents.core.permissionStorage.findSitePermissionsBy(
+                sitePermissions.origin,
+                private = false,
+            )
+            if (found == null) {
+                view?.findNavController()?.popBackStack()
+                return@launch
+            }
+            sitePermissions = found
             bindCategoryPhoneFeatures()
         }
     }
@@ -171,12 +174,13 @@ class SitePermissionsDetailsExceptionsFragment : PreferenceFragmentCompat(), Sys
     }
 
     private fun clearSitePermissions() {
+        val appContext = requireContext().applicationContext
         // Use fragment's lifecycle; the view may be gone by the time dialog is interacted with.
         lifecycleScope.launch(IO) {
-            requireContext().components.core.permissionStorage.deleteSitePermissions(sitePermissions)
+            appContext.components.core.permissionStorage.deleteSitePermissions(sitePermissions)
             withContext(Main) {
-                requireView().findNavController().popBackStack()
-                requireContext().components.tryReloadTabBy(sitePermissions.origin)
+                view?.findNavController()?.popBackStack()
+                appContext.components.tryReloadTabBy(sitePermissions.origin)
             }
         }
     }
@@ -188,6 +192,6 @@ class SitePermissionsDetailsExceptionsFragment : PreferenceFragmentCompat(), Sys
                 phoneFeature = phoneFeature,
                 sitePermissions = sitePermissions,
             )
-        requireView().findNavController().navigate(directions)
+        nav(R.id.sitePermissionsDetailsExceptionsFragment, directions)
     }
 }

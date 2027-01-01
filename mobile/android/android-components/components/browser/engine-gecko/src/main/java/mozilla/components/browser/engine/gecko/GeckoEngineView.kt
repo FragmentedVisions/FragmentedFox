@@ -130,18 +130,19 @@ class GeckoEngineView @JvmOverloads constructor(
     @Synchronized
     override fun render(session: EngineSession) {
         val internalSession = session as GeckoEngineSession
-        currentSession = session
 
         if (geckoView.session != internalSession.geckoSession) {
             geckoView.session?.let {
                 // Release a previously assigned session. Otherwise GeckoView will close it
                 // automatically.
                 detachSelectionActionDelegate(it)
+                verticalScrollListener.release()
                 geckoView.releaseSession()
             }
 
             try {
                 geckoView.setSession(internalSession.geckoSession)
+                currentSession = session
                 attachSelectionActionDelegate(internalSession.geckoSession)
                 verticalScrollListener.observe(internalSession.geckoSession)
             } catch (e: IllegalStateException) {
@@ -157,6 +158,8 @@ class GeckoEngineView @JvmOverloads constructor(
                     "hashcode $otherActivityClassHashcode"
                 throw IllegalStateException(msg, e)
             }
+        } else {
+            currentSession = session
         }
     }
 

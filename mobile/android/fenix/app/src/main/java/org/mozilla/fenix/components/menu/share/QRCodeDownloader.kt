@@ -43,8 +43,14 @@ class QRCodeDownloader(
      * @param context The [Context] used to show Toast messages.
      */
     fun saveQRCodeToDownloads(qrCodeUri: Uri, contentResolver: ContentResolver, context: Context) {
-        val bitmap = contentResolver.openInputStream(qrCodeUri)?.use { inputStream ->
-            BitmapFactory.decodeStream(inputStream)
+        val bitmap = try {
+            contentResolver.openInputStream(qrCodeUri)?.use { inputStream ->
+                BitmapFactory.decodeStream(inputStream)
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
         }
 
         if (bitmap != null) {
@@ -85,12 +91,26 @@ class QRCodeDownloader(
         }
 
         val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-        uri?.let {
-            contentResolver.openOutputStream(it)?.use { outputStream ->
+        if (uri == null) {
+            onResponse(context, false)
+            return
+        }
+        try {
+            val stream = contentResolver.openOutputStream(uri)
+            if (stream == null) {
+                contentResolver.delete(uri, null, null)
+                onResponse(context, false)
+                return
+            }
+            stream.use { outputStream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, outputStream)
             }
             onResponse(context, true)
-        } ?: run {
+        } catch (_: IOException) {
+            contentResolver.delete(uri, null, null)
+            onResponse(context, false)
+        } catch (_: SecurityException) {
+            contentResolver.delete(uri, null, null)
             onResponse(context, false)
         }
     }

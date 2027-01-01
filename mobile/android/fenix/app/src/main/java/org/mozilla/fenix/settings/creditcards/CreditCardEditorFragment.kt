@@ -57,14 +57,16 @@ class CreditCardEditorFragment : SecureFragment(), SystemInsetsPaddedFragment {
                         ),
                         storage = requireComponents.core.autofillStorage,
                         calendarDataProvider = DefaultCalendarDataProvider(),
-                        coroutineScope = lifecycleScope,
+                        coroutineScope = viewLifecycleOwner.lifecycleScope,
                     ),
                 ),
             )
         }
         return content {
             LaunchedEffect(Unit) {
-                store.dispatch(CreditCardEditorAction.Initialization.InitStarted(args.creditCard))
+                if (store.state.expiryMonths.isEmpty()) {
+                    store.dispatch(CreditCardEditorAction.Initialization.InitStarted(args.creditCard))
+                }
             }
 
             FirefoxTheme {

@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +51,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.RadioButton
@@ -97,7 +95,6 @@ fun AppIconSelection(
 ) {
     val state by store.stateFlow.collectAsState()
     val selectedIcon = state.userSelectedAppIcon ?: state.currentAppIcon
-    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val snackbarState = state.snackbarState
@@ -105,7 +102,7 @@ fun AppIconSelection(
     LaunchedEffect(snackbarState) {
         when (snackbarState) {
             AppIconSnackbarState.None -> return@LaunchedEffect
-            is AppIconSnackbarState.ApplyingNewIconError -> scope.launch {
+            is AppIconSnackbarState.ApplyingNewIconError -> {
                 store.dispatch(
                     SystemAction.SnackbarShown(
                         oldIcon = snackbarState.oldIcon,

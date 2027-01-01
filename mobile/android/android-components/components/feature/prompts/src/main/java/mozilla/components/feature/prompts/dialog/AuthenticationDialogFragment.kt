@@ -13,6 +13,7 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.View.GONE
+import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
@@ -21,10 +22,9 @@ import mozilla.components.feature.prompts.R
 import mozilla.components.feature.prompts.ext.Truncation
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 
-private const val KEY_USERNAME_EDIT_TEXT = "KEY_USERNAME_EDIT_TEXT"
-private const val KEY_PASSWORD_EDIT_TEXT = "KEY_PASSWORD_EDIT_TEXT"
 private const val KEY_ONLY_SHOW_PASSWORD = "KEY_ONLY_SHOW_PASSWORD"
 private const val KEY_URL = "KEY_SESSION_URL"
+private const val KEY_PRIVATE = "KEY_PRIVATE"
 
 /**
  * [android.support.v4.app.DialogFragment] implementation to display a
@@ -34,6 +34,7 @@ private const val KEY_URL = "KEY_SESSION_URL"
 internal class AuthenticationDialogFragment : PromptDialogFragment() {
 
     internal val onlyShowPassword: Boolean by lazy { safeArguments.getBoolean(KEY_ONLY_SHOW_PASSWORD) }
+    internal val isPrivate: Boolean by lazy { safeArguments.getBoolean(KEY_PRIVATE, false) }
 
     private var url: String?
         get() = safeArguments.getString(KEY_URL, null)
@@ -41,17 +42,9 @@ internal class AuthenticationDialogFragment : PromptDialogFragment() {
             safeArguments.putString(KEY_URL, value)
         }
 
-    internal var username: String
-        get() = safeArguments.getString(KEY_USERNAME_EDIT_TEXT, "")
-        set(value) {
-            safeArguments.putString(KEY_USERNAME_EDIT_TEXT, value)
-        }
+    internal var username: String = ""
 
-    internal var password: String
-        get() = safeArguments.getString(KEY_PASSWORD_EDIT_TEXT, "")
-        set(value) {
-            safeArguments.putString(KEY_PASSWORD_EDIT_TEXT, value)
-        }
+    internal var password: String = ""
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val builder = MaterialAlertDialogBuilder(requireContext())
@@ -103,6 +96,9 @@ internal class AuthenticationDialogFragment : PromptDialogFragment() {
         // application can get the web domain info without searching through the view tree.
         val usernameEditText = view.findViewById<AutofillEditText>(R.id.username)
         usernameEditText.url = url
+        if (isPrivate) {
+            usernameEditText.imeOptions = usernameEditText.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        }
 
         if (onlyShowPassword) {
             usernameEditText.visibility = GONE
@@ -127,6 +123,9 @@ internal class AuthenticationDialogFragment : PromptDialogFragment() {
         // application can get the web domain info without searching through the view tree.
         val passwordEditText = view.findViewById<AutofillEditText>(R.id.password)
         passwordEditText.url = url
+        if (isPrivate) {
+            passwordEditText.imeOptions = passwordEditText.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        }
 
         passwordEditText.setText(password)
         passwordEditText.addTextChangedListener(
@@ -154,6 +153,8 @@ internal class AuthenticationDialogFragment : PromptDialogFragment() {
          * @param username the default value of the username text field.
          * @param password the default value of the password text field.
          * @param onlyShowPassword indicates if the dialog should include an username text field.
+         * @param url the URL associated with the authentication prompt.
+         * @param isPrivate whether the prompt belongs to a private browsing session.
          */
         @Suppress("LongParameterList")
         fun newInstance(
@@ -166,6 +167,7 @@ internal class AuthenticationDialogFragment : PromptDialogFragment() {
             password: String,
             onlyShowPassword: Boolean,
             url: String?,
+            isPrivate: Boolean = false,
         ): AuthenticationDialogFragment {
             val fragment = AuthenticationDialogFragment()
             val arguments = fragment.arguments ?: Bundle()
@@ -177,12 +179,13 @@ internal class AuthenticationDialogFragment : PromptDialogFragment() {
                 putString(KEY_TITLE, title)
                 putString(KEY_MESSAGE, message)
                 putBoolean(KEY_ONLY_SHOW_PASSWORD, onlyShowPassword)
-                putString(KEY_USERNAME_EDIT_TEXT, username)
-                putString(KEY_PASSWORD_EDIT_TEXT, password)
                 putString(KEY_URL, url)
+                putBoolean(KEY_PRIVATE, isPrivate)
             }
 
             fragment.arguments = arguments
+            fragment.username = username
+            fragment.password = password
             return fragment
         }
 

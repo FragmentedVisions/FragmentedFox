@@ -24,6 +24,7 @@
 #include "api/task_queue/task_queue_base.h"
 #include "api/task_queue/task_queue_factory.h"
 #include "api/task_queue/task_queue_test.h"
+#include "api/test/rtc_error_matchers.h"
 #include "api/units/time_delta.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/async_udp_socket.h"
@@ -32,6 +33,7 @@
 #include "rtc_base/event.h"
 #include "rtc_base/fake_clock.h"
 #include "rtc_base/internal/default_socket_server.h"
+#include "rtc_base/logging.h"
 #include "rtc_base/network/received_packet.h"
 #include "rtc_base/null_socket_server.h"
 #include "rtc_base/socket.h"
@@ -189,12 +191,12 @@ TEST(ThreadTest, DISABLED_Main) {
   const SocketAddress addr("127.0.0.1", 0);
 
   // Create the messaging client on its own thread.
-  std::unique_ptr<Thread> th1 = Thread::CreateWithSocketServer();
+  auto th1 = Thread::CreateWithSocketServer();
   Socket* socket = th1->socketserver()->CreateSocket(addr.family(), SOCK_DGRAM);
   MessageClient msg_client(th1.get(), socket);
 
   // Create the socket client on its own thread.
-  std::unique_ptr<Thread> th2 = Thread::CreateWithSocketServer();
+  auto th2 = Thread::CreateWithSocketServer();
   SocketClient sock_client(th2->socketserver(), addr, th1.get(), &msg_client);
 
   socket->Connect(sock_client.address());
@@ -218,10 +220,10 @@ TEST(ThreadTest, DISABLED_Main) {
   th2->Stop();
 
   // Make sure the results were correct
-  EXPECT_EQ(msg_client.count, 5);
-  EXPECT_EQ(msg_client.last, 34);
-  EXPECT_EQ(sock_client.count, 5);
-  EXPECT_EQ(sock_client.last, 55);
+  EXPECT_EQ(5, msg_client.count);
+  EXPECT_EQ(34, msg_client.last);
+  EXPECT_EQ(5, sock_client.count);
+  EXPECT_EQ(55, sock_client.last);
 }
 
 // Tests that the implementation behind
@@ -247,30 +249,30 @@ TEST(ThreadTest, CountBlockingCalls) {
 #if RTC_DCHECK_IS_ON
   Thread::ScopedCountBlockingCalls blocked_calls(
       [&](uint32_t actual_block, uint32_t could_block, TimeDelta duration) {
-        EXPECT_EQ(actual_block, 1u);
-        EXPECT_EQ(could_block, 1u);
+        EXPECT_EQ(1u, actual_block);
+        EXPECT_EQ(1u, could_block);
       });
 
-  EXPECT_EQ(blocked_calls.GetBlockingCallCount(), 0u);
-  EXPECT_EQ(blocked_calls.GetCouldBeBlockingCallCount(), 0u);
-  EXPECT_EQ(blocked_calls.GetTotalBlockedCallCount(), 0u);
+  EXPECT_EQ(0u, blocked_calls.GetBlockingCallCount());
+  EXPECT_EQ(0u, blocked_calls.GetCouldBeBlockingCallCount());
+  EXPECT_EQ(0u, blocked_calls.GetTotalBlockedCallCount());
 
   // Test invoking on the current thread. This should not count as an 'actual'
   // invoke, but should still count as an invoke that could block since we
   // that the call to `BlockingCall` serves a purpose in some configurations
   // (and should not be used a general way to call methods on the same thread).
   current.BlockingCall([]() {});
-  EXPECT_EQ(blocked_calls.GetBlockingCallCount(), 0u);
-  EXPECT_EQ(blocked_calls.GetCouldBeBlockingCallCount(), 1u);
-  EXPECT_EQ(blocked_calls.GetTotalBlockedCallCount(), 1u);
+  EXPECT_EQ(0u, blocked_calls.GetBlockingCallCount());
+  EXPECT_EQ(1u, blocked_calls.GetCouldBeBlockingCallCount());
+  EXPECT_EQ(1u, blocked_calls.GetTotalBlockedCallCount());
 
   // Create a new thread to invoke on.
-  std::unique_ptr<Thread> thread = Thread::Create();
+  auto thread = Thread::CreateWithSocketServer();
   thread->Start();
-  EXPECT_EQ(thread->BlockingCall([]() { return 42; }), 42);
-  EXPECT_EQ(blocked_calls.GetBlockingCallCount(), 1u);
-  EXPECT_EQ(blocked_calls.GetCouldBeBlockingCallCount(), 1u);
-  EXPECT_EQ(blocked_calls.GetTotalBlockedCallCount(), 2u);
+  EXPECT_EQ(42, thread->BlockingCall([]() { return 42; }));
+  EXPECT_EQ(1u, blocked_calls.GetBlockingCallCount());
+  EXPECT_EQ(1u, blocked_calls.GetCouldBeBlockingCallCount());
+  EXPECT_EQ(2u, blocked_calls.GetTotalBlockedCallCount());
   thread->Stop();
   RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(2);
 #else
@@ -315,16 +317,16 @@ TEST(ThreadTest, CountBlockingCallsSkipCallback) {
 // There's no easy way to verify the name was set properly at this time.
 TEST(ThreadTest, Names) {
   // Default name
-  std::unique_ptr<Thread> thread = Thread::Create();
+  auto thread = Thread::CreateWithSocketServer();
   EXPECT_TRUE(thread->Start());
   thread->Stop();
   // Name with no object parameter
-  thread = Thread::Create();
+  thread = Thread::CreateWithSocketServer();
   EXPECT_TRUE(thread->SetName("No object", nullptr));
   EXPECT_TRUE(thread->Start());
   thread->Stop();
   // Really long name
-  thread = Thread::Create();
+  thread = Thread::CreateWithSocketServer();
   EXPECT_TRUE(thread->SetName("Abcdefghijklmnopqrstuvwxyz1234567890", this));
   EXPECT_TRUE(thread->Start());
   thread->Stop();
@@ -350,8 +352,8 @@ TEST(ThreadTest, Wrap) {
 TEST(ThreadTest, InvokeToThreadAllowedReturnsTrueWithoutPolicies) {
   ScopedThread main_thread;
   // Create and start the thread.
-  std::unique_ptr<Thread> thread1 = Thread::Create();
-  std::unique_ptr<Thread> thread2 = Thread::Create();
+  auto thread1 = Thread::CreateWithSocketServer();
+  auto thread2 = Thread::CreateWithSocketServer();
 
   thread1->PostTask(
       [&]() { EXPECT_TRUE(thread1->IsInvokeToThreadAllowed(thread2.get())); });
@@ -361,10 +363,10 @@ TEST(ThreadTest, InvokeToThreadAllowedReturnsTrueWithoutPolicies) {
 TEST(ThreadTest, InvokeAllowedWhenThreadsAdded) {
   ScopedThread main_thread;
   // Create and start the thread.
-  std::unique_ptr<Thread> thread1 = Thread::Create();
-  std::unique_ptr<Thread> thread2 = Thread::Create();
-  std::unique_ptr<Thread> thread3 = Thread::Create();
-  std::unique_ptr<Thread> thread4 = Thread::Create();
+  auto thread1 = Thread::CreateWithSocketServer();
+  auto thread2 = Thread::CreateWithSocketServer();
+  auto thread3 = Thread::CreateWithSocketServer();
+  auto thread4 = Thread::CreateWithSocketServer();
 
   thread1->AllowInvokesToThread(thread2.get());
   thread1->AllowInvokesToThread(thread3.get());
@@ -380,8 +382,8 @@ TEST(ThreadTest, InvokeAllowedWhenThreadsAdded) {
 TEST(ThreadTest, InvokesDisallowedWhenDisallowAllInvokes) {
   ScopedThread main_thread;
   // Create and start the thread.
-  std::unique_ptr<Thread> thread1 = Thread::Create();
-  std::unique_ptr<Thread> thread2 = Thread::Create();
+  auto thread1 = Thread::CreateWithSocketServer();
+  auto thread2 = Thread::CreateWithSocketServer();
 
   thread1->DisallowAllInvokes();
 
@@ -394,8 +396,8 @@ TEST(ThreadTest, InvokesDisallowedWhenDisallowAllInvokes) {
 TEST(ThreadTest, InvokesAllowedByDefault) {
   ScopedThread main_thread;
   // Create and start the thread.
-  std::unique_ptr<Thread> thread1 = Thread::Create();
-  std::unique_ptr<Thread> thread2 = Thread::Create();
+  auto thread1 = Thread::CreateWithSocketServer();
+  auto thread2 = Thread::CreateWithSocketServer();
 
   thread1->PostTask(
       [&]() { EXPECT_TRUE(thread1->IsInvokeToThreadAllowed(thread2.get())); });
@@ -404,10 +406,10 @@ TEST(ThreadTest, InvokesAllowedByDefault) {
 
 TEST(ThreadTest, BlockingCall) {
   // Create and start the thread.
-  std::unique_ptr<Thread> thread = Thread::Create();
+  auto thread = Thread::CreateWithSocketServer();
   thread->Start();
   // Try calling functors.
-  EXPECT_EQ(thread->BlockingCall([] { return 42; }), 42);
+  EXPECT_EQ(42, thread->BlockingCall([] { return 42; }));
   bool called = false;
   thread->BlockingCall([&] { called = true; });
   EXPECT_TRUE(called);
@@ -417,7 +419,7 @@ TEST(ThreadTest, BlockingCall) {
     static int Func1() { return 999; }
     static void Func2() {}
   };
-  EXPECT_EQ(thread->BlockingCall(&LocalFuncs::Func1), 999);
+  EXPECT_EQ(999, thread->BlockingCall(&LocalFuncs::Func1));
   thread->BlockingCall(&LocalFuncs::Func2);
 }
 
@@ -428,7 +430,7 @@ TEST(ThreadTest, TwoThreadsInvokeDeathTest) {
   GTEST_FLAG_SET(death_test_style, "threadsafe");
   ScopedThread thread;
   Thread* main_thread = Thread::Current();
-  std::unique_ptr<Thread> other_thread = Thread::Create();
+  auto other_thread = Thread::CreateWithSocketServer();
   other_thread->Start();
   other_thread->BlockingCall([main_thread] {
     RTC_EXPECT_DEATH(main_thread->BlockingCall([] {}), "loop");
@@ -440,9 +442,9 @@ TEST(ThreadTest, ThreeThreadsInvokeDeathTest) {
   ScopedThread thread;
   Thread* first = Thread::Current();
 
-  std::unique_ptr<Thread> second = Thread::Create();
+  auto second = Thread::Create();
   second->Start();
-  std::unique_ptr<Thread> third = Thread::Create();
+  auto third = Thread::Create();
   third->Start();
 
   second->BlockingCall([&] {
@@ -455,7 +457,7 @@ TEST(ThreadTest, DisallowBlockingCallDeathTest) {
   GTEST_FLAG_SET(death_test_style, "threadsafe");
   ScopedThread thread;
   ASSERT_THAT(Thread::Current(), NotNull());
-  std::unique_ptr<Thread> other_thread = Thread::Create();
+  auto other_thread = Thread::CreateWithSocketServer();
   other_thread->Start();
   {
     RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
@@ -471,8 +473,8 @@ TEST(ThreadTest, DisallowBlockingCallDeathTest) {
 TEST(ThreadTest, ThreeThreadsBlockingCall) {
   ScopedThread thread;
   Thread* thread_a = Thread::Current();
-  std::unique_ptr<Thread> thread_b = Thread::Create();
-  std::unique_ptr<Thread> thread_c = Thread::Create();
+  auto thread_b = Thread::CreateWithSocketServer();
+  auto thread_c = Thread::CreateWithSocketServer();
   thread_b->Start();
   thread_c->Start();
 
@@ -520,7 +522,9 @@ TEST(ThreadTest, ThreeThreadsBlockingCall) {
         SetAndInvokeSet(&async_invoked, thread2, out);
       });
 
-      EXPECT_TRUE(WaitUntil([&] { return async_invoked.Get(); }));
+      EXPECT_THAT(
+          WaitUntil([&] { return async_invoked.Get(); }, ::testing::IsTrue()),
+          IsRtcOk());
     }
   };
 
@@ -535,7 +539,9 @@ TEST(ThreadTest, ThreeThreadsBlockingCall) {
   });
   EXPECT_FALSE(thread_a_called.Get());
 
-  EXPECT_TRUE(WaitUntil([&] { return thread_a_called.Get(); }));
+  EXPECT_THAT(
+      WaitUntil([&] { return thread_a_called.Get(); }, ::testing::IsTrue()),
+      IsRtcOk());
 }
 
 void DelayedPostsWithIdenticalTimesAreProcessedInFifoOrder(FakeClock& clock,
@@ -578,8 +584,8 @@ TEST(ThreadTest, DelayedPostsWithIdenticalTimesAreProcessedInFifoOrder) {
 TEST(ThreadManager, ProcessAllMessageQueues) {
   ScopedThread main_thread;
   Event entered_process_all_message_queues(true, false);
-  std::unique_ptr<Thread> a = Thread::Create();
-  std::unique_ptr<Thread> b = Thread::Create();
+  auto a = Thread::CreateWithSocketServer();
+  auto b = Thread::CreateWithSocketServer();
   a->Start();
   b->Start();
 
@@ -605,12 +611,12 @@ TEST(ThreadManager, ProcessAllMessageQueues) {
   main_thread.PostTask(event_signaler);
 
   ThreadManager::ProcessAllMessageQueuesForTesting();
-  EXPECT_EQ(messages_processed.load(std::memory_order_acquire), 4);
+  EXPECT_EQ(4, messages_processed.load(std::memory_order_acquire));
 }
 
 // Test that ProcessAllMessageQueues doesn't hang if a thread is quitting.
 TEST(ThreadManager, ProcessAllMessageQueuesWithQuittingThread) {
-  std::unique_ptr<Thread> t = Thread::Create();
+  auto t = Thread::CreateWithSocketServer();
   t->Start();
   t->Quit();
   ThreadManager::ProcessAllMessageQueuesForTesting();
@@ -699,8 +705,8 @@ TEST(ThreadPostTaskTest, InvokesWithCopiedFunctor) {
   background_thread->PostTask(functor);
   event.Wait(Event::kForever);
 
-  EXPECT_EQ(stats.copy_count, 1u);
-  EXPECT_EQ(stats.move_count, 0u);
+  EXPECT_EQ(1u, stats.copy_count);
+  EXPECT_EQ(0u, stats.move_count);
 }
 
 TEST(ThreadPostTaskTest, InvokesWithMovedFunctor) {
@@ -713,8 +719,8 @@ TEST(ThreadPostTaskTest, InvokesWithMovedFunctor) {
   background_thread->PostTask(std::move(functor));
   event.Wait(Event::kForever);
 
-  EXPECT_EQ(stats.copy_count, 0u);
-  EXPECT_EQ(stats.move_count, 1u);
+  EXPECT_EQ(0u, stats.copy_count);
+  EXPECT_EQ(1u, stats.move_count);
 }
 
 TEST(ThreadPostTaskTest, InvokesWithReferencedFunctorShouldCopy) {
@@ -728,8 +734,8 @@ TEST(ThreadPostTaskTest, InvokesWithReferencedFunctorShouldCopy) {
   background_thread->PostTask(functor_ref);
   event.Wait(Event::kForever);
 
-  EXPECT_EQ(stats.copy_count, 1u);
-  EXPECT_EQ(stats.move_count, 0u);
+  EXPECT_EQ(1u, stats.copy_count);
+  EXPECT_EQ(0u, stats.move_count);
 }
 
 TEST(ThreadPostTaskTest, InvokesWithCopiedFunctorDestroyedOnTargetThread) {
@@ -851,7 +857,7 @@ TEST(ThreadPostDelayedTaskTest, InvokesAsynchronously) {
 
 TEST(ThreadPostDelayedTaskTest, InvokesInDelayOrder) {
   ScopedFakeClock clock;
-  std::unique_ptr<Thread> background_thread = Thread::Create();
+  std::unique_ptr<Thread> background_thread(Thread::Create());
   background_thread->Start();
 
   Event first;
@@ -877,11 +883,12 @@ TEST(ThreadPostDelayedTaskTest, InvokesInDelayOrder) {
 }
 
 TEST(ThreadPostDelayedTaskTest, IsCurrentTaskQueue) {
-  TaskQueueBase* current_tq = TaskQueueBase::Current();
+  auto current_tq = TaskQueueBase::Current();
   {
-    std::unique_ptr<Thread> thread = Thread::Create();
+    std::unique_ptr<Thread> thread(Thread::Create());
     thread->WrapCurrent();
-    EXPECT_EQ(TaskQueueBase::Current(), thread.get());
+    EXPECT_EQ(TaskQueueBase::Current(),
+              static_cast<TaskQueueBase*>(thread.get()));
     thread->UnwrapCurrent();
   }
   EXPECT_EQ(TaskQueueBase::Current(), current_tq);
@@ -890,7 +897,7 @@ TEST(ThreadPostDelayedTaskTest, IsCurrentTaskQueue) {
 // Uses `HasPendingTasks()` to detect when to yield to another posted task.
 TEST(ThreadCooperativeTest, TaskTriggersHasPendingTasks) {
   test::RunLoop loop;
-  std::unique_ptr<Thread> thread = Thread::Create();
+  auto thread = Thread::Create();
   thread->Start();
 
   bool was_interrupted = false;

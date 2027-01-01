@@ -41,11 +41,11 @@ class PwaOnboardingDialogFragment : DialogFragment() {
             dismiss()
         }
         binding.addButton.setOnClickListener {
-            viewLifecycleOwner.lifecycleScope.launch {
-                components.useCases.webAppUseCases.addToHomescreen()
-            }.invokeOnCompletion {
-                dismiss()
+            val webAppUseCases = components.useCases.webAppUseCases
+            requireActivity().lifecycleScope.launch {
+                webAppUseCases.addToHomescreen()
             }
+            dismiss()
         }
     }
 }

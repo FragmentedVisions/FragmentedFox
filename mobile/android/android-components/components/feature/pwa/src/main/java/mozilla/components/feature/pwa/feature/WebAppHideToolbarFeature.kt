@@ -60,7 +60,7 @@ class WebAppHideToolbarFeature(
     /**
      * Whether the toolbar should be visible for the current tab.
      */
-    val shouldToolbarsBeVisible = _shouldToolbarsBeVisible
+    val shouldToolbarsBeVisible get() = _shouldToolbarsBeVisible
 
     private val manifestScope = listOfNotNull(manifest?.getTrustedScope())
     private var job: Job? = null

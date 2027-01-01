@@ -25,6 +25,7 @@ import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import java.util.concurrent.ConcurrentHashMap
 import org.mozilla.geckoview.WebExtension as GeckoNativeWebExtension
 import org.mozilla.geckoview.WebExtension.Action as GeckoNativeWebExtensionAction
 
@@ -37,7 +38,7 @@ class GeckoWebExtension(
     val runtime: GeckoRuntime,
 ) : WebExtension(nativeExtension.id, nativeExtension.location, true) {
 
-    private val connectedPorts: MutableMap<PortId, GeckoPort> = mutableMapOf()
+    private val connectedPorts: MutableMap<PortId, GeckoPort> = ConcurrentHashMap()
     private val logger = Logger("GeckoWebExtension")
 
     /**

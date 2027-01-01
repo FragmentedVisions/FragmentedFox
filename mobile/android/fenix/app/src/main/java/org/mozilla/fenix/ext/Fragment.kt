@@ -11,7 +11,6 @@ import android.content.res.Resources
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -29,11 +28,10 @@ import androidx.navigation.NavDirections
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import mozilla.components.concept.base.crash.Breadcrumb
-import mozilla.components.support.utils.ext.isLandscape
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.NavHostActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
-import org.mozilla.fenix.components.toolbar.ToolbarContainerView
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.navigation.DefaultNavControllerProvider
 import org.mozilla.fenix.navigation.NavControllerProvider
@@ -65,7 +63,14 @@ fun Fragment.nav(
     options: NavOptions? = null,
     navControllerProvider: NavControllerProvider = DefaultNavControllerProvider(),
 ) {
-    val navController = navControllerProvider.getNavController(this)
+    if (!isAdded) {
+        return
+    }
+    val navController = try {
+        navControllerProvider.getNavController(this)
+    } catch (_: IllegalStateException) {
+        return
+    }
     navController.nav(id, directions, options)
 }
 
@@ -209,9 +214,14 @@ fun Fragment.secure() {
  * Clears the [WindowManager.LayoutParams.FLAG_SECURE] flag for the current activity window.
  */
 fun Fragment.removeSecure() {
-    this.activity?.window?.clearFlags(
-        WindowManager.LayoutParams.FLAG_SECURE,
-    )
+    val keepSecureForPrivateMode =
+        (activity as? HomeActivity)?.browsingModeManager?.mode?.isPrivate == true &&
+            !requireComponents.settings.shouldSecureModeBeOverridden
+    if (!keepSecureForPrivateMode) {
+        this.activity?.window?.clearFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+        )
+    }
 }
 
 /**
@@ -262,7 +272,7 @@ fun Fragment.isWideWindow(): Boolean {
  * Returns the height of the bottom toolbar.
  *
  * The bottom toolbar can consist of:
- *  - a combination of address bar, navigation bar & a microsurvey.
+ *  - a combination of address bar and navigation bar.
  *  - be absent.
  *
  * @param includeNavBarIfEnabled If true and the navigation bar feature is enabled it's height
@@ -271,15 +281,8 @@ fun Fragment.isWideWindow(): Boolean {
 fun Fragment.getBottomToolbarHeight(includeNavBarIfEnabled: Boolean = true): Int {
     val settings = requireComponents.settings
 
-    val isMicrosurveyEnabled = settings.shouldShowMicrosurveyPrompt
     val isToolbarAtBottom = settings.toolbarPosition == ToolbarPosition.BOTTOM
     val isNavBarEnabled = settings.shouldUseExpandedToolbar && isTallWindow() && !isWideWindow()
-
-    val microsurveyHeight = if (isMicrosurveyEnabled) {
-        pixelSizeFor(R.dimen.browser_microsurvey_height)
-    } else {
-        0
-    }
 
     val toolbarHeight = if (isToolbarAtBottom) {
         settings.browserToolbarHeight
@@ -300,7 +303,7 @@ fun Fragment.getBottomToolbarHeight(includeNavBarIfEnabled: Boolean = true): Int
         0
     }
 
-    return microsurveyHeight + toolbarHeight + navBarHeight
+    return toolbarHeight + navBarHeight
 }
 
 /**
@@ -320,32 +323,6 @@ fun Fragment.getTopToolbarHeight(includeTabStripIfAvailable: Boolean = true): In
         toolbarHeight
     } else {
         0
-    }
-}
-
-/**
- *
- * Manages the state of the microsurvey prompt on orientation change.
- *
- * @param parent The top level [ViewGroup] of the fragment, which will be hosting the [bottomToolbarContainerView].
- * @param bottomToolbarContainerView The [ToolbarContainerView] hosting the microsurvey prompt.
- * @param reinitializeMicrosurveyPrompt lambda for re-initializing the microsurvey prompt inside the host [Fragment].
- */
-fun Fragment.updateMicrosurveyPromptForConfigurationChange(
-    parent: ViewGroup,
-    bottomToolbarContainerView: ToolbarContainerView?,
-    reinitializeMicrosurveyPrompt: () -> Unit,
-) {
-    if (!requireContext().isLandscape()) {
-        // Already having a bottomContainer after switching back to portrait mode will happen when address bar is
-        // positioned at bottom and also as an edge case if configurationChange is called after onCreateView with the
-        // same orientation. Observed on a foldable emulator while going from single screen portrait mode to landscape
-        // tablet, back and forth.
-        bottomToolbarContainerView?.let {
-            parent.removeView(it)
-        }
-
-        reinitializeMicrosurveyPrompt()
     }
 }
 

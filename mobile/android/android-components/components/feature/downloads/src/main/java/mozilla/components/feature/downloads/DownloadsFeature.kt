@@ -68,13 +68,6 @@ value class CurrentDownloadState(val value: DownloadState)
 value class FileNameOfDuplicateIfAlreadyDownloaded(val value: String?)
 
 /**
- * The size of the file to be downloaded expressed as the number of `bytes`.
- * The value will be `0` if the size is unknown.
- */
-@JvmInline
-value class ContentSize(val value: Long)
-
-/**
  * The list of all applications that can perform a download, including this application.
  */
 @JvmInline

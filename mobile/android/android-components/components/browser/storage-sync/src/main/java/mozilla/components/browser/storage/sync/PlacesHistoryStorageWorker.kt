@@ -28,7 +28,7 @@ internal class PlacesHistoryStorageWorker(context: Context, params: WorkerParame
     }
 
     override fun onError(exception: Exception) {
-        GlobalPlacesDependencyProvider.requirePlacesStorage().cancelWrites()
+        GlobalPlacesDependencyProvider.placesStorage?.cancelWrites()
         logger.error("An exception occurred while running the maintenance task: ${exception.message}")
     }
 

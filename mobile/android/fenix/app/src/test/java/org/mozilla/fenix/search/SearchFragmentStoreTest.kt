@@ -80,15 +80,7 @@ class SearchFragmentStoreTest {
         every { settings.shouldShowHistorySuggestions } returns true
         every { settings.shouldShowSearchSuggestions } returns true
         every { settings.shouldShowSearchSuggestionsInPrivate } returns false
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
         every { settings.shouldUseBottomToolbar } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
 
         val expected = EMPTY_SEARCH_FRAGMENT_STATE.copy(
             searchSuggestionsOrientedAtBottom = true,
@@ -96,11 +88,6 @@ class SearchFragmentStoreTest {
             showSearchTermHistory = true,
             showAllHistorySuggestions = true,
             showAllSessionSuggestions = true,
-            showSponsoredSuggestions = true,
-            showNonSponsoredSuggestions = true,
-            showStocksSuggestions = true,
-            showSportsSuggestions = true,
-            showFlightsSuggestions = true,
             showQrButton = true,
             pastedText = "pastedText",
             searchAccessPoint = MetricsUtils.Source.ACTION,
@@ -151,24 +138,13 @@ class SearchFragmentStoreTest {
         every { settings.shouldShowHistorySuggestions } returns true
         every { settings.shouldShowSearchSuggestions } returns true
         every { settings.shouldShowSearchSuggestionsInPrivate } returns false
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
         every { settings.shouldUseBottomToolbar } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
 
         val expected = EMPTY_SEARCH_FRAGMENT_STATE.copy(
             searchSuggestionsOrientedAtBottom = true,
             showSearchTermHistory = true,
             showAllHistorySuggestions = true,
             showAllSessionSuggestions = true,
-            showStocksSuggestions = true,
-            showSportsSuggestions = true,
-            showFlightsSuggestions = true,
             showQrButton = true,
             pastedText = "pastedText",
             searchAccessPoint = MetricsUtils.Source.ACTION,
@@ -225,159 +201,6 @@ class SearchFragmentStoreTest {
                 isAndroidAutomotiveAvailable = false,
             ),
         )
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled and Firefox Suggest is disabled WHEN the initial state is created THEN neither are displayed`() {
-        appStore = AppStore(initialState = AppState(mode = BrowsingMode.Normal))
-        every { components.appStore } returns appStore
-        every { components.core.store.state } returns BrowserState()
-        every { settings.enableFxSuggest } returns false
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-
-        val initialState = createInitialSearchFragmentState(
-            activity,
-            components,
-            tabId = null,
-            pastedText = "pastedText",
-            searchAccessPoint = MetricsUtils.Source.ACTION,
-            isAndroidAutomotiveAvailable = false,
-        )
-        assertFalse(initialState.showSponsoredSuggestions)
-        assertFalse(initialState.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN non-sponsored suggestions is disabled WHEN the initial state is created THEN all suggestion cards are not displayed`() {
-        every { components.core.store.state } returns BrowserState()
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns false
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
-
-        val initialState = createInitialSearchFragmentState(
-            activity,
-            components,
-            tabId = null,
-            pastedText = "pastedText",
-            searchAccessPoint = MetricsUtils.Source.ACTION,
-            isAndroidAutomotiveAvailable = false,
-        )
-        assertFalse(initialState.showStocksSuggestions)
-        assertFalse(initialState.showSportsSuggestions)
-        assertFalse(initialState.showFlightsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN search optimization is disabled WHEN the initial state is created THEN all suggestion cards are not displayed`() {
-        every { components.core.store.state } returns BrowserState()
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns false
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
-
-        val initialState = createInitialSearchFragmentState(
-            activity,
-            components,
-            tabId = null,
-            pastedText = "pastedText",
-            searchAccessPoint = MetricsUtils.Source.ACTION,
-            isAndroidAutomotiveAvailable = false,
-        )
-        assertFalse(initialState.showStocksSuggestions)
-        assertFalse(initialState.showSportsSuggestions)
-        assertFalse(initialState.showFlightsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN suggestion cards is disabled WHEN the initial state is created THEN all suggestion cards are not displayed`() {
-        every { components.core.store.state } returns BrowserState()
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns false
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
-
-        val initialState = createInitialSearchFragmentState(
-            activity,
-            components,
-            tabId = null,
-            pastedText = "pastedText",
-            searchAccessPoint = MetricsUtils.Source.ACTION,
-            isAndroidAutomotiveAvailable = false,
-        )
-        assertFalse(initialState.showStocksSuggestions)
-        assertFalse(initialState.showSportsSuggestions)
-        assertFalse(initialState.showFlightsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN stock cards is disabled WHEN the initial state is created THEN the stock card is not displayed`() {
-        every { components.core.store.state } returns BrowserState()
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns false
-
-        val initialState = createInitialSearchFragmentState(
-            activity,
-            components,
-            tabId = null,
-            pastedText = "pastedText",
-            searchAccessPoint = MetricsUtils.Source.ACTION,
-            isAndroidAutomotiveAvailable = false,
-        )
-        assertFalse(initialState.showStocksSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sport cards is disabled WHEN the initial state is created THEN the sport card is not displayed`() {
-        every { components.core.store.state } returns BrowserState()
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns false
-
-        val initialState = createInitialSearchFragmentState(
-            activity,
-            components,
-            tabId = null,
-            pastedText = "pastedText",
-            searchAccessPoint = MetricsUtils.Source.ACTION,
-            isAndroidAutomotiveAvailable = false,
-        )
-        assertFalse(initialState.showSportsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN flight cards is disabled WHEN the initial state is created THEN the flight card is not displayed`() {
-        every { components.core.store.state } returns BrowserState()
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns false
-
-        val initialState = createInitialSearchFragmentState(
-            activity,
-            components,
-            tabId = null,
-            pastedText = "pastedText",
-            searchAccessPoint = MetricsUtils.Source.ACTION,
-            isAndroidAutomotiveAvailable = false,
-        )
-        assertFalse(initialState.showFlightsSuggestions)
     }
 
     @Test
@@ -508,326 +331,6 @@ class SearchFragmentStoreTest {
     }
 
     @Test
-    fun `GIVEN sponsored suggestions are enabled WHEN the default search engine is selected THEN sponsored suggestions are displayed`() = runTest {
-        val initialState = emptyDefaultState(showSponsoredSuggestions = false, showNonSponsoredSuggestions = false)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns false
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertTrue(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN non-sponsored suggestions are enabled WHEN the default search engine is selected THEN non-sponsored suggestions are displayed`() = runTest {
-        val initialState = emptyDefaultState(showSponsoredSuggestions = false, showNonSponsoredSuggestions = false)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns false
-        every { settings.showNonSponsoredSuggestions } returns true
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertTrue(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled and Firefox Suggest is enabled WHEN the default search engine is selected THEN both are displayed`() = runTest {
-        val initialState = emptyDefaultState(showSponsoredSuggestions = false, showNonSponsoredSuggestions = false)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertTrue(store.state.showSponsoredSuggestions)
-        assertTrue(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled and Firefox Suggest is disabled WHEN the default search engine is selected THEN neither are displayed`() = runTest {
-        val initialState = emptyDefaultState(showSponsoredSuggestions = true, showNonSponsoredSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns false
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are disabled WHEN the default search engine is selected THEN neither are displayed`() = runTest {
-        val initialState = emptyDefaultState(showSponsoredSuggestions = true, showNonSponsoredSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns false
-        every { settings.showNonSponsoredSuggestions } returns false
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled WHEN a shortcut is selected THEN neither are displayed`() = runTest {
-        val initialState =
-            emptyDefaultState(showSponsoredSuggestions = true, showNonSponsoredSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { searchEngine.isGeneral } returns true
-
-        store.dispatch(
-            SearchFragmentAction.SearchShortcutEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled WHEN the history engine is selected THEN neither are displayed`() = runTest {
-        val initialState =
-            emptyDefaultState(showSponsoredSuggestions = true, showNonSponsoredSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-
-        store.dispatch(SearchFragmentAction.SearchHistoryEngineSelected(searchEngine))
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled WHEN the bookmarks engine is selected THEN neither are displayed`() = runTest {
-        val initialState =
-            emptyDefaultState(showSponsoredSuggestions = true, showNonSponsoredSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-
-        store.dispatch(SearchFragmentAction.SearchBookmarksEngineSelected(searchEngine))
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sponsored and non-sponsored suggestions are enabled WHEN the tabs engine is selected THEN neither are displayed`() = runTest {
-        val initialState =
-            emptyDefaultState(showSponsoredSuggestions = true, showNonSponsoredSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-
-        store.dispatch(SearchFragmentAction.SearchTabsEngineSelected(searchEngine))
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-    }
-
-    @Test
-    fun `GIVEN non-sponsored suggestion is disabled WHEN the default search engine is selected THEN all suggestion cards are not displayed`() = runTest {
-        val initialState = emptyDefaultState(showStocksSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns false
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN search optimization is disabled WHEN the default search engine is selected THEN all suggestion cards are not displayed`() = runTest {
-        val initialState = emptyDefaultState(showStocksSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns false
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN suggestion cards is disabled WHEN the default search engine is selected THEN all suggestion cards are not displayed`() = runTest {
-        val initialState = emptyDefaultState(showStocksSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns false
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN stock cards is disabled WHEN the default search engine is selected THEN stock suggestions are not displayed`() = runTest {
-        val initialState = emptyDefaultState(showStocksSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns false
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showStocksSuggestions)
-    }
-
-    @Test
-    fun `GIVEN sport cards is disabled WHEN the default search engine is selected THEN sport suggestions are not displayed`() = runTest {
-        val initialState = emptyDefaultState(showStocksSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns false
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showSportsSuggestions)
-    }
-
-    @Test
-    fun `GIVEN flight cards is disabled WHEN the default search engine is selected THEN flight suggestions are not displayed`() = runTest {
-        val initialState = emptyDefaultState(showStocksSuggestions = true)
-        val store = SearchFragmentStore(initialState)
-        every { settings.enableFxSuggest } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns false
-
-        store.dispatch(
-            SearchFragmentAction.SearchDefaultEngineSelected(
-                engine = searchEngine,
-                browsingMode = BrowsingMode.Normal,
-                settings = settings,
-            ),
-        )
-
-        assertNotSame(initialState, store.state)
-        assertFalse(store.state.showFlightsSuggestions)
-    }
-
-    @Test
     fun `GIVEN private browsing mode WHEN the search engine is the default one THEN search suggestions providers are updated`() = runTest {
         val initialState = emptyDefaultState(showHistorySuggestionsForCurrentEngine = false)
         val store = SearchFragmentStore(initialState)
@@ -839,14 +342,6 @@ class SearchFragmentStoreTest {
         every { settings.shouldShowSyncedTabsSuggestions } returns false
         every { settings.shouldShowSearchSuggestions } returns true
         every { settings.shouldShowSearchSuggestionsInPrivate } returns true
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
 
         store.dispatch(
             SearchFragmentAction.SearchDefaultEngineSelected(
@@ -867,11 +362,6 @@ class SearchFragmentStoreTest {
         assertFalse(store.state.showAllBookmarkSuggestions)
         assertFalse(store.state.showAllSyncedTabsSuggestions)
         assertTrue(store.state.showAllSessionSuggestions)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-        assertTrue(store.state.showStocksSuggestions)
-        assertTrue(store.state.showSportsSuggestions)
-        assertTrue(store.state.showFlightsSuggestions)
         verify { shouldShowSearchSuggestions(BrowsingMode.Private, settings) }
     }
 
@@ -887,14 +377,6 @@ class SearchFragmentStoreTest {
         every { settings.shouldShowSyncedTabsSuggestions } returns false
         every { settings.shouldShowSearchSuggestions } returns true
         every { settings.shouldShowSearchSuggestionsInPrivate } returns true
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
 
         store.dispatch(
             SearchFragmentAction.SearchDefaultEngineSelected(
@@ -915,11 +397,6 @@ class SearchFragmentStoreTest {
         assertFalse(store.state.showAllBookmarkSuggestions)
         assertFalse(store.state.showAllSyncedTabsSuggestions)
         assertTrue(store.state.showAllSessionSuggestions)
-        assertTrue(store.state.showSponsoredSuggestions)
-        assertTrue(store.state.showNonSponsoredSuggestions)
-        assertTrue(store.state.showStocksSuggestions)
-        assertTrue(store.state.showSportsSuggestions)
-        assertTrue(store.state.showFlightsSuggestions)
     }
 
     @Test
@@ -936,14 +413,6 @@ class SearchFragmentStoreTest {
         every { settings.shouldShowBookmarkSuggestions } returns true
         every { settings.shouldShowSyncedTabsSuggestions } returns true
         every { settings.shouldShowSearchSuggestions } returns true
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
 
         store.dispatch(
             SearchFragmentAction.SearchShortcutEngineSelected(
@@ -966,11 +435,6 @@ class SearchFragmentStoreTest {
         assertFalse(store.state.showAllSyncedTabsSuggestions)
         assertTrue(store.state.showSessionSuggestionsForCurrentEngine)
         assertFalse(store.state.showAllSessionSuggestions)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
 
         every { settings.shouldShowSearchSuggestions } returns false
         val generalEngine: SearchEngine = mockk {
@@ -997,11 +461,6 @@ class SearchFragmentStoreTest {
         assertFalse(store.state.showAllSyncedTabsSuggestions)
         assertFalse(store.state.showSessionSuggestionsForCurrentEngine)
         assertFalse(store.state.showAllSessionSuggestions)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
     }
 
     @Test
@@ -1015,16 +474,8 @@ class SearchFragmentStoreTest {
         every { settings.shouldShowHistorySuggestions } returns true
         every { settings.shouldShowBookmarkSuggestions } returns false
         every { settings.shouldShowSyncedTabsSuggestions } returns false
-        every { settings.enableFxSuggest } returns true
-        every { settings.showSponsoredSuggestions } returns true
-        every { settings.showNonSponsoredSuggestions } returns true
         every { settings.trendingSearchSuggestionsEnabled } returns true
         every { settings.shouldShowRecentSearchSuggestions } returns true
-        every { settings.isSearchOptimizationEnabled } returns true
-        every { settings.shouldShowSearchOptimizationCards } returns true
-        every { settings.shouldShowSearchOptimizationStockCard } returns true
-        every { settings.shouldShowSearchOptimizationSportCard } returns true
-        every { settings.shouldShowSearchOptimizationFlightCard } returns true
 
         store.dispatch(
             SearchFragmentAction.SearchShortcutEngineSelected(
@@ -1047,11 +498,6 @@ class SearchFragmentStoreTest {
         assertFalse(store.state.showAllSyncedTabsSuggestions)
         assertTrue(store.state.showSessionSuggestionsForCurrentEngine)
         assertFalse(store.state.showAllSessionSuggestions)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
         assertFalse(store.state.showTrendingSearches)
         assertTrue(store.state.showRecentSearches)
     }
@@ -1170,11 +616,6 @@ class SearchFragmentStoreTest {
         assertFalse(store.state.showAllBookmarkSuggestions)
         assertFalse(store.state.showAllSyncedTabsSuggestions)
         assertFalse(store.state.showAllSessionSuggestions)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
     }
 
     @Test
@@ -1194,11 +635,6 @@ class SearchFragmentStoreTest {
         assertTrue(store.state.showAllBookmarkSuggestions)
         assertFalse(store.state.showAllSyncedTabsSuggestions)
         assertFalse(store.state.showAllSessionSuggestions)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
     }
 
     @Test
@@ -1218,11 +654,6 @@ class SearchFragmentStoreTest {
         assertFalse(store.state.showAllBookmarkSuggestions)
         assertTrue(store.state.showAllSyncedTabsSuggestions)
         assertTrue(store.state.showAllSessionSuggestions)
-        assertFalse(store.state.showSponsoredSuggestions)
-        assertFalse(store.state.showNonSponsoredSuggestions)
-        assertFalse(store.state.showStocksSuggestions)
-        assertFalse(store.state.showSportsSuggestions)
-        assertFalse(store.state.showFlightsSuggestions)
     }
 
     @Test
@@ -1647,21 +1078,11 @@ class SearchFragmentStoreTest {
         searchEngineSource: SearchEngineSource = mockk(),
         defaultEngine: SearchEngine? = mockk(),
         showHistorySuggestionsForCurrentEngine: Boolean = true,
-        showSponsoredSuggestions: Boolean = true,
-        showNonSponsoredSuggestions: Boolean = true,
-        showStocksSuggestions: Boolean = true,
-        showSportsSuggestions: Boolean = true,
-        showFlightsSuggestions: Boolean = true,
     ): SearchFragmentState = EMPTY_SEARCH_FRAGMENT_STATE.copy(
         searchEngineSource = searchEngineSource,
         defaultEngine = defaultEngine,
         showSearchTermHistory = true,
         showHistorySuggestionsForCurrentEngine = showHistorySuggestionsForCurrentEngine,
-        showSponsoredSuggestions = showSponsoredSuggestions,
-        showNonSponsoredSuggestions = showNonSponsoredSuggestions,
-        showStocksSuggestions = showStocksSuggestions,
-        showSportsSuggestions = showSportsSuggestions,
-        showFlightsSuggestions = showFlightsSuggestions,
         showQrButton = true,
     )
 }

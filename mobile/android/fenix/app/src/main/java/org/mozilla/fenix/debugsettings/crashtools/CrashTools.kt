@@ -6,7 +6,6 @@ package org.mozilla.fenix.debugsettings.crashtools
 
 import android.content.Intent
 import android.os.Process
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,44 +15,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.FilledButton
 import org.mozilla.fenix.R
-import org.mozilla.fenix.components.components
 import org.mozilla.fenix.startupCrash.StartupCrashActivity
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
-import org.mozilla.fenix.utils.Settings
-
-private const val SECOND_IN_MILLISECOND = 1000L
 
 @Composable
-internal fun CrashTools(
-    settings: Settings = components.settings,
-) {
+internal fun CrashTools() {
     val appContext = LocalContext.current.applicationContext
-
-    var now = System.currentTimeMillis()
-    var genericDeferPeriod by remember { mutableLongStateOf(settings.crashReportDeferredUntil - now) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            genericDeferPeriod = settings.crashReportDeferredUntil - now
-            delay(SECOND_IN_MILLISECOND)
-        }
-    }
 
     Surface {
         Column(
@@ -61,21 +38,6 @@ internal fun CrashTools(
                 .padding(all = 16.dp)
                 .verticalScroll(state = rememberScrollState()),
         ) {
-            Text(
-                text = stringResource(
-                    R.string.crash_debug_deferral_timer,
-                    convertMillisToDHMS(maxOf(genericDeferPeriod, 0)),
-                ),
-                style = FirefoxTheme.typography.body2,
-            )
-            FilledButton(
-                text = stringResource(R.string.crash_debug_deferral_button),
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    settings.crashReportDeferredUntil = 0L
-                    genericDeferPeriod = 0L
-                },
-            )
             Text(
                 text = stringResource(R.string.crash_debug_crash_app_warning),
                 color = MaterialTheme.colorScheme.error,
@@ -108,16 +70,12 @@ internal fun CrashTools(
     }
 }
 
-internal fun convertMillisToDHMS(milliseconds: Long): String {
-    return DateUtils.formatElapsedTime(milliseconds / SECOND_IN_MILLISECOND)
-}
-
 @FlexibleWindowPreview
 @Composable
 private fun CrashToolsPreview(
     @PreviewParameter(PreviewThemeProvider::class) theme: Theme,
 ) {
     FirefoxTheme(theme) {
-        CrashTools(Settings(LocalContext.current))
+        CrashTools()
     }
 }

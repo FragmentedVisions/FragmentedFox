@@ -168,17 +168,15 @@ class DefaultQuickSettingsController(
         val permissions = sitePermissions
 
         sitePermissions = if (permissions == null) {
-            val tab = browserStore.state.findTabOrCustomTab(sessionId)
-            val origin = requireNotNull(tab?.content?.url?.getOrigin()) {
-                "An origin is required to change a autoplay settings from the door hanger"
-            }
+            val tab = browserStore.state.findTabOrCustomTab(sessionId) ?: return
+            val origin = tab.content.url.getOrigin() ?: return
             val sitePermissions =
                 autoplayValue.createSitePermissionsFromCustomRules(origin, settings)
             handleAutoplayAdd(sitePermissions, tab.content.private)
             sitePermissions
         } else {
             val newPermission = autoplayValue.updateSitePermissions(permissions)
-            handlePermissionsChange(autoplayValue.updateSitePermissions(newPermission))
+            handlePermissionsChange(newPermission)
             newPermission
         }
         quickSettingsStore.dispatch(
@@ -293,9 +291,7 @@ class DefaultQuickSettingsController(
      */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     fun handlePermissionsChange(updatedPermissions: SitePermissions) {
-        val tab = requireNotNull(browserStore.state.findTabOrCustomTab(sessionId)) {
-            "A session is required to update permission"
-        }
+        val tab = browserStore.state.findTabOrCustomTab(sessionId) ?: return
         ioScope.launch {
             permissionStorage.updateSitePermissions(updatedPermissions, tab.content.private)
             reload(sessionId)

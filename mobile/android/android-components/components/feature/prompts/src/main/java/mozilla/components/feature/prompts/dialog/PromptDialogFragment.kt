@@ -93,6 +93,7 @@ internal interface Prompter {
      * Invoked when the user is requesting to open a website from the dialog.
      *
      * @param url The url to be opened.
+     * @param sessionId Optional id of the session that requested the dialog.
      */
-    fun onOpenLink(url: String)
+    fun onOpenLink(url: String, sessionId: String? = null)
 }

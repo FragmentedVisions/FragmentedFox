@@ -44,7 +44,7 @@ class IconMessageKtTest {
     }
 
     @Test
-    fun `GIVEN resource types are from tippy top and merino manifest WHEN resources are serialized THEN tippy top and merino manifest resource types are not serialized`() {
+    fun `GIVEN a resource type is from tippy top WHEN resources are serialized THEN the tippy top resource type is not serialized`() {
         val resources = listOf(
             IconRequest.Resource(
                 url = "https://www.mozilla.org/icon64.png",
@@ -53,10 +53,6 @@ class IconMessageKtTest {
             IconRequest.Resource(
                 url = "https://tippytop.example/icon.png",
                 type = IconRequest.Resource.Type.TIPPY_TOP,
-            ),
-            IconRequest.Resource(
-                url = "https://merino.example/icon.png",
-                type = IconRequest.Resource.Type.MERINO_MANIFEST,
             ),
         )
 

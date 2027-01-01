@@ -26,10 +26,22 @@ class RemoteSettingsService(
     channel: String = "release",
     isLargeScreenSize: Boolean = false,
 ) {
+    private val appContext: RemoteSettingsContext by lazy {
+        generateAppContext(context, channel, isLargeScreenSize)
+    }
+
     val remoteSettingsService: RemoteSettingsService by lazy {
-        val appContext = generateAppContext(context, channel, isLargeScreenSize)
         val databasePath = context.getDir("remote-settings", Context.MODE_PRIVATE).absolutePath
         RemoteSettingsService(databasePath, RemoteSettingsConfig(server = server, appContext = appContext))
+    }
+
+    /**
+     * Updates the remote settings server while preserving the service's [RemoteSettingsContext].
+     */
+    fun updateServer(server: RemoteSettingsServer) {
+        remoteSettingsService.updateConfig(
+            RemoteSettingsConfig(server = server, appContext = appContext),
+        )
     }
 }
 

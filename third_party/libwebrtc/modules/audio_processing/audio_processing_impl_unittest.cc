@@ -24,17 +24,15 @@
 #include "api/audio/audio_processing.h"
 #include "api/audio/builtin_audio_processing_builder.h"
 #include "api/audio/echo_control.h"
-#include "api/audio/neural_residual_echo_estimator.h"
 #include "api/environment/environment.h"
+#include "api/environment/environment_factory.h"
 #include "api/make_ref_counted.h"
 #include "api/ref_count.h"
 #include "api/scoped_refptr.h"
-#include "modules/audio_processing/aec3/neural_residual_echo_estimator/neural_residual_echo_estimator_test_helper.h"
 #include "modules/audio_processing/test/echo_canceller_test_tools.h"
 #include "modules/audio_processing/test/echo_control_mock.h"
 #include "modules/audio_processing/test/test_utils.h"
 #include "rtc_base/random.h"
-#include "test/create_test_environment.h"
 #include "test/gmock.h"
 #include "test/gtest.h"
 
@@ -46,7 +44,7 @@ using ::testing::NotNull;
 
 class MockInitialize : public AudioProcessingImpl {
  public:
-  MockInitialize() : AudioProcessingImpl(CreateTestEnvironment()) {}
+  MockInitialize() : AudioProcessingImpl(CreateEnvironment()) {}
 
   MOCK_METHOD(void, InitializeLocked, (), (override));
   void RealInitializeLocked() {
@@ -209,7 +207,7 @@ TEST(AudioProcessingImplTest, AudioParameterChangeTriggersInit) {
 
 TEST(AudioProcessingImplTest, UpdateCapturePreGainRuntimeSetting) {
   scoped_refptr<AudioProcessing> apm =
-      BuiltinAudioProcessingBuilder().Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder().Build(CreateEnvironment());
   AudioProcessing::Config apm_config;
   apm_config.pre_amplifier.enabled = true;
   apm_config.pre_amplifier.fixed_gain_factor = 1.f;
@@ -242,7 +240,7 @@ TEST(AudioProcessingImplTest, UpdateCapturePreGainRuntimeSetting) {
 TEST(AudioProcessingImplTest,
      LevelAdjustmentUpdateCapturePreGainRuntimeSetting) {
   scoped_refptr<AudioProcessing> apm =
-      BuiltinAudioProcessingBuilder().Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder().Build(CreateEnvironment());
   AudioProcessing::Config apm_config;
   apm_config.capture_level_adjustment.enabled = true;
   apm_config.capture_level_adjustment.pre_gain_factor = 1.f;
@@ -275,7 +273,7 @@ TEST(AudioProcessingImplTest,
 TEST(AudioProcessingImplTest,
      LevelAdjustmentUpdateCapturePostGainRuntimeSetting) {
   scoped_refptr<AudioProcessing> apm =
-      BuiltinAudioProcessingBuilder().Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder().Build(CreateEnvironment());
   AudioProcessing::Config apm_config;
   apm_config.capture_level_adjustment.enabled = true;
   apm_config.capture_level_adjustment.post_gain_factor = 1.f;
@@ -315,7 +313,7 @@ TEST(AudioProcessingImplTest, EchoControllerObservesSetCaptureUsageChange) {
   scoped_refptr<AudioProcessing> apm =
       BuiltinAudioProcessingBuilder()
           .SetEchoControlFactory(std::move(echo_control_factory))
-          .Build(CreateTestEnvironment());
+          .Build(CreateEnvironment());
 
   constexpr int16_t kAudioLevel = 10000;
   constexpr int kSampleRateHz = 48000;
@@ -397,7 +395,7 @@ TEST(AudioProcessingImplTest,
   scoped_refptr<AudioProcessing> apm =
       BuiltinAudioProcessingBuilder()
           .SetEchoControlFactory(std::move(echo_control_factory))
-          .Build(CreateTestEnvironment());
+          .Build(CreateEnvironment());
   // Disable AGC.
   AudioProcessing::Config apm_config;
   apm_config.gain_controller1.enabled = false;
@@ -440,7 +438,7 @@ TEST(AudioProcessingImplTest,
   scoped_refptr<AudioProcessing> apm =
       BuiltinAudioProcessingBuilder()
           .SetEchoControlFactory(std::move(echo_control_factory))
-          .Build(CreateTestEnvironment());
+          .Build(CreateEnvironment());
   // Disable AGC.
   AudioProcessing::Config apm_config;
   apm_config.gain_controller1.enabled = false;
@@ -483,7 +481,7 @@ TEST(AudioProcessingImplTest,
   scoped_refptr<AudioProcessing> apm =
       BuiltinAudioProcessingBuilder()
           .SetEchoControlFactory(std::move(echo_control_factory))
-          .Build(CreateTestEnvironment());
+          .Build(CreateEnvironment());
   AudioProcessing::Config apm_config;
   // Enable AGC1.
   apm_config.gain_controller1.enabled = true;
@@ -538,7 +536,7 @@ TEST(AudioProcessingImplTest, EchoControllerObservesPlayoutVolumeChange) {
   scoped_refptr<AudioProcessing> apm =
       BuiltinAudioProcessingBuilder()
           .SetEchoControlFactory(std::move(echo_control_factory))
-          .Build(CreateTestEnvironment());
+          .Build(CreateEnvironment());
   // Disable AGC.
   AudioProcessing::Config apm_config;
   apm_config.gain_controller1.enabled = false;
@@ -596,7 +594,7 @@ TEST(AudioProcessingImplTest, RenderPreProcessorBeforeEchoDetector) {
       BuiltinAudioProcessingBuilder()
           .SetEchoDetector(test_echo_detector)
           .SetRenderPreProcessing(std::move(test_render_pre_processor))
-          .Build(CreateTestEnvironment());
+          .Build(CreateEnvironment());
   AudioProcessing::Config apm_config;
   apm_config.pre_amplifier.enabled = true;
   apm->ApplyConfig(apm_config);
@@ -642,68 +640,6 @@ TEST(AudioProcessingImplTest, RenderPreProcessorBeforeEchoDetector) {
             test_echo_detector->last_render_audio_first_sample());
 }
 
-TEST(AudioProcessingImplTest, NeuralResidualEchoEstimatorInjection) {
-  std::unique_ptr<NeuralResidualEchoEstimatorTestHelper> ree_helper =
-      CreateNeuralResidualEchoEstimatorTestHelper();
-  std::unique_ptr<NeuralResidualEchoEstimator> ree_estimator =
-      ree_helper->GetNeuralResidualEchoEstimator();
-  ASSERT_NE(ree_estimator, nullptr);
-  scoped_refptr<AudioProcessing> apm =
-      BuiltinAudioProcessingBuilder()
-          .SetNeuralResidualEchoEstimator(std::move(ree_estimator))
-          .Build(CreateTestEnvironment());
-  ASSERT_NE(apm, nullptr);
-  AudioProcessing::Config apm_config;
-  apm_config.echo_canceller.enabled = true;
-  apm->ApplyConfig(apm_config);
-  constexpr int kSampleRateHz = 16000;
-  constexpr size_t kNumChannels = 2;
-  const ProcessingConfig processing_config = {{
-      {kSampleRateHz, kNumChannels},
-      {kSampleRateHz, kNumChannels},
-      {kSampleRateHz, kNumChannels},
-      {kSampleRateHz, kNumChannels},
-  }};
-  apm->Initialize(processing_config);
-
-  constexpr size_t kFrameSize = kSampleRateHz / 100;
-  std::array<std::array<float, kFrameSize>, kNumChannels> render_buffer;
-  std::array<std::array<float, kFrameSize>, kNumChannels> capture_buffer;
-  float* render_channel_pointers[] = {render_buffer[0].data(),
-                                      render_buffer[1].data()};
-  float* capture_channel_pointers[] = {capture_buffer[0].data(),
-                                       capture_buffer[1].data()};
-  StreamConfig stream_config(kSampleRateHz, kNumChannels);
-  Random random_generator(2341U);
-  constexpr size_t kRenderDelaySamples = kSampleRateHz * 10 / 1000;  // 10 ms
-  DelayBuffer<float> render_delay_buffer(kRenderDelaySamples);
-  constexpr size_t kCaptureDelaySamples = kSampleRateHz * 100 / 1000;  // 100 ms
-  DelayBuffer<float> capture_delay_buffer(kCaptureDelaySamples);
-  constexpr int kFramesToProcess = 250;
-  for (int i = 0; i < kFramesToProcess; ++i) {
-    RandomizeSampleVector(&random_generator, render_buffer[0]);
-    render_delay_buffer.Delay(render_buffer[0], render_buffer[1]);
-    std::array<float, kFrameSize> sum_render;
-    for (size_t sample_idx = 0; sample_idx < kFrameSize; ++sample_idx) {
-      sum_render[sample_idx] =
-          render_buffer[0][sample_idx] + render_buffer[1][sample_idx];
-    }
-    std::array<float, kFrameSize> delayed_sum_render;
-    capture_delay_buffer.Delay(sum_render, delayed_sum_render);
-    for (size_t sample_idx = 0; sample_idx < kFrameSize; ++sample_idx) {
-      float val = delayed_sum_render[sample_idx] * 0.1f;
-      capture_buffer[0][sample_idx] = val;
-      capture_buffer[1][sample_idx] = val;
-    }
-    ASSERT_EQ(apm->ProcessReverseStream(render_channel_pointers, stream_config,
-                                        stream_config, render_channel_pointers),
-              AudioProcessing::Error::kNoError);
-    ASSERT_EQ(apm->ProcessStream(capture_channel_pointers, stream_config,
-                                 stream_config, capture_channel_pointers),
-              AudioProcessing::Error::kNoError);
-  }
-}
-
 class StartupInputVolumeParameterizedTest
     : public ::testing::TestWithParam<int> {};
 
@@ -714,8 +650,7 @@ TEST_P(StartupInputVolumeParameterizedTest,
   AudioProcessing::Config config;
   config.gain_controller1.enabled = false;
   config.gain_controller2.enabled = false;
-  auto apm =
-      BuiltinAudioProcessingBuilder(config).Build(CreateTestEnvironment());
+  auto apm = BuiltinAudioProcessingBuilder(config).Build(CreateEnvironment());
 
   int startup_volume = GetParam();
   int recommended_volume = ProcessInputVolume(
@@ -734,8 +669,7 @@ TEST(AudioProcessingImplTest,
   AudioProcessing::Config config;
   config.gain_controller1.enabled = false;
   config.gain_controller2.enabled = false;
-  auto apm =
-      BuiltinAudioProcessingBuilder(config).Build(CreateTestEnvironment());
+  auto apm = BuiltinAudioProcessingBuilder(config).Build(CreateEnvironment());
 
   Random rand_gen(42);
   for (int i = 0; i < 32; ++i) {
@@ -781,7 +715,7 @@ TEST_P(ApmInputVolumeControllerParametrizedTest,
        EnforceMinInputVolumeAtStartupWithZeroVolume) {
   const StreamConfig stream_config(sample_rate_hz(), num_channels());
   auto apm =
-      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateEnvironment());
 
   apm->set_stream_analog_level(0);
   apm->ProcessStream(channel_pointers(), stream_config, stream_config,
@@ -793,7 +727,7 @@ TEST_P(ApmInputVolumeControllerParametrizedTest,
        EnforceMinInputVolumeAtStartupWithNonZeroVolume) {
   const StreamConfig stream_config(sample_rate_hz(), num_channels());
   auto apm =
-      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateEnvironment());
 
   constexpr int kStartupVolume = 3;
   apm->set_stream_analog_level(kStartupVolume);
@@ -812,7 +746,7 @@ TEST_P(ApmInputVolumeControllerParametrizedTest,
   }
   const StreamConfig stream_config(sample_rate_hz(), num_channels());
   auto apm =
-      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateEnvironment());
 
   apm->set_stream_analog_level(20);
   apm->ProcessStream(channel_pointers(), stream_config, stream_config,
@@ -828,7 +762,7 @@ TEST_P(ApmInputVolumeControllerParametrizedTest,
        DoNotEnforceMinInputVolumeAtStartupWithHighVolume) {
   const StreamConfig stream_config(sample_rate_hz(), num_channels());
   auto apm =
-      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateEnvironment());
 
   constexpr int kStartupVolume = 200;
   apm->set_stream_analog_level(kStartupVolume);
@@ -841,7 +775,7 @@ TEST_P(ApmInputVolumeControllerParametrizedTest,
        DoNotEnforceMinInputVolumeAfterManualVolumeAdjustmentToZero) {
   const StreamConfig stream_config(sample_rate_hz(), num_channels());
   auto apm =
-      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder(GetConfig()).Build(CreateEnvironment());
 
   apm->set_stream_analog_level(100);
   apm->ProcessStream(channel_pointers(), stream_config, stream_config,
@@ -882,7 +816,7 @@ TEST(AudioProcessingImplTest,
   auto apm = BuiltinAudioProcessingBuilder(
                  {.capture_level_adjustment = {.enabled = false},
                   .gain_controller1 = {.enabled = false}})
-                 .Build(CreateTestEnvironment());
+                 .Build(CreateEnvironment());
 
   constexpr int kOneFrame = 1;
   EXPECT_EQ(ProcessInputVolume(*apm, kOneFrame, /*initial_volume=*/123), 123);
@@ -902,7 +836,7 @@ TEST(AudioProcessingImplTest,
                                                    .enabled = true,
                                                    .initial_level = 255}},
                   .gain_controller1 = {.enabled = false}})
-                 .Build(CreateTestEnvironment());
+                 .Build(CreateEnvironment());
 
   constexpr int kOneFrame = 1;
   EXPECT_EQ(ProcessInputVolume(*apm, kOneFrame, /*initial_volume=*/123), 123);
@@ -925,7 +859,7 @@ TEST(AudioProcessingImplTest,
                                        .analog_gain_controller{
                                            .enabled = true,
                                        }}})
-                 .Build(CreateTestEnvironment());
+                 .Build(CreateEnvironment());
 
   constexpr int kOneFrame = 1;
   EXPECT_EQ(ProcessInputVolume(*apm, kOneFrame, /*initial_volume=*/123), 123);
@@ -938,7 +872,7 @@ class Agc2ParametrizedTest
 
 TEST_P(Agc2ParametrizedTest, ProcessSucceedsWhenOneAgcEnabled) {
   auto apm =
-      BuiltinAudioProcessingBuilder(GetParam()).Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder(GetParam()).Build(CreateEnvironment());
   constexpr int kSampleRateHz = 48000;
   constexpr int kNumChannels = 1;
   std::array<float, kSampleRateHz / 100> buffer;
@@ -960,7 +894,7 @@ TEST_P(Agc2ParametrizedTest, ProcessSucceedsWhenOneAgcEnabled) {
 
 TEST_P(Agc2ParametrizedTest,
        BitExactWithAndWithoutTransientSuppressionEnabledInConfig) {
-  const Environment env = CreateTestEnvironment();
+  const Environment env = CreateEnvironment();
   // Enable transient suppression in the config (expect no effect).
   auto config = GetParam();
   config.transient_suppression.enabled = true;
@@ -1047,7 +981,7 @@ TEST(AudioProcessingImplTest, DoesNotFailProcessReverseStreamAfterApplyConfig) {
   StreamConfig stream_config(kSampleRateHz, kNumChannels);
 
   scoped_refptr<AudioProcessing> apm =
-      BuiltinAudioProcessingBuilder().Build(CreateTestEnvironment());
+      BuiltinAudioProcessingBuilder().Build(CreateEnvironment());
   apm->Initialize({{
       StreamConfig(16000, /*num_channels=*/1),
       StreamConfig(16000, /*num_channels=*/1),

@@ -293,6 +293,16 @@ class ManifestStorageTest {
         assertEquals("https://pwa.example.com/dashboard", result)
     }
 
+    @Test
+    fun `getManifestCache returns cached manifest without removing it`() {
+        val storage = ManifestStorage(testContext)
+
+        storage.setManifestCache(firefoxManifest.startUrl, firefoxManifest)
+
+        assertEquals(firefoxManifest, storage.getManifestCache(firefoxManifest.startUrl))
+        assertEquals(firefoxManifest, storage.getManifestCache(firefoxManifest.startUrl))
+    }
+
     private fun mockDatabase(storage: ManifestStorage): ManifestDao = mock<ManifestDao>().also {
         storage.manifestDao = lazy { it }
     }

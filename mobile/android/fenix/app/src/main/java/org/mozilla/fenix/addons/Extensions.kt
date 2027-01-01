@@ -54,7 +54,8 @@ private fun resolveLearnMoreUrl(
 ): String? {
     return when (link) {
         AddonsManagerAdapterDelegate.LearnMoreLinks.BLOCKLISTED_ADDON ->
-            "${BuildConfig.AMO_BASE_URL}/android/blocked-addon/${addon.id}/${addon.version}/"
+            "${BuildConfig.AMO_BASE_URL}/android/blocked-addon/" +
+                "${android.net.Uri.encode(addon.id)}/${android.net.Uri.encode(addon.version)}/"
         AddonsManagerAdapterDelegate.LearnMoreLinks.ADDON_NOT_CORRECTLY_SIGNED ->
             SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.UNSIGNED_ADDONS)
     }

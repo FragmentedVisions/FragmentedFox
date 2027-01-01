@@ -9,6 +9,7 @@ import mozilla.components.browser.state.action.DownloadAction
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.support.utils.DownloadFileUtils
+import java.io.File
 
 /**
  * Contains use cases related to the downloads feature.
@@ -51,7 +52,7 @@ class DownloadsUseCases(
             store.dispatch(ContentAction.CancelDownloadAction(tabId, download.id))
             filePath ?: return
             downloadFileUtils.openFile(
-                fileName = download.fileName,
+                fileName = File(filePath).name.ifBlank { download.fileName },
                 directoryPath = download.directoryPath,
                 contentType = download.contentType,
             )

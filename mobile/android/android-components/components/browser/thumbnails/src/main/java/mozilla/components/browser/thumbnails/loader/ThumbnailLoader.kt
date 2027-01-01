@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import mozilla.components.browser.thumbnails.R
 import mozilla.components.browser.thumbnails.storage.ThumbnailStorage
@@ -28,7 +29,7 @@ class ThumbnailLoader(
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : ImageLoader {
 
-    private val scope = CoroutineScope(mainDispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
 
     override fun loadIntoView(
         view: ImageView,
@@ -62,16 +63,25 @@ class ThumbnailLoader(
 
         try {
             val thumbnail = deferredThumbnail.await()
-            if (thumbnail != null) {
-                view.get()?.setImageBitmap(thumbnail)
-            } else {
-                view.get()?.setImageDrawable(placeholder)
+            val targetView = view.get()
+            if (targetView?.getTag(R.id.mozac_browser_thumbnails_tag_job) === deferredThumbnail) {
+                if (thumbnail != null) {
+                    targetView.setImageBitmap(thumbnail)
+                } else {
+                    targetView.setImageDrawable(placeholder)
+                }
             }
         } catch (e: CancellationException) {
-            view.get()?.setImageDrawable(error)
+            val targetView = view.get()
+            if (targetView?.getTag(R.id.mozac_browser_thumbnails_tag_job) === deferredThumbnail) {
+                targetView.setImageDrawable(error)
+            }
         } finally {
-            view.get()?.removeOnAttachStateChangeListener(onAttachStateChangeListener)
-            view.get()?.setTag(R.id.mozac_browser_thumbnails_tag_job, null)
+            val targetView = view.get()
+            targetView?.removeOnAttachStateChangeListener(onAttachStateChangeListener)
+            if (targetView?.getTag(R.id.mozac_browser_thumbnails_tag_job) === deferredThumbnail) {
+                targetView.setTag(R.id.mozac_browser_thumbnails_tag_job, null)
+            }
         }
     }
 }

@@ -162,6 +162,7 @@ class PermissionsDialogFragment
 
     private var initialDelayElapsed = false
     private var userScriptsPermissionOptInMissing = true
+    private var handled = false
     private val shouldEnablePositiveButton: Boolean get() = initialDelayElapsed && !userScriptsPermissionOptInMissing
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -190,7 +191,15 @@ class PermissionsDialogFragment
 
     override fun onCancel(dialog: DialogInterface) {
         super.onCancel(dialog)
-        onNegativeButtonClicked?.invoke()
+        if (!handled) {
+            handled = true
+            onNegativeButtonClicked?.invoke()
+        }
+    }
+
+    override fun show(manager: androidx.fragment.app.FragmentManager, tag: String?) {
+        if (manager.isDestroyed) return
+        manager.beginTransaction().add(this, tag).commitAllowingStateLoss()
     }
 
     private fun Dialog.setContainerView(rootView: View) {
@@ -311,17 +320,18 @@ class PermissionsDialogFragment
         if (dataCollectionPermissions.contains(TECHNICAL_AND_INTERACTION_PERM) && !forOptionalPermissions) {
             optionalsSettingsTitle.isVisible = true
             technicalAndInteraction.isVisible = true
-            // This is an opt-out setting.
-            technicalAndInteraction.isChecked = true
+            technicalAndInteraction.isChecked = false
         }
 
         positiveButton.setOnClickListener {
+            if (handled) return@setOnClickListener
+            handled = true
             onPositiveButtonClicked?.invoke(
                 addon,
                 allowedInPrivateBrowsing.isChecked,
                 technicalAndInteraction.isChecked,
             )
-            dismiss()
+            dismissAllowingStateLoss()
         }
 
         // "userScripts" permission requires double-confirmation.
@@ -344,8 +354,10 @@ class PermissionsDialogFragment
         }
 
         negativeButton.setOnClickListener {
+            if (handled) return@setOnClickListener
+            handled = true
             onNegativeButtonClicked?.invoke()
-            dismiss()
+            dismissAllowingStateLoss()
         }
 
         if (learnMoreLinkTextColor != DEFAULT_VALUE) {
@@ -397,7 +409,11 @@ class PermissionsDialogFragment
             throwable,
         )
 
-        this.dismiss()
+        if (!handled) {
+            handled = true
+            onNegativeButtonClicked?.invoke()
+        }
+        this.dismissAllowingStateLoss()
     }
 
     @VisibleForTesting
@@ -517,7 +533,7 @@ class PermissionsDialogFragment
             val color = ContextCompat.getColor(requireContext(), textColor)
             button.setTextColor(color)
         }
-        if (positiveButtonRadius != DEFAULT_VALUE.toFloat()) {
+        if (positiveButtonRadius != DEFAULT_VALUE.toFloat() && backgroundColor != DEFAULT_VALUE) {
             val shape = GradientDrawable()
             shape.shape = GradientDrawable.RECTANGLE
             shape.setColor(

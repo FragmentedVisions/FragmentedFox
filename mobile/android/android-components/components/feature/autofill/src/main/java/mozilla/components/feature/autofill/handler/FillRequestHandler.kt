@@ -58,6 +58,10 @@ internal class FillRequestHandler(
         forceUnlock: Boolean = false,
         maxSuggestionCount: Int = MAX_LOGINS,
     ): FillResponseBuilder {
+        if (!configuration.lock.keepUnlocked() && !forceUnlock) {
+            return AuthFillResponseBuilder(parsedStructure, maxSuggestionCount)
+        }
+
         val lookupDomain = parsedStructure.getLookupDomain(configuration.publicSuffixList)
         val needsConfirmation = !configuration.verifier.hasCredentialRelationship(
             context,
@@ -69,12 +73,8 @@ internal class FillRequestHandler(
             .getByBaseDomain(lookupDomain)
             .take(min(MAX_LOGINS, maxSuggestionCount))
 
-        return if (!configuration.lock.keepUnlocked() && !forceUnlock) {
-            AuthFillResponseBuilder(parsedStructure, maxSuggestionCount)
-        } else {
-            emitAutofillRequestFact(hasLogins = logins.isNotEmpty(), needsConfirmation)
-            LoginFillResponseBuilder(parsedStructure, logins, needsConfirmation)
-        }
+        emitAutofillRequestFact(hasLogins = logins.isNotEmpty(), needsConfirmation)
+        return LoginFillResponseBuilder(parsedStructure, logins, needsConfirmation)
     }
 
     /**

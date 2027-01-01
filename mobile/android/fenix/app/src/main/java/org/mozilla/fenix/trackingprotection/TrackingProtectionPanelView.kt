@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.trackingprotection
 
+import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.View
@@ -187,10 +188,11 @@ class TrackingProtectionPanelView(
 
     private fun createTrackerItem(tracker: TrackerLog, isUnblockedSection: Boolean): String {
         val space = if (isUnblockedSection) "&nbsp;&nbsp;" else ""
+        val escapedHost = TextUtils.htmlEncode(tracker.url.tryGetHostFromUrl())
         return if (tracker.unBlockedBySmartBlock) {
-            "<b>*${tracker.url.tryGetHostFromUrl()}</b>"
+            "<b>*$escapedHost</b>"
         } else {
-            "$space${tracker.url.tryGetHostFromUrl()}"
+            "$space$escapedHost"
         }
     }
 
@@ -276,7 +278,7 @@ class TrackingProtectionPanelView(
         return when (mode) {
             is ProtectionsState.Mode.Details -> {
                 mode = ProtectionsState.Mode.Normal
-                interactor.onBackPressed()
+                interactor.onExitDetailMode()
                 true
             }
             else -> false

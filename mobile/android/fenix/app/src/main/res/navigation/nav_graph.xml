@@ -40,30 +40,6 @@
         app:popUpToInclusive="true" />
 
     <action
-        android:id="@+id/action_global_wallpaper_onboarding_dialog"
-        app:destination="@id/wallpaperOnboardingDialogFragment"
-        app:popUpTo="@id/homeFragment" />
-
-    <action
-        android:id="@+id/action_global_microsurvey_dialog"
-        app:destination="@id/microsurveyDialogFragment" />
-
-    <action
-        android:id="@+id/action_global_terms_of_use_dialog"
-        app:destination="@+id/termsOfUseDialogFragment"
-        app:launchSingleTop="true" />
-
-    <action
-      android:id="@+id/action_global_ip_protection_dialog"
-      app:destination="@+id/ipProtectionOnboardingDialogFragment"
-      app:launchSingleTop="true" />
-
-    <action
-      android:id="@+id/action_global_ip_protection_unavailable_dialog"
-      app:destination="@+id/ipProtectionUnavailableDialogFragment"
-      app:launchSingleTop="true" />
-
-    <action
         android:id="@+id/action_global_recently_closed"
         app:destination="@id/recentlyClosedFragment" />
 
@@ -72,18 +48,11 @@
         app:destination="@id/historyMetadataGroupFragment" />
 
     <action
-        android:id="@+id/action_global_wallpaperSettingsFragment"
-        app:destination="@id/wallpaperSettingsFragment" />
-
-    <action
         android:id="@+id/action_global_shareFragment"
         app:destination="@id/shareFragment" />
     <action
         android:id="@+id/action_global_turn_on_sync"
         app:destination="@id/turnOnSyncFragment" />
-    <action
-        android:id="@+id/action_global_customizationFragment"
-        app:destination="@id/customizationFragment" />
     <action
         android:id="@+id/action_global_searchEngineFragment"
         app:destination="@id/search_engine_graph" />
@@ -106,9 +75,6 @@
         android:id="@+id/action_global_appIconSelectionFragment"
         app:destination="@id/appIconSelectionFragment" />
     <action
-        android:id="@+id/action_global_homeSettingsFragment"
-        app:destination="@id/homeSettingsFragment" />
-    <action
         android:id="@+id/action_global_privateBrowsingFragment"
         app:destination="@id/privateBrowsingFragment" />
     <action
@@ -120,16 +86,10 @@
     <action
         android:id="@+id/action_global_crashListFragment"
         app:destination="@id/crashListFragment" />
-    <action
-        android:id="@+id/action_global_gleanDebugToolsFragment"
-        app:destination="@id/gleanDebugToolsFragment" />
 
     <action
         android:id="@+id/action_global_downloadsFragment"
         app:destination="@id/downloadsFragment" />
-    <action
-      android:id="@+id/action_global_IpProtectionFragment"
-      app:destination="@id/ipProtectionFragment" />
     <action
         android:id="@+id/action_global_accountProblemFragment"
         app:destination="@id/accountProblemFragment" />
@@ -146,10 +106,6 @@
         android:id="@+id/action_global_addonsManagementFragment"
         app:destination="@id/addons_management_graph" />
     <action
-        android:id="@+id/action_global_LinkSharingFragment"
-        app:destination="@id/linkSharingFragment"
-        app:popUpToInclusive="true"/>
-    <action
         android:id="@+id/action_loginsListFragment"
         app:destination="@id/savedLogins"
         app:enterAnim="@anim/slide_in_right"
@@ -160,9 +116,6 @@
     <action
         android:id="@+id/action_global_trackingProtectionFragment"
         app:destination="@id/trackingProtectionFragment" />
-    <action
-        android:id="@+id/action_global_trackingProtectionExceptionsFragment"
-        app:destination="@id/trackingProtectionExceptionsFragment" />
     <action
         android:id="@+id/action_global_accountSettingsFragment"
         app:destination="@id/accountSettingsFragment"
@@ -209,15 +162,8 @@
         app:popUpToInclusive="true"
         app:destination="@+id/unlockPrivateTabsFragment"/>
     <action
-        android:id="@+id/action_global_customReviewPromptDialogFragment"
-        app:destination="@id/customReviewPromptDialogFragment" />
-    <action
         android:id="@+id/action_global_to_installedAddonDetailsFragment"
         app:destination="@id/installedAddonDetailsFragment" />
-    <action
-        android:id="@+id/action_global_to_downloadAddonDialogFragment"
-        app:destination="@id/downloadAddonDialogFragment" />
-
     <action
         android:id="@+id/action_global_aiControlsFragment"
         app:destination="@+id/aiControlsFragment"/>
@@ -289,18 +235,8 @@
             android:defaultValue="false"
             app:argType="boolean" />
         <action
-            android:id="@+id/action_homeFragment_to_loginsListFragment"
-            app:destination="@id/savedLogins"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
             android:id="@+id/action_homeFragment_to_shortcutsFragment"
             app:destination="@id/shortcutsFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_storiesFragment"
-            app:destination="@id/storiesFragment" />
         <action
             android:id="@+id/action_homeFragment_to_global_protections_dashboard"
             app:destination="@id/global_protections_dashboard" />
@@ -315,65 +251,6 @@
             app:popUpTo="@id/shortcutsFragment"
             app:popUpToInclusive="true" />
     </fragment>
-
-    <fragment
-        android:id="@+id/storiesFragment"
-        android:name="org.mozilla.fenix.home.pocket.StoriesFragment" />
-
-    <dialog
-        android:id="@+id/researchSurfaceDialogFragment"
-        android:name="org.mozilla.fenix.experiments.ResearchSurfaceDialogFragment" >
-        <argument
-            android:name="KEY_MESSAGE_TEXT"
-            app:nullable="true"
-            app:argType="string" />
-        <argument
-            android:name="KEY_ACCEPT_BUTTON_TEXT"
-            app:nullable="true"
-            app:argType="string" />
-        <argument
-            android:name="KEY_DISMISS_BUTTON_TEXT"
-            app:nullable="true"
-            app:argType="string" />
-    </dialog>
-
-    <dialog
-        android:id="@+id/wallpaperOnboardingDialogFragment"
-        android:name="org.mozilla.fenix.onboarding.WallpaperOnboardingDialogFragment" />
-
-    <dialog
-        android:id="@+id/microsurveyDialogFragment"
-        android:name="org.mozilla.fenix.microsurvey.ui.MicrosurveyBottomSheetFragment">
-        <argument
-            android:name="microsurvey_id"
-            app:argType="string"
-            app:nullable="false" />
-    </dialog>
-
-    <dialog
-        android:id="@+id/termsOfUseDialogFragment"
-        android:name="org.mozilla.fenix.termsofuse.ui.TermsOfUseBottomSheetFragment">
-        <argument
-            android:name="surface"
-            app:argType="org.mozilla.fenix.termsofuse.store.Surface"
-            app:nullable="false" />
-    </dialog>
-
-    <dialog
-        android:id="@+id/ipProtectionOnboardingDialogFragment"
-        android:name="org.mozilla.fenix.ipprotection.ui.IPProtectionBottomSheetFragment">
-        <action
-           android:id="@+id/action_ipProtectionOnboardingDialogFragment_to_ipProtectionFragment"
-           app:destination="@id/ipProtectionFragment" />
-        <argument
-            android:name="surface"
-            app:argType="org.mozilla.fenix.ipprotection.store.Surface"
-            app:nullable="false" />
-    </dialog>
-
-    <dialog
-      android:id="@+id/ipProtectionUnavailableDialogFragment"
-      android:name="org.mozilla.fenix.ipprotection.ui.IPProtectionUnavailableDialogFragment" />
 
     <fragment
         android:id="@+id/recentlyClosedFragment"
@@ -402,12 +279,6 @@
             android:id="@+id/action_browserFragment_to_settingsFragment"
             app:destination="@id/settingsFragment" />
         <action
-            android:id="@+id/action_browserFragment_to_createShortcutFragment"
-            app:destination="@id/createShortcutFragment" />
-        <action
-            android:id="@+id/action_browserFragment_to_createXiaomiShortcutFragment"
-            app:destination="@id/createXiaomiShortcutFragment" />
-        <action
             android:id="@+id/action_browserFragment_to_pwaOnboardingDialogFragment"
             app:destination="@id/pwaOnboardingDialogFragment" />
         <action
@@ -426,18 +297,6 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_browserFragment_to_webCompatReporterFragment"
-            app:destination="@id/webCompatReporterFragment" />
-        <action
-            android:id="@+id/action_browserFragment_to_summarizationFragment"
-            app:destination="@id/summarizationFragment" />
-        <action
-            android:id="@+id/action_browserFragment_to_storiesFragment"
-            app:destination="@id/storiesFragment"
-            app:popUpTo="@id/storiesFragment"
-            app:popUpToInclusive="false"
-            app:launchSingleTop="true" />
     </fragment>
 
     <fragment
@@ -481,26 +340,11 @@
         android:label="Downloads" />
 
     <fragment
-        android:id="@+id/webCompatReporterFragment"
-        android:name="org.mozilla.fenix.webcompat.ui.WebCompatReporterFragment"
-        android:label="@string/webcompat_reporter_screen_title">
-        <argument
-            android:name="tabUrl"
-            app:argType="string" />
-    </fragment>
-
-    <fragment
         android:id="@+id/bookmarkFragment"
         android:name="org.mozilla.fenix.bookmarks.BookmarkFragment">
         <argument
             android:name="currentRoot"
             app:argType="string" />
-        <action
-            android:id="@+id/action_bookmarkFragment_self"
-            app:destination="@id/bookmarkFragment" />
-        <action
-            android:id="@+id/action_bookmarkFragment_to_bookmarkEditFragment"
-            app:destination="@id/bookmarkEditFragment" />
     </fragment>
 
     <fragment
@@ -510,10 +354,6 @@
             android:name="guidToEdit"
             app:argType="string"
             app:nullable="false" />
-        <argument
-            android:name="requiresSnackbarPaddingForToolbar"
-            android:defaultValue="false"
-            app:argType="boolean" />
     </fragment>
 
     <fragment
@@ -561,12 +401,6 @@
         android:label="@string/preferences_passwords_exceptions"
         tools:layout="@layout/fragment_exceptions" />
 
-    <action
-            android:id="@+id/action_loginDetailFragment_to_savedLogins"
-            app:destination="@id/savedLogins"
-            app:popUpTo="@id/savedLoginsFragment"
-            app:popUpToInclusive="true"/>
-
     <fragment
         android:id="@+id/settingsFragment"
         android:name="org.mozilla.fenix.settings.SettingsFragment"
@@ -583,14 +417,6 @@
         <action
             android:id="@+id/action_settingsFragment_to_settingsSearchFragment"
             app:destination="@id/settingsSearchFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right"
-            app:popUpTo="@id/settingsFragment" />
-        <action
-            android:id="@+id/action_settingsFragment_to_dataChoicesFragment"
-            app:destination="@id/dataChoicesFragment"
             app:enterAnim="@anim/slide_in_right"
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
@@ -667,13 +493,6 @@
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
         <action
-            android:id="@+id/action_settingsFragment_to_nimbusExperimentsFragment"
-            app:destination="@id/nimbus_experiment_graph"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
             android:id="@+id/action_settingsFragment_to_customizationFragment"
             app:destination="@id/customizationFragment"
             app:enterAnim="@anim/slide_in_right"
@@ -690,13 +509,6 @@
         <action
             android:id="@+id/action_settingsFragment_to_httpsOnlyFragment"
             app:destination="@id/httpsOnlyFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_settingsFragment_to_ipProtectionFragment"
-            app:destination="@id/ipProtectionFragment"
             app:enterAnim="@anim/slide_in_right"
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
@@ -744,13 +556,6 @@
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
         <action
-            android:id="@+id/action_settingsFragment_to_pageSummariesSettingsFragment"
-            app:destination="@id/pageSummariesSettingsFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
             android:id="@+id/action_settingsFragment_to_aiControlsFragment"
             app:destination="@id/aiControlsFragment"
             app:enterAnim="@anim/slide_in_right"
@@ -775,27 +580,6 @@
         <action
             android:id="@+id/action_settingsFragment_to_openDownloadsSettingsFragment"
             app:destination="@id/openDownloadsSettingsFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_settingsFragment_to_firefoxLabsFragment"
-            app:destination="@id/firefoxLabsFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_settingsFragment_to_linkSharingFragment"
-            app:destination="@id/linkSharingFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_settingsFragment_to_remoteImprovementsFragment"
-            app:destination="@id/remoteImprovementsFragment"
             app:enterAnim="@anim/slide_in_right"
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
@@ -874,29 +658,6 @@
             android:defaultValue="@null"
             app:argType="string"
             app:nullable="true" />
-        <action
-            android:id="@+id/action_homeSettingsFragment_to_wallpaperSettingsFragment"
-            app:destination="@id/wallpaperSettingsFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-    </fragment>
-    <fragment
-        android:id="@+id/wallpaperSettingsFragment"
-        android:name="org.mozilla.fenix.settings.wallpaper.WallpaperSettingsFragment"
-        android:label="@string/customize_wallpapers"/>
-    <fragment
-        android:id="@+id/ipProtectionFragment"
-        android:name="org.mozilla.fenix.settings.IPProtectionFragment"
-        android:label="@string/ip_protection_title" >
-        <argument
-            android:name="start_auth_flow"
-            android:defaultValue="false"
-            app:argType="boolean" />
-        <argument
-            android:name="entrypoint"
-            app:argType="org.mozilla.fenix.components.accounts.FenixFxAEntryPoint" />
     </fragment>
     <fragment
         android:id="@+id/aiControlsFragment"
@@ -909,41 +670,12 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_aiControlsFragment_to_pageSummariesSettingsFragment"
-            app:destination="@id/pageSummariesSettingsFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
         <argument
             android:name="preference_to_scroll_to"
             android:defaultValue="@null"
             app:argType="string"
             app:nullable="true" />
     </fragment>
-    <fragment
-        android:id="@+id/dataChoicesFragment"
-        android:name="org.mozilla.fenix.settings.datachoices.DataChoicesFragment"
-        android:label="@string/preferences_data_collection">
-        <action
-            android:id="@+id/action_dataChoicesFragment_to_studiesFragment"
-            app:destination="@id/studiesFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right"
-            app:popUpTo="@id/dataChoicesFragment" />
-        <argument
-            android:name="preference_to_scroll_to"
-            android:defaultValue="@null"
-            app:argType="string"
-            app:nullable="true" />
-    </fragment>
-    <fragment
-        android:id="@+id/studiesFragment"
-        android:name="org.mozilla.fenix.settings.studies.StudiesFragment"
-        android:label="@string/preference_experiments_2" />
     <fragment
         android:id="@+id/sitePermissionsFragment"
         android:name="org.mozilla.fenix.settings.sitepermissions.SiteSettingsFragment"
@@ -1066,13 +798,6 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_secretSettingsFragment_to_searchOptimizationFragment"
-            app:destination="@id/searchOptimizationFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
     </fragment>
     <fragment
         android:id="@+id/secretSettingsSearchFragment"
@@ -1082,10 +807,6 @@
         android:id="@+id/remoteSettingsServerFragment"
         android:name="org.mozilla.fenix.settings.RemoteSettingsServerFragment"
         android:label="@string/preferences_debug_settings_remote_settings_server_label" />
-    <fragment
-        android:id="@+id/searchOptimizationFragment"
-        android:name="org.mozilla.fenix.settings.SearchOptimizationFragment"
-        android:label="@string/preferences_debug_settings_search_optimization" />
     <fragment
         android:id="@+id/aboutLibrariesFragment"
         android:name="org.mozilla.fenix.settings.about.AboutLibrariesFragment"
@@ -1163,15 +884,6 @@
             app:nullable="true" />
     </fragment>
     <fragment
-        android:id="@+id/firefoxLabsFragment"
-        android:name="org.mozilla.fenix.settings.labs.FirefoxLabsFragment" />
-    <fragment
-        android:id="@+id/linkSharingFragment"
-        android:name="org.mozilla.fenix.settings.LinkSharingFragment" />
-    <fragment
-        android:id="@+id/remoteImprovementsFragment"
-        android:name="org.mozilla.fenix.settings.RemoteImprovementsFragment" />
-    <fragment
         android:id="@+id/deleteBrowsingDataFragment"
         android:name="org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataFragment"
         android:label="@string/preferences_delete_browsing_data"
@@ -1214,10 +926,6 @@
         android:id="@+id/createShortcutFragment"
         android:name="org.mozilla.fenix.shortcut.CreateShortcutFragment"
         tools:layout="@layout/fragment_create_shortcut" />
-    <dialog
-        android:id="@+id/createXiaomiShortcutFragment"
-        android:name="org.mozilla.fenix.shortcut.CreateXiaomiShortcutFragment"
-        tools:layout="@layout/fragment_create_xiaomi_shortcut" />
     <dialog
         android:id="@+id/pwaOnboardingDialogFragment"
         android:name="org.mozilla.fenix.shortcut.PwaOnboardingDialogFragment"
@@ -1445,10 +1153,6 @@
     </fragment>
 
     <fragment
-        android:id="@+id/gleanDebugToolsFragment"
-        android:name="org.mozilla.fenix.debugsettings.gleandebugtools.GleanDebugToolsFragment" />
-
-    <fragment
         android:id="@+id/unlockPrivateTabsFragment"
         android:name="org.mozilla.fenix.pbmlock.UnlockPrivateTabsFragment">
         <argument
@@ -1586,11 +1290,6 @@
             <action
                 android:id="@+id/action_addonsManagementFragment_to_notYetSupportedAddonFragment"
                 app:destination="@id/notYetSupportedAddonFragment" />
-            <argument
-                android:name="installAddonId"
-                android:defaultValue="@null"
-                app:argType="string"
-                app:nullable="true" />
         </fragment>
     </navigation>
 
@@ -1629,39 +1328,6 @@
                 android:name="searchEngineIdentifier"
                 app:argType="string"
                 app:nullable="true"/>
-        </fragment>
-    </navigation>
-
-    <navigation
-        android:id="@+id/nimbus_experiment_graph"
-        app:startDestination="@id/nimbusExperimentsFragment">
-        <fragment
-            android:id="@+id/nimbusExperimentsFragment"
-            android:name="org.mozilla.fenix.nimbus.NimbusExperimentsFragment"
-            android:label="@string/preferences_nimbus_experiments"
-            tools:layout="@layout/mozac_service_nimbus_experiments">
-            <action
-                android:id="@+id/action_nimbusExperimentsFragment_to_nimbusBranchesFragment"
-                app:destination="@+id/nimbusBranchesFragment" />
-        </fragment>
-        <fragment
-            android:id="@+id/nimbusBranchesFragment"
-            android:name="org.mozilla.fenix.nimbus.NimbusBranchesFragment"
-            tools:layout="@layout/mozac_service_nimbus_experiment_details">
-            <argument
-                android:name="experimentId"
-                app:argType="string" />
-            <argument
-                android:name="experimentName"
-                app:argType="string" />
-            <action
-                android:id="@+id/action_nimbusBranchesFragment_to_dataChoicesFragment"
-                app:destination="@id/dataChoicesFragment"
-                app:enterAnim="@anim/slide_in_right"
-                app:exitAnim="@anim/slide_out_left"
-                app:popEnterAnim="@anim/slide_in_left"
-                app:popExitAnim="@anim/slide_out_right"
-                app:popUpTo="@id/settingsFragment" />
         </fragment>
     </navigation>
 
@@ -1747,11 +1413,6 @@
         <fragment
             android:id="@+id/savedLoginsFragment"
             android:name="org.mozilla.fenix.settings.logins.fragment.SavedLoginsFragment">
-            <action
-                android:id="@+id/action_savedLoginsFragment_to_browserFragment"
-                app:destination="@id/browserFragment"
-                app:popUpTo="@id/settingsFragment"
-                app:popUpToInclusive="true" />
         </fragment>
     </navigation>
 
@@ -1766,20 +1427,6 @@
             android:id="@+id/action_translationsDialogFragment_to_translationSettingsFragment"
             app:destination="@id/translations_settings_graph" />
     </dialog>
-
-    <dialog
-        android:id="@+id/summarizationFragment"
-        android:name="org.mozilla.fenix.summarization.SummarizationFragment">
-        <argument
-            android:name="fromShake"
-            android:defaultValue="false"
-            app:nullable="false"
-            app:argType="boolean" />
-    </dialog>
-
-    <fragment
-        android:id="@+id/pageSummariesSettingsFragment"
-        android:name="org.mozilla.fenix.settings.pagesummaries.PageSummariesSettingsFragment" />
 
     <navigation
         android:id="@+id/translations_settings_graph"
@@ -1895,17 +1542,8 @@
                 android:defaultValue="false"
                 app:argType="boolean" />
             <action
-               android:id="@+id/action_menuDialogFragment_to_storiesFragment"
-                app:destination="@id/storiesFragment"
-                app:popUpTo="@id/storiesFragment"
-                app:popUpToInclusive="false"
-                app:launchSingleTop="true" />
-            <action
                 android:id="@+id/action_menuDialogFragment_to_translationsDialogFragment"
                 app:destination="@id/translationsDialogFragment" />
-            <action
-                android:id="@+id/action_menuDialogFragment_to_summarizationFragment"
-                app:destination="@id/summarizationFragment" />
             <action
                 android:id="@+id/action_menuDialogFragment_to_createShortcutFragment"
                 app:destination="@id/createShortcutFragment" />
@@ -1916,14 +1554,8 @@
                 android:id="@+id/action_menuDialogFragment_to_loginsListFragment"
                 app:destination="@id/savedLogins" />
             <action
-                android:id="@+id/action_menuDialogFragment_to_webCompatReporterFragment"
-                app:destination="@id/webCompatReporterFragment" />
-            <action
                 android:id="@+id/action_menuDialogFragment_to_installedAddonDetailsFragment"
                 app:destination="@id/installedAddonDetailsFragment" />
-            <action
-                android:id="@+id/action_menuDialogFragment_to_ipProtectionFragment"
-                app:destination="@id/ipProtectionFragment" />
         </dialog>
     </navigation>
 
@@ -1997,9 +1629,6 @@
             <argument
                 android:name="isLocalPdf"
                 app:argType="boolean" />
-            <action
-                android:id="@+id/action_trustPanelFragment_to_ipProtectionFragment"
-                app:destination="@id/ipProtectionFragment" />
         </dialog>
     </navigation>
 
@@ -2014,8 +1643,4 @@
             android:name="source"
             app:argType="string" />
     </dialog>
-
-    <dialog
-        android:id="@+id/customReviewPromptDialogFragment"
-        android:name="org.mozilla.fenix.reviewprompt.CustomReviewPromptBottomSheetFragment" />
 </navigation>

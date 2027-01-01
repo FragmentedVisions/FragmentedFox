@@ -8,12 +8,14 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.StrictMode
 import androidx.annotation.VisibleForTesting
 import mozilla.components.feature.intent.ext.sanitize
 import mozilla.components.feature.intent.processing.IntentProcessor
 import mozilla.components.feature.intent.processing.TabIntentProcessor.Companion.EXTRA_APP_LINK_LAUNCH_TYPE
+import mozilla.components.feature.webnotifications.WebNotificationIntentProcessor
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.EXTRA_ACTIVITY_REFERRER_CATEGORY
 import mozilla.components.support.utils.EXTRA_ACTIVITY_REFERRER_PACKAGE
@@ -25,7 +27,6 @@ import org.mozilla.fenix.HomeActivity.Companion.PRIVATE_BROWSING_MODE
 import org.mozilla.fenix.components.IntentProcessorType
 import org.mozilla.fenix.components.getType
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.isIntentInternal
 import org.mozilla.fenix.perf.MarkersActivityLifecycleCallbacks
 import org.mozilla.fenix.perf.StartupTimeline
 import org.mozilla.fenix.shortcut.NewTabShortcutIntentProcessor
@@ -75,8 +76,13 @@ class IntentReceiverActivity : Activity() {
     fun processIntent(intent: Intent) {
         // Call process for side effects, short on the first that returns true
 
-        var private = components.settings.openLinksInAPrivateTab
-        if (!private) {
+        val isWebNotification = WebNotificationIntentProcessor.isWebNotificationIntent(intent)
+        var private = if (isWebNotification) {
+            WebNotificationIntentProcessor.isPrivateWebNotification(intent)
+        } else {
+            components.settings.openLinksInAPrivateTab
+        }
+        if (!isWebNotification && !private) {
             // if PRIVATE_BROWSING_MODE is already set to true, honor that
             private = intent.getBooleanExtra(PRIVATE_BROWSING_MODE, false)
         }
@@ -90,7 +96,8 @@ class IntentReceiverActivity : Activity() {
         addReferrerInformation(intent)
 
         if (intent.type == INTENT_TYPE_PDF) {
-            val referrerIsFenix = this.isIntentInternal()
+            val referrerIsFenix =
+                intent.toSafeIntent().getStringExtra(EXTRA_ACTIVITY_REFERRER_PACKAGE) == packageName
             Events.openedExtPdf.record(Events.OpenedExtPdfExtra(referrerIsFenix))
             if (!referrerIsFenix) {
                 intent.toSafeIntent().data?.let(::persistUriReadPermission)
@@ -99,38 +106,58 @@ class IntentReceiverActivity : Activity() {
 
         val processor = getIntentProcessors(private).firstOrNull { it.process(intent) }
         val intentProcessorType = components.intentProcessors.getType(processor)
+        val isWebApp = processor != null && components.intentProcessors.externalAppIntentProcessors.contains(processor)
+        if (isWebApp) {
+            intent.putExtra(PRIVATE_BROWSING_MODE, false)
+        }
 
         if (intentProcessorType.shouldOpenToBrowser(intent)) {
-            components.core.engine.speculativeCreateSession(private = private)
+            components.core.engine.speculativeCreateSession(private = if (isWebApp) false else private)
         }
 
         launch(intent, intentProcessorType)
     }
 
     private fun persistUriReadPermission(uri: Uri) {
+        if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT) {
+            return
+        }
         try {
             val takeFlags: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION
             contentResolver.takePersistableUriPermission(uri, takeFlags)
         } catch (securityException: SecurityException) {
             logger.debug("UriPermission could not be persisted", securityException)
+        } catch (e: IllegalArgumentException) {
+            logger.debug("UriPermission could not be persisted", e)
+        } catch (e: UnsupportedOperationException) {
+            logger.debug("UriPermission could not be persisted", e)
         }
     }
 
     @VisibleForTesting
     internal fun launch(intent: Intent, intentProcessorType: IntentProcessorType) {
         intent.setClassName(applicationContext, intentProcessorType.activityClassName)
+        intent.removeExtra(org.mozilla.fenix.components.share.QR_CODE_URI_KEY)
+        intent.removeExtra(org.mozilla.fenix.components.share.SHARE_SHEET_TOKEN_KEY)
+        intent.removeExtra(HomeActivity.OPEN_PASSWORD_MANAGER)
+        intent.removeExtra(HomeActivity.START_IN_RECENTS_SCREEN)
+        intent.removeExtra(Intent.EXTRA_REFERRER)
+        intent.removeExtra(Intent.EXTRA_REFERRER_NAME)
 
-        if (!intent.hasExtra(HomeActivity.OPEN_TO_BROWSER)) {
-            intent.putExtra(
-                HomeActivity.OPEN_TO_BROWSER,
-                intentProcessorType.shouldOpenToBrowser(intent),
-            )
-        }
+        intent.putExtra(
+            HomeActivity.OPEN_TO_BROWSER,
+            intentProcessorType.shouldOpenToBrowser(intent),
+        )
         // StrictMode violation on certain devices such as Samsung
-        components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
-            startActivity(intent)
+        try {
+            components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
+                startActivity(intent)
+            }
+        } catch (e: RuntimeException) {
+            logger.error("Failed to launch target activity from IntentReceiverActivity", e)
+        } finally {
+            finish() // must finish() after starting the other activity
         }
-        finish() // must finish() after starting the other activity
     }
 
     private fun getIntentProcessors(private: Boolean): List<IntentProcessor> {
@@ -147,8 +174,6 @@ class IntentReceiverActivity : Activity() {
         }
 
         return components.intentProcessors.externalAppIntentProcessors +
-            components.intentProcessors.fennecPageShortcutIntentProcessor +
-            components.intentProcessors.externalDeepLinkIntentProcessor +
             components.intentProcessors.webNotificationsIntentProcessor +
             components.intentProcessors.passwordManagerIntentProcessor +
             modeDependentProcessors +
@@ -156,24 +181,31 @@ class IntentReceiverActivity : Activity() {
     }
 
     private fun addReferrerInformation(intent: Intent) {
-        // Pass along referrer information when possible.
-        // unfortunately you can get a RuntimeException thrown from android here
-        @Suppress("TooGenericExceptionCaught")
-        val r = try {
-            // NB: referrer can be spoofed by the calling application. Use with caution.
-            referrer
-        } catch (_: RuntimeException) {
-            // this could happen if the referrer intent contains data we can't deserialize
-            return
-        } ?: return
-        intent.putExtra(EXTRA_ACTIVITY_REFERRER_PACKAGE, r.host)
-        r.host?.let { host ->
-            try {
-                val category = packageManagerCompatHelper.getApplicationInfoCompat(host, 0).category
-                intent.putExtra(EXTRA_ACTIVITY_REFERRER_CATEGORY, category)
-            } catch (_: PackageManager.NameNotFoundException) {
-                // At least we tried.
+        intent.removeExtra(EXTRA_ACTIVITY_REFERRER_PACKAGE)
+        intent.removeExtra(EXTRA_ACTIVITY_REFERRER_CATEGORY)
+
+        val referrerPackage: String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            launchedFromPackage
+        } else {
+            // Strip caller-supplied referrer extras so Activity.getReferrer() reflects only mReferrer.
+            getIntent()?.removeExtra(Intent.EXTRA_REFERRER)
+            getIntent()?.removeExtra(Intent.EXTRA_REFERRER_NAME)
+            @Suppress("TooGenericExceptionCaught")
+            val r = try {
+                referrer
+            } catch (_: RuntimeException) {
+                return
             }
+            if (r?.scheme == "android-app") r.host else null
+        }
+
+        referrerPackage ?: return
+        intent.putExtra(EXTRA_ACTIVITY_REFERRER_PACKAGE, referrerPackage)
+        try {
+            val category = packageManagerCompatHelper.getApplicationInfoCompat(referrerPackage, 0).category
+            intent.putExtra(EXTRA_ACTIVITY_REFERRER_CATEGORY, category)
+        } catch (_: PackageManager.NameNotFoundException) {
+            // At least we tried.
         }
     }
 }

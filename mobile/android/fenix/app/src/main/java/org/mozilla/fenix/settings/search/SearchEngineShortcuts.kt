@@ -36,11 +36,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
-import mozilla.components.browser.state.search.DefaultSearchEngineProvider
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.SearchState
 import mozilla.components.browser.state.state.availableSearchEngines
+import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.IconButton
@@ -76,7 +76,7 @@ fun SearchEngineShortcuts(
     onAddEngineClicked: () -> Unit,
 ) {
     val searchState = store.observeAsComposableState { it.search }.value
-    val defaultSearchEngineId = DefaultSearchEngineProvider(store).getDefaultSearchEngine()?.id
+    val defaultSearchEngineId = searchState.selectedOrDefaultSearchEngine?.id
     val searchEngines = with(searchState) {
         (regionSearchEngines + additionalSearchEngines + availableSearchEngines + customSearchEngines)
             .filter { it.id != defaultSearchEngineId }
@@ -138,6 +138,7 @@ private fun SearchItem(
 
     Row(
         modifier = Modifier
+            .clickable { onCheckboxClicked.invoke(engine, !isEnabled) }
             .defaultMinSize(minHeight = 56.dp)
             .padding(start = 4.dp),
     ) {
@@ -191,7 +192,6 @@ private fun SearchItem(
                         menuItems = listOf(
                             MenuItem.TextItem(
                                 text = Text.Resource(R.string.search_engine_edit),
-                                level = Level.Critical,
                                 onClick = { onEditEngineClicked(engine) },
                             ),
                             MenuItem.TextItem(

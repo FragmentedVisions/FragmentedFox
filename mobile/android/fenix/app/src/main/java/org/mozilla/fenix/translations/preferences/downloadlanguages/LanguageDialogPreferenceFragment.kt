@@ -51,12 +51,14 @@ class LanguageDialogPreferenceFragment : DialogFragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         }
         when (args.modelState) {
-            ModelState.NOT_DOWNLOADED -> setDownloadLanguageFileDialog(view)
+            ModelState.NOT_DOWNLOADED,
+            ModelState.ERROR_DOWNLOAD,
+            -> setDownloadLanguageFileDialog(view)
             ModelState.DOWNLOAD_IN_PROGRESS -> {}
-            ModelState.DOWNLOADED -> setPrefDeleteLanguageFileDialog(view)
+            ModelState.DOWNLOADED,
+            ModelState.ERROR_DELETION,
+            -> setPrefDeleteLanguageFileDialog(view)
             ModelState.DELETION_IN_PROGRESS -> {}
-            ModelState.ERROR_DELETION -> {}
-            ModelState.ERROR_DOWNLOAD -> {}
         }
         return view
     }
@@ -139,9 +141,11 @@ class LanguageDialogPreferenceFragment : DialogFragment() {
                                 )
                             }
 
-                            findNavController().popBackStack()
+                            runIfFragmentIsAttached {
+                                findNavController().popBackStack()
+                            }
                         },
-                        onCancel = { findNavController().popBackStack() },
+                        onCancel = { runIfFragmentIsAttached { findNavController().popBackStack() } },
                     )
                 }
             }

@@ -4,7 +4,9 @@
 
 package mozilla.components.feature.findinpage.internal
 
+import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.SessionState
+import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.feature.findinpage.FindInPageFeature
@@ -23,8 +25,14 @@ internal class FindInPageInteractor(
     private val feature: FindInPageFeature,
     private val view: FindInPageView,
     private val engineView: EngineView?,
+    private val store: BrowserStore? = null,
 ) : FindInPageView.Listener {
     private var engineSession: EngineSession? = null
+    private var sessionId: String? = null
+
+    private val currentEngineSession: EngineSession?
+        get() = sessionId?.let { store?.state?.findTabOrCustomTab(it)?.engineState?.engineSession }
+            ?: engineSession
 
     fun start() {
         view.listener = this
@@ -35,18 +43,19 @@ internal class FindInPageInteractor(
     }
 
     fun bind(session: SessionState) {
+        sessionId = session.id
         engineSession = session.engineState.engineSession
     }
 
     override fun onPreviousResult() {
-        engineSession?.findNext(forward = false)
+        currentEngineSession?.findNext(forward = false)
         engineView?.asView()?.clearFocus()
         view.asView().hideKeyboard()
         emitPreviousFact()
     }
 
     override fun onNextResult() {
-        engineSession?.findNext(forward = true)
+        currentEngineSession?.findNext(forward = true)
         engineView?.asView()?.clearFocus()
         view.asView().hideKeyboard()
         emitNextFact()
@@ -60,16 +69,17 @@ internal class FindInPageInteractor(
     }
 
     fun unbind() {
-        engineSession?.clearFindMatches()
+        currentEngineSession?.clearFindMatches()
         engineSession = null
+        sessionId = null
     }
 
     override fun onFindAll(query: String) {
-        engineSession?.findAll(query)
-        emitCommitFact(query)
+        currentEngineSession?.findAll(query)
+        emitCommitFact()
     }
 
     override fun onClearMatches() {
-        engineSession?.clearFindMatches()
+        currentEngineSession?.clearFindMatches()
     }
 }

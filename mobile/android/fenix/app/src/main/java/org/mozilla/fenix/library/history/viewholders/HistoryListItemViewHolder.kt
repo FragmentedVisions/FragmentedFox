@@ -95,8 +95,9 @@ class HistoryListItemViewHolder(
         toggleHeader(headerText)
 
         binding.historyLayout.setOnClickListener {
+            val wasNotSelecting = store.state.mode.selectedItems.isEmpty()
             store.dispatch(HistoryFragmentAction.HistoryItemClicked(item))
-            if (mode.selectedItems.isEmpty()) {
+            if (wasNotSelecting) {
                 onHistoryItemClicked(item)
             }
         }

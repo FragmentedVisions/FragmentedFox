@@ -107,8 +107,9 @@ class GeckoTrackingProtectionExceptionStorageTest {
         val session = spy(GeckoEngineSession(runtime, geckoSessionProvider = { mockGeckoSession }))
 
         whenever(session.geckoSession).thenReturn(mockGeckoSession)
+        whenever(mockGeckoSession.settings).thenReturn(mock())
         whenever(session.currentUrl).thenReturn("https://example.com/")
-        doNothing().`when`(storage).remove(anyString())
+        doNothing().`when`(storage).remove(anyString(), org.mockito.ArgumentMatchers.nullable(Boolean::class.java))
 
         var excludedOnTrackingProtection = true
 
@@ -122,7 +123,7 @@ class GeckoTrackingProtectionExceptionStorageTest {
 
         storage.remove(session)
 
-        verify(storage).remove(anyString())
+        verify(storage).remove(anyString(), org.mockito.ArgumentMatchers.nullable(Boolean::class.java))
         assertFalse(excludedOnTrackingProtection)
     }
 
@@ -143,10 +144,10 @@ class GeckoTrackingProtectionExceptionStorageTest {
         val exception = mock<TrackingProtectionException>()
 
         whenever(exception.url).thenReturn("https://example.com/")
-        doNothing().`when`(storage).remove(anyString())
+        doNothing().`when`(storage).remove(anyString(), org.mockito.ArgumentMatchers.nullable(Boolean::class.java))
 
         storage.remove(exception)
-        verify(storage).remove(anyString())
+        verify(storage).remove(anyString(), org.mockito.ArgumentMatchers.nullable(Boolean::class.java))
     }
 
     @Test
@@ -250,6 +251,7 @@ class GeckoTrackingProtectionExceptionStorageTest {
 
         whenever(session.currentUrl).thenReturn("https://example.com/")
         whenever(session.geckoSession).thenReturn(mockGeckoSession)
+        whenever(mockGeckoSession.settings).thenReturn(mock())
 
         storage.contains(session) { contains ->
             containsException = contains

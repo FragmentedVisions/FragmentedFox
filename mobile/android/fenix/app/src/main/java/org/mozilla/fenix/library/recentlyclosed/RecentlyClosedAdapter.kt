@@ -35,9 +35,12 @@ class RecentlyClosedAdapter(
         get() = selectedTabs
 
     fun updateData(tabs: List<TabState>, selectedTabs: Set<TabState>) {
+        val selectionChanged = this.selectedTabs != selectedTabs
         this.selectedTabs = selectedTabs
-        notifyItemRangeChanged(0, tabs.size)
         submitList(tabs)
+        if (selectionChanged && itemCount > 0) {
+            notifyItemRangeChanged(0, itemCount)
+        }
     }
 
     private object DiffCallback : DiffUtil.ItemCallback<TabState>() {

@@ -20,7 +20,7 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 @OptIn(ExperimentalGeckoViewApi::class)
 @Suppress("SpreadOperator")
 fun TrackingProtectionPolicy.toContentBlockingSetting(
-    safeBrowsingPolicy: Array<EngineSession.SafeBrowsingPolicy> = arrayOf(EngineSession.SafeBrowsingPolicy.RECOMMENDED),
+    safeBrowsingPolicy: Array<EngineSession.SafeBrowsingPolicy> = arrayOf(EngineSession.SafeBrowsingPolicy.NONE),
     cookieBannerHandlingMode: EngineSession.CookieBannerHandlingMode = EngineSession.CookieBannerHandlingMode.DISABLED,
     cookieBannerHandlingModePrivateBrowsing: EngineSession.CookieBannerHandlingMode =
         EngineSession.CookieBannerHandlingMode.REJECT_ALL,
@@ -31,9 +31,9 @@ fun TrackingProtectionPolicy.toContentBlockingSetting(
     queryParameterStrippingPrivateBrowsing: Boolean = false,
     queryParameterStrippingAllowList: String = "",
     queryParameterStrippingStripList: String = "",
-    bounceTrackingProtectionMode: BounceTrackingProtectionMode = BounceTrackingProtectionMode.DISABLED,
-    allowListBaselineTrackingProtection: Boolean = true,
-    allowListConvenienceTrackingProtection: Boolean = true,
+    bounceTrackingProtectionMode: BounceTrackingProtectionMode = this.bounceTrackingProtectionMode,
+    allowListBaselineTrackingProtection: Boolean = this.allowListBaselineTrackingProtection,
+    allowListConvenienceTrackingProtection: Boolean = this.allowListConvenienceTrackingProtection,
     safeBrowsingGlobalCacheEnabled: Boolean = false,
     safeBrowsingRealTimeEnabled: Boolean = false,
     safeBrowsingRealTimeSimulationEnabled: Boolean = false,

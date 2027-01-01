@@ -22,7 +22,6 @@ dependencies {
     api project(":components:concept-toolbar")
     api project(":components:ui-autocomplete")
 
-    implementation project(":components:browser-menu2")
     implementation project(":components:browser-state")
     implementation project(":components:compose-base")
     implementation project(":components:compose-cfr")

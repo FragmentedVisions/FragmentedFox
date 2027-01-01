@@ -16,6 +16,7 @@ data class TabHistoryItem(
     val url: String,
     val index: Int,
     val isSelected: Boolean,
+    val isPrivate: Boolean = false,
 )
 
 class TabHistoryAdapter(

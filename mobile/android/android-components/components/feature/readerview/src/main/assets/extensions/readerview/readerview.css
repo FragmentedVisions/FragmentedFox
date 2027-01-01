@@ -22,7 +22,7 @@
 }
 
 .mozac-readerview-body.dark {
-  background-color: #1c1b22;
+  background-color: #0e0e0e;
   color: #eeeeee;
 }
 
@@ -49,7 +49,7 @@
 /* Override some controls and content styles based on color scheme */
 
 .mozac-readerview-body.light > .container > .header > .domain {
-  color: #ee7600;
+  color: #0060df;
   border-bottom-color: #d0d0d0;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .mozac-readerview-body.dark > .container > .header > .domain {
-  color: #ff9400;
+  color: #6cb4ff;
   border-bottom-color: #777777;
 }
 
@@ -75,6 +75,7 @@
 }
 
 .mozac-readerview-body.sepia > .container > .header > .domain {
+  color: #8a4b08;
   border-bottom-color: #5b4636 !important;
 }
 
@@ -124,7 +125,6 @@
 .mozac-readerview-body > .container > .header > .domain {
   margin-top: 10px;
   padding-bottom: 10px;
-  color: #00acff !important;
   text-decoration: none;
 }
 
@@ -176,19 +176,24 @@
         .mozac-readerview-content a,
         .mozac-readerview-content a:hover,
         .mozac-readerview-content a:active
-    ):not(.mozac-readerview-content a:visited) {
-  color: #45a1ff !important;
+    ):not(:visited) {
+  color: #6cb4ff !important;
 }
 
-.mozac-readerview-content a,
-.mozac-readerview-content a:hover,
-.mozac-readerview-content a:active
-:not(.mozac-readerview-content a:visited) {
+:is(
+        .mozac-readerview-content a,
+        .mozac-readerview-content a:hover,
+        .mozac-readerview-content a:active
+    ):not(:visited) {
   color: #0060df !important;
 }
 
 .mozac-readerview-content a:visited {
   color: #b5007f !important;
+}
+
+.mozac-readerview-body.dark .mozac-readerview-content a:visited {
+  color: #e082c8 !important;
 }
 
 .mozac-readerview-content h1 {
@@ -299,11 +304,26 @@
 }
 
 /* Hide elements with common "hidden" class names */
+.mozac-readerview-content .hidden {
+  display: none !important;
+}
+
+.mozac-readerview-content .invisible {
+  visibility: hidden !important;
+}
+
 .mozac-readerview-content .visually-hidden,
 .mozac-readerview-content .visuallyhidden,
-.mozac-readerview-content .hidden,
-.mozac-readerview-content .invisible,
 .mozac-readerview-content .sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 /* Enforce wordpress and similar emoji/smileys aren't sized to be full-width,

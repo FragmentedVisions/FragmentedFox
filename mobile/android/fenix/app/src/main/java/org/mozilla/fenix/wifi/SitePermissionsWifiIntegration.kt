@@ -61,7 +61,7 @@ class SitePermissionsWifiIntegration(
     }
 
     override fun stop() {
-        wifiConnectionMonitor.stop()
         removeWifiConnectedListener()
+        wifiConnectionMonitor.stop()
     }
 }

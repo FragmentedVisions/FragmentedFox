@@ -101,7 +101,6 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.addons.showSnackBar
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.LensFeature
 import org.mozilla.fenix.components.QrScanFenixFeature
 import org.mozilla.fenix.components.VoiceSearchFeature
 import org.mozilla.fenix.components.appstate.AppAction
@@ -193,20 +192,6 @@ class HistoryFragment :
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             voiceSearchFeature?.get()?.handleVoiceSearchResult(result.resultCode, result.data)
         }
-    private var lensFeature: ViewBoundFeatureWrapper<LensFeature>? =
-        ViewBoundFeatureWrapper<LensFeature>()
-    private val lensLauncher: ActivityResultLauncher<Intent> =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            lensFeature?.get()?.handleCameraActivityResult(
-                result.resultCode,
-                result.data,
-                qrScanFenixFeature?.get(),
-            )
-        }
-    private val lensCameraPermissionLauncher: ActivityResultLauncher<String> =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            lensFeature?.get()?.onCameraPermissionResult(isGranted)
-        }
 
     private val menuBinding by lazy {
         MenuBinding(
@@ -251,7 +236,7 @@ class HistoryFragment :
             onHistoryItemClicked = ::openItem,
             onDeleteInitiated = ::onDeleteInitiated,
             accountManager = requireContext().components.backgroundServices.accountManager,
-            scope = lifecycleScope,
+            scope = viewLifecycleOwner.lifecycleScope,
         )
 
         return view
@@ -286,8 +271,9 @@ class HistoryFragment :
 
         GleanHistory.deleteSnackbarShown.record(NoExtras())
 
-        CoroutineScope(Dispatchers.Main).allowUndo(
-            view = requireActivity().getRootView()!!,
+        val rootView = activity?.getRootView() ?: return
+        lifecycleScope.allowUndo(
+            view = rootView,
             settings = requireComponents.settings,
             message = getMultiSelectSnackBarMessage(items),
             undoActionTitle = getString(R.string.snackbar_deleted_undo),
@@ -321,7 +307,6 @@ class HistoryFragment :
 
         qrScanFenixFeature = QrScanFenixFeature.register(this, qrScanLauncher)
         voiceSearchFeature = VoiceSearchFeature.register(this, voiceSearchLauncher)
-        lensFeature = LensFeature.register(this, lensLauncher, lensCameraPermissionLauncher)
 
         consumeFrom(historyStore) {
             historyView.update(it)
@@ -366,6 +351,9 @@ class HistoryFragment :
             deleteHistory?.icon?.setTint(
                 ContextCompat.getColor(requireContext(), R.color.fx_mobile_icon_color_disabled),
             )
+        } else {
+            deleteHistory?.isEnabled = true
+            deleteHistory?.icon?.setTintList(null)
         }
     }
 
@@ -660,6 +648,7 @@ class HistoryFragment :
     override fun onDestroyView() {
         super.onDestroyView()
         stopStateBindings()
+        searchLayout = null
         _historyView = null
         _binding = null
     }
@@ -813,8 +802,6 @@ class HistoryFragment :
     private fun buildToolbarStore() = fragmentStore(
         BrowserToolbarState(mode = Mode.EDIT),
     ) {
-        val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-
         BrowserToolbarStore(
             initialState = it,
             middleware = listOf(
@@ -822,7 +809,7 @@ class HistoryFragment :
                 BrowserToolbarSearchStatusSyncMiddleware(
                     appStore = requireComponents.appStore,
                     browsingModeManager = (requireActivity() as HomeActivity).browsingModeManager,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                 ),
                 BrowserToolbarSearchMiddleware(
                     uiContext = requireActivity(),
@@ -832,7 +819,7 @@ class HistoryFragment :
                     navController = findNavController(),
                     browsingModeManager = (requireActivity() as HomeActivity).browsingModeManager,
                     settings = requireComponents.settings,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                 ),
             ),
         )
@@ -849,19 +836,17 @@ class HistoryFragment :
             searchAccessPoint = MetricsUtils.Source.NONE,
         ),
     ) {
-        val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
-
         SearchFragmentStore(
             initialState = it,
             middleware = listOf(
                 BrowserToolbarToFenixSearchMapperMiddleware(
                     toolbarStore = toolbarStore,
                     browsingModeManager = (requireActivity() as HomeActivity).browsingModeManager,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                 ),
                 BrowserStoreToFenixSearchMapperMiddleware(
                     browserStore = requireComponents.core.store,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                     appStore = requireComponents.appStore,
                 ),
                 FenixSearchMiddleware(

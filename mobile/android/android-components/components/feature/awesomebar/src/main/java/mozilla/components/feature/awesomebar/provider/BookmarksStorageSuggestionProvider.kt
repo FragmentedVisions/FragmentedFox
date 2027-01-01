@@ -56,6 +56,7 @@ class BookmarksStorageSuggestionProvider(
     @get:VisibleForTesting val showEditSuggestion: Boolean = true,
     private val suggestionsHeader: String? = null,
     @get:VisibleForTesting val resultsUriFilter: ((Uri) -> Boolean)? = null,
+    private val isPrivate: Boolean = false,
 ) : AwesomeBar.SuggestionProvider {
     override val id: String = UUID.randomUUID().toString()
 
@@ -102,7 +103,7 @@ class BookmarksStorageSuggestionProvider(
             .searchBookmarks(query, BOOKMARKS_SUGGESTION_LIMIT * BOOKMARKS_RESULTS_TO_FILTER_SCALE_FACTOR)
             .getOrDefault(listOf())
             .filter {
-                it.url?.toUri()?.let(filter) ?: true
+                it.url?.toUri()?.let(filter) == true
             }
             .distinctBy { it.url }
             .sortedBy { it.guid }
@@ -112,9 +113,13 @@ class BookmarksStorageSuggestionProvider(
      * Expects list of BookmarkNode to be specifically of bookmarks (e.g. nodes with a url).
      */
     private suspend fun List<BookmarkNode>.into(): List<AwesomeBar.Suggestion> {
-        val iconRequests = this.map { icons?.loadIcon(IconRequest(url = it.url!!, waitOnNetworkLoad = false)) }
+        val validBookmarks = this.filter { it.url != null }
+        val iconRequests = validBookmarks.map {
+            icons?.loadIcon(IconRequest(url = it.url!!, isPrivate = isPrivate, waitOnNetworkLoad = false))
+        }
 
-        return this.zip(iconRequests) { result, icon ->
+        return validBookmarks.zip(iconRequests) { result, icon ->
+            val url = result.url!!
             AwesomeBar.Suggestion(
                 provider = this@BookmarksStorageSuggestionProvider,
                 id = result.guid,
@@ -122,11 +127,11 @@ class BookmarksStorageSuggestionProvider(
                 indicatorIcon = indicatorIcon,
                 flags = setOf(AwesomeBar.Suggestion.Flag.BOOKMARK),
                 title = result.title,
-                description = result.url,
-                editSuggestion = if (showEditSuggestion) result.url else null,
+                description = url,
+                editSuggestion = if (showEditSuggestion) url else null,
                 onSuggestionClicked = {
                     val flags = LoadUrlFlags.select(LoadUrlFlags.ALLOW_JAVASCRIPT_URL)
-                    loadUrlUseCase(result.url!!, flags = flags)
+                    loadUrlUseCase(url, flags = flags)
                     emitBookmarkSuggestionClickedFact()
                 },
             )

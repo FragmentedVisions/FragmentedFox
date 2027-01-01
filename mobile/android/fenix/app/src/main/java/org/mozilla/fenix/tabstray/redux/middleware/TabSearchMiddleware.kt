@@ -6,6 +6,7 @@ package org.mozilla.fenix.tabstray.redux.middleware
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
@@ -26,6 +27,8 @@ class TabSearchMiddleware(
     private val mainScope: CoroutineScope = CoroutineScope(Dispatchers.Main),
 ) : Middleware<TabsTrayState, TabsTrayAction> {
 
+    private var searchJob: Job? = null
+
     override fun invoke(
         store: Store<TabsTrayState, TabsTrayAction>,
         next: (TabsTrayAction) -> Unit,
@@ -35,14 +38,15 @@ class TabSearchMiddleware(
 
         when (action) {
             is TabSearchAction.SearchQueryChanged -> {
-                scope.launch {
+                searchJob?.cancel()
+                searchJob = scope.launch {
                     val state = store.state
                     val items = when (state.selectedPage) {
                         Page.NormalTabs -> {
                             state.normalTabsState.items + state.inactiveTabs.tabs
                         }
                         Page.PrivateTabs -> {
-                            state.privateBrowsing.tabs
+                            if (state.privateBrowsing.isLocked) emptyList() else state.privateBrowsing.tabs
                         }
                         else -> emptyList()
                     }
@@ -72,7 +76,9 @@ class TabSearchMiddleware(
                     }
 
                     mainScope.launch {
-                        store.dispatch(TabSearchAction.SearchResultsUpdated(filteredTabs))
+                        if (store.state.tabSearchState.query == action.query) {
+                            store.dispatch(TabSearchAction.SearchResultsUpdated(filteredTabs))
+                        }
                     }
                 }
             }

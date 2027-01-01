@@ -55,7 +55,6 @@ import mozilla.components.support.webextensions.WebExtensionSupport
 import java.util.Date
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -243,14 +242,17 @@ class DefaultAddonUpdater(
         val shouldGrantWithoutPrompt =
             Addon.localizePermissions(allPermissions, applicationContext).isEmpty() &&
                 Addon.localizeDataCollectionPermissions(newDataCollectionPermissions, applicationContext).isEmpty()
+        val version = extension.getMetadata()?.version.orEmpty()
+        val permissionsHash = UpdateStatusStorage.computePermissionsHash(allPermissions, newDataCollectionPermissions)
         val shouldNotPrompt =
-            updateStatusStorage.isPreviouslyAllowed(applicationContext, extension.id) || shouldGrantWithoutPrompt
+            updateStatusStorage.isPreviouslyAllowed(applicationContext, extension.id, version, permissionsHash) ||
+                shouldGrantWithoutPrompt
         logger.debug("onUpdatePermissionRequest shouldNotPrompt=$shouldNotPrompt")
 
         if (shouldNotPrompt) {
             // Update has been completed at this point, so we can clear the storage data for this update, and proceed
             // with the update itself.
-            updateStatusStorage.markAsUnallowed(applicationContext, extension.id)
+            updateStatusStorage.markAsUnallowed(applicationContext, extension.id, version, permissionsHash)
             onPermissionsGranted(true)
         } else {
             // We create the Android notification here.
@@ -260,6 +262,8 @@ class DefaultAddonUpdater(
                 allPermissions,
                 newDataCollectionPermissions,
                 notificationId,
+                version,
+                permissionsHash,
             )
             notificationsDelegate.notify(notificationId = notificationId, notification = notification)
             // Abort the current update flow. A new update flow might be initiated when the user grants the new
@@ -317,6 +321,11 @@ class DefaultAddonUpdater(
         newPermissions: List<String>,
         newDataCollectionPermissions: List<String>,
         notificationId: Int,
+        version: String = extension.getMetadata()?.version.orEmpty(),
+        permissionsHash: String = UpdateStatusStorage.computePermissionsHash(
+            newPermissions,
+            newDataCollectionPermissions,
+        ),
     ): Notification {
         val channel = ChannelData(
             NOTIFICATION_CHANNEL_ID,
@@ -335,7 +344,7 @@ class DefaultAddonUpdater(
                     .BigTextStyle()
                     .bigText(createContentText(newPermissions, newDataCollectionPermissions)),
             )
-            .addAction(createAllowAction(extension, notificationId))
+            .addAction(createAllowAction(extension, notificationId, version, permissionsHash))
             .addAction(createDenyAction(extension, notificationId))
             .setAutoCancel(true)
             .build()
@@ -406,21 +415,33 @@ class DefaultAddonUpdater(
     }
 
     @VisibleForTesting
-    internal fun createNotificationIntent(extId: String, actionString: String): Intent {
+    internal fun createNotificationIntent(
+        extId: String,
+        actionString: String,
+        version: String = "",
+        permissionsHash: String = "",
+    ): Intent {
         return Intent(applicationContext, NotificationHandlerService::class.java).apply {
             action = actionString
             putExtra(NOTIFICATION_EXTRA_ADDON_ID, extId)
+            putExtra(NOTIFICATION_EXTRA_VERSION, version)
+            putExtra(NOTIFICATION_EXTRA_PERMISSIONS_HASH, permissionsHash)
         }
     }
 
     @VisibleForTesting
-    internal fun createAllowAction(ext: WebExtension, requestCode: Int): NotificationCompat.Action {
-        val allowIntent = createNotificationIntent(ext.id, NOTIFICATION_ACTION_ALLOW)
+    internal fun createAllowAction(
+        ext: WebExtension,
+        requestCode: Int,
+        version: String = "",
+        permissionsHash: String = "",
+    ): NotificationCompat.Action {
+        val allowIntent = createNotificationIntent(ext.id, NOTIFICATION_ACTION_ALLOW, version, permissionsHash)
         val allowPendingIntent = PendingIntent.getService(
             applicationContext,
             requestCode,
             allowIntent,
-            PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
         val allowText =
@@ -440,7 +461,7 @@ class DefaultAddonUpdater(
             applicationContext,
             requestCode,
             denyIntent,
-            PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
         val denyText = applicationContext.getString(R.string.mozac_feature_addons_updater_notification_cancel_button)
@@ -459,6 +480,12 @@ class DefaultAddonUpdater(
         @VisibleForTesting
         internal const val NOTIFICATION_EXTRA_ADDON_ID =
             "mozilla.components.feature.addons.update.extra.extensionId"
+
+        internal const val NOTIFICATION_EXTRA_VERSION =
+            "mozilla.components.feature.addons.update.extra.version"
+
+        internal const val NOTIFICATION_EXTRA_PERMISSIONS_HASH =
+            "mozilla.components.feature.addons.update.extra.permissionsHash"
 
         @VisibleForTesting
         internal const val NOTIFICATION_TAG = "mozilla.components.feature.addons.update.addonUpdater"
@@ -509,7 +536,9 @@ class DefaultAddonUpdater(
 
             when (intent.action) {
                 NOTIFICATION_ACTION_ALLOW -> {
-                    handleAllowAction(addonId)
+                    val version = intent.getStringExtra(NOTIFICATION_EXTRA_VERSION).orEmpty()
+                    val permissionsHash = intent.getStringExtra(NOTIFICATION_EXTRA_PERMISSIONS_HASH).orEmpty()
+                    handleAllowAction(addonId, version, permissionsHash)
                 }
                 NOTIFICATION_ACTION_DENY -> {
                     removeNotification(addonId)
@@ -524,17 +553,22 @@ class DefaultAddonUpdater(
         }
 
         @VisibleForTesting
-        internal fun handleAllowAction(addonId: String) {
+        internal fun handleAllowAction(
+            addonId: String,
+            version: String = "",
+            permissionsHash: String = "",
+        ) {
             val storage = UpdateStatusStorage()
             logger.info("Addon $addonId permissions were granted")
-            storage.markAsAllowed(context, addonId)
+            storage.markAsAllowed(context, addonId, version, permissionsHash)
             GlobalAddonDependencyProvider.requireAddonUpdater().update(addonId)
             removeNotification(addonId)
         }
 
         override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
             onHandleIntent(intent)
-            return super.onStartCommand(intent, flags, startId)
+            stopSelf(startId)
+            return START_NOT_STICKY
         }
 
         override fun onBind(intent: Intent?): IBinder? = null
@@ -548,28 +582,42 @@ class DefaultAddonUpdater(
     }
 
     /**
-     * Stores the status of an addon update.
+     * Stores the status of an addon update keyed by (addonId, version, permissionsHash).
      */
     internal class UpdateStatusStorage {
 
-        fun isPreviouslyAllowed(context: Context, addonId: String) =
-            getData(context).contains(addonId)
+        fun isPreviouslyAllowed(
+            context: Context,
+            addonId: String,
+            version: String = "",
+            permissionsHash: String = "",
+        ) = synchronized(storageLock) {
+            getData(context).contains(storageKey(addonId, version, permissionsHash))
+        }
 
-        @Synchronized
-        fun markAsAllowed(context: Context, addonId: String) {
+        fun markAsAllowed(
+            context: Context,
+            addonId: String,
+            version: String = "",
+            permissionsHash: String = "",
+        ) = synchronized(storageLock) {
             val allowSet = getData(context)
-            allowSet.add(addonId)
+            allowSet.add(storageKey(addonId, version, permissionsHash))
             setData(context, allowSet)
         }
 
-        @Synchronized
-        fun markAsUnallowed(context: Context, addonId: String) {
+        fun markAsUnallowed(
+            context: Context,
+            addonId: String,
+            version: String = "",
+            permissionsHash: String = "",
+        ) = synchronized(storageLock) {
             val allowSet = getData(context)
-            allowSet.remove(addonId)
+            allowSet.remove(storageKey(addonId, version, permissionsHash))
             setData(context, allowSet)
         }
 
-        fun clear(context: Context) {
+        fun clear(context: Context) = synchronized(storageLock) {
             getSettings(context).edit { clear() }
         }
 
@@ -584,11 +632,6 @@ class DefaultAddonUpdater(
         private fun getSettings(context: Context) = getSharedPreferences(context)
 
         private fun setData(context: Context, allowSet: MutableSet<String>) {
-            // Get rid of the old allowed set, if it still exists.
-            if (getSettings(context).contains(OLD_KEY_ALLOWED_SET)) {
-                clear(context)
-            }
-
             getSettings(context).edit { putStringSet(KEY_ALLOWED_SET, allowSet) }
         }
 
@@ -597,10 +640,25 @@ class DefaultAddonUpdater(
         }
 
         companion object {
+            private val storageLock = Any()
+
             internal const val PREFERENCE_FILE =
                 "mozilla.components.feature.addons.update.addons_updates_status_preference"
-            internal const val OLD_KEY_ALLOWED_SET = "mozilla.components.feature.addons.update.KEY_ALLOWED_SET"
             internal const val KEY_ALLOWED_SET = "mozilla.components.feature.addons.update.KEY_ALLOWED_SET_2"
+
+            internal fun storageKey(addonId: String, version: String, permissionsHash: String): String =
+                "$addonId|$version|$permissionsHash"
+
+            internal fun computePermissionsHash(
+                permissions: List<String>,
+                dataCollectionPermissions: List<String>,
+            ): String {
+                val canonical = (permissions.sorted().joinToString(",") + "|" +
+                    dataCollectionPermissions.sorted().joinToString(","))
+                return java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(canonical.toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+            }
         }
     }
 
@@ -658,57 +716,74 @@ internal class AddonUpdaterWorker @JvmOverloads constructor(
     internal var updateAttemptStorage = DefaultAddonUpdater.UpdateAttemptStorage(applicationContext)
 
     @VisibleForTesting
-    internal var attemptScope = CoroutineScope(Dispatchers.IO)
+    internal var attemptScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Suppress("TooGenericExceptionCaught")
-    override suspend fun doWork(): Result = withContext(mainDispatcher) {
+    override suspend fun doWork(): Result {
         val extensionId = params.inputData.getString(KEY_DATA_EXTENSIONS_ID) ?: ""
         logger.info("Trying to update extension $extensionId")
         // We need to guarantee that we are not trying to update without
         // all the required state being initialized first.
         WebExtensionSupport.awaitInitialization()
 
-        return@withContext suspendCoroutine { continuation ->
-            try {
-                val manager = GlobalAddonDependencyProvider.requireAddonManager()
+        val (result, status) = withContext(mainDispatcher) {
+            kotlinx.coroutines.suspendCancellableCoroutine<Pair<Result, AddonUpdater.Status>> { continuation ->
+                try {
+                    val manager = GlobalAddonDependencyProvider.requireAddonManager()
 
-                manager.updateAddon(extensionId) { status ->
-                    val result = when (status) {
-                        AddonUpdater.Status.NotInstalled -> {
-                            logger.error("Extension with id $extensionId removed from the update queue")
-                            Result.failure()
+                    manager.updateAddon(extensionId) { updateStatus ->
+                        val workResult = when (updateStatus) {
+                            AddonUpdater.Status.NotInstalled -> {
+                                runCatching {
+                                    GlobalAddonDependencyProvider.requireAddonUpdater()
+                                        .unregisterForFutureUpdates(extensionId)
+                                }
+                                logger.error("Extension with id $extensionId removed from the update queue")
+                                Result.failure()
+                            }
+                            AddonUpdater.Status.NoUpdateAvailable -> {
+                                logger.info("There is no update available for $extensionId")
+                                Result.success()
+                            }
+                            AddonUpdater.Status.SuccessfullyUpdated -> {
+                                logger.info("Extension $extensionId successfully updated")
+                                Result.success()
+                            }
+                            is AddonUpdater.Status.Error -> {
+                                logger.error(
+                                    "Error while trying to update extension $extensionId - " +
+                                        "status=${updateStatus.message}",
+                                    updateStatus.exception,
+                                )
+                                Result.failure()
+                            }
                         }
-                        AddonUpdater.Status.NoUpdateAvailable -> {
-                            logger.info("There is no update available for $extensionId")
-                            Result.success()
-                        }
-                        AddonUpdater.Status.SuccessfullyUpdated -> {
-                            logger.info("Extension $extensionId successfully updated")
-                            Result.success()
-                        }
-                        is AddonUpdater.Status.Error -> {
-                            logger.error(
-                                "Error while trying to update extension $extensionId - status=${status.message}",
-                                status.exception,
-                            )
-                            Result.failure()
+                        if (continuation.isActive) {
+                            continuation.resume(workResult to updateStatus)
                         }
                     }
-                    saveUpdateAttempt(extensionId, status)
-                    continuation.resume(result)
+                } catch (exception: kotlinx.coroutines.CancellationException) {
+                    throw exception
+                } catch (exception: Exception) {
+                    logger.error(
+                        "Unable to update extension $extensionId - reason=${exception.message}",
+                        exception,
+                    )
+                    if (exception.shouldReport()) {
+                        GlobalAddonDependencyProvider.onCrash?.invoke(exception)
+                    }
+                    if (continuation.isActive) {
+                        continuation.resume(
+                            Result.failure() to AddonUpdater.Status.Error(exception.message ?: "", exception),
+                        )
+                    }
                 }
-            } catch (exception: Exception) {
-                logger.error(
-                    "Unable to update extension $extensionId - reason=${exception.message}",
-                    exception,
-                )
-                saveUpdateAttempt(extensionId, AddonUpdater.Status.Error(exception.message ?: "", exception))
-                if (exception.shouldReport()) {
-                    GlobalAddonDependencyProvider.onCrash?.invoke(exception)
-                }
-                continuation.resume(Result.failure())
             }
         }
+        withContext(Dispatchers.IO) {
+            updateAttemptStorage.saveOrUpdate(AddonUpdater.UpdateAttempt(extensionId, Date(), status))
+        }
+        return result
     }
 
     @VisibleForTesting

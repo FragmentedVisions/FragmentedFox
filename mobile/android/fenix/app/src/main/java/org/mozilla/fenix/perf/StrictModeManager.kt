@@ -64,6 +64,7 @@ open class StrictModeManager(
      */
     @VisibleForTesting(otherwise = PRIVATE)
     val suppressionCount = AtomicLong(0)
+    private var penaltyExecutor: java.util.concurrent.ExecutorService? = null
 
     /***
      * Enables strict mode for debug purposes. Meant to be run only in the main process. For
@@ -77,6 +78,11 @@ open class StrictModeManager(
 
         if (!mainLooper.isCurrentThread) {
             throw IllegalStateException("StrictModeManager only supported on main thread")
+        }
+
+        if (!withPenaltyDeath) {
+            penaltyExecutor?.shutdown()
+            penaltyExecutor = null
         }
 
         val threadPolicy = buildThreadPolicy(withPenaltyDeath)
@@ -97,7 +103,10 @@ open class StrictModeManager(
             .detectAll()
             .penaltyLog()
         if (withPenaltyDeath) {
-            builder.penaltyDeathWithIgnores(buildManufacturerChecker)
+            builder.penaltyDeathWithIgnores(buildManufacturerChecker) { executor ->
+                penaltyExecutor?.shutdown()
+                penaltyExecutor = executor
+            }
         }
         return builder.build()
     }
@@ -165,6 +174,9 @@ open class StrictModeManager(
      * specific fragment.
      */
     fun attachListenerToDisablePenaltyDeath(fragmentManager: FragmentManager) {
+        if (!isEnabledByBuildConfig) {
+            return
+        }
         fragmentManager.registerFragmentLifecycleCallbacks(DisableStrictModeFragmentLifecycleCallbacks(), false)
     }
 
@@ -250,6 +262,7 @@ private fun isInStrictModeExceptionList(buildManufacturerChecker: ManufacturerCh
 
 private fun StrictMode.ThreadPolicy.Builder.penaltyDeathWithIgnores(
     buildManufacturerChecker: ManufacturerChecker,
+    onExecutorCreated: (java.util.concurrent.ExecutorService) -> Unit,
 ): StrictMode.ThreadPolicy.Builder {
     // This workaround was added before we realized we can ignored based on violation contents
     // (see code below). This solution - blanket disabling StrictMode on some manufacturers - isn't
@@ -266,6 +279,7 @@ private fun StrictMode.ThreadPolicy.Builder.penaltyDeathWithIgnores(
         // Ideally, we'd use a shared thread pool but we don't have any on the system currently
         // (all shared ones are coroutine dispatchers).
         val executor = Executors.newSingleThreadExecutor()
+        onExecutorCreated(executor)
         penaltyListener(executor, ThreadPenaltyDeathWithIgnoresListener())
     }
 

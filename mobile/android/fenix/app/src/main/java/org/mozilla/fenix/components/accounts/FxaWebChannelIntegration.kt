@@ -104,7 +104,7 @@ class FxaWebChannelIntegration(
 
         // We use a Custom Tab to show the account, but to avoid mistakenly closing a real
         // Custom Tab, we need to make sure the intent is internal.
-        if (!isExternalTabActivity && !isInternalIntent) {
+        if (!isExternalTabActivity || !isInternalIntent) {
             return
         }
 

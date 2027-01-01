@@ -19,8 +19,6 @@ internal object IconResourceComparator : Comparator<IconRequest.Resource> {
      * Importance represents which icon we should try to load first.
      */
     override fun compare(resource: IconRequest.Resource, other: IconRequest.Resource) = when {
-        // Two resources pointing to the same URL are always referencing the same icon. So treat them as equal.
-        resource.url == other.url -> 0
         resource.maskable != other.maskable -> -resource.maskable.compareTo(other.maskable)
         resource.type != other.type -> -resource.type.rank().compareTo(other.type.rank())
         resource.maxSize != other.maxSize -> -resource.maxSize.compareTo(other.maxSize)
@@ -43,8 +41,7 @@ internal object IconResourceComparator : Comparator<IconRequest.Resource> {
 @Suppress("MagicNumber")
 private fun IconRequest.Resource.Type.rank(): Int {
     return when (this) {
-        // An icon from our Merino Manifest or "tippy top" list should always be preferred.
-        IconRequest.Resource.Type.MERINO_MANIFEST -> 30
+        // An icon from our "tippy top" list should always be preferred.
         IconRequest.Resource.Type.TIPPY_TOP -> 25
 
         IconRequest.Resource.Type.MANIFEST_ICON -> 20

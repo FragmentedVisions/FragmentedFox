@@ -26,6 +26,7 @@ import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
@@ -40,6 +41,8 @@ import java.util.Locale
 class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragment {
     private val downloadLanguagesFeature =
         ViewBoundFeatureWrapper<DownloadLanguagesFeature>()
+
+    @Volatile
     private var isDataSaverEnabledAndWifiDisabled = false
     private val browserStore: BrowserStore by lazy { requireComponents.core.store }
 
@@ -72,8 +75,9 @@ class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragme
                 downloadLanguagesError = engineError as? TranslationError.ModelCouldNotRetrieveError,
                 onLearnMoreClicked = { openBrowserAndLoad(learnMoreUrl) },
                 onItemClick = { downloadLanguageItemPreference ->
-                    if (downloadLanguageItemPreference.languageModel.status ==
-                        ModelState.DOWNLOADED ||
+                    val status = downloadLanguageItemPreference.languageModel.status
+                    if (status == ModelState.DOWNLOADED ||
+                        status == ModelState.ERROR_DELETION ||
                         shouldShowPrefDownloadLanguageFileDialog(
                             downloadLanguageItemPreference,
                         )
@@ -81,10 +85,11 @@ class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragme
                         var size = 0L
                         downloadLanguageItemPreference.languageModel.size?.let { size = it }
 
-                        findNavController().navigate(
+                        findNavController().nav(
+                            R.id.downloadLanguagesPreferenceFragment,
                             DownloadLanguagesPreferenceFragmentDirections
                                 .actionDownloadLanguagesPreferenceToDownloadLanguagesDialogPreference(
-                                    modelState = downloadLanguageItemPreference.languageModel.status,
+                                    modelState = status,
                                     itemType = downloadLanguageItemPreference.type,
                                     languageCode = downloadLanguageItemPreference.languageModel.language?.code,
                                     languageDisplayName =
@@ -99,8 +104,8 @@ class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragme
                         ) {
                             val options = ModelManagementOptions(
                                 operation = if (
-                                    downloadLanguageItemPreference.languageModel.status ==
-                                    ModelState.NOT_DOWNLOADED
+                                    status == ModelState.NOT_DOWNLOADED ||
+                                    status == ModelState.ERROR_DOWNLOAD
                                 ) {
                                     ModelOperation.DOWNLOAD
                                 } else {
@@ -143,11 +148,12 @@ class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragme
     }
 
     private fun deleteOrDownloadModel(downloadLanguageItemPreference: DownloadLanguageItemPreference) {
+        val status = downloadLanguageItemPreference.languageModel.status
         val options = ModelManagementOptions(
             languageToManage = downloadLanguageItemPreference.languageModel.language?.code,
             operation = if (
-                downloadLanguageItemPreference.languageModel.status ==
-                ModelState.NOT_DOWNLOADED
+                status == ModelState.NOT_DOWNLOADED ||
+                status == ModelState.ERROR_DOWNLOAD
             ) {
                 ModelOperation.DOWNLOAD
             } else {
@@ -179,14 +185,19 @@ class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragme
 
         languageModels?.let {
             var allLanguagesSizeDownloaded = 0L
+            var downloadedCount = 0
 
             for (languageModel in languageModels) {
                 var size = 0L
                 languageModel.size?.let { size = it }
 
                 if (
-                    languageModel.status == ModelState.DOWNLOADED
+                    languageModel.status == ModelState.DOWNLOADED ||
+                    languageModel.status == ModelState.ERROR_DELETION
                 ) {
+                    downloadedCount++
+                }
+                if (languageModel.status == ModelState.DOWNLOADED) {
                     allLanguagesSizeDownloaded += size
                 }
             }
@@ -207,7 +218,9 @@ class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragme
                         DownloadLanguageItemPreference(
                             languageModel = languageModel,
                             type = DownloadLanguageItemTypePreference.PivotLanguage,
-                            enabled = allLanguagesSizeDownloaded == 0L,
+                            enabled = downloadedCount == 1 ||
+                                languageModel.status == ModelState.NOT_DOWNLOADED ||
+                                languageModel.status == ModelState.ERROR_DOWNLOAD,
                         ),
                     )
                     iterator.remove()
@@ -248,7 +261,10 @@ class DownloadLanguagesPreferenceFragment : Fragment(), SystemInsetsPaddedFragme
         downloadLanguageItemPreference: DownloadLanguageItemPreference,
     ) =
         (
-            downloadLanguageItemPreference.languageModel.status == ModelState.NOT_DOWNLOADED &&
+            (
+                downloadLanguageItemPreference.languageModel.status == ModelState.NOT_DOWNLOADED ||
+                    downloadLanguageItemPreference.languageModel.status == ModelState.ERROR_DOWNLOAD
+                ) &&
                 isDataSaverEnabledAndWifiDisabled &&
                 !requireComponents.settings.ignoreTranslationsDataSaverWarning
             )

@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -54,10 +53,6 @@ fun OnboardingPage(
     pageState: OnboardingPageState,
 ) {
     CardView(pageState, pageState.isSmallDevice)
-
-    LaunchedEffect(Unit) {
-        pageState.onRecordImpressionEvent()
-    }
 }
 
 @Composable
@@ -192,76 +187,6 @@ private fun OnboardingPageSetToDefaultPreview() {
                     text = stringResource(R.string.nova_onboarding_negative_button),
                     onClick = {},
                 ),
-                onRecordImpressionEvent = {},
-            ),
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun OnboardingPageSyncPreview() {
-    FirefoxTheme {
-        OnboardingPage(
-            pageState = OnboardingPageState(
-                imageRes = R.drawable.nova_onboarding_sync,
-                title = stringResource(R.string.nova_onboarding_sync_title),
-                description = stringResource(R.string.nova_onboarding_sync_subtitle),
-                primaryButton = Action(
-                    text = stringResource(R.string.nova_onboarding_sync_button),
-                    onClick = {},
-                ),
-                secondaryButton = Action(
-                    text = stringResource(R.string.nova_onboarding_negative_button),
-                    onClick = {},
-                ),
-                onRecordImpressionEvent = {},
-            ),
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun OnboardingPageNotificationPreview() {
-    FirefoxTheme {
-        OnboardingPage(
-            pageState = OnboardingPageState(
-                imageRes = R.drawable.nova_onboarding_notifications,
-                title = stringResource(R.string.nova_onboarding_add_search_widget_title),
-                description = stringResource(R.string.nova_onboarding_add_search_widget_subtitle),
-                primaryButton = Action(
-                    text = stringResource(R.string.nova_onboarding_notifications_button),
-                    onClick = {},
-                ),
-                secondaryButton = Action(
-                    text = stringResource(R.string.nova_onboarding_negative_button),
-                    onClick = {},
-                ),
-                onRecordImpressionEvent = {},
-            ),
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun OnboardingPageSearchWidgetPreview() {
-    FirefoxTheme {
-        OnboardingPage(
-            pageState = OnboardingPageState(
-                imageRes = R.drawable.nova_onboarding_widget,
-                title = stringResource(R.string.nova_onboarding_add_search_widget_title),
-                description = stringResource(R.string.nova_onboarding_add_search_widget_subtitle),
-                primaryButton = Action(
-                    text = stringResource(R.string.nova_onboarding_add_search_widget_button),
-                    onClick = {},
-                ),
-                secondaryButton = Action(
-                    text = stringResource(R.string.nova_onboarding_negative_button),
-                    onClick = {},
-                ),
-                onRecordImpressionEvent = {},
             ),
         )
     }

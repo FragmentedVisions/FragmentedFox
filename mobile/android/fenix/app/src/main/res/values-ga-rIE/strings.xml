@@ -20,7 +20,6 @@
   <!-- Content description (not visible, for screen readers etc.): "Private Browsing" menu button. -->
   <string name="content_description_private_browsing">Brabhsáil Phríobháideach</string>
   <!-- Content description (not visible, for screen readers etc.): "Normal Browsing" menu button. -->
-  <string name="content_description_normal_browsing">Gnáthbhrabhsáil</string>
   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
   <string name="search_hint">Cuardaigh nó cuir seoladh isteach</string>
   <!-- Shorter placeholder text shown in the search bar when an additional action (voice search) is rendered alongside the hint. -->
@@ -156,7 +155,6 @@
 
     Toolbar title for the Page summaries settings fragment
   -->
-  <string name="preferences_page_summaries">Achoimrí leathanaigh</string>
   <!--
     AI Controls settings
 
@@ -216,7 +214,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Cuardach</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Rátáil ar Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -247,7 +244,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">Teanga</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Bailiú sonraí</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Dífhabhtú i gcéin trí USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -400,7 +397,7 @@
   -->
   <string name="tab_crash_title_2">Ní féidir le %1$s an leathanach sin a lódáil.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Seol tuairisc tuairteála chuig Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Dún an cluaisín</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -730,11 +727,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">Cóipeáil</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">Greamaigh agus Téigh</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">Greamaigh</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">Cóipeáladh an URL go dtí an ghearrthaisce</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -779,10 +771,6 @@
   <string name="preference_accessibility_force_enable_zoom">Zúmáil ar gach suíomh</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom_summary">Cumasaigh chun pinseáil agus zúmáil a cheadú, fiú ar shuímh a chuireann cosc ar na gothaí seo.</string>
-  <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
-  <string name="ip_protection_onboarding_body_link_promo">Tuilleadh eolais</string>
-  <!-- Snackbar (in-app pop-up notification) action button text that takes the user to the VPN settings screen. -->
-  <string name="ip_protection_data_limit_reached_snackbar_action">Socruithe</string>
   <!-- Title of the Add search engine screen -->
   <string name="search_engine_add_custom_search_engine_title">Cuir inneall cuardaigh leis</string>
   <!-- Title of the Edit search engine screen -->
@@ -825,8 +813,6 @@
     which navigates the user to a screen displaying all the shortcuts.
   -->
   <string name="homepage_shortcuts_show_all_content_description">Taispeáin gach aicearra</string>
-  <!-- Title for the "Popular sites" section in the "Add to homepage" bottom sheet. -->
-  <string name="homepage_shortcuts_popular_sites">Suíomhanna ardéilimh</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

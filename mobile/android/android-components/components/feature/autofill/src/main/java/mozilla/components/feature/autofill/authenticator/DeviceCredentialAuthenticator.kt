@@ -24,13 +24,17 @@ internal class DeviceCredentialAuthenticator(
         this.callback = callback
 
         val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager?
-        val intent = manager!!.createConfirmDeviceCredentialIntent(
+        val intent = manager?.createConfirmDeviceCredentialIntent(
             activity.getString(
                 R.string.mozac_feature_autofill_popup_unlock_application,
                 configuration.applicationName,
             ),
             "",
         )
+        if (intent == null) {
+            callback.onAuthenticationError()
+            return
+        }
         activity.startActivityForResult(intent, configuration.activityRequestCode)
     }
 
@@ -38,7 +42,7 @@ internal class DeviceCredentialAuthenticator(
         if (requestCode == configuration.activityRequestCode && resultCode == RESULT_OK) {
             callback?.onAuthenticationSucceeded()
         } else {
-            callback?.onAuthenticationFailed()
+            callback?.onAuthenticationError()
         }
     }
 

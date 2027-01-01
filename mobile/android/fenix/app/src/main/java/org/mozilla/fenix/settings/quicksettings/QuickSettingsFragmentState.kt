@@ -42,6 +42,7 @@ data class WebsiteInfoState(
     val websiteTitle: String,
     val websiteInfoUiValues: WebsiteInfoUiValues,
     val certificateName: String,
+    val isPrivate: Boolean = false,
 ) : State {
     companion object {
         /**
@@ -54,6 +55,7 @@ data class WebsiteInfoState(
          * @param isLocalPdf [Boolean] whether the current tab is a local PDF.
          * @param isSecured [Boolean] whether the connection is secured (TLS) or not.
          * @param certificateName [String] the certificate name of the current web page.
+         * @param isPrivate [Boolean] whether the current tab is in private browsing mode.
          */
         fun createWebsiteInfoState(
             websiteUrl: String,
@@ -61,6 +63,7 @@ data class WebsiteInfoState(
             isLocalPdf: Boolean,
             isSecured: Boolean,
             certificateName: String,
+            isPrivate: Boolean = false,
         ): WebsiteInfoState {
             val uiValues = if (isLocalPdf) {
                 WebsiteInfoUiValues.Document
@@ -70,7 +73,7 @@ data class WebsiteInfoState(
                 WebsiteInfoUiValues.INSECURE
             }
 
-            return WebsiteInfoState(websiteUrl, websiteTitle, uiValues, certificateName)
+            return WebsiteInfoState(websiteUrl, websiteTitle, uiValues, certificateName, isPrivate)
         }
     }
 }

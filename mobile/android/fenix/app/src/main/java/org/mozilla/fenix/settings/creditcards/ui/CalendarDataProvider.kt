@@ -64,9 +64,10 @@ class DefaultCalendarDataProvider(
     }
 
     override fun years(startYear: Long): List<String> {
-        val endYear = startYear + NUMBER_OF_YEARS_TO_SHOW
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR).toLong()
+        val endYear = maxOf(startYear, currentYear) + NUMBER_OF_YEARS_TO_SHOW
         return buildList {
-            for (year in startYear..endYear + NUMBER_OF_YEARS_TO_SHOW) {
+            for (year in startYear..endYear) {
                 add(year.toString())
             }
         }

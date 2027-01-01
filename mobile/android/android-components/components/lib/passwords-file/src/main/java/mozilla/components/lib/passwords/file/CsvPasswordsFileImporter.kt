@@ -32,9 +32,10 @@ fun PasswordsFileImporter.Companion.csvImporter(
     parser: PasswordsFileParser = CsvPasswordsFileParser(),
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): PasswordsFileImporter = CsvPasswordsFileImporter(
-    uriOpener = UriOpener.make(context, ioDispatcher),
+    uriOpener = UriOpener.make(context.applicationContext, ioDispatcher),
     parser = parser,
     loginsStorage = loginsStorage,
+    ioDispatcher = ioDispatcher,
 )
 
 internal fun interface UriOpener {
@@ -56,14 +57,17 @@ internal class CsvPasswordsFileImporter(
     private val uriOpener: UriOpener,
     private val parser: PasswordsFileParser,
     private val loginsStorage: LoginsStorage,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : PasswordsFileImporter {
 
-    override suspend fun importPasswordsFromUri(uri: Uri): Result<ImportResult> = runCatching {
-        val inputStream = uriOpener.open(uri).getOrThrow()
-        val parseResult = inputStream.use { parser.parse(it) }.getOrThrow()
-        val imported = loginsStorage.addMany(parseResult.logins).count { it.isSuccess }
-        ImportResult(count = imported)
-    }.onFailure {
-        if (it is CancellationException) throw it
+    override suspend fun importPasswordsFromUri(uri: Uri): Result<ImportResult> = withContext(ioDispatcher) {
+        runCatching {
+            val inputStream = uriOpener.open(uri).getOrThrow()
+            val parseResult = inputStream.use { parser.parse(it) }.getOrThrow()
+            val imported = loginsStorage.addMany(parseResult.logins).count { it.isSuccess }
+            ImportResult(count = imported)
+        }.onFailure {
+            if (it is CancellationException) throw it
+        }
     }
 }

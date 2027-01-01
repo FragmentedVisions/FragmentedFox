@@ -76,11 +76,11 @@ class TrackingProtectionUseCases(
          */
         operator fun invoke(exception: TrackingProtectionException) {
             engine.trackingProtectionExceptionStore.remove(exception)
+            val exceptionDomain = exception.url.toUri().host ?: return
             // Find all tabs that need to update their tracking protection status.
             val tabs = (store.state.tabs + store.state.customTabs).filter { tab ->
                 val tabDomain = tab.content.url.toUri().host
-                val exceptionDomain = exception.url.toUri().host
-                tabDomain == exceptionDomain
+                tabDomain != null && tabDomain == exceptionDomain
             }
             tabs.forEach {
                 store.dispatch(TrackingProtectionAction.ToggleExclusionListAction(it.id, false))
@@ -200,26 +200,6 @@ class TrackingProtectionUseCases(
     }
 
     /**
-     * Use case for fetching the total number of tracking protection events from the database.
-     */
-    class FetchTotalTrackersBlockedUseCase internal constructor(
-        private val engine: Engine,
-    ) {
-        /**
-         * Fetch the total number of tracking protection events from the database.
-         *
-         * @param onSuccess callback informing about the absolute total number of blocked trackers.
-         * @param onError (optional) callback invoked if fetching the data caused an exception.
-         */
-        operator fun invoke(
-            onSuccess: (Int) -> Unit,
-            onError: (Throwable) -> Unit = {},
-        ) {
-            engine.sumAllTrackingProtectionEvents(onSuccess, onError)
-        }
-    }
-
-    /**
      * Use case for fetching the earliest recorded date in the tracking protection database.
      */
     class FetchEarliestTrackingDateUseCase internal constructor(
@@ -245,9 +225,6 @@ class TrackingProtectionUseCases(
     }
     val fetchTrackingEvents: FetchTrackingEventsUseCase by lazy {
         FetchTrackingEventsUseCase(engine)
-    }
-    val fetchTotalTrackersBlocked: FetchTotalTrackersBlockedUseCase by lazy {
-        FetchTotalTrackersBlockedUseCase(engine)
     }
     val fetchEarliestTrackingDate: FetchEarliestTrackingDateUseCase by lazy {
         FetchEarliestTrackingDateUseCase(engine)

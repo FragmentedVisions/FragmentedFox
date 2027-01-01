@@ -181,7 +181,7 @@ class AddonInstallationDialogFragment : AddonDialogFragment() {
             confirmButton.setTextColor(color)
         }
 
-        if (confirmButtonRadius != DEFAULT_VALUE.toFloat()) {
+        if (confirmButtonRadius != DEFAULT_VALUE.toFloat() && confirmButtonBackgroundColor != DEFAULT_VALUE) {
             val shape = GradientDrawable()
             shape.shape = GradientDrawable.RECTANGLE
             shape.setColor(
@@ -215,15 +215,14 @@ class AddonInstallationDialogFragment : AddonDialogFragment() {
         // We build a spannable string with an active link that allows us to both style the link
         // part of the text and react to a click to this link.
         val spannableString = SpannableStringBuilder.valueOf(rawTextWithLink)
-        val link = spannableString.getSpans<URLSpan>()[0]
+        val link = spannableString.getSpans<URLSpan>().firstOrNull()
+            ?: return SpannableStringBuilder.valueOf(rawTextWithLink)
         val linkStart = spannableString.getSpanStart(link)
         val linkEnd = spannableString.getSpanEnd(link)
         val linkFlags = spannableString.getSpanFlags(link)
         val linkClickListener: ClickableSpan = object : ClickableSpan() {
             override fun onClick(view: View) {
-                view.setOnClickListener {
-                    onLinkClicked()
-                }
+                onLinkClicked()
             }
         }
         spannableString.setSpan(linkClickListener, linkStart, linkEnd, linkFlags)

@@ -27,7 +27,7 @@ class AppIconMiddleware(
 
         when (action) {
             is UserAction.Confirmed -> {
-                if (updateAppIcon(old = action.newIcon, new = action.oldIcon)) {
+                if (updateAppIcon(old = action.oldIcon, new = action.newIcon)) {
                     store.dispatch(SystemAction.Applied(action.newIcon))
                 } else {
                     store.dispatch(

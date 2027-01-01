@@ -67,7 +67,11 @@ class DefaultFileSystemHelper : FileSystemHelper {
      * @return The number of available bytes.
      * @throws IllegalArgumentException if the path does not exist.
      */
-    override fun availableBytesInDirectory(path: String): Long = StatFs(path).availableBytes
+    override fun availableBytesInDirectory(path: String): Long = try {
+        if (!isDirectory(path)) 0L else StatFs(path).availableBytes
+    } catch (_: IllegalArgumentException) {
+        0L
+    }
 
     /**
      * Checks if the given path points to an existing directory.

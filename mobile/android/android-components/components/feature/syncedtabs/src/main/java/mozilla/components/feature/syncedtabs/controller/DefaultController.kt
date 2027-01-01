@@ -7,6 +7,7 @@ package mozilla.components.feature.syncedtabs.controller
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.feature.syncedtabs.storage.SyncedTabsProvider
@@ -67,5 +68,9 @@ internal class DefaultController(
                 debounce = true,
             )
         }
+    }
+
+    override fun stop() {
+        scope.coroutineContext.cancelChildren()
     }
 }

@@ -45,7 +45,6 @@ import org.mozilla.fenix.components.appstate.AppAction.BookmarkAction
 import org.mozilla.fenix.components.appstate.AppAction.ShareAction
 import org.mozilla.fenix.components.appstate.AppAction.SnackbarAction
 import org.mozilla.fenix.components.appstate.AppAction.TranslationsAction
-import org.mozilla.fenix.components.appstate.AppAction.WebCompatAction
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.BookmarkAdded
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.CopyLinkToClipboard
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.CurrentTabClosed
@@ -61,7 +60,6 @@ import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.ShortcutAdde
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.ShowSnackbar
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.TranslationInProgress
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.UserAccountAuthenticated
-import org.mozilla.fenix.components.appstate.snackbar.SnackbarState.WebCompatReportSent
 import org.mozilla.fenix.components.metrics.MetricsUtils.BookmarkAction.Source
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.tabClosedUndoMessage
@@ -699,35 +697,6 @@ class SnackbarBindingTest {
         verify { navController.navigate(BrowserFragmentDirections.actionGlobalDownloadsFragment()) }
 
         assertEquals(None(DownloadInProgress("id")), appStore.state.snackbarState)
-    }
-
-    @Test
-    fun `WHEN a webcompat report is successfully sent THEN show a snackbar`() = runTest(testDispatcher) {
-        val snackbarAction = slot<((v: View) -> Unit)>()
-        val binding = buildSnackbarBinding()
-        binding.start()
-
-        appStore.dispatch(WebCompatAction.WebCompatReportSent)
-        waitForStoreToSettle()
-
-        verify {
-            snackbarDelegate.show(
-                text = eq(testContext.getString(R.string.webcompat_reporter_success_snackbar_text_2)),
-                subText = isNull(),
-                subTextOverflow = isNull(),
-                duration = eq(testContext.components.settings.getSnackbarTimeout().value.toInt()),
-                isError = eq(false),
-                action = isNull(),
-                withDismissAction = eq(false),
-                listener = capture(snackbarAction),
-            )
-        }
-
-        assertEquals(None(WebCompatReportSent), appStore.state.snackbarState)
-
-        verify(exactly = 0) { snackbarDelegate.dismiss() }
-        snackbarAction.captured.invoke(mockk())
-        verify { snackbarDelegate.dismiss() }
     }
 
     private fun buildSnackbarBinding(

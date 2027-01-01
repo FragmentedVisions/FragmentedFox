@@ -71,7 +71,6 @@
     <ID>ForbiddenSuppress:LoginPickerView.kt$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:MainActivity.kt$MainActivity$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:ManifestDatabase.kt$ManifestDatabase.Companion$@Suppress("MagicNumber")</ID>
-    <ID>ForbiddenSuppress:MozillaSocorroService.kt$MozillaSocorroService$@Suppress("LongParameterList", "LongMethod", "CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:NestedGeckoView.kt$NestedGeckoView$@Suppress("CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:Origin.kt$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:Parser.kt$Parser$@Suppress("ThrowsCount", "CognitiveComplexMethod")</ID>
@@ -114,7 +113,6 @@
     <ID>ForbiddenSuppress:WebAppManifestParser.kt$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:WebExtensionReducer.kt$WebExtensionReducer$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:WebExtensionSupport.kt$WebExtensionSupport$@Suppress("CognitiveComplexMethod")</ID>
-    <ID>ForbiddenSuppress:WebPush.kt$WebPushSubscription$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:WebURLFinder.kt$WebURLFinder.Companion$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:WorkManagerSyncManager.kt$WorkManagerSyncWorker$@Suppress("LongMethod", "CyclomaticComplexMethod")</ID>
     <ID>HardcodedPaddingUsage:AcornColorGrid.kt$(all = 12.dp)</ID>
@@ -151,9 +149,6 @@
     <ID>HardcodedPaddingUsage:EmailMaskPrompt.kt$(horizontal = 12.dp)</ID>
     <ID>HardcodedPaddingUsage:EmailMaskPrompt.kt$(horizontal = 12.dp, vertical = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:EmailMaskPrompt.kt$(horizontal = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:FlightSuggestion.kt$( bottom = 4.dp, top = if (airlineName == null) 8.dp else 4.dp, )</ID>
-    <ID>HardcodedPaddingUsage:FlightSuggestion.kt$(end = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:FlightSuggestion.kt$(horizontal = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:FloatingActionButton.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:FullDisplayToolbar.kt$( horizontal = when (isSmallWidthScreen) { true -&gt; NO_TOOLBAR_PADDING_DP.dp else -&gt; LARGE_TOOLBAR_PADDING_DP.dp }, )</ID>
     <ID>HardcodedPaddingUsage:FullDisplayToolbar.kt$( start = when (browserActionsStart.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, top = TOOLBAR_PADDING_DP.dp, end = when (browserActionsEnd.isEmpty()) { true -&gt; TOOLBAR_PADDING_DP.dp false -&gt; NO_TOOLBAR_PADDING_DP.dp }, bottom = when (gravity) { Top -&gt; TOOLBAR_PADDING_DP Bottom -&gt; if (browserActionsEnd.isEmpty()) NO_TOOLBAR_PADDING_DP else TOOLBAR_PADDING_DP }.dp, )</ID>
@@ -195,9 +190,6 @@
     <ID>HardcodedPaddingUsage:SelectProviderDialog.kt$(16.dp)</ID>
     <ID>HardcodedPaddingUsage:SelectProviderDialog.kt$(horizontal = 16.dp)</ID>
     <ID>HardcodedPaddingUsage:SnackbarScreen.kt$(16.dp)</ID>
-    <ID>HardcodedPaddingUsage:SportSuggestion.kt$(horizontal = 8.dp)</ID>
-    <ID>HardcodedPaddingUsage:StockSuggestion.kt$(end = 16.dp)</ID>
-    <ID>HardcodedPaddingUsage:StockSuggestion.kt$(start = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:Suggestion.kt$(12.dp)</ID>
     <ID>HardcodedPaddingUsage:Suggestion.kt$(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp)</ID>
     <ID>HardcodedPaddingUsage:Suggestion.kt$(start = 2.dp, end = 8.dp)</ID>
@@ -301,10 +293,6 @@
     <ID>UndocumentedPublicClass:ProtectedDataAdapter.kt$ProtectedDataAdapter : Adapter</ID>
     <ID>UndocumentedPublicClass:ProtectedDataAdapter.kt$ProtectedDataAdapter$Holder : ViewHolder</ID>
     <ID>UndocumentedPublicClass:Providers.kt$DomainList</ID>
-    <ID>UndocumentedPublicClass:PushProcessor.kt$PushError$MalformedMessage : PushError</ID>
-    <ID>UndocumentedPublicClass:PushProcessor.kt$PushError$Network : PushError</ID>
-    <ID>UndocumentedPublicClass:PushProcessor.kt$PushError$Registration : PushError</ID>
-    <ID>UndocumentedPublicClass:PushProcessor.kt$PushError$ServiceUnavailable : PushError</ID>
     <ID>UndocumentedPublicClass:ReaderViewControlsView.kt$ReaderViewControlsView$Listener</ID>
     <ID>UndocumentedPublicClass:ReaderViewFeature.kt$ReaderViewFeature$ColorScheme</ID>
     <ID>UndocumentedPublicClass:ReaderViewFeature.kt$ReaderViewFeature$FontType</ID>
@@ -323,8 +311,6 @@
     <ID>UndocumentedPublicClass:SearchUseCases.kt$SearchUseCases$DefaultSearchUseCase : SearchUseCase</ID>
     <ID>UndocumentedPublicClass:SearchUseCases.kt$SearchUseCases$NewTabSearchUseCase : SearchUseCase</ID>
     <ID>UndocumentedPublicClass:SearchUseCases.kt$SearchUseCases$SearchUseCase</ID>
-    <ID>UndocumentedPublicClass:SendCrashReportService.kt$SendCrashReportService : Service</ID>
-    <ID>UndocumentedPublicClass:SendCrashTelemetryService.kt$SendCrashTelemetryService : Service</ID>
     <ID>UndocumentedPublicClass:SendTabUseCases.kt$SendTabUseCases$SendToAllUseCase</ID>
     <ID>UndocumentedPublicClass:SendTabUseCases.kt$SendTabUseCases$SendToDeviceUseCase</ID>
     <ID>UndocumentedPublicClass:SessionUseCases.kt$SessionUseCases$DefaultLoadUrlUseCase : LoadUrlUseCase</ID>
@@ -357,7 +343,6 @@
     <ID>UndocumentedPublicClass:URLStringUtils.kt$URLStringUtils</ID>
     <ID>UndocumentedPublicClass:WebAppManifest.kt$WebAppManifest.Icon$Purpose</ID>
     <ID>UndocumentedPublicFunction:AppLinksUseCases.kt$AppLinksUseCases.GetAppLinkRedirect$@Suppress("CyclomaticComplexMethod") operator fun invoke(url: String): AppLinkRedirect</ID>
-    <ID>UndocumentedPublicFunction:Base64.kt$Base64$fun encodeToUriString(data: String)</ID>
     <ID>UndocumentedPublicFunction:BrowserFragment.kt$BrowserFragment.Companion$fun create(sessionId: String? = null)</ID>
     <ID>UndocumentedPublicFunction:BrowserMenu.kt$BrowserMenu$fun dismiss()</ID>
     <ID>UndocumentedPublicFunction:BrowserMenu.kt$BrowserMenu$fun invalidate()</ID>
@@ -488,8 +473,6 @@
     <ID>UndocumentedPublicFunction:SafeIntent.kt$SafeIntent$fun getStringExtra(name: String): String?</ID>
     <ID>UndocumentedPublicFunction:SafeIntent.kt$SafeIntent$fun hasExtra(name: String): Boolean</ID>
     <ID>UndocumentedPublicFunction:SampleToolbarHelpers.kt$fun getToolbarConfiguration(intent: Intent): ToolbarConfiguration</ID>
-    <ID>UndocumentedPublicFunction:SendCrashReportService.kt$SendCrashReportService.Companion$fun createReportIntent( context: Context, crash: Crash, notificationTag: String? = null, notificationId: Int = 0, ): Intent</ID>
-    <ID>UndocumentedPublicFunction:SendCrashTelemetryService.kt$SendCrashTelemetryService.Companion$fun createReportIntent(context: Context, crash: Crash): Intent</ID>
     <ID>UndocumentedPublicFunction:Settings.kt$UnsupportedSetting$operator fun getValue(thisRef: Any?, prop: KProperty&lt;*&gt;): T</ID>
     <ID>UndocumentedPublicFunction:Settings.kt$UnsupportedSetting$operator fun setValue(thisRef: Any?, prop: KProperty&lt;*&gt;, value: T)</ID>
     <ID>UndocumentedPublicFunction:SitePermissions.kt$SitePermissions.Status$fun doNotAskAgain()</ID>
@@ -517,7 +500,6 @@
     <ID>UndocumentedPublicFunction:ThreadUtils.kt$ThreadUtils$fun setHandlerForTest(handler: Handler)</ID>
     <ID>UndocumentedPublicFunction:Toolbar.kt$Toolbar.Action$fun bind(view: View)</ID>
     <ID>UndocumentedPublicFunction:Toolbar.kt$Toolbar.Action$fun createView(parent: ViewGroup): View</ID>
-    <ID>UndocumentedPublicFunction:ToolbarPresenter.kt$ToolbarPresenter$fun stop()</ID>
     <ID>UndocumentedPublicFunction:Types.kt$fun AccessTokenInfo.into(): mozilla.components.concept.sync.AccessTokenInfo</ID>
     <ID>UndocumentedPublicFunction:Types.kt$fun AccountEvent.into(): mozilla.components.concept.sync.AccountEvent</ID>
     <ID>UndocumentedPublicFunction:Types.kt$fun Device.into(): mozilla.components.concept.sync.Device</ID>

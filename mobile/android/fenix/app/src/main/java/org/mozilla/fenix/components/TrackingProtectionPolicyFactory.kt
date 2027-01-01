@@ -33,37 +33,57 @@ class TrackingProtectionPolicyFactory(
         normalMode: Boolean = settings.shouldUseTrackingProtection,
         privateMode: Boolean = settings.shouldUseTrackingProtection,
     ): TrackingProtectionPolicy {
+        if (!normalMode && !privateMode) {
+            return TrackingProtectionPolicy.none()
+        }
+
         val trackingProtectionPolicy =
             when {
                 settings.useStrictTrackingProtection -> TrackingProtectionPolicy.strict(
                     getAllowBaselineTrackingProtection(),
                     getAllowConvenienceTrackingProtection(),
                 )
-                settings.useCustomTrackingProtection -> return createCustomTrackingProtectionPolicy()
+                settings.useCustomTrackingProtection -> {
+                    return createCustomTrackingProtectionPolicy(
+                        normalMode = normalMode,
+                        privateMode = privateMode,
+                    )
+                }
                 else -> TrackingProtectionPolicy.recommended()
             }
 
         return when {
             normalMode && privateMode -> trackingProtectionPolicy.applyTCPIfNeeded()
             normalMode && !privateMode -> trackingProtectionPolicy.applyTCPIfNeeded().forRegularSessionsOnly()
-            !normalMode && privateMode -> trackingProtectionPolicy.applyTCPIfNeeded().forPrivateSessionsOnly()
-            else -> TrackingProtectionPolicy.none()
+            else -> trackingProtectionPolicy.applyTCPIfNeeded().forPrivateSessionsOnly()
         }
     }
 
-    private fun createCustomTrackingProtectionPolicy(): TrackingProtectionPolicy {
+    private fun createCustomTrackingProtectionPolicy(
+        normalMode: Boolean,
+        privateMode: Boolean,
+    ): TrackingProtectionPolicy {
+        val cookiePurging = getCustomCookiePurgingPolicy()
         return TrackingProtectionPolicy.select(
             cookiePolicy = getCustomCookiePolicy(),
             trackingCategories = getCustomTrackingCategories(),
-            cookiePurging = getCustomCookiePurgingPolicy(),
+            cookiePurging = cookiePurging,
             strictSocialTrackingProtection = settings.blockTrackingContentInCustomTrackingProtection,
+            bounceTrackingProtectionMode = if (cookiePurging) {
+                mozilla.components.concept.engine.EngineSession.BounceTrackingProtectionMode.ENABLED
+            } else {
+                mozilla.components.concept.engine.EngineSession.BounceTrackingProtectionMode.ENABLED_STANDBY
+            },
             allowListBaselineTrackingProtection = getAllowBaselineTrackingProtection(),
             allowListConvenienceTrackingProtection = getAllowConvenienceTrackingProtection(),
         ).let {
-            if (settings.blockTrackingContentSelectionInCustomTrackingProtection == "private") {
-                it.forPrivateSessionsOnly()
-            } else {
-                it
+            val useNormal = normalMode &&
+                settings.blockTrackingContentSelectionInCustomTrackingProtection != "private"
+            when {
+                useNormal && privateMode -> it
+                useNormal -> it.forRegularSessionsOnly()
+                privateMode -> it.forPrivateSessionsOnly()
+                else -> TrackingProtectionPolicy.none()
             }
         }
     }

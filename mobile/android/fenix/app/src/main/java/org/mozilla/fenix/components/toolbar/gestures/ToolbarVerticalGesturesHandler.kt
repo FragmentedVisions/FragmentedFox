@@ -114,7 +114,7 @@ class ToolbarVerticalGesturesHandler(
         val target = getTargetView() ?: return false
 
         // Ensure that the minimum swipe distance is still smaller than the toolbar height.
-        val maximumToolbarSwipeNeeded = target.height / TOOLBAR_HEIGHT_MAXIMUM_SWIPE_FACTOR
+        val maximumToolbarSwipeNeeded = target.height * TOOLBAR_HEIGHT_MAXIMUM_SWIPE_FACTOR
         val minimumSwipeDistance = scaledTouchSlop.coerceAtMost(maximumToolbarSwipeNeeded.toInt())
 
         return abs(currentSwipeYDistance) >= minimumSwipeDistance &&

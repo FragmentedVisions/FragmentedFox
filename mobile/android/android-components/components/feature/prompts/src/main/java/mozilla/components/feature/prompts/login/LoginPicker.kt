@@ -5,6 +5,7 @@
 package mozilla.components.feature.prompts.login
 
 import mozilla.components.browser.state.action.ContentAction
+import mozilla.components.browser.state.selector.findTabOrCustomTabOrSelectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.storage.Login
@@ -59,19 +60,26 @@ internal class LoginPicker(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    fun dismissCurrentLoginSelect(promptRequest: PromptRequest.SelectLoginPrompt? = null) {
+    fun dismissCurrentLoginSelect(
+        promptRequest: PromptRequest.SelectLoginPrompt? = null,
+        consumeRequest: Boolean = true,
+    ) {
         try {
             if (promptRequest != null) {
-                promptRequest.onDismiss()
-                sessionId?.let {
-                    store.dispatch(ContentAction.ConsumePromptRequestAction(it, promptRequest))
+                if (consumeRequest) {
+                    promptRequest.onDismiss()
+                    store.state.findTabOrCustomTabOrSelectedTab(sessionId)?.id?.let { tabId ->
+                        store.dispatch(ContentAction.ConsumePromptRequestAction(tabId, promptRequest))
+                    }
                 }
                 loginSelectBar.hidePrompt()
                 return
             }
 
-            store.consumePromptFrom<PromptRequest.SelectLoginPrompt>(sessionId) {
-                it.onDismiss()
+            if (consumeRequest) {
+                store.consumePromptFrom<PromptRequest.SelectLoginPrompt>(sessionId) {
+                    it.onDismiss()
+                }
             }
         } catch (e: RuntimeException) {
             Logger.error("Can't dismiss this login select prompt", e)

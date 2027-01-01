@@ -77,47 +77,6 @@ class ProtectionsStoreTest {
     }
 
     @Test
-    fun onChange() = runTest {
-        val initialState = defaultState()
-        val store = ProtectionsStore(initialState)
-        val tracker = TrackerLog("url", listOf(), listOf(), cookiesHasBeenBlocked = false)
-
-        store.dispatch(
-            ProtectionsAction.Change(
-                "newURL",
-                isTrackingProtectionEnabled = false,
-                cookieBannerUIMode = CookieBannerUIMode.DISABLE,
-                listTrackers = listOf(tracker),
-                mode = ProtectionsState.Mode.Details(
-                    TrackingProtectionCategory.FINGERPRINTERS,
-                    true,
-                ),
-            ),
-        )
-        assertNotSame(initialState, store.state)
-        assertEquals(
-            "newURL",
-            store.state.url,
-        )
-        assertEquals(
-            false,
-            store.state.isTrackingProtectionEnabled,
-        )
-        assertEquals(
-            CookieBannerUIMode.DISABLE,
-            store.state.cookieBannerUIMode,
-        )
-        assertEquals(
-            listOf(tracker),
-            store.state.listTrackers,
-        )
-        assertEquals(
-            ProtectionsState.Mode.Details(TrackingProtectionCategory.FINGERPRINTERS, true),
-            store.state.mode,
-        )
-    }
-
-    @Test
     fun `ProtectionsAction - ToggleCookieBannerHandlingProtectionEnabled`() = runTest {
         val initialState = defaultState()
         val store = ProtectionsStore(initialState)

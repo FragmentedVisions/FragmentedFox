@@ -16,8 +16,6 @@ android {
 dependencies {
     implementation project(':components:concept-fetch')
 
-    implementation libs.kotlinx.coroutines
-
     testImplementation project(':components:tooling-fetch-tests')
 
     testImplementation libs.androidx.test.core

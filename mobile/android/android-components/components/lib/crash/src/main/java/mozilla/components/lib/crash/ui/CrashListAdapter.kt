@@ -15,13 +15,12 @@ import mozilla.components.lib.crash.R
  */
 internal class CrashListAdapter(
     private val onShareCrashClicked: (DisplayableCrash) -> Unit,
-    private val onCrashServiceSelected: (DisplayableCrash.Report) -> Unit,
 ) : ListAdapter<DisplayableCrash, CrashViewHolder>(CrashListDiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CrashViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.mozac_lib_crash_item_crash, parent, false)
-        return CrashViewHolder(view, onShareCrashClicked, onCrashServiceSelected)
+        return CrashViewHolder(view, onShareCrashClicked)
     }
 
     override fun onBindViewHolder(holder: CrashViewHolder, position: Int) {

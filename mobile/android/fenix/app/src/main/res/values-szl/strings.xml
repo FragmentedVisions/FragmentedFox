@@ -214,7 +214,6 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">Zawrzij</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -250,7 +249,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Szukej</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Ôcyń na Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -331,7 +329,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Przekłady</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Zbiyranie danych</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Zdalne debugowanie bez USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -388,33 +386,20 @@
   -->
   <string name="customize_toggle_recently_visited">Niydowno nawiedzōne</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">Spōnsorowane nowiny</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">Tapety</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Spōnsorowane skrōty</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">Tapeta: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">Niy szło pobrać tapety</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">Sprōbuj jeszcze roz</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">Niy szło zmiynić tapety</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">Przewiydz sie wiyncyj</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
-  <string name="wallpaper_classic_title">Klasyczny %s</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">Sprōbuj kapki farby</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">Ôbier se tapeta, co ci pasuje.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">Wezdrzij na inksze tapety</string>
   <!--
     Account Preferences
 
@@ -484,9 +469,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Przewiydz sie wiyncyj</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">Badania</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Przizwolo Mozilli instalować i kludzić badania</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">Wloguj sie, coby zaś sie połōnczyć</string>
   <!-- Preference for removing FxA account -->
@@ -609,8 +592,6 @@
   <string name="close_tabs_after_one_week">Po tydniu</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">Po miesiōncu</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Autōmatyczne zawiyranie ôtwartych kart</string>
   <!--
     Opening screen
 
@@ -650,11 +631,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">Skasuj</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">Aktywne</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">Przewiydz sie wiyncyj</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Przidej karta</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -679,8 +657,6 @@
   <string name="close_tab_title">Zawrzij karta %s</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">Myni ôtwartych kart</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">Spamiyntej karty do kolekcyje</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">Skasuj kolekcyjo</string>
   <!-- Text for the menu button to rename a collection -->
@@ -738,7 +714,7 @@
   -->
   <string name="tab_crash_title_2">%1$s niy poradzi zaladować tyj strōny.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Poślij Mozilli raport z awaryje</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Zawrzij karta</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -970,18 +946,6 @@
     Text shown in the notification that pops up to remind the user that a private browsing session is active.
   -->
   <string name="notification_pbm_delete_text_2">Zawrzij prywatne karty</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">Marketing</string>
-  <!--
-    Title shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">Firefox je gibki i prywatny</string>
-  <!--
-    Text shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">Nastow Firefox za bazowo przeglōndarka</string>
   <!--
     Snackbar
 
@@ -1213,11 +1177,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">Kopiuj</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">Wraź i idź</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">Wraź</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL je skopiowane do kamerlika</string>
   <!-- Title text for the Add To Homescreen dialog -->

@@ -47,21 +47,16 @@ fun HomepageHeader(
     wordmarkTextColor: Color?,
     privateBrowsingButtonColor: Color,
     browsingMode: BrowsingMode,
-    isSportsWidgetEnabled: Boolean,
     browsingModeChanged: (BrowsingMode) -> Unit,
-    onLogoClicked: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight()
-            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 32.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WordmarkLogo(
-            isSportsWidgetEnabled = isSportsWidgetEnabled,
-            onLogoClicked = onLogoClicked,
-        )
+        WordmarkLogo()
 
         WordmarkText(wordmarkTextColor)
 
@@ -130,9 +125,7 @@ private fun HomepageHeaderPreview(
                     ),
                 ),
                 browsingMode = BrowsingMode.Normal,
-                isSportsWidgetEnabled = true,
                 browsingModeChanged = {},
-                onLogoClicked = {},
             )
         }
     }

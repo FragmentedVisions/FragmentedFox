@@ -6,10 +6,10 @@ package org.mozilla.fenix.tabhistory
 
 import androidx.recyclerview.widget.RecyclerView
 import mozilla.components.browser.icons.BrowserIcons
+import mozilla.components.browser.icons.IconRequest
 import mozilla.components.support.ktx.android.content.getColorFromAttr
 import mozilla.components.ui.widgets.WidgetSiteItemView
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.loadIntoView
 import com.google.android.material.R as materialR
 
 class TabHistoryViewHolder(
@@ -28,7 +28,7 @@ class TabHistoryViewHolder(
         this.item = item
 
         view.setText(label = item.title, caption = item.url)
-        icons.loadIntoView(view.iconView, item.url)
+        icons.loadIntoView(view.iconView, IconRequest(item.url, isPrivate = item.isPrivate))
 
         if (item.isSelected) {
             view.setBackgroundColor(

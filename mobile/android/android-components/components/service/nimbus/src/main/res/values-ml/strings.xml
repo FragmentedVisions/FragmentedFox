@@ -7,6 +7,4 @@
 -->
 
 <resources>
-  <!-- Text displayed when there are no experiments to be shown -->
-  <string name="mozac_service_nimbus_no_experiments">ഇവിടെ പരീക്ഷണങ്ങൾ ലഭ്യമല്ല</string>
 </resources>

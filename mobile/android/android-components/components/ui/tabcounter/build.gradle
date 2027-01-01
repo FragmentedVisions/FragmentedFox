@@ -27,7 +27,6 @@ android {
 }
 
 dependencies {
-    implementation project(':components:browser-menu2')
     implementation project(':components:compose-base')
     implementation project(':components:concept-menu')
     implementation project(':components:support-base')

@@ -54,34 +54,20 @@ import androidx.browser.customtabs.CustomTabsIntent.SHARE_STATE_ON
 import androidx.browser.customtabs.CustomTabsIntent.SHOW_PAGE_TITLE
 import androidx.browser.customtabs.CustomTabsIntent.TOOLBAR_ACTION_BUTTON_ID
 import androidx.browser.customtabs.CustomTabsSessionToken
-import androidx.browser.customtabs.TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY
 import androidx.core.content.ContextCompat.getColor
-import androidx.core.graphics.toColorInt
-import mozilla.components.browser.menu.BrowserMenuBuilder
-import mozilla.components.browser.menu.item.SimpleBrowserMenuItem
-import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.state.ColorSchemeParams
 import mozilla.components.browser.state.state.ColorSchemes
 import mozilla.components.browser.state.state.CustomTabActionButtonConfig
 import mozilla.components.browser.state.state.CustomTabConfig
 import mozilla.components.browser.state.state.CustomTabMenuItem
 import mozilla.components.browser.state.state.ExternalAppType
-import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.feature.customtabs.menu.sendWithUrl
 import mozilla.components.support.ktx.android.content.res.resolveAttribute
-import mozilla.components.support.utils.ColorUtils.getDisabledReadableTextColor
 import mozilla.components.support.utils.ColorUtils.getReadableTextColor
 import mozilla.components.support.utils.ColorUtils.getSecondaryReadableTextColor
 import mozilla.components.support.utils.SafeIntent
 import mozilla.components.support.utils.toSafeBundle
 import mozilla.components.support.utils.toSafeIntent
 import kotlin.math.max
-
-/**
- * Default color for disabled views in private browsing mode.
- */
-@VisibleForTesting
-internal const val LIGHT_GRAY_HEX = "#66FBFBFE"
 
 /**
  * Checks if the provided intent is a custom tab intent.
@@ -98,23 +84,6 @@ fun isCustomTabIntent(intent: Intent) = isCustomTabIntent(intent.toSafeIntent())
  * @return true if the intent is a custom tab intent, otherwise false.
  */
 fun isCustomTabIntent(safeIntent: SafeIntent) = safeIntent.hasExtra(EXTRA_SESSION)
-
-/**
- * Checks if the provided intent is a trusted web activity intent.
- *
- * @param intent the intent to check.
- * @return true if the intent is a trusted web activity intent, otherwise false.
- */
-fun isTrustedWebActivityIntent(intent: Intent) = isTrustedWebActivityIntent(intent.toSafeIntent())
-
-/**
- * Checks if the provided intent is a trusted web activity intent.
- *
- * @param safeIntent the intent to check, wrapped as a SafeIntent.
- * @return true if the intent is a trusted web activity intent, otherwise false.
- */
-fun isTrustedWebActivityIntent(safeIntent: SafeIntent) = isCustomTabIntent(safeIntent) &&
-    safeIntent.getBooleanExtra(EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, false)
 
 /**
  * Creates a [CustomTabConfig] instance based on the provided [Intent].
@@ -144,50 +113,15 @@ fun createCustomTabConfigFromIntent(
         titleVisible = safeIntent.getIntExtra(EXTRA_TITLE_VISIBILITY_STATE, NO_TITLE) == SHOW_PAGE_TITLE,
         sessionToken = if (intent.extras != null) {
             // getSessionTokenFromIntent throws if extras is null
-            CustomTabsSessionToken.getSessionTokenFromIntent(intent)
+            try {
+                CustomTabsSessionToken.getSessionTokenFromIntent(intent)
+            } catch (_: RuntimeException) {
+                null
+            }
         } else {
             null
         },
         externalAppType = externalAppType,
-    )
-}
-
-/**
- * Helper function to add menu items from the custom tab configuration to the current menu builder.
- *
- * @param context Android [Context] used for system interactions.
- * @param browserStore The [BrowserStore] containing data about the current custom tabs.
- * @param customTabSessionId ID of the custom tab session. No-op if null or invalid.
- * @param customTabMenuInsertIndex Optional index at which the custom menu items should be inserted.
- */
-fun BrowserMenuBuilder.addCustomMenuItems(
-    context: Context,
-    browserStore: BrowserStore,
-    customTabSessionId: String?,
-    customTabMenuInsertIndex: Int = 0,
-): BrowserMenuBuilder {
-    val customTab = customTabSessionId?.let { browserStore.state.findCustomTab(it) } ?: return this
-
-    val customMenuItems = customTab.config.menuItems.map { item ->
-        SimpleBrowserMenuItem(item.name) {
-            item.pendingIntent.sendWithUrl(
-                context,
-                // Try to use the current url if the user navigated to another page in the meantime
-                // and default to the url from when the menu was constructed if we can't get the current one.
-                (browserStore.state.findCustomTab(customTabSessionId) ?: customTab).content.url,
-            )
-        }
-    }
-
-    val safeCustomMenuInsertIndex = customTabMenuInsertIndex.coerceIn(0, this.items.size)
-    val defaultMenuItems = this.items
-    val defaultMenuExtras = this.extras
-
-    return BrowserMenuBuilder(
-        items = defaultMenuItems.toMutableList().apply {
-            addAll(safeCustomMenuInsertIndex, customMenuItems)
-        },
-        extras = defaultMenuExtras + Pair("customTab", true),
     )
 }
 
@@ -349,24 +283,6 @@ fun CustomTabConfig.getConfiguredColorSchemeParams(
 }
 
 /**
- * Get a custom background color for the toolbar.
- *
- * @param isNormalMode whether being in normal browsing mode or private browsing mode
- *
- * @return A custom background color for the toolbar or `null` if the toolbar background should not be changed.
- */
-@ColorInt
-fun ColorSchemeParams?.getToolbarBackgroundColor(
-    isNormalMode: Boolean,
-): Int? {
-    return if (isNormalMode) {
-        this?.toolbarColor
-    } else {
-        null
-    }
-}
-
-/**
  * Get a color with enough contrast over the toolbar color from the provided [ColorSchemeParams].
  *
  * @param context The [Context] used to resolve the default text color.
@@ -420,28 +336,6 @@ fun ColorSchemeParams?.getToolbarSecondaryContrastColor(
 }
 
 /**
- * Get a disabled color with enough contrast over the toolbar color from the provided [ColorSchemeParams].
- *
- * @param shouldUpdateTheme Whether the contrast color should be calculated based on the toolbar color
- * or default to returning the default text color.
- * @param fallbackColor The fallback color to use if the toolbar color is not set and [shouldUpdateTheme] is `true`.
- */
-@ColorInt
-fun ColorSchemeParams?.getToolbarContrastColorDisabled(
-    shouldUpdateTheme: Boolean,
-    @ColorInt fallbackColor: Int,
-): Int {
-    return if (shouldUpdateTheme) {
-        this?.toolbarColor?.let { getDisabledReadableTextColor(it) }
-            ?: fallbackColor
-    } else {
-        // When in private mode disabled elements need to have enough contrast to
-        // differentiate themselves from the background and also from other enabled elements.
-        LIGHT_GRAY_HEX.toColorInt()
-    }
-}
-
-/**
  * Try to create a [ColorSchemeParams] using the given [defaultColorSchemeParam] as a fallback if
  * there are missing properties.
  */
@@ -481,16 +375,22 @@ private fun <T> allNull(vararg value: T?) = value.toList().all { it == null }
 
 @VisibleForTesting
 internal fun SafeIntent.getColorSchemeParamsBundle() = extras?.let {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        @Suppress("DEPRECATION")
-        it.getSparseParcelableArray(EXTRA_COLOR_SCHEME_PARAMS)
-    } else {
-        it.getSparseParcelableArray(EXTRA_COLOR_SCHEME_PARAMS, Bundle::class.java)
+    try {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            @Suppress("DEPRECATION")
+            it.getSparseParcelableArray(EXTRA_COLOR_SCHEME_PARAMS)
+        } else {
+            it.getSparseParcelableArray(EXTRA_COLOR_SCHEME_PARAMS, Bundle::class.java)
+        }
+    } catch (_: RuntimeException) {
+        null
     }
 }
 
-private fun Bundle.getNullableSafeValue(key: String) =
-    if (containsKey(key)) toSafeBundle().getInt(key) else null
+private fun Bundle.getNullableSafeValue(key: String): Int? {
+    val safe = toSafeBundle()
+    return if (safe.containsKey(key)) safe.getInt(key) else null
+}
 
 private fun getActionButtonConfig(intent: SafeIntent): CustomTabActionButtonConfig? {
     val actionButtonBundle = intent.getBundleExtra(EXTRA_ACTION_BUTTON_BUNDLE) ?: return null

@@ -9,17 +9,11 @@ import mozilla.appservices.remotesettings.RemoteSettingsService
 import mozilla.components.service.nimbus.NimbusApi
 import mozilla.components.service.nimbus.NimbusAppInfo
 import mozilla.components.service.nimbus.NimbusBuilder
-import mozilla.components.service.nimbus.messaging.FxNimbusMessaging
-import mozilla.components.service.nimbus.messaging.NimbusSystem
 import mozilla.components.support.base.log.logger.Logger
-import org.mozilla.experiments.nimbus.NimbusInterface
-import org.mozilla.experiments.nimbus.internal.GeckoPrefHandler
 import org.mozilla.experiments.nimbus.internal.NimbusException
-import org.mozilla.experiments.nimbus.internal.NimbusServerSettings
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.messaging.CustomAttributeProvider
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.utils.Settings
 
@@ -36,35 +30,19 @@ private val logger = Logger("service/Nimbus")
 /**
  * Create the Nimbus singleton object for the Fenix app.
  */
+@Suppress("UNUSED_PARAMETER")
 fun createNimbus(
     context: Context,
     settings: Settings,
     urlString: String?,
     remoteSettingsService: RemoteSettingsService?,
-    geckoPrefHandler: GeckoPrefHandler,
 ): NimbusApi {
     // These values can be used in the JEXL expressions when targeting experiments.
-    val customTargetingAttributes = CustomAttributeProvider.getCustomTargetingAttributes(context)
+    val customTargetingAttributes = org.json.JSONObject()
 
     val isAppFirstRun = settings.isFirstNimbusRun
     if (isAppFirstRun) {
         settings.isFirstNimbusRun = false
-    }
-
-    val recordedNimbusContext = RecordedNimbusContext.create(
-        context = context,
-        isFirstRun = isAppFirstRun,
-    )
-
-    val serverSettings: NimbusServerSettings? = remoteSettingsService?.let { service ->
-        NimbusServerSettings(
-            rsService = service,
-            collectionName = if (settings.nimbusUsePreview) {
-                "nimbus-preview"
-            } else {
-                "nimbus-mobile-experiments"
-            },
-        )
     }
 
     // The name "fenix" here corresponds to the app_name defined for the family of apps
@@ -90,14 +68,7 @@ fun createNimbus(
         sharedPreferences = settings.preferences
         isFirstRun = isAppFirstRun
         featureManifest = FxNimbus
-        onFetchCallback = {
-            settings.nimbusExperimentsFetched = true
-        }
-        recordedContext = recordedNimbusContext
-        this.geckoPrefHandler = geckoPrefHandler
-    }.build(appInfo, serverSettings).also { nimbusApi ->
-        nimbusApi.recordIsReady(FxNimbus.features.nimbusIsReady.value().eventCount)
-    }
+    }.build(appInfo, null)
 }
 
 private fun Context.reportError(message: String, e: Throwable) {
@@ -124,31 +95,5 @@ fun NimbusException.isReportableError(): Boolean {
     return when (this) {
         is NimbusException.ClientException -> false
         else -> true
-    }
-}
-
-/**
- * Call `fetchExperiments` if the time since the last fetch is over a threshold.
- *
- * The threshold is given by the [NimbusSystem] feature object, defined in the
- * `nimbus.fml.yaml` file.
- */
-fun NimbusInterface.maybeFetchExperiments(
-    settings: Settings,
-    feature: NimbusSystem = FxNimbusMessaging.features.nimbusSystem.value(),
-    currentTimeMillis: Long = System.currentTimeMillis(),
-) {
-    if (settings.nimbusUsePreview) {
-        settings.nimbusLastFetchTime = 0L
-        fetchExperiments()
-    } else {
-        val minimumPeriodMinutes = feature.refreshIntervalForeground
-        val lastFetchTimeMillis = settings.nimbusLastFetchTime
-        val minimumPeriodMillis = minimumPeriodMinutes * Settings.ONE_MINUTE_MS
-
-        if (currentTimeMillis - lastFetchTimeMillis >= minimumPeriodMillis) {
-            settings.nimbusLastFetchTime = currentTimeMillis
-            fetchExperiments()
-        }
     }
 }

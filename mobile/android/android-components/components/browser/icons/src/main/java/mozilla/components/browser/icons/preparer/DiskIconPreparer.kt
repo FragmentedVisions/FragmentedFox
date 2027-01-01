@@ -19,7 +19,7 @@ class DiskIconPreparer(
     }
 
     override fun prepare(context: Context, request: IconRequest): IconRequest {
-        return if (request.resources.isEmpty()) {
+        return if (!request.isPrivate && request.resources.isEmpty()) {
             // Only try to load resources for this request from disk if there are no resources attached to this
             // request yet: Avoid disk reads for *every* request - especially if they can be satisfied by the memory
             // cache.

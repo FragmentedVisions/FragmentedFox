@@ -52,7 +52,7 @@ internal class SelectProviderDialogFragment : PromptDialogFragment() {
             SelectProviderDialog(
                 providers = providers,
                 onProviderClick = ::onProviderChange,
-                colors = DialogColors.default(),
+                colors = colorsProvider.provideColors(),
             )
         }
     }

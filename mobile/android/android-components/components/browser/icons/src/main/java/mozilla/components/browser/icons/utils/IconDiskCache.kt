@@ -101,6 +101,7 @@ class IconDiskCache :
     }
 
     internal fun putIconBitmap(context: Context, resource: IconRequest.Resource, bitmap: Bitmap) {
+        if (bitmap.isRecycled) return
         val compressFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Bitmap.CompressFormat.WEBP_LOSSY
         } else {

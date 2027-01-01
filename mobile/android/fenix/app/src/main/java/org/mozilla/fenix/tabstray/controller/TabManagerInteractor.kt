@@ -60,18 +60,6 @@ interface TabManagerInteractor :
     fun onShareSelectedTabs()
 
     /**
-     * Invoked when the recently closed item is clicked.
-     */
-    fun onRecentlyClosedClicked()
-
-    /**
-     * Invoked when the back button is pressed.
-     *
-     * @return true if the back button press was consumed.
-     */
-    fun onBackPressed(): Boolean
-
-    /**
      * Invoked when the sign into sync button is clicked.
      */
     fun onSignInClicked()
@@ -132,8 +120,6 @@ class DefaultTabManagerInteractor(
         controller.handleSyncedTabClosed(deviceId, tab)
     }
 
-    override fun onBackPressed(): Boolean = controller.handleBackPressed()
-
     override fun onTabClosed(tab: TabsTrayItem.Tab, source: String?) {
         controller.handleTabDeletion(tab, source)
     }
@@ -152,10 +138,6 @@ class DefaultTabManagerInteractor(
 
     override fun onSyncedTabsFabClicked() {
         controller.handleSyncedTabsFabClick()
-    }
-
-    override fun onRecentlyClosedClicked() {
-        controller.handleNavigateToRecentlyClosed()
     }
 
     /**

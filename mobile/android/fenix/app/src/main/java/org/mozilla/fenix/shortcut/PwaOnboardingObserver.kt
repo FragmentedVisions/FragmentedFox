@@ -37,8 +37,10 @@ class PwaOnboardingObserver(
 ) {
 
     private var scope: CoroutineScope? = null
+    private var lastCountedVisitKey: String? = null
 
     fun start() {
+        scope?.cancel()
         scope = store.flowScoped(lifecycleOwner, dispatcher) { flow ->
             flow.mapNotNull { state ->
                 state.selectedTab
@@ -47,11 +49,16 @@ class PwaOnboardingObserver(
                     it.content.webAppManifest
                 }
                 .collect {
+                    val manifestUrl = it.content.webAppManifest?.startUrl.orEmpty()
+                    val visitKey = hashVisitKey("${it.id}:$manifestUrl")
                     if (
+                        !it.content.private &&
+                        visitKey != lastCountedVisitKey &&
                         webAppUseCases.isInstallable() &&
                         !settings.userKnowsAboutPwas &&
                         settings.lastKnownMode == BrowsingMode.Normal
                     ) {
+                        lastCountedVisitKey = visitKey
                         settings.incrementVisitedInstallableCount()
                         if (settings.shouldShowPwaCfr) {
                             navigateToPwaOnboarding()
@@ -65,6 +72,7 @@ class PwaOnboardingObserver(
 
     fun stop() {
         scope?.cancel()
+        scope = null
     }
 
     @VisibleForTesting
@@ -73,5 +81,11 @@ class PwaOnboardingObserver(
             R.id.browserFragment,
             BrowserFragmentDirections.actionBrowserFragmentToPwaOnboardingDialogFragment(),
         )
+    }
+
+    private fun hashVisitKey(value: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
     }
 }

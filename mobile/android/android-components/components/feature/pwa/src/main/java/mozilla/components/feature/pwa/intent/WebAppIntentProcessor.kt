@@ -10,12 +10,10 @@ import kotlinx.coroutines.runBlocking
 import mozilla.components.browser.state.state.ExternalAppType
 import mozilla.components.browser.state.state.SessionState.Source
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.feature.intent.ext.putSessionId
 import mozilla.components.feature.intent.processing.IntentProcessor
 import mozilla.components.feature.pwa.ManifestStorage
-import mozilla.components.feature.pwa.ext.getUrlOverride
 import mozilla.components.feature.pwa.ext.toCustomTabConfig
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.CustomTabsUseCases
@@ -27,6 +25,7 @@ import mozilla.components.support.utils.toSafeIntent
 class WebAppIntentProcessor(
     private val store: BrowserStore,
     private val addTabUseCase: CustomTabsUseCases.AddWebAppTabUseCase,
+    @Suppress("unused")
     private val loadUrlUseCase: SessionUseCases.DefaultLoadUrlUseCase,
     private val storage: ManifestStorage,
 ) : IntentProcessor {
@@ -47,14 +46,11 @@ class WebAppIntentProcessor(
         val url = intent.toSafeIntent().dataString
 
         return if (!url.isNullOrEmpty() && matches(intent)) {
-            val webAppManifest = runBlocking { storage.loadManifest(url) } ?: return false
-            val targetUrl = intent.getUrlOverride() ?: url
+            val webAppManifest = storage.getManifestCache(url)
+                ?: runBlocking { storage.loadManifest(url) }
+                ?: return false
 
             val id = findExistingSession(webAppManifest) ?: createSession(webAppManifest, url)
-
-            if (targetUrl !== url) {
-                loadUrlUseCase(targetUrl, id, EngineSession.LoadUrlFlags.external())
-            }
 
             intent.flags = FLAG_ACTIVITY_NEW_DOCUMENT
             intent.putSessionId(id)

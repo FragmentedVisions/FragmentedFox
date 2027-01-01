@@ -491,6 +491,8 @@ private fun ReorderableTabGrid(
     )
 
     var isInMultiSelectMode by remember { mutableStateOf(selectionMode is TabsTrayState.Mode.Select) }
+    val currentTabs by rememberUpdatedState(tabs)
+    val currentOnItemLongClick by rememberUpdatedState(onItemLongClick)
     val reorderState = createGridReorderState(
         gridState = gridState,
         onMove = { initialTab, newTab ->
@@ -501,8 +503,8 @@ private fun ReorderableTabGrid(
             )
         },
         onLongPress = { itemInfo ->
-            tabs.firstOrNull { tabItem -> tabItem.id == itemInfo.key }?.let { tab ->
-                onItemLongClick(tab)
+            currentTabs.firstOrNull { tabItem -> tabItem.id == itemInfo.key }?.let { tab ->
+                currentOnItemLongClick(tab)
             }
         },
         ignoredItems = ignoredItems.toList(),
@@ -1309,6 +1311,9 @@ private fun ReorderableTabList(
     )
 
     var isInMultiSelectMode by remember { mutableStateOf(selectionMode is TabsTrayState.Mode.Select) }
+    val currentTabs by rememberUpdatedState(tabs)
+    val currentOnItemLongClick by rememberUpdatedState(onItemLongClick)
+    val currentIsInMultiSelectMode by rememberUpdatedState(isInMultiSelectMode)
 
     val reorderState = createListReorderState(
         listState = state,
@@ -1320,15 +1325,15 @@ private fun ReorderableTabList(
             )
         },
         onLongPress = { itemInfo ->
-            tabs.firstOrNull { tabItem -> tabItem.id == itemInfo.key }?.let { tab ->
-                onItemLongClick(tab)
+            currentTabs.firstOrNull { tabItem -> tabItem.id == itemInfo.key }?.let { tab ->
+                currentOnItemLongClick(tab)
             }
         },
         ignoredItems = ignoredItems.toList(),
         onExitLongPress = { sourceKey ->
             tabInteractionHandler.onDragStart(
                 sourceKey = sourceKey as String,
-                preserveSelectMode = isInMultiSelectMode,
+                preserveSelectMode = currentIsInMultiSelectMode,
             )
         },
     )

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -32,6 +34,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.compose.content
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import mozilla.components.compose.base.button.IconButton
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
@@ -42,7 +47,14 @@ import org.mozilla.fenix.theme.FirefoxTheme
  */
 class QRCodeDialogFragment : DialogFragment() {
 
-    private val downloader = QRCodeDownloader()
+    private val downloader = QRCodeDownloader(
+        onResponse = { context, isSuccess ->
+            val messageRes = if (isSuccess) R.string.qr_code_download_success else R.string.qr_code_download_failure
+            lifecycleScope.launch(Dispatchers.Main) {
+                Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
+            }
+        },
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,13 +72,17 @@ class QRCodeDialogFragment : DialogFragment() {
                 QRCodeDisplayScreen(
                     qrCodeUri = uri,
                     onDownloadClick = {
-                        downloader.saveQRCodeToDownloads(
-                            qrCodeUri = uri,
-                            contentResolver = requireActivity().contentResolver,
-                            context = requireContext(),
-                        )
+                        val appContext = requireContext().applicationContext
+                        val resolver = appContext.contentResolver
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            downloader.saveQRCodeToDownloads(
+                                qrCodeUri = uri,
+                                contentResolver = resolver,
+                                context = appContext,
+                            )
+                        }
                     },
-                    onClose = { dismiss() },
+                    onClose = { dismissAllowingStateLoss() },
                 )
             }
         }
@@ -102,22 +118,21 @@ fun QRCodeDisplayScreen(
     onDownloadClick: () -> Unit,
     onClose: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        TopAppBar(
-            title = {
-                Text(
-                    style = FirefoxTheme.typography.headline5,
-                    text = stringResource(R.string.qr_code_display_title),
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .weight(1f),
-                )
-            },
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            TopAppBar(
+                title = {
+                    Text(
+                        style = FirefoxTheme.typography.headline5,
+                        text = stringResource(R.string.qr_code_display_title),
+                        modifier = Modifier.padding(8.dp),
+                    )
+                },
             navigationIcon = {
                 IconButton(
                     onClick = { onClose() },
@@ -169,5 +184,6 @@ fun QRCodeDisplayScreen(
                     .padding(top = 40.dp, start = 48.dp, end = 48.dp),
             )
         }
+    }
     }
 }

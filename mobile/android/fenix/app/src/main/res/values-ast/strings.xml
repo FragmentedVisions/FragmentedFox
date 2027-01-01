@@ -222,13 +222,8 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">Zarrar</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_positive_button">Fecho</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
-  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Afáyate en Firefox</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_one_2. -->
-  <string name="onboarding_term_of_service_line_one_link_text_2" tools:ignore="BrandUsage">Términos d\'usu de Mozilla</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -265,12 +260,7 @@
   <string name="preferences_search_engines_suggestions">Suxerencies de los motores de busca</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">Preferencies de la barra de direiciones</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">Barra de direiciones - Firefox Suggest</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">Saber más tocante a Firefox Suggest</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Valorar en Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -333,7 +323,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">Traducciones</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Recoyida de datos</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Depuración remota per USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -354,18 +344,6 @@
   <string name="preferences_account_settings">Configuración de la cuenta</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">Autocompletar les URLs</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">Suxerencies de los patrocinadores</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">Sofita «%1$s» con suxerencies periódiques de los patrocinadores</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">Suxerencies de: %1$s</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">Abrir los enllaces nes aplicaciones</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -385,9 +363,6 @@
   <!-- Title for the customize home screen section with bookmarks. -->
   <string name="customize_toggle_bookmarks">Marcadores</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">Fondos de pantalla</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Atayos patrocinaos</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Sincronizar agora</string>
   <!-- Preference category for sync -->
@@ -449,9 +424,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Saber más</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">Estudios</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Permite a Mozilla qu\'instale o execute estudios</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">Aniciar la sesión pa volver conectar</string>
   <!-- Preference for removing FxA account -->
@@ -570,8 +543,6 @@
   <string name="close_tabs_after_one_week">Dempués d\'una selmana</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">Dempués d\'un mes</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Zarrar automáticamente les llingüetes abiertes</string>
   <!--
     Opening screen
 
@@ -605,9 +576,7 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">Quitar</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">Saber más</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Amestar una llingüeta</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -632,8 +601,6 @@
   <string name="close_tab_title">Zarrar la llingüeta «%s»</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">Menú de llingüetes abiertes</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">Guardar llingüetes nuna coleición</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">Desaniciar la coleición</string>
   <!-- Text for the menu button to rename a collection -->
@@ -691,7 +658,7 @@
   -->
   <string name="tab_crash_title_2">%1$s nun pue cargar esa páxina.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Unviar un informe del casque a Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Zarrar la llingüeta</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -1110,11 +1077,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">Copiar</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">Apegar y dir</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">Apegar</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">La URL copióse nel cartafueyu</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -1292,8 +1254,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">Cola verificación de: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Desaniciar</string>
   <!-- The page title for adding new password. -->
   <string name="add_login_2">Amiestu d\'una contraseña</string>
   <!-- Voice search button content description -->
@@ -1330,8 +1290,6 @@
   <string name="shortcut_name_hint">Nome del atayu</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Encaboxar</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Configuración</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">Editar</string>
   <!-- Text for the dialog title to edit a top site. -->
@@ -1344,14 +1302,6 @@
     Title text displayed in the tabs tray when a tab has been unused for 14 days.
   -->
   <string name="inactive_tabs_title">Llingüetes inactives</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">Firefox pue zarrar les llingüetes que nun visitesti demientres el mes pasáu.</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox Suggest</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->
   <string name="other_default_search_engine_suggestion_header">Busca nel motor «%s»</string>
   <!-- Content description radio buttons with a link to more information -->
@@ -1419,16 +1369,6 @@
   <string name="protection_panel_banner_not_secure_title">Ten curiáu nesti sitiu</string>
   <!-- Description text for the protection panel banner when the site is not secure. -->
   <string name="protection_panel_banner_not_secure_description">La conexón nun ye segura.</string>
-  <!-- The privacy notice link -->
-  <string name="micro_survey_privacy_notice_2">Avisu de privacidá</string>
-  <!-- The survey completion confirmation text -->
-  <string name="micro_survey_feedback_confirmation">¡Gracies pola to opinión!</string>
-  <!--
-    Accessibility
-
-    Content description for the survey application icon. Note: The word "Firefox" should NOT be translated.
-  -->
-  <string name="microsurvey_app_icon_content_description" tools:ignore="BrandUsage">Logotipu de Firefox</string>
   <!-- The title of the logins section in the Logins feature. %s is the site domain. -->
   <string name="debug_drawer_logins_current_domain_label">Dominiu actual: %s</string>
   <!--
@@ -1437,16 +1377,6 @@
     Text shown as a label or tag to indicate a feature or area is still undergoing active development. Note that here "Beta" should not be translated, as it is used as an icon styled element.
   -->
   <string name="beta_feature">BETA</string>
-  <!-- Homepage card title about old Firefox version. "Update" is a verb. -->
-  <string name="certificate_warning_homepage_card_hcr1_title" tools:ignore="UnusedResources">Anueva enantes del 14 de marzu</string>
-  <!-- Push notification message about old Firefox version -->
-  <string name="certificate_warning_push_notification_pnr1_message" tools:ignore="UnusedResources">Los complementos y dalgunes funciones van dexar de funcionar el 14 de marzu.</string>
-  <!-- Push notification title about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
-  <string name="certificate_warning_push_notification_pnw2_title" tools:ignore="BrandUsage,UnusedResources">Tas usando una versión antigua de Firefox</string>
-  <!-- Push notification message about old Firefox version. "Update" is a verb. -->
-  <string name="certificate_warning_push_notification_pnw2_message" tools:ignore="UnusedResources">Anueva enantes del 14 de marzu pa siguir usando los complementos y otres funciones.</string>
-  <!-- Push notification message about old Firefox version -->
-  <string name="certificate_warning_push_notification_pnw3_message" tools:ignore="UnusedResources">Dalgunes funciones van dexar de funcionar mañana.</string>
   <!-- TextField Design System Component -->
 
   <!-- ==== Terms of use pop up prompt ==== -->

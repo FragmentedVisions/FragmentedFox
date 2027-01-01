@@ -34,12 +34,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.fragment.compose.content
 import androidx.lifecycle.coroutineScope
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -54,8 +55,6 @@ import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.feature.ipprotection.store.IPProtectionAction
-import mozilla.components.feature.ipprotection.store.state.isEligible
 import mozilla.components.lib.state.ext.consumeFlow
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
@@ -63,18 +62,13 @@ import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.kotlinx.coroutines.flow.ifAnyChanged
 import org.mozilla.fenix.BuildConfig
-import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.R
-import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.components
-import org.mozilla.fenix.components.menu.IPProtectionMenuBinding
 import org.mozilla.fenix.components.menu.compose.MenuDialogBottomSheet
 import org.mozilla.fenix.components.menu.compose.MenuHandleState
-import org.mozilla.fenix.components.menu.store.IPProtectionMenuState
-import org.mozilla.fenix.components.menu.store.IPProtectionMenuStatus
+import org.mozilla.fenix.components.toolbar.inspectSiteSecurity
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
-import org.mozilla.fenix.ipprotection.ui.IPProtectionSnackbarBinding
 import org.mozilla.fenix.settings.PhoneFeature
 import org.mozilla.fenix.settings.trustpanel.middleware.TrustPanelMiddleware
 import org.mozilla.fenix.settings.trustpanel.middleware.TrustPanelNavigationMiddleware
@@ -88,7 +82,6 @@ import org.mozilla.fenix.settings.trustpanel.ui.ClearSiteDataDialog
 import org.mozilla.fenix.settings.trustpanel.ui.ProtectionPanel
 import org.mozilla.fenix.settings.trustpanel.ui.TrackerCategoryDetailsPanel
 import org.mozilla.fenix.settings.trustpanel.ui.TrackersBlockedPanel
-import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.trackingprotection.ProtectionsDashboardContent
 import org.mozilla.fenix.trackingprotection.TrackersBlockedFeature
@@ -111,31 +104,43 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
 
     private val args by navArgs<TrustPanelFragmentArgs>()
     private val trackersBlockedFeature = ViewBoundFeatureWrapper<TrackersBlockedFeature>()
-    private val ipProtectionMenuBinding = ViewBoundFeatureWrapper<IPProtectionMenuBinding>()
-    private val ipProtectionSnackbarBinding = ViewBoundFeatureWrapper<IPProtectionSnackbarBinding>()
     private val snackbarHostState = SnackbarHostState()
     private lateinit var permissionsCallback: ((Map<String, Boolean>) -> Unit)
     private val requestPermissionsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { isGranted: Map<String, Boolean> -> permissionsCallback.invoke(isGranted) }
 
-    private val store by fragmentStore(TrustPanelState()) {
+    private val placeholderState = TrustPanelState()
+
+    private val store by fragmentStore(placeholderState) { restoredState ->
         val lifecycleScope = viewLifecycleOwner.lifecycle.coroutineScope
+        val initialState = if (restoredState !== placeholderState) {
+            restoredState
+        } else {
+            TrustPanelState(
+                isTrackingProtectionEnabled = args.isTrackingProtectionEnabled,
+                numberOfTrackersBlocked = requireComponents.core.store.state
+                    .findTabOrCustomTab(args.sessionId)?.trackingProtection?.blockedTrackers?.size ?: 0,
+                sessionState = requireComponents.core.store.state.findTabOrCustomTab(args.sessionId),
+                sitePermissions = args.sitePermissions,
+                websiteInfoState = WebsiteInfoState(
+                    isSecured = args.isSecured,
+                    websiteUrl = args.url,
+                    websiteTitle = args.title,
+                    certificate = args.certificate,
+                ),
+                websitePermissionsState = TrustPanelStore.createWebsitePermissionState(
+                    settings = requireComponents.settings,
+                    sitePermissions = args.sitePermissions,
+                    permissionHighlights = args.permissionHighlights,
+                    isPermissionBlockedByAndroid = { phoneFeature ->
+                        !phoneFeature.isAndroidPermissionGranted(requireContext())
+                    },
+                ),
+            )
+        }
         TrustPanelStore(
-            isTrackingProtectionEnabled = args.isTrackingProtectionEnabled,
-            websiteInfoState = WebsiteInfoState(
-                isSecured = args.isSecured,
-                websiteUrl = args.url,
-                websiteTitle = args.title,
-                certificate = args.certificate,
-            ),
-            sessionState = requireComponents.core.store.state.findTabOrCustomTab(args.sessionId),
-            settings = requireComponents.settings,
-            sitePermissions = args.sitePermissions,
-            permissionHighlights = args.permissionHighlights,
-            isPermissionBlockedByAndroid = { phoneFeature ->
-                !phoneFeature.isAndroidPermissionGranted(requireContext())
-            },
+            initialState = initialState,
             middleware = listOf(
                 TrustPanelMiddleware(
                     engine = requireComponents.core.engine,
@@ -227,7 +232,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 }.collectAsState(initial = store.state.websiteInfoState)
                 val baseDomain by remember {
                     store.stateFlow.map { state -> state.baseDomain }
-                }.collectAsState(initial = null)
+                }.collectAsState(initial = store.state.baseDomain)
                 val isTrackingProtectionEnabled by remember {
                     store.stateFlow.map { state -> state.isTrackingProtectionEnabled }
                 }.collectAsState(initial = store.state.isTrackingProtectionEnabled)
@@ -246,18 +251,18 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 }.collectAsState(initial = store.state.bucketedTrackers)
                 val detailedTrackerCategory by remember {
                     store.stateFlow.map { state -> state.detailedTrackerCategory }
-                }.collectAsState(initial = null)
+                }.collectAsState(initial = store.state.detailedTrackerCategory)
                 val sessionState by remember {
                     store.stateFlow.map { state -> state.sessionState }
-                }.collectAsState(initial = null)
+                }.collectAsState(initial = store.state.sessionState)
+                val interceptorVersion by components.core.requestInterceptor.stateVersion.collectAsState()
                 val websitePermissions by remember {
                     store.stateFlow.map { state -> state.websitePermissionsState.values }
-                }.collectAsState(initial = listOf())
+                }.collectAsState(initial = store.state.websitePermissionsState.values)
                 val isGlobalTrackingProtectionEnabled = settings.shouldUseTrackingProtection
-                val showIpProtection = components.ipProtection.store.state.isEligible
-                val ipProtectionMenuState by remember {
-                    store.stateFlow.map { state -> state.ipProtectionMenuState }
-                }.collectAsState(initial = store.state.ipProtectionMenuState)
+                val headerTitle = args.title.ifBlank {
+                    sessionState?.content?.url?.toUri()?.host.orEmpty()
+                }
 
                 permissionsCallback = { isGranted: Map<String, Boolean> ->
                     if (isGranted.values.all { it }) {
@@ -288,6 +293,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 BackHandler {
                     when (contentState) {
                         Route.TrackersPanel,
+                        Route.ClearSiteDataDialog,
                         -> contentState = Route.ProtectionPanel
 
                         Route.TrackerCategoryDetailsPanel,
@@ -325,14 +331,37 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 ) { route ->
                     when (route) {
                         Route.ProtectionPanel -> {
+                            val context = LocalContext.current
+                            val isSecurityBlocked = remember(sessionState, interceptorVersion) {
+                                components.core.requestInterceptor
+                                    .isSecurityBlocked(sessionState?.id, sessionState?.content?.url)
+                            }
+                            val isHttpsOnlyWarning = remember(sessionState, interceptorVersion) {
+                                components.core.requestInterceptor
+                                    .isHttpsOnlyWarning(sessionState?.id, sessionState?.content?.url)
+                            }
+                            val inspection = remember(sessionState, isSecurityBlocked, isHttpsOnlyWarning) {
+                                inspectSiteSecurity(sessionState, isSecurityBlocked, isHttpsOnlyWarning)
+                            }
+                            val securityIssues = remember(sessionState, isSecurityBlocked, inspection, interceptorVersion) {
+                                val stored = components.core.requestInterceptor.getBlockedReasons(
+                                    sessionState?.id,
+                                    sessionState?.content?.url,
+                                    isPrivate = sessionState?.content?.private == true,
+                                )
+                                if (stored.isNotEmpty()) {
+                                    stored
+                                } else {
+                                    inspection.failedLayers.map { context.getString(it.reasonResId) }
+                                }
+                            }
                             ProtectionPanel(
                                 websiteInfoState = websiteInfoState,
-                                ipProtectionMenuState = ipProtectionMenuState,
                                 icon = sessionState?.content?.icon,
+                                isPrivate = sessionState?.content?.private == true,
                                 isTrackingProtectionEnabled = isTrackingProtectionEnabled,
                                 isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
                                 isLocalPdf = args.isLocalPdf,
-                                showIPProtection = showIpProtection,
                                 numberOfTrackersBlocked = numberOfTrackersBlocked,
                                 websitePermissions = websitePermissions.filter { it.isVisible },
                                 onTrackerBlockedMenuClick = {
@@ -360,21 +389,14 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 onViewQWACClick = {
                                     store.dispatch(TrustPanelAction.Navigate.QWAC)
                                 },
-                                onIPProtectionToggle = {
-                                    handleIPProtectionToggleAndRecordTelemetry(ipProtectionMenuState, components)
-                                },
-                                onIPProtectionNavigate = {
-                                    Vpn.settingsPageTapped.record(
-                                        Vpn.SettingsPageTappedExtra(entrypoint = "Trust Panel"),
-                                    )
-                                    store.dispatch(TrustPanelAction.Navigate.IPProtectionSettings)
-                                },
+                                securityIssues = securityIssues,
+                                isSecurityBlocked = isSecurityBlocked,
                             )
                         }
 
                         Route.TrackersPanel -> {
                             TrackersBlockedPanel(
-                                title = args.title,
+                                title = headerTitle,
                                 numberOfTrackersBlocked = numberOfTrackersBlocked,
                                 numberOfTrackersBlockedThisWeek = numberOfTrackersBlockedThisWeek,
                                 bucketedTrackers = bucketedTrackers,
@@ -396,7 +418,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
 
                         Route.TrackerCategoryDetailsPanel -> {
                             TrackerCategoryDetailsPanel(
-                                title = args.title,
+                                title = headerTitle,
                                 detailedTrackerCategory = detailedTrackerCategory,
                                 bucketedTrackers = bucketedTrackers,
                                 onBackButtonClick = {
@@ -427,7 +449,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 onClearSiteDataClick = {
                                     store.dispatch(TrustPanelAction.ClearSiteData)
                                 },
-                                onCancelClick = { ::dismiss.invoke() },
+                                onCancelClick = { contentState = Route.ProtectionPanel },
                             )
                         }
                     }
@@ -436,70 +458,17 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
         }
     }
 
-    private fun handleIPProtectionToggleAndRecordTelemetry(
-        ipProtectionMenuState: IPProtectionMenuState,
-        components: Components,
-    ) {
-        recordIPProtectionTelemetry(ipProtectionMenuState.status)
-
-        when (ipProtectionMenuState.status) {
-            IPProtectionMenuStatus.AuthRequired ->
-                store.dispatch(TrustPanelAction.Navigate.IPProtectionSettings)
-
-            else -> components.ipProtection.store.dispatch(IPProtectionAction.Toggle)
-        }
-    }
-
-    private fun recordIPProtectionTelemetry(status: IPProtectionMenuStatus) {
-        when (status) {
-            IPProtectionMenuStatus.Disabled -> Vpn.trustPanelTurnedOn.record()
-            IPProtectionMenuStatus.Enabled -> Vpn.trustPanelTurnedOff.record()
-            IPProtectionMenuStatus.AuthRequired -> Vpn.trustPanelTryItTapped.record()
-
-            IPProtectionMenuStatus.DataLimitReached,
-            IPProtectionMenuStatus.ConnectionError,
-            IPProtectionMenuStatus.Activating,
-                -> Unit
-        }
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        if (requireComponents.settings.shouldUseTrackingProtection) {
-            trackersBlockedFeature.set(
-                feature = TrackersBlockedFeature(
-                    browserStore = requireComponents.core.store,
-                    appStore = requireComponents.appStore,
-                    currentSessionId = args.sessionId,
-                    trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
-                ),
-                owner = viewLifecycleOwner,
-                view = view,
-            )
-        }
-
-        ipProtectionMenuBinding.set(
-            feature = IPProtectionMenuBinding(
-                ipProtectionStore = requireComponents.ipProtection.store,
-                onIPProtectionStatusUpdate = {
-                    store.dispatch(TrustPanelAction.UpdateIPProtectionMenuState(it))
-                },
-            ),
-            owner = this@TrustPanelFragment,
-            view = view,
-        )
-
-        ipProtectionSnackbarBinding.set(
-            feature = IPProtectionSnackbarBinding(
+        trackersBlockedFeature.set(
+            feature = TrackersBlockedFeature(
+                browserStore = requireComponents.core.store,
                 appStore = requireComponents.appStore,
-                snackbarDelegate = FenixSnackbarDelegate(
-                    snackbarHostState = snackbarHostState,
-                    scope = viewLifecycleOwner.lifecycleScope,
-                    context = requireContext(),
-                ),
+                currentSessionId = args.sessionId,
+                trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
             ),
-            owner = this,
+            owner = viewLifecycleOwner,
             view = view,
         )
     }

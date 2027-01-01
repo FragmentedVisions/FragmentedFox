@@ -5,7 +5,6 @@
 package org.mozilla.fenix
 
 import android.app.assist.AssistContent
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_MAIN
@@ -31,22 +30,22 @@ import androidx.annotation.IdRes
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.widget.Toolbar
-import androidx.compose.runtime.mutableStateOf
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.text.layoutDirection
 import androidx.core.view.doOnLayout
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavDirections
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.NavigationUI
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -59,16 +58,17 @@ import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.ActiveOptionsPage
+import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.WebExtensionState
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.storage.HistoryMetadataKey
 import mozilla.components.feature.contextmenu.DefaultSelectionActionDelegate
 import mozilla.components.feature.customtabs.isCustomTabIntent
+import mozilla.components.feature.intent.ext.sanitize
 import mozilla.components.feature.media.ext.findActiveMediaTab
 import mozilla.components.feature.privatemode.notification.PrivateNotificationFeature
 import mozilla.components.feature.search.BrowserStoreSearchAdapter
-import mozilla.components.lib.crash.store.CrashAction
 import mozilla.components.service.fxa.sync.SyncReason
 import mozilla.components.support.base.feature.ActivityResultHandler
 import mozilla.components.support.base.feature.UserInteractionHandler
@@ -78,7 +78,6 @@ import mozilla.components.support.ktx.android.content.call
 import mozilla.components.support.ktx.android.content.email
 import mozilla.components.support.ktx.android.content.share
 import mozilla.components.support.locale.LocaleAwareAppCompatActivity
-import mozilla.components.support.utils.BootUtils
 import mozilla.components.support.utils.Browsers
 import mozilla.components.support.utils.BrowsersCache
 import mozilla.components.support.utils.BuildManufacturerChecker
@@ -92,41 +91,31 @@ import org.mozilla.fenix.GleanMetrics.AppIcon
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.Metrics
 import org.mozilla.fenix.GleanMetrics.NativeShareSheet
-import org.mozilla.fenix.GleanMetrics.SplashScreen
 import org.mozilla.fenix.GleanMetrics.StartOnHome
 import org.mozilla.fenix.addons.ExtensionsProcessDisabledBackgroundController
 import org.mozilla.fenix.addons.ExtensionsProcessDisabledForegroundController
 import org.mozilla.fenix.bindings.ExternalAppLinkStatusBinding
-import org.mozilla.fenix.bindings.SummarizeToolbarHighlightBinding
 import org.mozilla.fenix.bookmarks.DesktopFolders
 import org.mozilla.fenix.browser.BrowserFragment
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.browser.browsingmode.DefaultBrowsingModeManager
 import org.mozilla.fenix.components.appstate.AppAction
-import org.mozilla.fenix.components.appstate.AppAction.ShareAction
 import org.mozilla.fenix.components.appstate.OrientationMode
-import org.mozilla.fenix.components.ipprotection.ErrorMessages
-import org.mozilla.fenix.components.ipprotection.IPProtectionInfoPrompter
 import org.mozilla.fenix.components.menu.MenuAccessPoint
 import org.mozilla.fenix.components.menu.share.QRCodeDialogFragment
 import org.mozilla.fenix.components.metrics.BreadcrumbsRecorder
-import org.mozilla.fenix.components.metrics.GrowthDataWorker
-import org.mozilla.fenix.components.metrics.InstallReferrerHandlingService
-import org.mozilla.fenix.components.metrics.fonts.FontEnumerationWorker
 import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
 import org.mozilla.fenix.components.share.SEND_TO_DEVICES_ACTION
+import org.mozilla.fenix.components.share.SHARE_SHEET_TOKEN_KEY
 import org.mozilla.fenix.components.share.SendToDevicesDialogFragment
-import org.mozilla.fenix.crashes.CrashActionDispatcher
-import org.mozilla.fenix.crashes.CrashReporterBinding
-import org.mozilla.fenix.crashes.UnsubmittedCrashDialog
+import org.mozilla.fenix.components.share.shareSheetProcessToken
 import org.mozilla.fenix.customtabs.ExternalAppBrowserActivity
 import org.mozilla.fenix.databinding.ActivityHomeBinding
 import org.mozilla.fenix.debugsettings.data.DefaultDebugSettingsRepository
 import org.mozilla.fenix.debugsettings.ui.FenixOverlay
 import org.mozilla.fenix.downloads.DownloadSnackbar
 import org.mozilla.fenix.e2e.EdgeToEdgeFragmentLifecycleCallbacks
-import org.mozilla.fenix.experiments.ResearchSurfaceDialogFragment
 import org.mozilla.fenix.ext.alreadyOnDestination
 import org.mozilla.fenix.ext.breadcrumb
 import org.mozilla.fenix.ext.components
@@ -142,9 +131,7 @@ import org.mozilla.fenix.ext.recordEventInNimbus
 import org.mozilla.fenix.ext.setNavigationIcon
 import org.mozilla.fenix.extension.WebExtensionPromptFeature
 import org.mozilla.fenix.home.HomeFragment
-import org.mozilla.fenix.home.TopSitesRefresher
 import org.mozilla.fenix.home.intent.AssistIntentProcessor
-import org.mozilla.fenix.home.intent.CrashReporterIntentProcessor
 import org.mozilla.fenix.home.intent.HomeDeepLinkIntentProcessor
 import org.mozilla.fenix.home.intent.OpenBrowserIntentProcessor
 import org.mozilla.fenix.home.intent.OpenPasswordManagerIntentProcessor
@@ -153,9 +140,6 @@ import org.mozilla.fenix.home.intent.OpenSpecificTabIntentProcessor
 import org.mozilla.fenix.home.intent.SpeechProcessingIntentProcessor
 import org.mozilla.fenix.home.intent.StartSearchIntentProcessor
 import org.mozilla.fenix.home.topsites.DefaultTopSitesBinding
-import org.mozilla.fenix.messaging.FenixMessageSurfaceId
-import org.mozilla.fenix.messaging.MessageNotificationWorker
-import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.pbmlock.DefaultPrivateBrowsingLockStorage
 import org.mozilla.fenix.pbmlock.PrivateBrowsingLockFeature
 import org.mozilla.fenix.perf.DefaultStartupPathProvider
@@ -170,12 +154,6 @@ import org.mozilla.fenix.perf.StartupTypeTelemetry
 import org.mozilla.fenix.session.PrivateNotificationService
 import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.shortcut.NewTabShortcutIntentProcessor.Companion.ACTION_OPEN_PRIVATE_TAB
-import org.mozilla.fenix.splashscreen.ApplyExperimentsOperation
-import org.mozilla.fenix.splashscreen.DefaultExperimentsOperationStorage
-import org.mozilla.fenix.splashscreen.DefaultSplashScreenStorage
-import org.mozilla.fenix.splashscreen.FetchExperimentsOperation
-import org.mozilla.fenix.splashscreen.SplashScreenManager
-import org.mozilla.fenix.splashscreen.SplashScreenOperation
 import org.mozilla.fenix.tabhistory.TabHistoryDialogFragment
 import org.mozilla.fenix.theme.DefaultThemeManager
 import org.mozilla.fenix.theme.StatusBarColorManager
@@ -184,7 +162,6 @@ import org.mozilla.fenix.translations.TranslationsAIControllableFeatureRegistrar
 import org.mozilla.fenix.translations.TranslationsEnabledSettings
 import org.mozilla.fenix.utils.AccessibilityUtils.announcePrivateModeForAccessibility
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.utils.changeAppLauncherIcon
 import java.util.Locale
 import mozilla.components.ui.icons.R as iconsR
 
@@ -195,15 +172,11 @@ import mozilla.components.ui.icons.R as iconsR
  * - browser screen
  */
 @SuppressWarnings("TooManyFunctions", "LargeClass", "LongMethod")
-open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, CrashActionDispatcher {
+open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
     @VisibleForTesting
     internal lateinit var binding: ActivityHomeBinding
     lateinit var themeManager: ThemeManager
     lateinit var browsingModeManager: BrowsingModeManager
-
-    private var isVisuallyComplete = false
-
-    var isMicrosurveyPromptDismissed = mutableStateOf(false)
 
     private var privateNotificationObserver: PrivateNotificationFeature<PrivateNotificationService>? =
         null
@@ -244,23 +217,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         )
     }
 
-    private val ipProtectionPrompter by lazy {
-        IPProtectionInfoPrompter(
-            store = components.ipProtection.store,
-            appStore = components.appStore,
-            errorMessages = ErrorMessages(
-                dataLimitReached = this.getString(
-                    R.string.ip_protection_data_limit_reached_snackbar,
-                    FxNimbus.features.ipProtection.value().dataLimitGigabyte,
-                ),
-            ),
-        )
-    }
-
     private val translationsAIControllableFeatureRegistrar by lazy {
         with(components) {
             TranslationsAIControllableFeatureRegistrar(
-                aiRegistry = aiFeatureRegistry,
+                aiRegistryProvider = { aiFeatureRegistry },
                 browserStore = core.store,
                 translationsEnabledSettings = TranslationsEnabledSettings.dataStore(this@HomeActivity),
                 scope = lifecycleScope,
@@ -292,28 +252,12 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         )
     }
 
-    private val crashReporterBinding by lazy {
-        CrashReporterBinding(
-            store = components.appStore,
-            onReporting = ::showCrashReporter,
-        )
-    }
-
     private val externalAppLinkStatusBinding by lazy {
         ExternalAppLinkStatusBinding(
             settings = components.settings,
             appLinksUseCases = components.useCases.appLinksUseCases,
             browserStore = components.core.store,
             appStore = components.appStore,
-        )
-    }
-
-    private val summarizeToolbarHighlightBinding by lazy {
-        SummarizeToolbarHighlightBinding(
-            appStore = components.appStore,
-            featureDiscoverySettings = components.core.summarizeFeatureSettings,
-            browserStore = components.core.store,
-            mainDispatcher = Main,
         )
     }
 
@@ -373,8 +317,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
     // Tracker for contextual menu (Copy|Search|Select all|etc...)
     private var actionMode: ActionMode? = null
 
+    protected open val shouldPersistBrowsingMode: Boolean = true
     private val startupPathProvider: StartupPathProvider = DefaultStartupPathProvider()
-    private lateinit var startupTypeTelemetry: StartupTypeTelemetry
 
     private val onBackPressedCallback = object : UserInteractionOnBackPressedCallback(
         fragmentManager = supportFragmentManager,
@@ -400,6 +344,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
 
         override fun handleOnBackStarted(backEvent: BackEventCompat) {
             if (shouldUsePredictiveBackLongPress() && isButtonPress(backEvent)) {
+                backLongPressJob?.cancel()
                 backLongPressJob = lifecycleScope.launch {
                     delay(ViewConfiguration.getLongPressTimeout().toLong())
                     handleBackLongPress()
@@ -418,6 +363,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
     final override fun onCreate(savedInstanceState: Bundle?) {
         // DO NOT MOVE ANYTHING ABOVE THIS getProfilerTime CALL.
         val startTimeProfiler = components.core.engine.profiler?.getProfilerTime()
+
+        intent?.sanitize()
 
         // Setup nimbus-cli tooling. This is a NOOP when launching normally.
         components.nimbus.sdk.initializeTooling(applicationContext, intent)
@@ -461,27 +408,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                 settings.shouldShowOnboarding(fenixOnboarding.userHasBeenOnboarded())
             }
 
-        SplashScreenManager(
-            splashScreenOperation = createSplashScreenOperation(shouldShowOnboarding),
-            scope = lifecycleScope,
-            splashScreenTimeout = FxNimbus.features.splashScreen.value().maximumDurationMs.toLong(),
-            storage = DefaultSplashScreenStorage(components.settings),
-            showSplashScreen = { installSplashScreen().setKeepOnScreenCondition(it) },
-            onSplashScreenFinished = { result ->
-                // Before the splashscreen ends the application has a different theme not supporting edge to edge.
-                EdgeToEdgeFragmentLifecycleCallbacks.register(supportFragmentManager, window)
-
-                if (result.sendTelemetry) {
-                    SplashScreen.firstLaunchExtended.record(
-                        SplashScreen.FirstLaunchExtendedExtra(dataFetched = result.wasDataFetched),
-                    )
-                }
-
-                if (savedInstanceState == null && shouldShowOnboarding) {
-                    navHost.navController.navigate(NavGraphDirections.actionGlobalOnboarding())
-                }
-            },
-        ).showSplashScreen()
+        installSplashScreen()
+        EdgeToEdgeFragmentLifecycleCallbacks.register(supportFragmentManager, window)
 
         lifecycleScope.launch {
             val debugSettingsRepository = DefaultDebugSettingsRepository(
@@ -514,7 +442,9 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         }
 
         setContentView(binding.root)
-        ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
+        if (components.core.engine.profiler?.isProfilerActive() == true) {
+            ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
+        }
 
         privateNotificationObserver = PrivateNotificationFeature(
             applicationContext,
@@ -525,10 +455,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         }
 
         if (!shouldShowOnboarding) {
-            lifecycleScope.launch(IO) {
-                showFullscreenMessageIfNeeded(applicationContext)
-            }
-
             // Unless the activity is recreated, navigate to home first (without rendering it)
             // to add it to the back stack.
             if (savedInstanceState == null) {
@@ -543,6 +469,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             } else {
                 StartOnHome.enterHomeScreen.record(NoExtras())
             }
+        } else if (savedInstanceState == null) {
+            navHost.navController.navigate(NavGraphDirections.actionGlobalOnboarding())
         }
 
         // This will record an event in Nimbus' internal event store. Used for behavioral targeting
@@ -578,31 +506,17 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             webExtensionOptionsPageObserver,
             extensionsProcessDisabledForegroundController,
             extensionsProcessDisabledBackgroundController,
-            serviceWorkerSupport,
             aboutHomeBinding,
-            crashReporterBinding,
             defaultTopSitesBinding,
-            TopSitesRefresher(
-                settings = components.settings,
-                topSitesProvider = if (components.settings.enableMozillaAdsClient) {
-                    components.core.macTopSitesProvider
-                } else {
-                    components.core.marsTopSitesProvider
-                },
-                startupPathProvider = startupPathProvider,
-                visualCompletenessQueue = components.performance.visualCompletenessQueue,
-            ),
             downloadSnackbar,
             privateBrowsingLockFeature,
             externalAppLinkStatusBinding,
-            summarizeToolbarHighlightBinding,
-            components.core.summarizationSettings,
             translationsAIControllableFeatureRegistrar,
-            ipProtectionPrompter,
         )
 
         if (!isCustomTabIntent(intent)) {
             lifecycle.addObserver(webExtensionPromptFeature)
+            lifecycle.addObserver(serviceWorkerSupport)
         }
 
         if (shouldAddToRecentsScreen(intent)) {
@@ -610,13 +524,15 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             moveTaskToBack(true)
         }
 
-        captureSnapshotTelemetryMetrics()
-
-        startupTelemetryOnCreateCalled(intent.toSafeIntent())
-        startupPathProvider.attachOnActivityOnCreate(lifecycle, intent)
-        startupTypeTelemetry = StartupTypeTelemetry(components.startupStateProvider, startupPathProvider).apply {
-            attachOnHomeActivityOnCreate(lifecycle)
+        if (BuildConfig.TELEMETRY) {
+            captureSnapshotTelemetryMetrics()
+            startupTelemetryOnCreateCalled(intent.toSafeIntent())
+            StartupTypeTelemetry(components.startupStateProvider, startupPathProvider).apply {
+                attachOnHomeActivityOnCreate(lifecycle)
+            }
         }
+
+        startupPathProvider.attachOnActivityOnCreate(lifecycle, intent)
 
         components.core.requestInterceptor.setNavigationController(navHost.navController)
 
@@ -625,20 +541,17 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             true,
         )
 
-        if (components.settings.showContileFeature) {
-            components.core.contileTopSitesUpdater.startPeriodicWork()
-        }
-
         if (!components.settings.hiddenEnginesRestored) {
             components.settings.hiddenEnginesRestored = true
             components.useCases.searchUseCases.restoreHiddenSearchEngines.invoke()
         }
 
-        components.backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
-            lifecycleScope.launch(IO) {
+        val backgroundServices = components.backgroundServices
+        backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
+            CoroutineScope(SupervisorJob() + IO).launch {
                 // If we're authenticated, kick-off a sync and a device state refresh.
-                components.backgroundServices.accountManager.authenticatedAccount()?.let {
-                    components.backgroundServices.accountManager.syncNow(reason = SyncReason.Startup)
+                backgroundServices.accountManager.authenticatedAccount()?.let {
+                    backgroundServices.accountManager.syncNow(reason = SyncReason.Startup)
                 }
             }
         }
@@ -753,17 +666,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                 components.appStore.dispatch(AppAction.UpdateDefaultBrowserStatus(true))
                 Events.defaultBrowserChanged.record(NoExtras())
             }
-
-            GrowthDataWorker.sendActivatedSignalIfNeeded(applicationContext)
-            FontEnumerationWorker.sendActivatedSignalIfNeeded(applicationContext)
-
-            if (NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {
-                MessageNotificationWorker.setMessageNotificationWorker(applicationContext)
-            }
-
-            if (components.core.sentFromFirefoxManager.shouldShowSnackbar) {
-                components.appStore.dispatch(ShareAction.ShareToWhatsApp)
-            }
         }
 
         onBackPressedCallback.isEnabled = true
@@ -784,8 +686,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         // DO NOT MOVE ANYTHING ABOVE THIS getProfilerTime CALL.
         val startProfilerTime = components.core.engine.profiler?.getProfilerTime()
 
-        components.termsOfUseManager.onStart()
-
         super.onStart()
 
         // Diagnostic breadcrumb for "Display already aquired" crash:
@@ -795,13 +695,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         )
 
         ProfilerMarkers.homeActivityOnStart(binding.rootContainer, components.core.engine.profiler)
-
-        if (components.settings.longfoxPeekAnimationShownCount < Settings.LONGFOX_PEEK_ANIMATION_MAX_SHOWS) {
-            components.settings.appLaunchCount++
-            components.appStore.dispatch(
-                AppAction.UpdateShowFoxPeekAnimation(components.settings.shouldShowLongfoxPeekAnimationThisTime()),
-            )
-        }
 
         components.core.engine.profiler?.addMarker(
             MarkersActivityLifecycleCallbacks.MARKER_NAME,
@@ -825,20 +718,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             ),
         )
 
-        if (FxNimbus.features.alternativeAppLauncherIcon.value().enabled) {
-            // User has been enrolled in alternative app icon experiment.
-            // Note: Updating the icon will subsequently trigger a call to onDestroy().
-            with(applicationContext) {
-                changeAppLauncherIcon(
-                    context = this,
-                    appAlias = ComponentName(this, "$packageName.App"),
-                    alternativeAppAlias = ComponentName(this, "$packageName.AlternativeApp"),
-                    resetToDefault = FxNimbus.features.alternativeAppLauncherIcon.value().resetToDefault,
-                    crashReporter = components.analytics.crashReporter,
-                )
-            }
-        }
-
         components.core.engine.profiler?.addMarker(
             MarkersActivityLifecycleCallbacks.MARKER_NAME,
             startTimeProfiler,
@@ -851,16 +730,18 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         components.settings.shouldReturnToBrowser =
             components.core.store.state.getNormalOrPrivateTabs(private = false).isNotEmpty()
 
-        lifecycleScope.launch(IO) {
-            val desktopFolders = DesktopFolders(
-                applicationContext,
-                showMobileRoot = false,
-            )
-            components.settings.desktopBookmarksSize = desktopFolders.count()
+        if (BuildConfig.TELEMETRY) {
+            lifecycleScope.launch(IO) {
+                val desktopFolders = DesktopFolders(
+                    applicationContext,
+                    showMobileRoot = false,
+                )
+                components.settings.desktopBookmarksSize = desktopFolders.count()
 
-            components.settings.mobileBookmarksSize = components.core.bookmarksStorage.countBookmarksInTrees(
-                listOf(BookmarkRoot.Mobile.id),
-            ).toInt()
+                components.settings.mobileBookmarksSize = components.core.bookmarksStorage.countBookmarksInTrees(
+                    listOf(BookmarkRoot.Mobile.id),
+                ).toInt()
+            }
         }
 
         super.onPause()
@@ -884,8 +765,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
 
     override fun onProvideAssistContent(outContent: AssistContent?) {
         super.onProvideAssistContent(outContent)
-        val currentTabUrl = components.core.store.state.selectedTab?.content?.url
-        outContent?.webUri = currentTabUrl?.let { it.toUri() }
+        val selectedTab = components.core.store.state.selectedTab
+        if (selectedTab != null && !selectedTab.content.private && !components.appStore.state.isPrivateScreenLocked) {
+            outContent?.webUri = selectedTab.content.url.toUri()
+        }
     }
 
     @CallSuper
@@ -903,9 +786,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             ),
         )
 
-        components.core.contileTopSitesUpdater.stopPeriodicWork()
-        components.core.pocketStoriesService.stopPeriodicContentRecommendationsRefresh()
-        components.core.pocketStoriesService.stopPeriodicSponsoredContentsRefresh()
         privateNotificationObserver?.stop()
         components.notificationsDelegate.unBindActivity(this)
 
@@ -955,6 +835,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      * Handles intents received when the activity is open.
      */
     final override fun onNewIntent(intent: Intent) {
+        intent.sanitize()
         super.onNewIntent(intent)
         handleNewIntent(intent)
         startupPathProvider.onIntentReceived(intent)
@@ -966,13 +847,25 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             return
         }
 
+        val hasValidShareSheetToken =
+            intent.getStringExtra(SHARE_SHEET_TOKEN_KEY) == shareSheetProcessToken
+
         if (intent.action == SEND_TO_DEVICES_ACTION) {
+            if (!hasValidShareSheetToken) {
+                return
+            }
             val url = intent.getStringExtra(SendToDevicesDialogFragment.EXTRA_URL) ?: return
+            val scheme = url.toUri().scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") {
+                return
+            }
             val title = intent.getStringExtra(SendToDevicesDialogFragment.EXTRA_TITLE)
             val isPrivate = intent.getStringExtra(SendToDevicesDialogFragment.EXTRA_PRIVACY) ==
                 SendToDevicesDialogFragment.PRIVACY_PRIVATE
 
-            if (supportFragmentManager.findFragmentByTag(SendToDevicesDialogFragment.TAG) == null) {
+            if (!supportFragmentManager.isStateSaved &&
+                supportFragmentManager.findFragmentByTag(SendToDevicesDialogFragment.TAG) == null
+            ) {
                 SendToDevicesDialogFragment.newInstance(url, title, isPrivate).showNow(
                     supportFragmentManager,
                     SendToDevicesDialogFragment.TAG,
@@ -984,7 +877,16 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
 
         val qrCodeUri = intent.getStringExtra(QR_CODE_URI_KEY)
         if (qrCodeUri != null) {
-            if (supportFragmentManager.findFragmentByTag(QRCodeDialogFragment.TAG) == null) {
+            if (!hasValidShareSheetToken) {
+                return
+            }
+            val uri = qrCodeUri.toUri()
+            val isOwnFileProvider = uri.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
+                uri.authority == "$packageName.fileprovider"
+            if (isOwnFileProvider &&
+                !supportFragmentManager.isStateSaved &&
+                supportFragmentManager.findFragmentByTag(QRCodeDialogFragment.TAG) == null
+            ) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     NativeShareSheet.qrCodeTapped.record(NoExtras())
                 }
@@ -1009,12 +911,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                 components.useCases.sessionUseCases.exitFullscreen(tab.id)
             }
 
-            val intentProcessors =
-                listOf(
-                    CrashReporterIntentProcessor(components.appStore),
-                ) + externalSourceIntentProcessors
-            intentProcessors.forEach { it.process(intent, navHost.navController, this.intent, components.settings) }
             browsingModeManager.updateMode(intent)
+            externalSourceIntentProcessors.any {
+                it.process(intent, navHost.navController, this.intent, components.settings)
+            }
         }
     }
 
@@ -1146,7 +1046,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                     val action = NavGraphDirections.actionGlobalMenuDialogFragment(
                         MenuAccessPoint.Home,
                     )
-                    navHost.navController.navigate(action)
+                    navHost.navController.nav(R.id.homeFragment, action)
                     return true
                 }
 
@@ -1154,7 +1054,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                     val action = NavGraphDirections.actionGlobalMenuDialogFragment(
                         MenuAccessPoint.Browser,
                     )
-                    navHost.navController.navigate(action)
+                    navHost.navController.nav(R.id.browserFragment, action)
                     return true
                 }
             }
@@ -1172,6 +1072,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         if (shouldUseCustomBackLongPress() && keyCode == KeyEvent.KEYCODE_BACK &&
             !shouldUsePredictiveBackLongPress()
         ) {
+            backLongPressJob?.cancel()
             backLongPressJob = lifecycleScope.launch {
                 delay(ViewConfiguration.getLongPressTimeout().toLong())
                 handleBackLongPress()
@@ -1262,26 +1163,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         return false
     }
 
-    private fun createSplashScreenOperation(shouldShowOnboarding: Boolean): SplashScreenOperation {
-        val nimbusOperation = if (FxNimbus.features.splashScreen.value().offTrainOnboarding) {
-            ApplyExperimentsOperation(
-                storage = DefaultExperimentsOperationStorage(components.settings),
-                nimbus = components.nimbus.sdk,
-            )
-        } else {
-            FetchExperimentsOperation(
-                storage = DefaultExperimentsOperationStorage(components.settings),
-                nimbus = components.nimbus.sdk,
-            )
-        }
-
-        if (shouldShowOnboarding) {
-            InstallReferrerHandlingService(applicationContext).start()
-        }
-
-        return nimbusOperation
-    }
-
     private fun setupTheme() {
         themeManager = createThemeManager()
         // ExternalAppBrowserActivity exclusively handles it's own theming unless in private mode.
@@ -1299,11 +1180,13 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             }
 
             components.core.store.state.findActiveMediaTab()?.let {
-                components.core.store.dispatch(
-                    MediaSessionAction.DeactivatedMediaSessionAction(
-                        it.id,
-                    ),
-                )
+                if (it is TabSessionState) {
+                    components.core.store.dispatch(
+                        MediaSessionAction.DeactivatedMediaSessionAction(
+                            it.id,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -1441,6 +1324,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
         return DefaultBrowsingModeManager(
             intent = intent,
             settings = components.settings,
+            persistMode = shouldPersistBrowsingMode,
             onModeChange = { newMode ->
                 updateSecureWindowFlags(newMode)
 
@@ -1448,17 +1332,34 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                     themeManager.currentTheme = newMode
                 }
 
-                components.appStore.dispatch(AppAction.BrowsingModeManagerModeChanged(mode = newMode))
+                if (shouldPersistBrowsingMode) {
+                    components.appStore.dispatch(AppAction.BrowsingModeManagerModeChanged(mode = newMode))
+                }
             },
         )
     }
 
-    private fun updateSecureWindowFlags(mode: BrowsingMode = browsingModeManager.mode) {
-        if (mode == BrowsingMode.Private && !components.settings.shouldSecureModeBeOverridden) {
+    internal fun updateSecureWindowFlags(mode: BrowsingMode = browsingModeManager.mode) {
+        val keepSecureForPrivate =
+            mode == BrowsingMode.Private && !components.settings.shouldSecureModeBeOverridden
+        val keepSecureForFragment =
+            hasVisibleSecureFragment() && !components.settings.allowScreenCaptureInSecureScreens
+        if (keepSecureForPrivate || keepSecureForFragment) {
             window.addFlags(FLAG_SECURE)
         } else {
             window.clearFlags(FLAG_SECURE)
         }
+    }
+
+    private fun hasVisibleSecureFragment(): Boolean {
+        val isVisibleSecure: (Fragment) -> Boolean = { fragment ->
+            fragment is SecureFragment && !fragment.isRemoving && fragment.isAdded && fragment.view != null
+        }
+        if (supportFragmentManager.fragments.any(isVisibleSecure)) {
+            return true
+        }
+        val host = supportFragmentManager.findFragmentById(R.id.container) as? NavHostFragment
+        return host?.childFragmentManager?.fragments?.any(isVisibleSecure) == true
     }
 
     private fun createThemeManager(): ThemeManager {
@@ -1470,7 +1371,13 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
             webExtensionId = webExtensionState.id,
             webExtensionTitle = webExtensionState.name,
         )
-        navHost.navController.navigate(action)
+        try {
+            navHost.navController.navigate(action)
+        } catch (_: IllegalArgumentException) {
+            // Destination unreachable from current nav state.
+        } catch (_: IllegalStateException) {
+            // NavController not attached.
+        }
     }
 
     private fun openOptionsPage(activeOptionsPage: ActiveOptionsPage) {
@@ -1518,14 +1425,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
     private fun findExtensionForOptionsPage(activeOptionsPage: ActiveOptionsPage): WebExtensionState? =
         components.core.store.state.extensions.values
             .firstOrNull { it.activeOptionsPage == activeOptionsPage }
-
-    /**
-     * The root container is null at this point, so let the HomeActivity know that
-     * we are visually complete.
-     */
-    fun setVisualCompletenessQueueReady() {
-        isVisuallyComplete = true
-    }
 
     private fun captureSnapshotTelemetryMetrics() {
         lifecycleScope.launch {
@@ -1587,53 +1486,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
     private fun shouldNavigateToBrowserOnColdStart(savedInstanceState: Bundle?): Boolean {
         return isActivityColdStarted(intent, savedInstanceState) &&
             !processIntent(intent)
-    }
-
-    private suspend fun showFullscreenMessageIfNeeded(context: Context) {
-        val messaging = context.components.nimbus.messaging
-        val nextMessage = messaging.getNextMessage(FenixMessageSurfaceId.SURVEY) ?: return
-        val researchSurfaceDialogFragment = ResearchSurfaceDialogFragment.newInstance(
-            keyMessageText = nextMessage.text,
-            keyAcceptButtonText = nextMessage.buttonLabel,
-            keyDismissButtonText = null,
-        )
-
-        researchSurfaceDialogFragment.onAccept = {
-            processIntent(messaging.getIntentForMessage(nextMessage))
-            components.appStore.dispatch(AppAction.MessagingAction.MessageClicked(nextMessage))
-        }
-
-        researchSurfaceDialogFragment.onDismiss = {
-            components.appStore.dispatch(AppAction.MessagingAction.MessageDismissed(nextMessage))
-        }
-
-        lifecycleScope.launch(Main) {
-            researchSurfaceDialogFragment.showNow(
-                supportFragmentManager,
-                ResearchSurfaceDialogFragment.FRAGMENT_TAG,
-            )
-        }
-
-        // Update message as displayed.
-        val currentBootUniqueIdentifier = BootUtils.getBootIdentifier(context)
-
-        messaging.onMessageDisplayed(nextMessage, currentBootUniqueIdentifier)
-    }
-
-    /**
-     * Dispatches the received [CrashAction] from [UnsubmittedCrashDialog]
-     */
-    override fun dispatchCrashAction(action: CrashAction) {
-        components.appStore.dispatch(AppAction.CrashActionWrapper(action))
-    }
-
-    private fun showCrashReporter(crashIDs: List<String>?) {
-        if (!components.settings.useNewCrashReporterFlow) {
-            return
-        }
-
-        UnsubmittedCrashDialog.create(crashIDs = crashIDs)
-            .show(supportFragmentManager, UnsubmittedCrashDialog.TAG)
     }
 
     companion object {

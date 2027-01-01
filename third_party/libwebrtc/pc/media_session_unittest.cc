@@ -10,17 +10,14 @@
 
 #include "pc/media_session.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
-#include <initializer_list>
 #include <map>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <tuple>
-#include <utility>
 #include <vector>
 
 #include "absl/algorithm/container.h"
@@ -29,9 +26,10 @@
 #include "api/audio_codecs/audio_format.h"
 #include "api/candidate.h"
 #include "api/environment/environment.h"
+#include "api/environment/environment_factory.h"
+#include "api/field_trials.h"
 #include "api/field_trials_view.h"
 #include "api/media_types.h"
-#include "api/payload_type.h"
 #include "api/rtp_parameters.h"
 #include "api/rtp_transceiver_direction.h"
 #include "api/sctp_transport_interface.h"
@@ -65,7 +63,7 @@
 #include "rtc_base/strings/string_builder.h"
 #include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/unique_id_generator.h"
-#include "test/create_test_environment.h"
+#include "test/create_test_field_trials.h"
 #include "test/gmock.h"
 #include "test/gtest.h"
 #include "test/pc/sctp/fake_sctp_transport.h"
@@ -113,64 +111,54 @@ class CodecLookupHelperForTesting : public CodecLookupHelper {
     return codec_vendor_.get();
   }
 
-  void RegisterExpectations(absl::string_view mid,
-                            std::span<const Codec> codecs) {
-    for (const Codec& c : codecs) {
-      if (c.id.IsSet()) {
-        RTC_CHECK(payload_type_suggester_.AddLocalMapping(mid, c.id, c).ok());
-      }
-    }
-  }
-
-  void SetVideoCodecs(std::span<const Codec> send,
-                      std::span<const Codec> receive) {
-    media_engine_.SetVideoRecvCodecs(
-        std::vector<Codec>(receive.begin(), receive.end()));
-    media_engine_.SetVideoSendCodecs(
-        std::vector<Codec>(send.begin(), send.end()));
-    if (field_trials_.IsEnabled("WebRTC-PayloadTypesInTransport")) {
-      RegisterExpectations(kVideoMid, send);
-      RegisterExpectations(kVideoMid, receive);
-    }
+  template <typename T>
+  void SetVideoCodecs(const T& send, const T& receive) {
+    media_engine_.SetVideoRecvCodecs(receive);
+    media_engine_.SetVideoSendCodecs(send);
     MaybeEnableRtx(send);
     codec_vendor_.reset();
   }
 
-  void SetAudioCodecs(std::span<const Codec> send,
-                      std::span<const Codec> receive) {
-    media_engine_.SetAudioSendCodecs(
-        std::vector<Codec>(send.begin(), send.end()));
-    media_engine_.SetAudioRecvCodecs(
-        std::vector<Codec>(receive.begin(), receive.end()));
-    if (field_trials_.IsEnabled("WebRTC-PayloadTypesInTransport")) {
-      RegisterExpectations(kAudioMid, send);
-      RegisterExpectations(kAudioMid, receive);
-    }
+  template <typename T>
+  void SetAudioCodecs(const T& send, const T& receive) {
+    media_engine_.SetAudioSendCodecs(send);
+    media_engine_.SetAudioRecvCodecs(receive);
     codec_vendor_.reset();
   }
 
-  void SetAudioCodecs(std::span<const Codec> codecs) {
+  void SetAudioCodecs(const std::vector<Codec>& codecs) {
     SetAudioCodecs(codecs, codecs);
   }
 
-  void SetVideoCodecs(std::span<const Codec> codecs) {
+  void SetVideoCodecs(const std::vector<Codec>& codecs) {
     SetVideoCodecs(codecs, codecs);
   }
 
-  void SetAudioCodecs(std::initializer_list<Codec> codecs) {
-    SetAudioCodecs(std::span<const Codec>(codecs.begin(), codecs.end()));
+  void SetAudioCodecs(std::span<const Codec> codecs) {
+    SetAudioCodecs(std::vector<Codec>(codecs.begin(), codecs.end()));
   }
 
-  void SetVideoCodecs(std::initializer_list<Codec> codecs) {
-    SetVideoCodecs(std::span<const Codec>(codecs.begin(), codecs.end()));
+  void SetVideoCodecs(std::span<const Codec> codecs) {
+    SetVideoCodecs(std::vector<Codec>(codecs.begin(), codecs.end()));
+  }
+
+  template <typename U, size_t N>
+  void SetAudioCodecs(U (&array)[N]) {
+    SetAudioCodecs(std::span<const Codec>(&array[0], N));
+  }
+
+  template <typename U, size_t N>
+  void SetVideoCodecs(U (&array)[N]) {
+    SetVideoCodecs(std::span<const Codec>(&array[0], N));
   }
 
   void ClearAudioCodecs() { SetAudioCodecs(std::vector<Codec>()); }
   void ClearVideoCodecs() { SetVideoCodecs(std::vector<Codec>()); }
 
  private:
-  void MaybeEnableRtx(std::span<const Codec> codecs) {
-    for (const Codec& c : codecs) {
+  template <typename T>
+  void MaybeEnableRtx(const T& codecs) {
+    for (const auto& c : codecs) {
       if (c.name == kRtxCodecName) {
         rtx_enabled_ = true;
         break;
@@ -191,34 +179,34 @@ Codec CreateRedAudioCodec(absl::string_view encoding_id) {
   return red;
 }
 
-const std::array kAudioCodecs1 = {CreateAudioCodec(111, "opus", 48000, 2),
-                                  CreateRedAudioCodec("111"),
-                                  CreateAudioCodec(103, "G722", 16000, 1),
-                                  CreateAudioCodec(0, "PCMU", 8000, 1),
-                                  CreateAudioCodec(8, "PCMA", 8000, 1),
-                                  CreateAudioCodec(107, "CN", 48000, 1)};
+const Codec kAudioCodecs1[] = {CreateAudioCodec(111, "opus", 48000, 2),
+                               CreateRedAudioCodec("111"),
+                               CreateAudioCodec(103, "G722", 16000, 1),
+                               CreateAudioCodec(0, "PCMU", 8000, 1),
+                               CreateAudioCodec(8, "PCMA", 8000, 1),
+                               CreateAudioCodec(107, "CN", 48000, 1)};
 
-const std::array kAudioCodecs2 = {
+const Codec kAudioCodecs2[] = {
     CreateAudioCodec(126, "foo", 16000, 1),
     CreateAudioCodec(0, "PCMU", 8000, 1),
     CreateAudioCodec(127, "G722", 16000, 1),
 };
 
-const std::array kAudioCodecsAnswer = {
+const Codec kAudioCodecsAnswer[] = {
     CreateAudioCodec(103, "G722", 16000, 1),
     CreateAudioCodec(0, "PCMU", 8000, 1),
 };
 
-const std::array kVideoCodecs1 = {CreateVideoCodec(96, "H264-SVC"),
-                                  CreateVideoCodec(97, "H264")};
+const Codec kVideoCodecs1[] = {CreateVideoCodec(96, "H264-SVC"),
+                               CreateVideoCodec(97, "H264")};
 
-const std::array kVideoCodecs1Reverse = {CreateVideoCodec(97, "H264"),
-                                         CreateVideoCodec(96, "H264-SVC")};
+const Codec kVideoCodecs1Reverse[] = {CreateVideoCodec(97, "H264"),
+                                      CreateVideoCodec(96, "H264-SVC")};
 
-const std::array kVideoCodecs2 = {CreateVideoCodec(126, "H264"),
-                                  CreateVideoCodec(127, "H263")};
+const Codec kVideoCodecs2[] = {CreateVideoCodec(126, "H264"),
+                               CreateVideoCodec(127, "H263")};
 
-const std::array kVideoCodecsAnswer = {CreateVideoCodec(97, "H264")};
+const Codec kVideoCodecsAnswer[] = {CreateVideoCodec(97, "H264")};
 
 // H.265 level-id, according to H.265 spec, is calculated this way:
 // For any given H.265 level a.b, level-id = (a * 10 + b) * 3. For level 6.0,
@@ -260,72 +248,65 @@ const SdpVideoFormat kH265MainProfileLevel6Sdp("H265",
                                                  kVideoCodecsH265Level6LevelId},
                                                 {"tx-mode", "SRST"}});
 
-const std::array kVideoCodecsH265Level31 = {
+const Codec kVideoCodecsH265Level31[] = {
     CreateVideoCodec(96, kH265MainProfileLevel31Sdp)};
-const std::array kVideoCodecsH265Level4 = {
+const Codec kVideoCodecsH265Level4[] = {
     CreateVideoCodec(96, kH265MainProfileLevel4Sdp)};
-const std::array kVideoCodecsH265Level5 = {
+const Codec kVideoCodecsH265Level5[] = {
     CreateVideoCodec(96, kH265MainProfileLevel5Sdp)};
-const std::array kVideoCodecsH265Level52 = {
+const Codec kVideoCodecsH265Level52[] = {
     CreateVideoCodec(96, kH265MainProfileLevel52Sdp)};
-const std::array kVideoCodecsH265Level6 = {
+const Codec kVideoCodecsH265Level6[] = {
     CreateVideoCodec(96, kH265MainProfileLevel6Sdp)};
 
-// Match two codec lists for content, but ignore the ID and feedback params.
-MATCHER_P2(CodecListsMatch, expected, field_trials, "") {
-  if (expected.size() != arg.size()) {
+// Match two codec lists for content, but ignore the ID.
+bool CodecListsMatch(std::span<const Codec> list1,
+                     std::span<const Codec> list2) {
+  if (list1.size() != list2.size()) {
     return false;
   }
-  for (size_t i = 0; i < expected.size(); ++i) {
-    if (!expected[i].Matches(arg[i])) {
+  for (size_t i = 0; i < list1.size(); ++i) {
+    Codec codec1 = list1[i];
+    Codec codec2 = list2[i];
+    codec1.id = Codec::kIdNotSet;
+    codec2.id = Codec::kIdNotSet;
+    if (codec1 != codec2) {
+      RTC_LOG(LS_ERROR) << "Mismatch at position " << i << " between " << codec1
+                        << " and " << codec2;
       return false;
     }
   }
   return true;
 }
 
-MATCHER_P(NamesMatchImpl, expected_names, "") {
-  std::vector<std::string> actual_names;
-  for (const auto& item : arg) {
-    actual_names.push_back(item.name);
-  }
-  return ::testing::ExplainMatchResult(
-      ::testing::ElementsAreArray(expected_names), actual_names,
-      result_listener);
-}
-
-inline auto NamesMatch(std::vector<std::string> expected_names) {
-  return NamesMatchImpl(std::move(expected_names));
-}
-
-const std::array kAudioRtpExtension1 = {
+const RtpExtension kAudioRtpExtension1[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 8),
     RtpExtension("http://google.com/testing/audio_something", 10),
 };
 
-const std::array kAudioRtpExtensionEncrypted1 = {
+const RtpExtension kAudioRtpExtensionEncrypted1[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 8),
     RtpExtension("http://google.com/testing/audio_something", 11, true),
 };
 
-const std::array kAudioRtpExtension2 = {
+const RtpExtension kAudioRtpExtension2[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 2),
     RtpExtension("http://google.com/testing/audio_something_else", 8),
     RtpExtension("http://google.com/testing/both_audio_and_video", 7),
 };
 
-const std::array kAudioRtpExtensionEncrypted2 = {
+const RtpExtension kAudioRtpExtensionEncrypted2[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 2),
     RtpExtension("http://google.com/testing/audio_something", 13, true),
     RtpExtension("http://google.com/testing/audio_something_else", 5, true),
 };
 
-const std::array kAudioRtpExtension3 = {
+const RtpExtension kAudioRtpExtension3[] = {
     RtpExtension("http://google.com/testing/audio_something", 2),
     RtpExtension("http://google.com/testing/both_audio_and_video", 3),
 };
 
-const std::array kAudioRtpExtensionMixedEncryption1 = {
+const RtpExtension kAudioRtpExtensionMixedEncryption1[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 8),
     RtpExtension("http://google.com/testing/audio_something", 9),
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 10, true),
@@ -333,7 +314,7 @@ const std::array kAudioRtpExtensionMixedEncryption1 = {
     RtpExtension("http://google.com/testing/audio_something_else", 12, true),
 };
 
-const std::array kAudioRtpExtensionMixedEncryption2 = {
+const RtpExtension kAudioRtpExtensionMixedEncryption2[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 5),
     RtpExtension("http://google.com/testing/audio_something", 6),
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 7, true),
@@ -341,85 +322,89 @@ const std::array kAudioRtpExtensionMixedEncryption2 = {
     RtpExtension("http://google.com/testing/audio_something_else", 9),
 };
 
-const std::array kAudioRtpExtensionAnswer = {
+const RtpExtension kAudioRtpExtensionAnswer[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 8),
 };
 
-const std::array kAudioRtpExtensionEncryptedAnswer = {
+const RtpExtension kAudioRtpExtensionEncryptedAnswer[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 8),
     RtpExtension("http://google.com/testing/audio_something", 11, true),
 };
 
-const std::array kAudioRtpExtensionMixedEncryptionAnswerEncryptionEnabled = {
-    RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 10, true),
-    RtpExtension("http://google.com/testing/audio_something", 11, true),
+const RtpExtension kAudioRtpExtensionMixedEncryptionAnswerEncryptionEnabled[] =
+    {
+        RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 10, true),
+        RtpExtension("http://google.com/testing/audio_something", 11, true),
 };
 
-const std::array kAudioRtpExtensionMixedEncryptionAnswerEncryptionDisabled = {
-    RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 8),
-    RtpExtension("http://google.com/testing/audio_something", 9),
+const RtpExtension kAudioRtpExtensionMixedEncryptionAnswerEncryptionDisabled[] =
+    {
+        RtpExtension("urn:ietf:params:rtp-hdrext:ssrc-audio-level", 8),
+        RtpExtension("http://google.com/testing/audio_something", 9),
 };
 
-const std::array kVideoRtpExtension1 = {
+const RtpExtension kVideoRtpExtension1[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 14),
     RtpExtension("http://google.com/testing/video_something", 13),
 };
 
-const std::array kVideoRtpExtensionEncrypted1 = {
+const RtpExtension kVideoRtpExtensionEncrypted1[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 14),
     RtpExtension("http://google.com/testing/video_something", 7, true),
 };
 
-const std::array kVideoRtpExtension2 = {
+const RtpExtension kVideoRtpExtension2[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 2),
     RtpExtension("http://google.com/testing/video_something_else", 14),
     RtpExtension("http://google.com/testing/both_audio_and_video", 7),
 };
 
-const std::array kVideoRtpExtensionEncrypted2 = {
+const RtpExtension kVideoRtpExtensionEncrypted2[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 8),
     RtpExtension("http://google.com/testing/video_something", 10, true),
     RtpExtension("http://google.com/testing/video_something_else", 4, true),
 };
 
-const std::array kVideoRtpExtension3 = {
+const RtpExtension kVideoRtpExtension3[] = {
     RtpExtension("http://google.com/testing/video_something", 4),
     RtpExtension("http://google.com/testing/both_audio_and_video", 5),
 };
 
-const std::array kVideoRtpExtensionMixedEncryption = {
+const RtpExtension kVideoRtpExtensionMixedEncryption[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 14),
     RtpExtension("http://google.com/testing/video_something", 13),
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 15, true),
     RtpExtension("http://google.com/testing/video_something", 16, true),
 };
 
-const std::array kVideoRtpExtensionAnswer = {
+const RtpExtension kVideoRtpExtensionAnswer[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 14),
 };
 
-const std::array kVideoRtpExtensionEncryptedAnswer = {
+const RtpExtension kVideoRtpExtensionEncryptedAnswer[] = {
     RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 14),
     RtpExtension("http://google.com/testing/video_something", 7, true),
 };
 
-const std::array kVideoRtpExtensionMixedEncryptionAnswerEncryptionEnabled = {
-    RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 15, true),
-    RtpExtension("http://google.com/testing/video_something", 16, true),
+const RtpExtension kVideoRtpExtensionMixedEncryptionAnswerEncryptionEnabled[] =
+    {
+        RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 15, true),
+        RtpExtension("http://google.com/testing/video_something", 16, true),
 };
 
-const std::array kVideoRtpExtensionMixedEncryptionAnswerEncryptionDisabled = {
-    RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 14),
-    RtpExtension("http://google.com/testing/video_something", 13),
+const RtpExtension kVideoRtpExtensionMixedEncryptionAnswerEncryptionDisabled[] =
+    {
+        RtpExtension("urn:ietf:params:rtp-hdrext:toffset", 14),
+        RtpExtension("http://google.com/testing/video_something", 13),
 };
 
-const std::array kRtpExtensionTransportSequenceNumber01 = {
+const RtpExtension kRtpExtensionTransportSequenceNumber01[] = {
     RtpExtension("http://www.ietf.org/id/"
                  "draft-holmer-rmcat-transport-wide-cc-extensions-01",
                  1),
 };
 
-const std::array kRtpExtensionTransportSequenceNumber01And02 = {
+const RtpExtension kRtpExtensionTransportSequenceNumber01And02[] = {
     RtpExtension("http://www.ietf.org/id/"
                  "draft-holmer-rmcat-transport-wide-cc-extensions-01",
                  1),
@@ -428,13 +413,13 @@ const std::array kRtpExtensionTransportSequenceNumber01And02 = {
         2),
 };
 
-const std::array kRtpExtensionTransportSequenceNumber02 = {
+const RtpExtension kRtpExtensionTransportSequenceNumber02[] = {
     RtpExtension(
         "http://www.webrtc.org/experiments/rtp-hdrext/transport-wide-cc-02",
         2),
 };
 
-const std::array kRtpExtensionGenericFrameDescriptorUri00 = {
+const RtpExtension kRtpExtensionGenericFrameDescriptorUri00[] = {
     RtpExtension("http://www.webrtc.org/experiments/rtp-hdrext/"
                  "generic-frame-descriptor-00",
                  3),
@@ -482,7 +467,8 @@ std::string FullMimeType(Codec codec) {
   return sb.Release();
 }
 
-bool IsMediaContentOfType(const ContentInfo* content, MediaType media_type) {
+bool IsMediaContentOfType(const ContentInfo* content,
+                          webrtc::MediaType media_type) {
   RTC_DCHECK(content);
   return content->media_description()->type() == media_type;
 }
@@ -498,10 +484,10 @@ void AddRtxCodec(const Codec& rtx_codec, std::vector<Codec>* codecs) {
   codecs->push_back(rtx_codec);
 }
 
-std::vector<std::string> GetCodecNames(std::span<const Codec> codecs) {
+std::vector<std::string> GetCodecNames(const std::vector<Codec>& codecs) {
   std::vector<std::string> codec_names;
   codec_names.reserve(codecs.size());
-  for (const Codec& codec : codecs) {
+  for (const auto& codec : codecs) {
     codec_names.push_back(codec.name);
   }
   return codec_names;
@@ -527,7 +513,7 @@ FindFirstMediaDescriptionByMid(const std::string& mid,
 }
 
 // Add a media section to the `session_options`.
-void AddMediaDescriptionOptions(MediaType type,
+void AddMediaDescriptionOptions(webrtc::MediaType type,
                                 const std::string& mid,
                                 RtpTransceiverDirection direction,
                                 bool stopped,
@@ -538,40 +524,36 @@ void AddMediaDescriptionOptions(MediaType type,
 
 void AddAudioVideoSections(RtpTransceiverDirection direction,
                            MediaSessionOptions* opts) {
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid, direction, kActive,
-                             opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid, direction, kActive,
-                             opts);
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid, direction,
+                             kActive, opts);
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid, direction,
+                             kActive, opts);
 }
 
 void AddDataSection(RtpTransceiverDirection direction,
                     MediaSessionOptions* opts) {
-  AddMediaDescriptionOptions(MediaType::DATA, kDataMid, direction, kActive,
-                             opts);
+  AddMediaDescriptionOptions(webrtc::MediaType::DATA, kDataMid, direction,
+                             kActive, opts);
 }
 
 void AttachSenderToMediaDescriptionOptions(
     const std::string& mid,
-    MediaType type,
+    webrtc::MediaType type,
     const std::string& track_id,
-    std::span<const std::string> stream_ids,
-    std::span<const RidDescription> rids,
+    const std::vector<std::string>& stream_ids,
+    const std::vector<RidDescription>& rids,
     const SimulcastLayerList& simulcast_layers,
     int num_sim_layer,
     MediaSessionOptions* session_options) {
   auto it = FindFirstMediaDescriptionByMid(mid, session_options);
   RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
   switch (type) {
-    case MediaType::AUDIO:
-      it->AddAudioSender(track_id, std::vector<std::string>(stream_ids.begin(),
-                                                            stream_ids.end()));
+    case webrtc::MediaType::AUDIO:
+      it->AddAudioSender(track_id, stream_ids);
       break;
-    case MediaType::VIDEO:
-      it->AddVideoSender(
-          track_id,
-          std::vector<std::string>(stream_ids.begin(), stream_ids.end()),
-          std::vector<RidDescription>(rids.begin(), rids.end()),
-          simulcast_layers, num_sim_layer);
+    case webrtc::MediaType::VIDEO:
+      it->AddVideoSender(track_id, stream_ids, rids, simulcast_layers,
+                         num_sim_layer);
       break;
     default:
       RTC_DCHECK_NOTREACHED();
@@ -581,55 +563,14 @@ void AttachSenderToMediaDescriptionOptions(
 
 void AttachSenderToMediaDescriptionOptions(
     const std::string& mid,
-    MediaType type,
+    webrtc::MediaType type,
     const std::string& track_id,
-    std::initializer_list<std::string> stream_ids,
-    std::span<const RidDescription> rids,
-    const SimulcastLayerList& simulcast_layers,
-    int num_sim_layer,
-    MediaSessionOptions* session_options) {
-  AttachSenderToMediaDescriptionOptions(
-      mid, type, track_id, std::span<const std::string>(stream_ids), rids,
-      simulcast_layers, num_sim_layer, session_options);
-}
-
-void AttachSenderToMediaDescriptionOptions(
-    const std::string& mid,
-    MediaType type,
-    const std::string& track_id,
-    std::span<const std::string> stream_ids,
+    const std::vector<std::string>& stream_ids,
     int num_sim_layer,
     MediaSessionOptions* session_options) {
   AttachSenderToMediaDescriptionOptions(mid, type, track_id, stream_ids, {},
                                         SimulcastLayerList(), num_sim_layer,
                                         session_options);
-}
-
-void AttachSenderToMediaDescriptionOptions(
-    const std::string& mid,
-    MediaType type,
-    const std::string& track_id,
-    std::initializer_list<std::string> stream_ids,
-    int num_sim_layer,
-    MediaSessionOptions* session_options) {
-  AttachSenderToMediaDescriptionOptions(
-      mid, type, track_id, std::span<const std::string>(stream_ids),
-      num_sim_layer, session_options);
-}
-
-void AttachSenderToMediaDescriptionOptions(
-    const std::string& mid,
-    MediaType type,
-    const std::string& track_id,
-    std::initializer_list<std::string> stream_ids,
-    std::initializer_list<RidDescription> rids,
-    const SimulcastLayerList& simulcast_layers,
-    int num_sim_layer,
-    MediaSessionOptions* session_options) {
-  AttachSenderToMediaDescriptionOptions(
-      mid, type, track_id, std::span<const std::string>(stream_ids),
-      std::span<const RidDescription>(rids), simulcast_layers, num_sim_layer,
-      session_options);
 }
 
 void DetachSenderFromMediaSection(const std::string& mid,
@@ -648,7 +589,7 @@ void DetachSenderFromMediaSection(const std::string& mid,
 // Helper function used to create recv-only audio MediaSessionOptions.
 MediaSessionOptions CreateAudioMediaSession() {
   MediaSessionOptions session_options;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &session_options);
   return session_options;
@@ -661,7 +602,8 @@ MediaSessionOptions CreateAudioMediaSession() {
 class MediaSessionDescriptionFactoryTest : public testing::Test {
  public:
   MediaSessionDescriptionFactoryTest(absl::string_view field_trials_string = "")
-      : env_(CreateTestEnvironment({.field_trials = field_trials_string})),
+      : env_(CreateEnvironment(std::make_unique<FieldTrials>(
+            CreateTestFieldTrials(field_trials_string)))),
         tdf1_(env_.field_trials()),
         tdf2_(env_.field_trials()),
         codec_lookup_helper_1_(env_.field_trials()),
@@ -763,8 +705,10 @@ class MediaSessionDescriptionFactoryTest : public testing::Test {
         EXPECT_EQ(current_audio_ufrag, ti_audio->description.ice_ufrag);
         EXPECT_EQ(current_audio_pwd, ti_audio->description.ice_pwd);
       } else {
-        EXPECT_THAT(ti_audio->description.ice_ufrag, SizeIs(ICE_UFRAG_LENGTH));
-        EXPECT_THAT(ti_audio->description.ice_pwd, SizeIs(ICE_PWD_LENGTH));
+        EXPECT_EQ(static_cast<size_t>(ICE_UFRAG_LENGTH),
+                  ti_audio->description.ice_ufrag.size());
+        EXPECT_EQ(static_cast<size_t>(ICE_PWD_LENGTH),
+                  ti_audio->description.ice_pwd.size());
       }
       auto media_desc_options_it =
           FindFirstMediaDescriptionByMid(kAudioMid, options);
@@ -785,9 +729,10 @@ class MediaSessionDescriptionFactoryTest : public testing::Test {
           EXPECT_EQ(current_video_ufrag, ti_video->description.ice_ufrag);
           EXPECT_EQ(current_video_pwd, ti_video->description.ice_pwd);
         } else {
-          EXPECT_THAT(ti_video->description.ice_ufrag,
-                      SizeIs(ICE_UFRAG_LENGTH));
-          EXPECT_THAT(ti_video->description.ice_pwd, SizeIs(ICE_PWD_LENGTH));
+          EXPECT_EQ(static_cast<size_t>(ICE_UFRAG_LENGTH),
+                    ti_video->description.ice_ufrag.size());
+          EXPECT_EQ(static_cast<size_t>(ICE_PWD_LENGTH),
+                    ti_video->description.ice_pwd.size());
         }
       }
       EXPECT_EQ(
@@ -805,8 +750,10 @@ class MediaSessionDescriptionFactoryTest : public testing::Test {
           EXPECT_EQ(current_data_ufrag, ti_data->description.ice_ufrag);
           EXPECT_EQ(current_data_pwd, ti_data->description.ice_pwd);
         } else {
-          EXPECT_THAT(ti_data->description.ice_ufrag, SizeIs(ICE_UFRAG_LENGTH));
-          EXPECT_THAT(ti_data->description.ice_pwd, SizeIs(ICE_PWD_LENGTH));
+          EXPECT_EQ(static_cast<size_t>(ICE_UFRAG_LENGTH),
+                    ti_data->description.ice_ufrag.size());
+          EXPECT_EQ(static_cast<size_t>(ICE_PWD_LENGTH),
+                    ti_data->description.ice_pwd.size());
         }
       }
       auto media_desc_options_it =
@@ -858,9 +805,9 @@ class MediaSessionDescriptionFactoryTest : public testing::Test {
   }
 
   void TestTransportSequenceNumberNegotiation(
-      std::span<const RtpExtension> local,
-      std::span<const RtpExtension> offered,
-      std::span<const RtpExtension> expectedAnswer) {
+      const RtpHeaderExtensions& local,
+      const RtpHeaderExtensions& offered,
+      const RtpHeaderExtensions& expectedAnswer) {
     MediaSessionOptions opts;
     AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
     SetAudioVideoRtpHeaderExtensions(offered, offered, &opts);
@@ -882,10 +829,9 @@ class MediaSessionDescriptionFactoryTest : public testing::Test {
   }
 
   std::vector<RtpHeaderExtensionCapability>
-  HeaderExtensionCapabilitiesFromRtpExtensions(
-      std::span<const RtpExtension> extensions) {
+  HeaderExtensionCapabilitiesFromRtpExtensions(RtpHeaderExtensions extensions) {
     std::vector<RtpHeaderExtensionCapability> capabilities;
-    for (const RtpExtension& extension : extensions) {
+    for (const auto& extension : extensions) {
       RtpHeaderExtensionCapability capability(
           extension.uri, extension.id, extension.encrypt,
           RtpTransceiverDirection::kSendRecv);
@@ -894,20 +840,19 @@ class MediaSessionDescriptionFactoryTest : public testing::Test {
     return capabilities;
   }
 
-  void SetAudioVideoRtpHeaderExtensions(
-      std::span<const RtpExtension> audio_exts,
-      std::span<const RtpExtension> video_exts,
-      MediaSessionOptions* opts) {
+  void SetAudioVideoRtpHeaderExtensions(RtpHeaderExtensions audio_exts,
+                                        RtpHeaderExtensions video_exts,
+                                        MediaSessionOptions* opts) {
     std::vector<RtpHeaderExtensionCapability> audio_caps =
         HeaderExtensionCapabilitiesFromRtpExtensions(audio_exts);
     std::vector<RtpHeaderExtensionCapability> video_caps =
         HeaderExtensionCapabilitiesFromRtpExtensions(video_exts);
-    for (MediaDescriptionOptions& entry : opts->media_description_options) {
+    for (auto& entry : opts->media_description_options) {
       switch (entry.type) {
-        case MediaType::AUDIO:
+        case webrtc::MediaType::AUDIO:
           entry.header_extensions = audio_caps;
           break;
-        case MediaType::VIDEO:
+        case webrtc::MediaType::VIDEO:
           entry.header_extensions = video_caps;
           break;
         default:
@@ -939,18 +884,16 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAudioOffer) {
   const ContentInfo* vc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   EXPECT_FALSE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(codec_lookup_helper_1_.GetCodecVendor()
-                                  ->audio_sendrecv_codecs()
-                                  .codecs(),
-                              &env_.field_trials()));
-  EXPECT_EQ(acd->first_ssrc(), 0U);             // no sender is attached.
-  EXPECT_EQ(acd->bandwidth(), kAutoBandwidth);  // default bandwidth (auto)
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_THAT(codec_lookup_helper_1_.GetCodecVendor()->audio_sendrecv_codecs(),
+              ElementsAreArray(acd->codecs()));
+  EXPECT_EQ(0U, acd->first_ssrc());             // no sender is attached.
+  EXPECT_EQ(kAutoBandwidth,
+            acd->bandwidth());                  // default bandwidth (auto)
   EXPECT_TRUE(acd->rtcp_mux());                 // rtcp-mux defaults on
-  EXPECT_EQ(acd->protocol(), kMediaProtocolDtlsSavpf);
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, acd->protocol());
 }
 
 // Create an offer with just Opus and RED.
@@ -958,13 +901,14 @@ TEST_F(MediaSessionDescriptionFactoryTest,
        TestCreateAudioOfferWithJustOpusAndRed) {
   // First, prefer to only use opus and red.
   std::vector<RtpCodecCapability> preferences;
-  preferences.push_back(ToRtpCodecCapability(
+  preferences.push_back(webrtc::ToRtpCodecCapability(
       codec_lookup_helper_1_.GetCodecVendor()->audio_sendrecv_codecs()[0]));
-  preferences.push_back(ToRtpCodecCapability(
+  preferences.push_back(webrtc::ToRtpCodecCapability(
       codec_lookup_helper_1_.GetCodecVendor()->audio_sendrecv_codecs()[1]));
-  EXPECT_THAT(preferences, NamesMatch({"opus", "red"}));
+  EXPECT_EQ("opus", preferences[0].name);
+  EXPECT_EQ("red", preferences[1].name);
 
-  MediaSessionOptions opts = CreateAudioMediaSession();
+  auto opts = CreateAudioMediaSession();
   opts.media_description_options.at(0).codec_preferences = preferences;
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -973,23 +917,26 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   const ContentInfo* vc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac != nullptr);
   ASSERT_TRUE(vc == nullptr);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(), NamesMatch({"opus", "red"}));
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_EQ(2U, acd->codecs().size());
+  EXPECT_EQ("opus", acd->codecs()[0].name);
+  EXPECT_EQ("red", acd->codecs()[1].name);
 }
 
 // Create an offer with RED before Opus, which enables RED with Opus encoding.
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAudioOfferWithRedForOpus) {
   // First, prefer to only use opus and red.
   std::vector<RtpCodecCapability> preferences;
-  preferences.push_back(ToRtpCodecCapability(
+  preferences.push_back(webrtc::ToRtpCodecCapability(
       codec_lookup_helper_1_.GetCodecVendor()->audio_sendrecv_codecs()[1]));
-  preferences.push_back(ToRtpCodecCapability(
+  preferences.push_back(webrtc::ToRtpCodecCapability(
       codec_lookup_helper_1_.GetCodecVendor()->audio_sendrecv_codecs()[0]));
-  EXPECT_THAT(preferences, NamesMatch({"red", "opus"}));
+  EXPECT_EQ("red", preferences[0].name);
+  EXPECT_EQ("opus", preferences[1].name);
 
-  MediaSessionOptions opts = CreateAudioMediaSession();
+  auto opts = CreateAudioMediaSession();
   opts.media_description_options.at(0).codec_preferences = preferences;
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -998,10 +945,12 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAudioOfferWithRedForOpus) {
   const ContentInfo* vc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac != nullptr);
   ASSERT_TRUE(vc == nullptr);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(), NamesMatch({"red", "opus"}));
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_EQ(2U, acd->codecs().size());
+  EXPECT_EQ("red", acd->codecs()[0].name);
+  EXPECT_EQ("opus", acd->codecs()[1].name);
 }
 
 // Create a typical video offer, and ensure it matches what we expect.
@@ -1015,30 +964,28 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateVideoOffer) {
   const ContentInfo* vc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   ASSERT_TRUE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
-  EXPECT_EQ(vc->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
+  EXPECT_EQ(MediaProtocolType::kRtp, vc->type);
   const MediaContentDescription* acd = ac->media_description();
   const MediaContentDescription* vcd = vc->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(codec_lookup_helper_1_.GetCodecVendor()
-                                  ->audio_sendrecv_codecs()
-                                  .codecs(),
-                              &env_.field_trials()));
-  EXPECT_EQ(acd->first_ssrc(), 0U);             // no sender is attached
-  EXPECT_EQ(acd->bandwidth(), kAutoBandwidth);  // default bandwidth (auto)
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_EQ(
+      codec_lookup_helper_1_.GetCodecVendor()->audio_sendrecv_codecs().codecs(),
+      acd->codecs());
+  EXPECT_EQ(0U, acd->first_ssrc());             // no sender is attached
+  EXPECT_EQ(kAutoBandwidth,
+            acd->bandwidth());                  // default bandwidth (auto)
   EXPECT_TRUE(acd->rtcp_mux());                 // rtcp-mux defaults on
-  EXPECT_EQ(acd->protocol(), kMediaProtocolDtlsSavpf);
-  EXPECT_EQ(vcd->type(), MediaType::VIDEO);
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(codec_lookup_helper_1_.GetCodecVendor()
-                                  ->video_sendrecv_codecs()
-                                  .codecs(),
-                              &env_.field_trials()));
-  EXPECT_EQ(vcd->first_ssrc(), 0U);             // no sender is attached
-  EXPECT_EQ(vcd->bandwidth(), kAutoBandwidth);  // default bandwidth (auto)
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, acd->protocol());
+  EXPECT_EQ(webrtc::MediaType::VIDEO, vcd->type());
+  EXPECT_EQ(
+      codec_lookup_helper_1_.GetCodecVendor()->video_sendrecv_codecs().codecs(),
+      vcd->codecs());
+  EXPECT_EQ(0U, vcd->first_ssrc());             // no sender is attached
+  EXPECT_EQ(kAutoBandwidth,
+            vcd->bandwidth());                  // default bandwidth (auto)
   EXPECT_TRUE(vcd->rtcp_mux());                 // rtcp-mux defaults on
-  EXPECT_EQ(vcd->protocol(), kMediaProtocolDtlsSavpf);
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, vcd->protocol());
 }
 
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateOfferWithCustomCodecs) {
@@ -1047,15 +994,17 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateOfferWithCustomCodecs) {
   SdpAudioFormat audio_format("custom-audio", 8000, 2);
   Codec custom_audio_codec = CreateAudioCodec(audio_format);
   custom_audio_codec.id = 123;  // picked at random, but valid
-  auto audio_options = MediaDescriptionOptions(
-      MediaType::AUDIO, "0", RtpTransceiverDirection::kSendRecv, kActive);
+  auto audio_options =
+      MediaDescriptionOptions(webrtc::MediaType::AUDIO, "0",
+                              RtpTransceiverDirection::kSendRecv, kActive);
   audio_options.codecs_to_include.push_back(custom_audio_codec);
   opts.media_description_options.push_back(audio_options);
 
   Codec custom_video_codec = CreateVideoCodec("custom-video");
   custom_video_codec.id = 124;  // picked at random, but valid
-  auto video_options = MediaDescriptionOptions(
-      MediaType::VIDEO, "1", RtpTransceiverDirection::kSendRecv, kActive);
+  auto video_options =
+      MediaDescriptionOptions(webrtc::MediaType::VIDEO, "1",
+                              RtpTransceiverDirection::kSendRecv, kActive);
   video_options.codecs_to_include.push_back(custom_video_codec);
   opts.media_description_options.push_back(video_options);
 
@@ -1066,15 +1015,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateOfferWithCustomCodecs) {
   const ContentInfo* vc = offer->GetContentByName("1");
   ASSERT_TRUE(ac);
   ASSERT_TRUE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
-  EXPECT_EQ(vc->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
+  EXPECT_EQ(MediaProtocolType::kRtp, vc->type);
   const MediaContentDescription* acd = ac->media_description();
   const MediaContentDescription* vcd = vc->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(), NamesMatch({custom_audio_codec.name}));
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  ASSERT_EQ(acd->codecs().size(), 1U);
+  // Fields in codec are set during the gen process, so simple compare
+  // does not work.
+  EXPECT_EQ(acd->codecs()[0].name, custom_audio_codec.name);
 
-  EXPECT_EQ(vcd->type(), MediaType::VIDEO);
-  EXPECT_THAT(vcd->codecs(), NamesMatch({custom_video_codec.name}));
+  EXPECT_EQ(webrtc::MediaType::VIDEO, vcd->type());
+  ASSERT_EQ(vcd->codecs().size(), 1U);
+  EXPECT_EQ(vcd->codecs()[0].name, custom_video_codec.name);
 }
 
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAnswerWithCustomCodecs) {
@@ -1089,15 +1042,17 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAnswerWithCustomCodecs) {
   SdpAudioFormat audio_format("custom-audio", 8000, 2);
   Codec custom_audio_codec = CreateAudioCodec(audio_format);
   custom_audio_codec.id = 123;  // picked at random, but valid
-  auto audio_options = MediaDescriptionOptions(
-      MediaType::AUDIO, kAudioMid, RtpTransceiverDirection::kSendRecv, kActive);
+  auto audio_options =
+      MediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
+                              RtpTransceiverDirection::kSendRecv, kActive);
   audio_options.codecs_to_include.push_back(custom_audio_codec);
   answer_opts.media_description_options.push_back(audio_options);
 
   Codec custom_video_codec = CreateVideoCodec("custom-video");
   custom_video_codec.id = 124;
-  auto video_options = MediaDescriptionOptions(
-      MediaType::VIDEO, kVideoMid, RtpTransceiverDirection::kSendRecv, kActive);
+  auto video_options =
+      MediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
+                              RtpTransceiverDirection::kSendRecv, kActive);
   video_options.codecs_to_include.push_back(custom_video_codec);
   answer_opts.media_description_options.push_back(video_options);
 
@@ -1110,15 +1065,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAnswerWithCustomCodecs) {
   const ContentInfo* vc = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   ASSERT_TRUE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
-  EXPECT_EQ(vc->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
+  EXPECT_EQ(MediaProtocolType::kRtp, vc->type);
   const MediaContentDescription* acd = ac->media_description();
   const MediaContentDescription* vcd = vc->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(), NamesMatch({custom_audio_codec.name}));
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  ASSERT_EQ(acd->codecs().size(), 1U);
+  // Fields in codec are set during the gen process, so simple compare
+  // does not work.
+  EXPECT_EQ(acd->codecs()[0].name, custom_audio_codec.name);
 
-  EXPECT_EQ(vcd->type(), MediaType::VIDEO);
-  EXPECT_THAT(vcd->codecs(), NamesMatch({custom_video_codec.name}));
+  EXPECT_EQ(webrtc::MediaType::VIDEO, vcd->type());
+  ASSERT_EQ(vcd->codecs().size(), 1U);
+  EXPECT_EQ(vcd->codecs()[0].name, custom_video_codec.name);
 }
 
 // Test creating an offer with bundle where the Codecs have the same dynamic
@@ -1152,10 +1111,10 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestBundleOfferWithSameCodecPlType) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestCreateUpdatedVideoOfferWithBundle) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kInactive, kStopped,
                              &opts);
   opts.bundle_enabled = true;
@@ -1177,8 +1136,8 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   EXPECT_TRUE(vcd);
   EXPECT_TRUE(acd);
 
-  EXPECT_EQ(acd->protocol(), kMediaProtocolDtlsSavpf);
-  EXPECT_EQ(vcd->protocol(), kMediaProtocolDtlsSavpf);
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, acd->protocol());
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, vcd->protocol());
 }
 
 // Create an SCTP data offer with bundle without error.
@@ -1193,7 +1152,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateSctpDataOffer) {
   auto dcd = GetFirstSctpDataContentDescription(offer.get());
   ASSERT_TRUE(dcd);
   // Since this transport is insecure, the protocol should be "SCTP".
-  EXPECT_EQ(dcd->protocol(), kMediaProtocolUdpDtlsSctp);
+  EXPECT_EQ(kMediaProtocolUdpDtlsSctp, dcd->protocol());
 }
 
 // Create an SCTP data offer with bundle without error.
@@ -1208,7 +1167,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateSecureSctpDataOffer) {
   auto dcd = GetFirstSctpDataContentDescription(offer.get());
   ASSERT_TRUE(dcd);
   // The protocol should now be "UDP/DTLS/SCTP"
-  EXPECT_EQ(dcd->protocol(), kMediaProtocolUdpDtlsSctp);
+  EXPECT_EQ(kMediaProtocolUdpDtlsSctp, dcd->protocol());
 }
 
 // Test creating an sctp data channel from an already generated offer.
@@ -1221,13 +1180,13 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateImplicitSctpDataOffer) {
   ASSERT_TRUE(offer1.get());
   const ContentInfo* data = offer1->GetContentByName(kDataMid);
   ASSERT_TRUE(data);
-  ASSERT_EQ(data->media_description()->protocol(), kMediaProtocolUdpDtlsSctp);
+  ASSERT_EQ(kMediaProtocolUdpDtlsSctp, data->media_description()->protocol());
 
   std::unique_ptr<SessionDescription> offer2(
       f1_.CreateOfferOrError(opts, offer1.get()).MoveValue());
   data = offer2->GetContentByName(kDataMid);
   ASSERT_TRUE(data);
-  EXPECT_EQ(data->media_description()->protocol(), kMediaProtocolUdpDtlsSctp);
+  EXPECT_EQ(kMediaProtocolUdpDtlsSctp, data->media_description()->protocol());
 }
 
 // Test that if BUNDLE is enabled and all media sections are rejected then the
@@ -1235,7 +1194,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateImplicitSctpDataOffer) {
 TEST_F(MediaSessionDescriptionFactoryTest, ReOfferNoBundleGroupIfAllRejected) {
   MediaSessionOptions opts;
   opts.bundle_enabled = true;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -1254,7 +1213,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, ReOfferNoBundleGroupIfAllRejected) {
 TEST_F(MediaSessionDescriptionFactoryTest, ReAnswerNoBundleGroupIfAllRejected) {
   MediaSessionOptions opts;
   opts.bundle_enabled = true;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -1277,7 +1236,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, ReAnswerNoBundleGroupIfAllRejected) {
 TEST_F(MediaSessionDescriptionFactoryTest, ReOfferChangeBundleOffererTagged) {
   MediaSessionOptions opts;
   opts.bundle_enabled = true;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -1285,7 +1244,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, ReOfferChangeBundleOffererTagged) {
 
   // Reject the audio m= section and add a video m= section.
   opts.media_description_options[0].stopped = true;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> reoffer =
@@ -1303,7 +1262,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, ReOfferChangeBundleOffererTagged) {
 TEST_F(MediaSessionDescriptionFactoryTest, ReAnswerChangedBundleOffererTagged) {
   MediaSessionOptions opts;
   opts.bundle_enabled = true;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -1313,7 +1272,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, ReAnswerChangedBundleOffererTagged) {
 
   // Reject the audio m= section and add a video m= section.
   opts.media_description_options[0].stopped = true;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> reoffer =
@@ -1333,16 +1292,16 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // Create an offer with 4 m= sections, initially without BUNDLE groups.
   MediaSessionOptions opts;
   opts.bundle_enabled = false;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "3",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "3",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "4",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "4",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -1472,22 +1431,26 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateSendOnlyOffer) {
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kSendOnly, &opts);
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
-  AttachSenderToMediaDescriptionOptions(
-      kAudioMid, MediaType::AUDIO, kAudioTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
+  AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
+                                        kAudioTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
-  EXPECT_EQ(offer->contents().size(), 2u);
-  EXPECT_TRUE(IsMediaContentOfType(&offer->contents()[0], MediaType::AUDIO));
-  EXPECT_TRUE(IsMediaContentOfType(&offer->contents()[1], MediaType::VIDEO));
+  EXPECT_EQ(2u, offer->contents().size());
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer->contents()[0], webrtc::MediaType::AUDIO));
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer->contents()[1], webrtc::MediaType::VIDEO));
 
-  EXPECT_EQ(GetMediaDirection(&offer->contents()[0]),
-            RtpTransceiverDirection::kSendOnly);
-  EXPECT_EQ(GetMediaDirection(&offer->contents()[1]),
-            RtpTransceiverDirection::kSendOnly);
+  EXPECT_EQ(RtpTransceiverDirection::kSendOnly,
+            GetMediaDirection(&offer->contents()[0]));
+  EXPECT_EQ(RtpTransceiverDirection::kSendOnly,
+            GetMediaDirection(&offer->contents()[1]));
 }
 
 // Verifies that the order of the media contents in the current
@@ -1499,29 +1462,35 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateOfferContentOrder) {
   std::unique_ptr<SessionDescription> offer1(
       f1_.CreateOfferOrError(opts, nullptr).MoveValue());
   ASSERT_TRUE(offer1.get());
-  EXPECT_EQ(offer1->contents().size(), 1u);
-  EXPECT_TRUE(IsMediaContentOfType(&offer1->contents()[0], MediaType::DATA));
+  EXPECT_EQ(1u, offer1->contents().size());
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer1->contents()[0], webrtc::MediaType::DATA));
 
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer2(
       f1_.CreateOfferOrError(opts, offer1.get()).MoveValue());
   ASSERT_TRUE(offer2.get());
-  EXPECT_EQ(offer2->contents().size(), 2u);
-  EXPECT_TRUE(IsMediaContentOfType(&offer2->contents()[0], MediaType::DATA));
-  EXPECT_TRUE(IsMediaContentOfType(&offer2->contents()[1], MediaType::VIDEO));
+  EXPECT_EQ(2u, offer2->contents().size());
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer2->contents()[0], webrtc::MediaType::DATA));
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer2->contents()[1], webrtc::MediaType::VIDEO));
 
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer3(
       f1_.CreateOfferOrError(opts, offer2.get()).MoveValue());
   ASSERT_TRUE(offer3.get());
-  EXPECT_EQ(offer3->contents().size(), 3u);
-  EXPECT_TRUE(IsMediaContentOfType(&offer3->contents()[0], MediaType::DATA));
-  EXPECT_TRUE(IsMediaContentOfType(&offer3->contents()[1], MediaType::VIDEO));
-  EXPECT_TRUE(IsMediaContentOfType(&offer3->contents()[2], MediaType::AUDIO));
+  EXPECT_EQ(3u, offer3->contents().size());
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer3->contents()[0], webrtc::MediaType::DATA));
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer3->contents()[1], webrtc::MediaType::VIDEO));
+  EXPECT_TRUE(
+      IsMediaContentOfType(&offer3->contents()[2], webrtc::MediaType::AUDIO));
 }
 
 // Create a typical audio answer, and ensure it matches what we expect.
@@ -1536,15 +1505,14 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAudioAnswer) {
   const ContentInfo* vc = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   EXPECT_FALSE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
-  EXPECT_EQ(acd->first_ssrc(), 0U);             // no sender is attached
-  EXPECT_EQ(acd->bandwidth(), kAutoBandwidth);  // negotiated auto bw
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
+  EXPECT_EQ(0U, acd->first_ssrc());             // no sender is attached
+  EXPECT_EQ(kAutoBandwidth, acd->bandwidth());  // negotiated auto bw
   EXPECT_TRUE(acd->rtcp_mux());                 // negotiated rtcp-mux
-  EXPECT_EQ(acd->protocol(), kMediaProtocolDtlsSavpf);
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, acd->protocol());
 }
 
 // Create a typical audio answer with GCM ciphers enabled, and ensure it
@@ -1560,22 +1528,21 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAudioAnswerGcm) {
   const ContentInfo* vc = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   EXPECT_FALSE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
-  EXPECT_EQ(acd->first_ssrc(), 0U);             // no sender is attached
-  EXPECT_EQ(acd->bandwidth(), kAutoBandwidth);  // negotiated auto bw
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
+  EXPECT_EQ(0U, acd->first_ssrc());             // no sender is attached
+  EXPECT_EQ(kAutoBandwidth, acd->bandwidth());  // negotiated auto bw
   EXPECT_TRUE(acd->rtcp_mux());                 // negotiated rtcp-mux
-  EXPECT_EQ(acd->protocol(), kMediaProtocolDtlsSavpf);
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, acd->protocol());
 }
 
 // Create an audio answer with no common codecs, and ensure it is rejected.
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestCreateAudioAnswerWithNoCommonCodecs) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   codec_lookup_helper_1_.SetAudioCodecs(
@@ -1604,29 +1571,27 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateVideoAnswer) {
   const ContentInfo* vc = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   ASSERT_TRUE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
-  EXPECT_EQ(vc->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
+  EXPECT_EQ(MediaProtocolType::kRtp, vc->type);
   const MediaContentDescription* acd = ac->media_description();
   const MediaContentDescription* vcd = vc->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
-  EXPECT_EQ(acd->bandwidth(), kAutoBandwidth);  // negotiated auto bw
-  EXPECT_EQ(acd->first_ssrc(), 0U);             // no sender is attached
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
+  EXPECT_EQ(kAutoBandwidth, acd->bandwidth());  // negotiated auto bw
+  EXPECT_EQ(0U, acd->first_ssrc());             // no sender is attached
   EXPECT_TRUE(acd->rtcp_mux());                 // negotiated rtcp-mux
-  EXPECT_EQ(vcd->type(), MediaType::VIDEO);
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(kVideoCodecsAnswer, &env_.field_trials()));
-  EXPECT_EQ(vcd->first_ssrc(), 0U);  // no sender is attached
+  EXPECT_EQ(webrtc::MediaType::VIDEO, vcd->type());
+  EXPECT_THAT(vcd->codecs(), ElementsAreArray(kVideoCodecsAnswer));
+  EXPECT_EQ(0U, vcd->first_ssrc());  // no sender is attached
   EXPECT_TRUE(vcd->rtcp_mux());      // negotiated rtcp-mux
-  EXPECT_EQ(vcd->protocol(), kMediaProtocolDtlsSavpf);
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, vcd->protocol());
 }
 
 // Create a video answer with no common codecs, and ensure it is rejected.
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestCreateVideoAnswerWithNoCommonCodecs) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   codec_lookup_helper_1_.SetVideoCodecs({CreateVideoCodec(96, "H264")});
@@ -1646,7 +1611,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestCreateVideoAnswerWithOnlyFecCodecsCommon) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   codec_lookup_helper_1_.SetVideoCodecs(
@@ -1758,7 +1723,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   const SctpDataContentDescription* dcd_answer =
       dc_answer->media_description()->as_sctp();
   EXPECT_FALSE(dc_answer->rejected);
-  EXPECT_EQ(dcd_answer->max_message_size(), 1234);
+  EXPECT_EQ(1234, dcd_answer->max_message_size());
 }
 
 TEST_F(MediaSessionDescriptionFactoryTest,
@@ -1781,7 +1746,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   const SctpDataContentDescription* dcd_answer =
       dc_answer->media_description()->as_sctp();
   EXPECT_FALSE(dc_answer->rejected);
-  EXPECT_EQ(dcd_answer->max_message_size(), kSctpSendBufferSize);
+  EXPECT_EQ(webrtc::kSctpSendBufferSize, dcd_answer->max_message_size());
 }
 
 class MediaSessionDescriptionFactorySnapTest
@@ -1872,7 +1837,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAnswerContentOrder) {
   ASSERT_TRUE(offer1.get());
 
   // Appends audio to the offer.
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer2(
@@ -1880,7 +1845,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAnswerContentOrder) {
   ASSERT_TRUE(offer2.get());
 
   // Appends video to the offer.
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer3(
@@ -1890,10 +1855,13 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAnswerContentOrder) {
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer3.get(), opts, nullptr).MoveValue();
   ASSERT_TRUE(answer.get());
-  EXPECT_EQ(answer->contents().size(), 3u);
-  EXPECT_TRUE(IsMediaContentOfType(&answer->contents()[0], MediaType::DATA));
-  EXPECT_TRUE(IsMediaContentOfType(&answer->contents()[1], MediaType::AUDIO));
-  EXPECT_TRUE(IsMediaContentOfType(&answer->contents()[2], MediaType::VIDEO));
+  EXPECT_EQ(3u, answer->contents().size());
+  EXPECT_TRUE(
+      IsMediaContentOfType(&answer->contents()[0], webrtc::MediaType::DATA));
+  EXPECT_TRUE(
+      IsMediaContentOfType(&answer->contents()[1], webrtc::MediaType::AUDIO));
+  EXPECT_TRUE(
+      IsMediaContentOfType(&answer->contents()[2], webrtc::MediaType::VIDEO));
 }
 
 // TODO(deadbeef): Extend these tests to ensure the correct direction with other
@@ -1940,7 +1908,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, AudioOfferAnswerWithCryptoDisabled) {
   const AudioContentDescription* offer_acd =
       GetFirstAudioContentDescription(offer.get());
   ASSERT_TRUE(offer_acd);
-  EXPECT_EQ(offer_acd->protocol(), kMediaProtocolAvpf);
+  EXPECT_EQ(kMediaProtocolAvpf, offer_acd->protocol());
 
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
@@ -1952,7 +1920,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, AudioOfferAnswerWithCryptoDisabled) {
   const AudioContentDescription* answer_acd =
       GetFirstAudioContentDescription(answer.get());
   ASSERT_TRUE(answer_acd);
-  EXPECT_EQ(answer_acd->protocol(), kMediaProtocolAvpf);
+  EXPECT_EQ(kMediaProtocolAvpf, answer_acd->protocol());
 }
 
 // Create a audio/video offer and answer and ensure that the
@@ -1961,65 +1929,66 @@ TEST_F(MediaSessionDescriptionFactoryTest, AudioOfferAnswerWithCryptoDisabled) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV1LocalAndV1InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber01,   // Local.
-      kRtpExtensionTransportSequenceNumber01,   // Offer.
-      kRtpExtensionTransportSequenceNumber01);  // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01),   // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01),   // Offer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01));  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV1LocalAndV1V2InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber01,       // Local.
-      kRtpExtensionTransportSequenceNumber01And02,  // Offer.
-      kRtpExtensionTransportSequenceNumber01);      // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01),       // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01And02),  // Offer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01));  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV1LocalAndV2InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber01,  // Local.
-      kRtpExtensionTransportSequenceNumber02,  // Offer.
-      {});                                     // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01),  // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02),  // Offer.
+      {});                                                  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV2LocalAndV1InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber02,  // Local.
-      kRtpExtensionTransportSequenceNumber01,  // Offer.
-      {});                                     // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02),  // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01),  // Offer.
+      {});                                                  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV2LocalAndV1V2InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber02,       // Local.
-      kRtpExtensionTransportSequenceNumber01And02,  // Offer.
-      kRtpExtensionTransportSequenceNumber02);      // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02),       // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01And02),  // Offer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02));  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV2LocalAndV2InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber02,   // Local.
-      kRtpExtensionTransportSequenceNumber02,   // Offer.
-      kRtpExtensionTransportSequenceNumber02);  // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02),   // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02),   // Offer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02));  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV1V2LocalAndV1InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber01And02,  // Local.
-      kRtpExtensionTransportSequenceNumber01,       // Offer.
-      kRtpExtensionTransportSequenceNumber01);      // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01And02),  // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01),       // Offer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01));  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV1V2LocalAndV2InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber01And02,  // Local.
-      kRtpExtensionTransportSequenceNumber02,       // Offer.
-      kRtpExtensionTransportSequenceNumber02);      // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01And02),  // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02),       // Offer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber02));  // Expected answer.
 }
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithTransportSequenceNumberV1V2LocalAndV1V2InOffer) {
   TestTransportSequenceNumberNegotiation(
-      kRtpExtensionTransportSequenceNumber01And02,   // Local.
-      kRtpExtensionTransportSequenceNumber01And02,   // Offer.
-      kRtpExtensionTransportSequenceNumber01And02);  // Expected answer.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01And02),  // Local.
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01And02),  // Offer.
+      MAKE_VECTOR(
+          kRtpExtensionTransportSequenceNumber01And02));  // Expected answer.
 }
 
 TEST_F(MediaSessionDescriptionFactoryTest,
@@ -2027,14 +1996,14 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
-  SetAudioVideoRtpHeaderExtensions(kRtpExtensionGenericFrameDescriptorUri00,
-                                   kRtpExtensionGenericFrameDescriptorUri00,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(
+      MAKE_VECTOR(kRtpExtensionGenericFrameDescriptorUri00),
+      MAKE_VECTOR(kRtpExtensionGenericFrameDescriptorUri00), &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
-  SetAudioVideoRtpHeaderExtensions(kRtpExtensionTransportSequenceNumber01,
-                                   kRtpExtensionTransportSequenceNumber01,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01),
+      MAKE_VECTOR(kRtpExtensionTransportSequenceNumber01), &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   EXPECT_THAT(
@@ -2050,9 +2019,9 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
-  SetAudioVideoRtpHeaderExtensions(kRtpExtensionGenericFrameDescriptorUri00,
-                                   kRtpExtensionGenericFrameDescriptorUri00,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(
+      MAKE_VECTOR(kRtpExtensionGenericFrameDescriptorUri00),
+      MAKE_VECTOR(kRtpExtensionGenericFrameDescriptorUri00), &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   std::unique_ptr<SessionDescription> answer =
@@ -2071,11 +2040,11 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
   RtpExtension offer_dd(RtpExtension::kDependencyDescriptorUri, 7);
-  SetAudioVideoRtpHeaderExtensions({}, RtpHeaderExtensions{offer_dd}, &opts);
+  SetAudioVideoRtpHeaderExtensions({}, {offer_dd}, &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   RtpExtension local_tsn(RtpExtension::kTransportSequenceNumberUri, 5);
-  SetAudioVideoRtpHeaderExtensions({}, RtpHeaderExtensions{local_tsn}, &opts);
+  SetAudioVideoRtpHeaderExtensions({}, {local_tsn}, &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   EXPECT_THAT(
@@ -2090,10 +2059,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   RtpExtension offer_dd(RtpExtension::kDependencyDescriptorUri, 7);
   RtpExtension local_dd(RtpExtension::kDependencyDescriptorUri, 5);
-  SetAudioVideoRtpHeaderExtensions({}, RtpHeaderExtensions{offer_dd}, &opts);
+  SetAudioVideoRtpHeaderExtensions({}, {offer_dd}, &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
-  SetAudioVideoRtpHeaderExtensions({}, RtpHeaderExtensions{local_dd}, &opts);
+  SetAudioVideoRtpHeaderExtensions({}, {local_dd}, &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   EXPECT_THAT(
@@ -2176,7 +2145,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        OffersUnstoppedExtensionsWithAudioVideoExtensionStopped) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2184,7 +2153,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
                                    RtpTransceiverDirection::kStopped),
       RtpHeaderExtensionCapability("uri2", 3,
                                    RtpTransceiverDirection::kSendOnly)};
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2210,7 +2179,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        OffersUnstoppedExtensionsWithAudioExtensionStopped) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2218,7 +2187,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
                                    RtpTransceiverDirection::kSendOnly),
       RtpHeaderExtensionCapability("uri2", 3,
                                    RtpTransceiverDirection::kStopped)};
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2246,7 +2215,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        OffersUnstoppedExtensionsWithVideoExtensionStopped) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2254,7 +2223,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
                                    RtpTransceiverDirection::kSendOnly),
       RtpHeaderExtensionCapability("uri2", 7,
                                    RtpTransceiverDirection::kSendRecv)};
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2281,7 +2250,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
 TEST_F(MediaSessionDescriptionFactoryTest, AnswersUnstoppedExtensions) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2318,7 +2287,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, AnswersUnstoppedExtensions) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        AppendsUnstoppedExtensionsToCurrentDescription) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2349,7 +2318,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        AllowsStoppedExtensionsToBeRemovedFromSubsequentOffer) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   opts.media_description_options.back().header_extensions = {
@@ -2382,14 +2351,14 @@ TEST_F(MediaSessionDescriptionFactoryTest,
        TestOfferAnswerWithRtpExtensionHeadersWithNoEncryption) {
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtension1, kVideoRtpExtension1,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtension1),
+                                   MAKE_VECTOR(kVideoRtpExtension1), &opts);
 
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtension2, kVideoRtpExtension2,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtension2),
+                                   MAKE_VECTOR(kVideoRtpExtension2), &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
 
@@ -2415,13 +2384,15 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   f1_.set_enable_encrypted_rtp_header_extensions(true);
   f2_.set_enable_encrypted_rtp_header_extensions(true);
 
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionEncrypted1,
-                                   kVideoRtpExtensionEncrypted1, &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtensionEncrypted1),
+                                   MAKE_VECTOR(kVideoRtpExtensionEncrypted1),
+                                   &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionEncrypted2,
-                                   kVideoRtpExtensionEncrypted2, &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtensionEncrypted2),
+                                   MAKE_VECTOR(kVideoRtpExtensionEncrypted2),
+                                   &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
 
@@ -2446,13 +2417,15 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   f2_.set_enable_encrypted_rtp_header_extensions(false);
 
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionEncrypted1,
-                                   kVideoRtpExtensionEncrypted1, &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtensionEncrypted1),
+                                   MAKE_VECTOR(kVideoRtpExtensionEncrypted1),
+                                   &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionEncrypted2,
-                                   kVideoRtpExtensionEncrypted2, &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtensionEncrypted2),
+                                   MAKE_VECTOR(kVideoRtpExtensionEncrypted2),
+                                   &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
 
@@ -2477,13 +2450,15 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   f1_.set_enable_encrypted_rtp_header_extensions(false);
 
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionEncrypted1,
-                                   kVideoRtpExtensionEncrypted1, &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtensionEncrypted1),
+                                   MAKE_VECTOR(kVideoRtpExtensionEncrypted1),
+                                   &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionEncrypted2,
-                                   kVideoRtpExtensionEncrypted2, &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtensionEncrypted2),
+                                   MAKE_VECTOR(kVideoRtpExtensionEncrypted2),
+                                   &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
 
@@ -2507,13 +2482,15 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   opts.offer_extmap_allow_mixed = true;
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionMixedEncryption1,
-                                   kVideoRtpExtensionMixedEncryption, &opts);
+  SetAudioVideoRtpHeaderExtensions(
+      MAKE_VECTOR(kAudioRtpExtensionMixedEncryption1),
+      MAKE_VECTOR(kVideoRtpExtensionMixedEncryption), &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionMixedEncryption2,
-                                   kVideoRtpExtensionMixedEncryption, &opts);
+  SetAudioVideoRtpHeaderExtensions(
+      MAKE_VECTOR(kAudioRtpExtensionMixedEncryption2),
+      MAKE_VECTOR(kVideoRtpExtensionMixedEncryption), &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   ASSERT_TRUE(answer.get());
@@ -2542,13 +2519,15 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   f1_.set_enable_encrypted_rtp_header_extensions(false);
   f2_.set_enable_encrypted_rtp_header_extensions(false);
 
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionMixedEncryption1,
-                                   kVideoRtpExtensionMixedEncryption, &opts);
+  SetAudioVideoRtpHeaderExtensions(
+      MAKE_VECTOR(kAudioRtpExtensionMixedEncryption1),
+      MAKE_VECTOR(kVideoRtpExtensionMixedEncryption), &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtensionMixedEncryption2,
-                                   kVideoRtpExtensionMixedEncryption, &opts);
+  SetAudioVideoRtpHeaderExtensions(
+      MAKE_VECTOR(kAudioRtpExtensionMixedEncryption2),
+      MAKE_VECTOR(kVideoRtpExtensionMixedEncryption), &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   ASSERT_TRUE(answer.get());
@@ -2663,10 +2642,10 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateVideoAnswerRtcpMux) {
 // Create an audio-only answer to a video offer.
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateAudioAnswerToVideo) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -2749,10 +2728,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
       offer->GetContentDescriptionByName(kAudioMid);
   MediaContentDescription* video_offer =
       offer->GetContentDescriptionByName(kVideoMid);
-  ASSERT_EQ(audio_offer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kNone);
-  ASSERT_EQ(video_offer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kNone);
+  ASSERT_EQ(MediaContentDescription::kNo,
+            audio_offer->extmap_allow_mixed_enum());
+  ASSERT_EQ(MediaContentDescription::kNo,
+            video_offer->extmap_allow_mixed_enum());
 
   std::unique_ptr<SessionDescription> answer(
       f2_.CreateAnswerOrError(offer.get(), opts,
@@ -2763,10 +2742,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
       answer->GetContentDescriptionByName(kAudioMid);
   MediaContentDescription* video_answer =
       answer->GetContentDescriptionByName(kVideoMid);
-  EXPECT_EQ(audio_answer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kNone);
-  EXPECT_EQ(video_answer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kNone);
+  EXPECT_EQ(MediaContentDescription::kNo,
+            audio_answer->extmap_allow_mixed_enum());
+  EXPECT_EQ(MediaContentDescription::kNo,
+            video_answer->extmap_allow_mixed_enum());
 }
 
 TEST_F(MediaSessionDescriptionFactoryTest,
@@ -2778,12 +2757,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   offer->set_extmap_allow_mixed(false);
   MediaContentDescription* audio_offer =
       offer->GetContentDescriptionByName(kAudioMid);
-  audio_offer->set_extmap_allow_mixed_level(
-      MediaContentDescription::AttributeLevel::kMedia);
+  audio_offer->set_extmap_allow_mixed_enum(MediaContentDescription::kMedia);
   MediaContentDescription* video_offer =
       offer->GetContentDescriptionByName(kVideoMid);
-  video_offer->set_extmap_allow_mixed_level(
-      MediaContentDescription::AttributeLevel::kMedia);
+  video_offer->set_extmap_allow_mixed_enum(MediaContentDescription::kMedia);
 
   std::unique_ptr<SessionDescription> answer(
       f2_.CreateAnswerOrError(offer.get(), opts,
@@ -2794,10 +2771,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
       answer->GetContentDescriptionByName(kAudioMid);
   MediaContentDescription* video_answer =
       answer->GetContentDescriptionByName(kVideoMid);
-  EXPECT_EQ(audio_answer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kMedia);
-  EXPECT_EQ(video_answer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kMedia);
+  EXPECT_EQ(MediaContentDescription::kMedia,
+            audio_answer->extmap_allow_mixed_enum());
+  EXPECT_EQ(MediaContentDescription::kMedia,
+            video_answer->extmap_allow_mixed_enum());
 }
 
 TEST_F(MediaSessionDescriptionFactoryTest,
@@ -2809,12 +2786,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   offer->set_extmap_allow_mixed(false);
   MediaContentDescription* audio_offer =
       offer->GetContentDescriptionByName(kAudioMid);
-  audio_offer->set_extmap_allow_mixed_level(
-      MediaContentDescription::AttributeLevel::kNone);
+  audio_offer->set_extmap_allow_mixed_enum(MediaContentDescription::kNo);
   MediaContentDescription* video_offer =
       offer->GetContentDescriptionByName(kVideoMid);
-  video_offer->set_extmap_allow_mixed_level(
-      MediaContentDescription::AttributeLevel::kMedia);
+  video_offer->set_extmap_allow_mixed_enum(MediaContentDescription::kMedia);
 
   std::unique_ptr<SessionDescription> answer(
       f2_.CreateAnswerOrError(offer.get(), opts,
@@ -2825,10 +2800,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
       answer->GetContentDescriptionByName(kAudioMid);
   MediaContentDescription* video_answer =
       answer->GetContentDescriptionByName(kVideoMid);
-  EXPECT_EQ(audio_answer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kNone);
-  EXPECT_EQ(video_answer->extmap_allow_mixed_level(),
-            MediaContentDescription::AttributeLevel::kMedia);
+  EXPECT_EQ(MediaContentDescription::kNo,
+            audio_answer->extmap_allow_mixed_enum());
+  EXPECT_EQ(MediaContentDescription::kMedia,
+            video_answer->extmap_allow_mixed_enum());
 }
 
 // Create an audio and video offer with:
@@ -2839,12 +2814,15 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateMultiStreamVideoOffer) {
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kSendRecv, &opts);
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
-  AttachSenderToMediaDescriptionOptions(
-      kAudioMid, MediaType::AUDIO, kAudioTrack1, {kMediaStream1}, 1, &opts);
-  AttachSenderToMediaDescriptionOptions(
-      kAudioMid, MediaType::AUDIO, kAudioTrack2, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
+  AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
+                                        kAudioTrack1, {kMediaStream1}, 1,
+                                        &opts);
+  AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
+                                        kAudioTrack2, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -2856,47 +2834,47 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateMultiStreamVideoOffer) {
   ASSERT_TRUE(vc);
   const MediaContentDescription* acd = ac->media_description();
   const MediaContentDescription* vcd = vc->media_description();
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(codec_lookup_helper_1_.GetCodecVendor()
-                                  ->audio_sendrecv_codecs()
-                                  .codecs(),
-                              &env_.field_trials()));
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_EQ(
+      codec_lookup_helper_1_.GetCodecVendor()->audio_sendrecv_codecs().codecs(),
+      acd->codecs());
 
   const StreamParamsVec& audio_streams = acd->streams();
-  ASSERT_EQ(audio_streams.size(), 2U);
+  ASSERT_EQ(2U, audio_streams.size());
   EXPECT_EQ(audio_streams[0].cname, audio_streams[1].cname);
-  EXPECT_EQ(audio_streams[0].id, kAudioTrack1);
-  ASSERT_EQ(audio_streams[0].ssrcs.size(), 1U);
-  EXPECT_NE(audio_streams[0].ssrcs[0], 0U);
-  EXPECT_EQ(audio_streams[1].id, kAudioTrack2);
-  ASSERT_EQ(audio_streams[1].ssrcs.size(), 1U);
-  EXPECT_NE(audio_streams[1].ssrcs[0], 0U);
+  EXPECT_EQ(kAudioTrack1, audio_streams[0].id);
+  ASSERT_EQ(1U, audio_streams[0].ssrcs.size());
+  EXPECT_NE(0U, audio_streams[0].ssrcs[0]);
+  EXPECT_EQ(kAudioTrack2, audio_streams[1].id);
+  ASSERT_EQ(1U, audio_streams[1].ssrcs.size());
+  EXPECT_NE(0U, audio_streams[1].ssrcs[0]);
 
-  EXPECT_EQ(acd->bandwidth(), kAutoBandwidth);  // default bandwidth (auto)
+  EXPECT_EQ(kAutoBandwidth,
+            acd->bandwidth());                  // default bandwidth (auto)
   EXPECT_TRUE(acd->rtcp_mux());                 // rtcp-mux defaults on
 
-  EXPECT_EQ(vcd->type(), MediaType::VIDEO);
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(codec_lookup_helper_1_.GetCodecVendor()
-                                  ->video_sendrecv_codecs()
-                                  .codecs(),
-                              &env_.field_trials()));
+  EXPECT_EQ(webrtc::MediaType::VIDEO, vcd->type());
+  EXPECT_EQ(
+      codec_lookup_helper_1_.GetCodecVendor()->video_sendrecv_codecs().codecs(),
+      vcd->codecs());
 
   const StreamParamsVec& video_streams = vcd->streams();
-  ASSERT_EQ(video_streams.size(), 1U);
+  ASSERT_EQ(1U, video_streams.size());
   EXPECT_EQ(video_streams[0].cname, audio_streams[0].cname);
-  EXPECT_EQ(video_streams[0].id, kVideoTrack1);
-  EXPECT_EQ(vcd->bandwidth(), kAutoBandwidth);  // default bandwidth (auto)
+  EXPECT_EQ(kVideoTrack1, video_streams[0].id);
+  EXPECT_EQ(kAutoBandwidth,
+            vcd->bandwidth());                  // default bandwidth (auto)
   EXPECT_TRUE(vcd->rtcp_mux());                 // rtcp-mux defaults on
 
   // Update the offer. Add a new video track that is not synched to the
   // other tracks and replace audio track 2 with audio track 3.
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack2, {kMediaStream2}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack2, {kMediaStream2}, 1,
+                                        &opts);
   DetachSenderFromMediaSection(kAudioMid, kAudioTrack2, &opts);
-  AttachSenderToMediaDescriptionOptions(
-      kAudioMid, MediaType::AUDIO, kAudioTrack3, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
+                                        kAudioTrack3, {kMediaStream1}, 1,
+                                        &opts);
   std::unique_ptr<SessionDescription> updated_offer(
       f1_.CreateOfferOrError(opts, offer.get()).MoveValue());
 
@@ -2909,24 +2887,22 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateMultiStreamVideoOffer) {
   const MediaContentDescription* updated_vcd = vc->media_description();
 
   EXPECT_EQ(acd->type(), updated_acd->type());
-  EXPECT_THAT(updated_acd->codecs(),
-              CodecListsMatch(acd->codecs(), &env_.field_trials()));
+  EXPECT_EQ(acd->codecs(), updated_acd->codecs());
   EXPECT_EQ(vcd->type(), updated_vcd->type());
-  EXPECT_THAT(updated_vcd->codecs(),
-              CodecListsMatch(vcd->codecs(), &env_.field_trials()));
+  EXPECT_EQ(vcd->codecs(), updated_vcd->codecs());
 
   const StreamParamsVec& updated_audio_streams = updated_acd->streams();
-  ASSERT_EQ(updated_audio_streams.size(), 2U);
+  ASSERT_EQ(2U, updated_audio_streams.size());
   EXPECT_EQ(audio_streams[0], updated_audio_streams[0]);
-  EXPECT_EQ(updated_audio_streams[1].id, kAudioTrack3);  // New audio track.
-  ASSERT_EQ(updated_audio_streams[1].ssrcs.size(), 1U);
-  EXPECT_NE(updated_audio_streams[1].ssrcs[0], 0U);
+  EXPECT_EQ(kAudioTrack3, updated_audio_streams[1].id);  // New audio track.
+  ASSERT_EQ(1U, updated_audio_streams[1].ssrcs.size());
+  EXPECT_NE(0U, updated_audio_streams[1].ssrcs[0]);
   EXPECT_EQ(updated_audio_streams[0].cname, updated_audio_streams[1].cname);
 
   const StreamParamsVec& updated_video_streams = updated_vcd->streams();
-  ASSERT_EQ(updated_video_streams.size(), 2U);
+  ASSERT_EQ(2U, updated_video_streams.size());
   EXPECT_EQ(video_streams[0], updated_video_streams[0]);
-  EXPECT_EQ(updated_video_streams[1].id, kVideoTrack2);
+  EXPECT_EQ(kVideoTrack2, updated_video_streams[1].id);
   // All the media streams in one PeerConnection share one RTCP CNAME.
   EXPECT_EQ(updated_video_streams[1].cname, updated_video_streams[0].cname);
 }
@@ -2934,14 +2910,14 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateMultiStreamVideoOffer) {
 // Create an offer with simulcast video stream.
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateSimulcastVideoOffer) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   const int num_sim_layers = 3;
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1},
                                         num_sim_layers, &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -2953,8 +2929,8 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateSimulcastVideoOffer) {
   const MediaContentDescription* vcd = vc->media_description();
 
   const StreamParamsVec& video_streams = vcd->streams();
-  ASSERT_EQ(video_streams.size(), 1U);
-  EXPECT_EQ(video_streams[0].id, kVideoTrack1);
+  ASSERT_EQ(1U, video_streams.size());
+  EXPECT_EQ(kVideoTrack1, video_streams[0].id);
   const SsrcGroup* sim_ssrc_group =
       video_streams[0].get_ssrc_group(kSimSsrcGroupSemantics);
   ASSERT_TRUE(sim_ssrc_group);
@@ -2970,7 +2946,7 @@ MATCHER(RidDescriptionEquals, "Verifies that two RidDescriptions are equal.") {
 void CheckSimulcastInSessionDescription(
     const SessionDescription* description,
     const std::string& content_name,
-    std::span<const RidDescription> send_rids,
+    const std::vector<RidDescription>& send_rids,
     const SimulcastLayerList& send_layers) {
   ASSERT_NE(description, nullptr);
   const ContentInfo* content = description->GetContentByName(content_name);
@@ -2997,7 +2973,7 @@ void CheckSimulcastInSessionDescription(
 // Create an offer with spec-compliant simulcast video stream.
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateCompliantSimulcastOffer) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::vector<RidDescription> send_rids;
@@ -3008,7 +2984,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateCompliantSimulcastOffer) {
   simulcast_layers.AddLayer(SimulcastLayer(send_rids[0].rid, false));
   simulcast_layers.AddLayer(SimulcastLayer(send_rids[1].rid, true));
   simulcast_layers.AddLayer(SimulcastLayer(send_rids[2].rid, false));
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1},
                                         send_rids, simulcast_layers, 0, &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -3022,11 +2998,11 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateCompliantSimulcastOffer) {
 // In this scenario, RIDs do not need to be negotiated (there is only one).
 TEST_F(MediaSessionDescriptionFactoryTest, TestOfferWithRidsNoSimulcast) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   RidDescription rid("f", RidDirection::kSend);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, {rid},
                                         SimulcastLayerList(), 0, &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -3049,17 +3025,17 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestOfferWithRidsNoSimulcast) {
 // In this scenario, the SFU is the caller requesting that we send Simulcast.
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateCompliantSimulcastAnswer) {
   MediaSessionOptions offer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &offer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &offer_opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(offer_opts, nullptr).MoveValue();
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
 
@@ -3073,7 +3049,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateCompliantSimulcastAnswer) {
   simulcast_layers.AddLayer(SimulcastLayer(rid_descriptions[1].rid, true));
   simulcast_layers.AddLayer(SimulcastLayer(rid_descriptions[2].rid, false));
   AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1},
+      kVideoMid, webrtc::MediaType::VIDEO, kVideoTrack1, {kMediaStream1},
       rid_descriptions, simulcast_layers, 0, &answer_opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), answer_opts, nullptr).MoveValue();
@@ -3087,25 +3063,25 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateCompliantSimulcastAnswer) {
 // Note that RID Direction is not the same as the transceiver direction.
 TEST_F(MediaSessionDescriptionFactoryTest, TestAnswerWithRidsNoSimulcast) {
   MediaSessionOptions offer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &offer_opts);
   RidDescription rid_offer("f", RidDirection::kSend);
   AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, {rid_offer},
-      SimulcastLayerList(), 0, &offer_opts);
+      kVideoMid, webrtc::MediaType::VIDEO, kVideoTrack1, {kMediaStream1},
+      {rid_offer}, SimulcastLayerList(), 0, &offer_opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(offer_opts, nullptr).MoveValue();
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
 
   RidDescription rid_answer("f", RidDirection::kReceive);
   AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, {rid_answer},
-      SimulcastLayerList(), 0, &answer_opts);
+      kVideoMid, webrtc::MediaType::VIDEO, kVideoTrack1, {kMediaStream1},
+      {rid_answer}, SimulcastLayerList(), 0, &answer_opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), answer_opts, nullptr).MoveValue();
 
@@ -3130,29 +3106,29 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestAnswerWithRidsNoSimulcast) {
 // adding a new video track and removes one of the audio tracks.
 TEST_F(MediaSessionDescriptionFactoryTest, TestCreateMultiStreamVideoAnswer) {
   MediaSessionOptions offer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &offer_opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &offer_opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(offer_opts, nullptr).MoveValue();
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kAudioMid, MediaType::AUDIO,
+  AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
                                         kAudioTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kAudioMid, MediaType::AUDIO,
+  AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
                                         kAudioTrack2, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -3167,37 +3143,37 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateMultiStreamVideoAnswer) {
   const MediaContentDescription* acd = ac->media_description();
   const MediaContentDescription* vcd = vc->media_description();
 
-  EXPECT_EQ(acd->type(), MediaType::AUDIO);
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
+  EXPECT_EQ(webrtc::MediaType::AUDIO, acd->type());
+  EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
 
   const StreamParamsVec& audio_streams = acd->streams();
-  ASSERT_EQ(audio_streams.size(), 2U);
+  ASSERT_EQ(2U, audio_streams.size());
   EXPECT_TRUE(audio_streams[0].cname == audio_streams[1].cname);
-  EXPECT_EQ(audio_streams[0].id, kAudioTrack1);
-  ASSERT_EQ(audio_streams[0].ssrcs.size(), 1U);
-  EXPECT_NE(audio_streams[0].ssrcs[0], 0U);
-  EXPECT_EQ(audio_streams[1].id, kAudioTrack2);
-  ASSERT_EQ(audio_streams[1].ssrcs.size(), 1U);
-  EXPECT_NE(audio_streams[1].ssrcs[0], 0U);
+  EXPECT_EQ(kAudioTrack1, audio_streams[0].id);
+  ASSERT_EQ(1U, audio_streams[0].ssrcs.size());
+  EXPECT_NE(0U, audio_streams[0].ssrcs[0]);
+  EXPECT_EQ(kAudioTrack2, audio_streams[1].id);
+  ASSERT_EQ(1U, audio_streams[1].ssrcs.size());
+  EXPECT_NE(0U, audio_streams[1].ssrcs[0]);
 
-  EXPECT_EQ(acd->bandwidth(), kAutoBandwidth);  // default bandwidth (auto)
+  EXPECT_EQ(kAutoBandwidth,
+            acd->bandwidth());                  // default bandwidth (auto)
   EXPECT_TRUE(acd->rtcp_mux());                 // rtcp-mux defaults on
 
-  EXPECT_EQ(vcd->type(), MediaType::VIDEO);
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(kVideoCodecsAnswer, &env_.field_trials()));
+  EXPECT_EQ(webrtc::MediaType::VIDEO, vcd->type());
+  EXPECT_THAT(vcd->codecs(), ElementsAreArray(kVideoCodecsAnswer));
 
   const StreamParamsVec& video_streams = vcd->streams();
-  ASSERT_EQ(video_streams.size(), 1U);
+  ASSERT_EQ(1U, video_streams.size());
   EXPECT_EQ(video_streams[0].cname, audio_streams[0].cname);
-  EXPECT_EQ(video_streams[0].id, kVideoTrack1);
-  EXPECT_EQ(vcd->bandwidth(), kAutoBandwidth);  // default bandwidth (auto)
+  EXPECT_EQ(kVideoTrack1, video_streams[0].id);
+  EXPECT_EQ(kAutoBandwidth,
+            vcd->bandwidth());                  // default bandwidth (auto)
   EXPECT_TRUE(vcd->rtcp_mux());                 // rtcp-mux defaults on
 
   // Update the answer. Add a new video track that is not synched to the
   // other tracks and remove 1 audio track.
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack2, {kMediaStream2}, 1,
                                         &answer_opts);
   DetachSenderFromMediaSection(kAudioMid, kAudioTrack2, &answer_opts);
@@ -3214,20 +3190,18 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestCreateMultiStreamVideoAnswer) {
   const MediaContentDescription* updated_vcd = vc->media_description();
 
   EXPECT_EQ(acd->type(), updated_acd->type());
-  EXPECT_THAT(updated_acd->codecs(),
-              CodecListsMatch(acd->codecs(), &env_.field_trials()));
+  EXPECT_EQ(acd->codecs(), updated_acd->codecs());
   EXPECT_EQ(vcd->type(), updated_vcd->type());
-  EXPECT_THAT(updated_vcd->codecs(),
-              CodecListsMatch(vcd->codecs(), &env_.field_trials()));
+  EXPECT_EQ(vcd->codecs(), updated_vcd->codecs());
 
   const StreamParamsVec& updated_audio_streams = updated_acd->streams();
-  ASSERT_EQ(updated_audio_streams.size(), 1U);
+  ASSERT_EQ(1U, updated_audio_streams.size());
   EXPECT_TRUE(audio_streams[0] == updated_audio_streams[0]);
 
   const StreamParamsVec& updated_video_streams = updated_vcd->streams();
-  ASSERT_EQ(updated_video_streams.size(), 2U);
+  ASSERT_EQ(2U, updated_video_streams.size());
   EXPECT_EQ(video_streams[0], updated_video_streams[0]);
-  EXPECT_EQ(updated_video_streams[1].id, kVideoTrack2);
+  EXPECT_EQ(kVideoTrack2, updated_video_streams[1].id);
   // All media streams in one PeerConnection share one CNAME.
   EXPECT_EQ(updated_video_streams[1].cname, updated_video_streams[0].cname);
 }
@@ -3247,13 +3221,11 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   const AudioContentDescription* acd =
       GetFirstAudioContentDescription(answer.get());
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
+  EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
 
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(answer.get());
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(kVideoCodecsAnswer, &env_.field_trials()));
+  EXPECT_THAT(vcd->codecs(), ElementsAreArray(kVideoCodecsAnswer));
 
   std::unique_ptr<SessionDescription> updated_offer(
       f2_.CreateOfferOrError(opts, answer.get()).MoveValue());
@@ -3263,7 +3235,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // preference order.
   // TODO(wu): `updated_offer` should not include the codec
   // (i.e. `kAudioCodecs2[0]`) the other side doesn't support.
-  const std::vector<Codec> kUpdatedAudioCodecOffer = {
+  const Codec kUpdatedAudioCodecOffer[] = {
       kAudioCodecsAnswer[0],
       kAudioCodecsAnswer[1],
       kAudioCodecs2[0],
@@ -3272,20 +3244,18 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // The expected video codecs are the common video codecs from the first
   // offer/answer exchange plus the video codecs only `f2_` offer, sorted in
   // preference order.
-  const std::vector<Codec> kUpdatedVideoCodecOffer = {
+  const Codec kUpdatedVideoCodecOffer[] = {
       kVideoCodecsAnswer[0],
       kVideoCodecs2[1],
   };
 
   const AudioContentDescription* updated_acd =
       GetFirstAudioContentDescription(updated_offer.get());
-  EXPECT_THAT(updated_acd->codecs(),
-              CodecListsMatch(kUpdatedAudioCodecOffer, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(updated_acd->codecs(), kUpdatedAudioCodecOffer));
 
   const VideoContentDescription* updated_vcd =
       GetFirstVideoContentDescription(updated_offer.get());
-  EXPECT_THAT(updated_vcd->codecs(),
-              CodecListsMatch(kUpdatedVideoCodecOffer, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(updated_vcd->codecs(), kUpdatedVideoCodecOffer));
 }
 
 // Test that a reoffer does not reuse audio codecs from a previous media section
@@ -3296,7 +3266,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   codec_lookup_helper_2_.ClearVideoCodecs();
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "a0",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "a0",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -3313,7 +3283,13 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // section was not recycled the payload types would match the initial offerer.
   const AudioContentDescription* acd =
       GetFirstAudioContentDescription(reoffer.get());
-  EXPECT_THAT(acd->codecs(), NamesMatch(GetCodecNames(kAudioCodecs2)));
+  // EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecs2)),
+  // except that we don't want to check the PT numbers.
+  EXPECT_EQ(acd->codecs().size(),
+            sizeof(kAudioCodecs2) / sizeof(kAudioCodecs2[0]));
+  for (size_t i = 0; i < acd->codecs().size(); ++i) {
+    EXPECT_EQ(acd->codecs()[i].name, kAudioCodecs2[i].name);
+  }
 }
 
 // Test that a reoffer does not reuse video codecs from a previous media section
@@ -3324,7 +3300,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   codec_lookup_helper_2_.ClearAudioCodecs();
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "v0",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "v0",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -3341,8 +3317,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // section was not recycled the payload types would match the initial offerer.
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(reoffer.get());
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(kVideoCodecs2, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(vcd->codecs(), kVideoCodecs2));
 }
 
 // Test that a reanswer does not reuse audio codecs from a previous media
@@ -3355,7 +3330,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // Perform initial offer/answer in reverse (`f2_` as offerer) so that the
   // second offer/answer is forward (`f1_` as offerer).
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "a0",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "a0",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -3374,8 +3349,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // section was not recycled the payload types would match the initial offerer.
   const AudioContentDescription* acd =
       GetFirstAudioContentDescription(reanswer.get());
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
+  EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
 }
 
 // Test that a reanswer does not reuse video codecs from a previous media
@@ -3388,7 +3362,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // Perform initial offer/answer in reverse (`f2_` as offerer) so that the
   // second offer/answer is forward (`f1_` as offerer).
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "v0",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "v0",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
@@ -3407,8 +3381,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // section was not recycled the payload types would match the initial offerer.
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(reanswer.get());
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(kVideoCodecsAnswer, &env_.field_trials()));
+  EXPECT_THAT(vcd->codecs(), ElementsAreArray(kVideoCodecsAnswer));
 }
 
 // Create an updated offer after creating an answer to the original offer and
@@ -3417,15 +3390,15 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        RespondentCreatesOfferAfterCreatingAnswerWithRtx) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  std::vector<Codec> f1_codecs(kVideoCodecs1.begin(), kVideoCodecs1.end());
+  std::vector<Codec> f1_codecs = MAKE_VECTOR(kVideoCodecs1);
   // This creates rtx for H264 with the payload type `f1_` uses.
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &f1_codecs);
   codec_lookup_helper_1_.SetVideoCodecs(f1_codecs);
 
-  std::vector<Codec> f2_codecs(kVideoCodecs2.begin(), kVideoCodecs2.end());
+  std::vector<Codec> f2_codecs = MAKE_VECTOR(kVideoCodecs2);
   // This creates rtx for H264 with the payload type `f2_` uses.
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs2[0].id), &f2_codecs);
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
@@ -3439,12 +3412,10 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(answer.get());
 
-  std::vector<Codec> expected_codecs(kVideoCodecsAnswer.begin(),
-                                     kVideoCodecsAnswer.end());
+  std::vector<Codec> expected_codecs = MAKE_VECTOR(kVideoCodecsAnswer);
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &expected_codecs);
 
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(expected_codecs, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(expected_codecs, vcd->codecs()));
 
   // Now, make sure we get same result (except for the order) if `f2_` creates
   // an updated offer even though the default payload types between `f1_` and
@@ -3459,8 +3430,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   const VideoContentDescription* updated_vcd =
       GetFirstVideoContentDescription(updated_answer.get());
 
-  EXPECT_THAT(updated_vcd->codecs(),
-              CodecListsMatch(expected_codecs, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(expected_codecs, updated_vcd->codecs()));
 }
 
 // Regression test for:
@@ -3471,7 +3441,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        RespondentCreatesOfferAfterCreatingAnswerWithRemappedRtxPayloadType) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
   // We specifically choose different preferred payload types for VP8 to
@@ -3506,27 +3476,27 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(updated_offer.get());
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(std::vector<Codec>{vp8_offerer, vp8_offerer_rtx,
-                                                 vp9, vp9_rtx},
-                              &env_.field_trials()));
+  std::vector<Codec> codecs = vcd->codecs();
+  ASSERT_EQ(4u, codecs.size());
+  EXPECT_EQ(vp8_offerer, codecs[0]);
+  EXPECT_EQ(vp8_offerer_rtx, codecs[1]);
+  EXPECT_EQ(vp9, codecs[2]);
+  EXPECT_EQ(vp9_rtx, codecs[3]);
 }
 
 // Create an updated offer that adds video after creating an audio only answer
 // to the original offer. This test verifies that if a video codec and the RTX
 // codec have the same default payload type as an audio codec that is already in
 // use, the added codecs payload types are changed.
-// TODO(bugs.webrtc.org/400630582): Investigate why this fails in the legacy
-// path with the new test-only PT registration.
 TEST_F(MediaSessionDescriptionFactoryTest,
        RespondentCreatesOfferWithVideoAndRtxAfterCreatingAudioAnswer) {
-  std::vector<Codec> f1_codecs(kVideoCodecs1.begin(), kVideoCodecs1.end());
+  std::vector<Codec> f1_codecs = MAKE_VECTOR(kVideoCodecs1);
   // This creates rtx for H264 with the payload type `f1_` uses.
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &f1_codecs);
   codec_lookup_helper_1_.SetVideoCodecs(f1_codecs);
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
 
@@ -3537,8 +3507,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   const AudioContentDescription* acd =
       GetFirstAudioContentDescription(answer.get());
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
+  EXPECT_THAT(acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
 
   // Now - let `f2_` add video with RTX and let the payload type the RTX codec
   // reference  be the same as an audio codec that was negotiated in the
@@ -3546,7 +3515,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   opts.media_description_options.clear();
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
-  std::vector<Codec> f2_codecs(kVideoCodecs2.begin(), kVideoCodecs2.end());
+  std::vector<Codec> f2_codecs = MAKE_VECTOR(kVideoCodecs2);
   ASSERT_THAT(acd->codecs().size(), Gt(0));
   int used_pl_type = acd->codecs()[0].id;
   f2_codecs[0].id = used_pl_type;  // Set the payload type for H264.
@@ -3561,15 +3530,14 @@ TEST_F(MediaSessionDescriptionFactoryTest,
           .MoveValue());
 
   const AudioContentDescription* updated_acd =
-      GetFirstAudioContentDescription(updated_answer.get());
-  EXPECT_THAT(updated_acd->codecs(),
-              CodecListsMatch(kAudioCodecsAnswer, &env_.field_trials()));
+      GetFirstAudioContentDescription(answer.get());
+  EXPECT_THAT(updated_acd->codecs(), ElementsAreArray(kAudioCodecsAnswer));
 
   const VideoContentDescription* updated_vcd =
       GetFirstVideoContentDescription(updated_answer.get());
 
-  ASSERT_EQ(updated_vcd->codecs()[0].name, "H264");
-  ASSERT_EQ(updated_vcd->codecs()[1].name, kRtxCodecName);
+  ASSERT_EQ("H264", updated_vcd->codecs()[0].name);
+  ASSERT_EQ(kRtxCodecName, updated_vcd->codecs()[1].name);
   int new_h264_pl_type = updated_vcd->codecs()[0].id;
   EXPECT_NE(used_pl_type, new_h264_pl_type);
   Codec rtx = updated_vcd->codecs()[1];
@@ -3586,7 +3554,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
-  std::vector<Codec> f2_codecs(kVideoCodecs2.begin(), kVideoCodecs2.end());
+  std::vector<Codec> f2_codecs = MAKE_VECTOR(kVideoCodecs2);
   // This creates rtx for H264 with the payload type `f2_` uses.
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs2[0].id), &f2_codecs);
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
@@ -3600,10 +3568,8 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(answer.get());
 
-  std::vector<Codec> expected_codecs(kVideoCodecsAnswer.begin(),
-                                     kVideoCodecsAnswer.end());
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(expected_codecs, &env_.field_trials()));
+  std::vector<Codec> expected_codecs = MAKE_VECTOR(kVideoCodecsAnswer);
+  EXPECT_EQ(expected_codecs, vcd->codecs());
 
   // Now, ensure that the RTX codec is created correctly when `f2_` creates an
   // updated offer, even though the default payload types are different from
@@ -3618,22 +3584,21 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // New offer should attempt to add H263, and RTX for H264.
   expected_codecs.push_back(kVideoCodecs2[1]);
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs1[1].id), &expected_codecs);
-  EXPECT_THAT(updated_vcd->codecs(),
-              CodecListsMatch(expected_codecs, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(expected_codecs, updated_vcd->codecs()));
 }
 
 // Test that RTX is ignored when there is no associated payload type parameter.
 TEST_F(MediaSessionDescriptionFactoryTest, RtxWithoutApt) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  std::vector<Codec> f1_codecs(kVideoCodecs1.begin(), kVideoCodecs1.end());
+  std::vector<Codec> f1_codecs = MAKE_VECTOR(kVideoCodecs1);
   // This creates RTX without associated payload type parameter.
   AddRtxCodec(CreateVideoCodec(126, kRtxCodecName), &f1_codecs);
   codec_lookup_helper_1_.SetVideoCodecs(f1_codecs);
 
-  std::vector<Codec> f2_codecs(kVideoCodecs2.begin(), kVideoCodecs2.end());
+  std::vector<Codec> f2_codecs = MAKE_VECTOR(kVideoCodecs2);
   // This creates RTX for H264 with the payload type `f2_` uses.
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs2[0].id), &f2_codecs);
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
@@ -3668,15 +3633,15 @@ TEST_F(MediaSessionDescriptionFactoryTest, RtxWithoutApt) {
 // type doesn't match the local value.
 TEST_F(MediaSessionDescriptionFactoryTest, FilterOutRtxIfAptDoesntMatch) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  std::vector<Codec> f1_codecs(kVideoCodecs1.begin(), kVideoCodecs1.end());
+  std::vector<Codec> f1_codecs = MAKE_VECTOR(kVideoCodecs1);
   // This creates RTX for H264 in sender.
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &f1_codecs);
   codec_lookup_helper_1_.SetVideoCodecs(f1_codecs);
 
-  std::vector<Codec> f2_codecs(kVideoCodecs2.begin(), kVideoCodecs2.end());
+  std::vector<Codec> f2_codecs = MAKE_VECTOR(kVideoCodecs2);
   // This creates RTX for H263 in receiver.
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs2[1].id), &f2_codecs);
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
@@ -3699,10 +3664,10 @@ TEST_F(MediaSessionDescriptionFactoryTest, FilterOutRtxIfAptDoesntMatch) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        FilterOutUnsupportedRtxWhenCreatingAnswer) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  std::vector<Codec> f1_codecs(kVideoCodecs1.begin(), kVideoCodecs1.end());
+  std::vector<Codec> f1_codecs = MAKE_VECTOR(kVideoCodecs1);
   // This creates RTX for H264-SVC in sender.
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs1[0].id), &f1_codecs);
   codec_lookup_helper_1_.SetVideoCodecs(f1_codecs);
@@ -3711,7 +3676,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &f1_codecs);
   codec_lookup_helper_1_.SetVideoCodecs(f1_codecs);
 
-  std::vector<Codec> f2_codecs(kVideoCodecs2.begin(), kVideoCodecs2.end());
+  std::vector<Codec> f2_codecs = MAKE_VECTOR(kVideoCodecs2);
   // This creates RTX for H264 in receiver.
   AddRtxCodec(CreateVideoRtxCodec(124, kVideoCodecs2[0].id), &f2_codecs);
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs, f1_codecs);
@@ -3725,22 +3690,20 @@ TEST_F(MediaSessionDescriptionFactoryTest,
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(answer.get());
-  std::vector<Codec> expected_codecs(kVideoCodecsAnswer.begin(),
-                                     kVideoCodecsAnswer.end());
+  std::vector<Codec> expected_codecs = MAKE_VECTOR(kVideoCodecsAnswer);
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &expected_codecs);
 
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(expected_codecs, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(expected_codecs, vcd->codecs()));
 }
 
 // Test that after one RTX codec has been negotiated, a new offer can attempt
 // to add another.
 TEST_F(MediaSessionDescriptionFactoryTest, AddSecondRtxInNewOffer) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  std::vector<Codec> f1_codecs(kVideoCodecs1.begin(), kVideoCodecs1.end());
+  std::vector<Codec> f1_codecs = MAKE_VECTOR(kVideoCodecs1);
   // This creates RTX for H264 for the offerer.
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &f1_codecs);
   codec_lookup_helper_1_.SetVideoCodecs(f1_codecs);
@@ -3751,11 +3714,9 @@ TEST_F(MediaSessionDescriptionFactoryTest, AddSecondRtxInNewOffer) {
   const VideoContentDescription* vcd =
       GetFirstVideoContentDescription(offer.get());
 
-  std::vector<Codec> expected_codecs(kVideoCodecs1.begin(),
-                                     kVideoCodecs1.end());
+  std::vector<Codec> expected_codecs = MAKE_VECTOR(kVideoCodecs1);
   AddRtxCodec(CreateVideoRtxCodec(126, kVideoCodecs1[1].id), &expected_codecs);
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(expected_codecs, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(expected_codecs, vcd->codecs()));
 
   // Now, attempt to add RTX for H264-SVC.
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs1[0].id), &f1_codecs);
@@ -3767,20 +3728,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, AddSecondRtxInNewOffer) {
   vcd = GetFirstVideoContentDescription(updated_offer.get());
 
   AddRtxCodec(CreateVideoRtxCodec(125, kVideoCodecs1[0].id), &expected_codecs);
-  EXPECT_THAT(vcd->codecs(),
-              CodecListsMatch(expected_codecs, &env_.field_trials()));
+  EXPECT_TRUE(CodecListsMatch(expected_codecs, vcd->codecs()));
 }
 
 // Test that when RTX is used in conjunction with simulcast, an RTX ssrc is
 // generated for each simulcast ssrc and correctly grouped.
 TEST_F(MediaSessionDescriptionFactoryTest, SimSsrcsGenerateMultipleRtxSsrcs) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   // Add simulcast streams.
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO, "stream1",
-                                        {"stream1label"}, 3, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        "stream1", {"stream1label"}, 3, &opts);
 
   // Use a single real codec, and then add RTX for it.
   std::vector<Codec> f1_codecs;
@@ -3798,19 +3758,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, SimSsrcsGenerateMultipleRtxSsrcs) {
   ASSERT_TRUE(media_desc);
   const StreamParamsVec& streams = media_desc->streams();
   // Single stream.
-  ASSERT_EQ(streams.size(), 1u);
+  ASSERT_EQ(1u, streams.size());
   // Stream should have 6 ssrcs: 3 for video, 3 for RTX.
-  EXPECT_EQ(streams[0].ssrcs.size(), 6u);
+  EXPECT_EQ(6u, streams[0].ssrcs.size());
   // And should have a SIM group for the simulcast.
   EXPECT_TRUE(streams[0].has_ssrc_group("SIM"));
   // And a FID group for RTX.
   EXPECT_TRUE(streams[0].has_ssrc_group("FID"));
   std::vector<uint32_t> primary_ssrcs;
   streams[0].GetPrimarySsrcs(&primary_ssrcs);
-  EXPECT_EQ(primary_ssrcs.size(), 3u);
+  EXPECT_EQ(3u, primary_ssrcs.size());
   std::vector<uint32_t> fid_ssrcs;
   streams[0].GetFidSsrcs(primary_ssrcs, &fid_ssrcs);
-  EXPECT_EQ(fid_ssrcs.size(), 3u);
+  EXPECT_EQ(3u, fid_ssrcs.size());
 }
 
 class MediaSessionDescriptionFactoryFecTest
@@ -3824,12 +3784,12 @@ class MediaSessionDescriptionFactoryFecTest
 // together with a FEC-FR grouping. Guarded by WebRTC-FlexFEC-03 trial.
 TEST_F(MediaSessionDescriptionFactoryFecTest, GenerateFlexfecSsrc) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   // Add single stream.
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO, "stream1",
-                                        {"stream1label"}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        "stream1", {"stream1label"}, 1, &opts);
 
   // Use a single real codec, and then add FlexFEC for it.
   std::vector<Codec> f1_codecs;
@@ -3847,14 +3807,14 @@ TEST_F(MediaSessionDescriptionFactoryFecTest, GenerateFlexfecSsrc) {
   ASSERT_TRUE(media_desc);
   const StreamParamsVec& streams = media_desc->streams();
   // Single stream.
-  ASSERT_EQ(streams.size(), 1u);
+  ASSERT_EQ(1u, streams.size());
   // Stream should have 2 ssrcs: 1 for video, 1 for FlexFEC.
-  EXPECT_EQ(streams[0].ssrcs.size(), 2u);
+  EXPECT_EQ(2u, streams[0].ssrcs.size());
   // And should have a FEC-FR group for FlexFEC.
   EXPECT_TRUE(streams[0].has_ssrc_group("FEC-FR"));
   std::vector<uint32_t> primary_ssrcs;
   streams[0].GetPrimarySsrcs(&primary_ssrcs);
-  ASSERT_EQ(primary_ssrcs.size(), 1u);
+  ASSERT_EQ(1u, primary_ssrcs.size());
   uint32_t flexfec_ssrc;
   EXPECT_TRUE(streams[0].GetFecFrSsrc(primary_ssrcs[0], &flexfec_ssrc));
   EXPECT_NE(flexfec_ssrc, 0u);
@@ -3865,12 +3825,12 @@ TEST_F(MediaSessionDescriptionFactoryFecTest, GenerateFlexfecSsrc) {
 // multiple FlexfecSenders, or through multistream protection.
 TEST_F(MediaSessionDescriptionFactoryFecTest, SimSsrcsGenerateNoFlexfecSsrcs) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   // Add simulcast streams.
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO, "stream1",
-                                        {"stream1label"}, 3, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        "stream1", {"stream1label"}, 3, &opts);
 
   // Use a single real codec, and then add FlexFEC for it.
   std::vector<Codec> f1_codecs;
@@ -3888,16 +3848,16 @@ TEST_F(MediaSessionDescriptionFactoryFecTest, SimSsrcsGenerateNoFlexfecSsrcs) {
   ASSERT_TRUE(media_desc);
   const StreamParamsVec& streams = media_desc->streams();
   // Single stream.
-  ASSERT_EQ(streams.size(), 1u);
+  ASSERT_EQ(1u, streams.size());
   // Stream should have 3 ssrcs: 3 for video, 0 for FlexFEC.
-  EXPECT_EQ(streams[0].ssrcs.size(), 3u);
+  EXPECT_EQ(3u, streams[0].ssrcs.size());
   // And should have a SIM group for the simulcast.
   EXPECT_TRUE(streams[0].has_ssrc_group("SIM"));
   // And not a FEC-FR group for FlexFEC.
   EXPECT_FALSE(streams[0].has_ssrc_group("FEC-FR"));
   std::vector<uint32_t> primary_ssrcs;
   streams[0].GetPrimarySsrcs(&primary_ssrcs);
-  EXPECT_EQ(primary_ssrcs.size(), 3u);
+  EXPECT_EQ(3u, primary_ssrcs.size());
   for (uint32_t primary_ssrc : primary_ssrcs) {
     uint32_t flexfec_ssrc;
     EXPECT_FALSE(streams[0].GetFecFrSsrc(primary_ssrc, &flexfec_ssrc));
@@ -3912,12 +3872,12 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtension1, kVideoRtpExtension1,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtension1),
+                                   MAKE_VECTOR(kVideoRtpExtension1), &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtension2, kVideoRtpExtension2,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtension2),
+                                   MAKE_VECTOR(kVideoRtpExtension2), &opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
 
@@ -3936,7 +3896,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   // `f2_` offer.
   // Since the default local extension id `f2_` uses has already been used by
   // `f1_` for another extensions, it is changed to 13.
-  const std::vector<RtpExtension> kUpdatedAudioRtpExtensions = {
+  const RtpExtension kUpdatedAudioRtpExtensions[] = {
       kAudioRtpExtensionAnswer[0],
       RtpExtension(kAudioRtpExtension2[1].uri, 13),
       kAudioRtpExtension2[2],
@@ -3944,7 +3904,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   // Since the default local extension id `f2_` uses has already been used by
   // `f1_` for another extensions, is is changed to 12.
-  const std::vector<RtpExtension> kUpdatedVideoRtpExtensions = {
+  const RtpExtension kUpdatedVideoRtpExtensions[] = {
       kVideoRtpExtensionAnswer[0],
       RtpExtension(kVideoRtpExtension2[1].uri, 12),
       kVideoRtpExtension2[2],
@@ -3968,14 +3928,14 @@ TEST_F(MediaSessionDescriptionFactoryTest, RtpExtensionIdReused) {
   MediaSessionOptions opts;
   AddAudioVideoSections(RtpTransceiverDirection::kRecvOnly, &opts);
 
-  SetAudioVideoRtpHeaderExtensions(kAudioRtpExtension3, kVideoRtpExtension3,
-                                   &opts);
+  SetAudioVideoRtpHeaderExtensions(MAKE_VECTOR(kAudioRtpExtension3),
+                                   MAKE_VECTOR(kVideoRtpExtension3), &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
 
   // Since the audio extensions used ID 3 for "both_audio_and_video", so should
   // the video extensions.
-  const std::vector<RtpExtension> kExpectedVideoRtpExtension = {
+  const RtpExtension kExpectedVideoRtpExtension[] = {
       kVideoRtpExtension3[0],
       kAudioRtpExtension3[1],
   };
@@ -3999,20 +3959,18 @@ TEST_F(MediaSessionDescriptionFactoryTest, RtpExtensionIdReused) {
               UnorderedElementsAreArray(kExpectedVideoRtpExtension));
 }
 
-TEST_F(MediaSessionDescriptionFactoryTest, CopySessionDescription) {
+TEST(MediaSessionDescription, CopySessionDescription) {
   SessionDescription source;
   ContentGroup group(kAudioMid);
   source.AddGroup(group);
   std::unique_ptr<AudioContentDescription> acd =
       std::make_unique<AudioContentDescription>();
-  acd->set_codecs(
-      std::vector<Codec>(kAudioCodecs1.begin(), kAudioCodecs1.end()));
+  acd->set_codecs(MAKE_VECTOR(kAudioCodecs1));
   acd->AddLegacyStream(1);
   source.AddContent(kAudioMid, MediaProtocolType::kRtp, acd->Clone());
   std::unique_ptr<VideoContentDescription> vcd =
       std::make_unique<VideoContentDescription>();
-  vcd->set_codecs(
-      std::vector<Codec>(kVideoCodecs1.begin(), kVideoCodecs1.end()));
+  vcd->set_codecs(MAKE_VECTOR(kVideoCodecs1));
   vcd->AddLegacyStream(2);
   source.AddContent(kVideoMid, MediaProtocolType::kRtp, vcd->Clone());
 
@@ -4023,24 +3981,22 @@ TEST_F(MediaSessionDescriptionFactoryTest, CopySessionDescription) {
   const ContentInfo* vc = copy->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   ASSERT_TRUE(vc);
-  EXPECT_EQ(ac->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, ac->type);
   const MediaContentDescription* acd_copy = ac->media_description();
-  EXPECT_THAT(acd_copy->codecs(),
-              CodecListsMatch(acd->codecs(), &env_.field_trials()));
-  EXPECT_EQ(acd->first_ssrc(), 1u);
+  EXPECT_EQ(acd->codecs(), acd_copy->codecs());
+  EXPECT_EQ(1u, acd->first_ssrc());
 
-  EXPECT_EQ(vc->type, MediaProtocolType::kRtp);
+  EXPECT_EQ(MediaProtocolType::kRtp, vc->type);
   const MediaContentDescription* vcd_copy = vc->media_description();
-  EXPECT_THAT(vcd_copy->codecs(),
-              CodecListsMatch(vcd->codecs(), &env_.field_trials()));
-  EXPECT_EQ(vcd->first_ssrc(), 2u);
+  EXPECT_EQ(vcd->codecs(), vcd_copy->codecs());
+  EXPECT_EQ(2u, vcd->first_ssrc());
 }
 
 // The below TestTransportInfoXXX tests create different offers/answers, and
 // ensure the TransportInfo in the SessionDescription matches what we expect.
 TEST_F(MediaSessionDescriptionFactoryTest, TestTransportInfoOfferAudio) {
   MediaSessionOptions options;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &options);
   TestTransportInfo(true, options, false);
@@ -4049,7 +4005,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestTransportInfoOfferAudio) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestTransportInfoOfferIceRenomination) {
   MediaSessionOptions options;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &options);
   options.media_description_options[0]
@@ -4059,7 +4015,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
 TEST_F(MediaSessionDescriptionFactoryTest, TestTransportInfoOfferAudioCurrent) {
   MediaSessionOptions options;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &options);
   TestTransportInfo(true, options, true);
@@ -4095,7 +4051,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
 TEST_F(MediaSessionDescriptionFactoryTest, TestTransportInfoAnswerAudio) {
   MediaSessionOptions options;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &options);
   TestTransportInfo(false, options, false);
@@ -4104,7 +4060,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestTransportInfoAnswerAudio) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestTransportInfoAnswerIceRenomination) {
   MediaSessionOptions options;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &options);
   options.media_description_options[0]
@@ -4115,7 +4071,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        TestTransportInfoAnswerAudioCurrent) {
   MediaSessionOptions options;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &options);
   TestTransportInfo(false, options, true);
@@ -4172,7 +4128,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestOfferDtlsSavpfCreateAnswer) {
 
   const MediaContentDescription* answer_audio_desc =
       answer_content->media_description();
-  EXPECT_EQ(answer_audio_desc->protocol(), kMediaProtocolDtlsSavpf);
+  EXPECT_EQ(kMediaProtocolDtlsSavpf, answer_audio_desc->protocol());
 }
 
 // Test that we accept a DTLS offer without SDES and create an appropriate
@@ -4238,13 +4194,13 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestVADEnableOption) {
 // Test that the generated MIDs match the existing offer.
 TEST_F(MediaSessionDescriptionFactoryTest, TestMIDsMatchesExistingOffer) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio_modified",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio_modified",
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video_modified",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video_modified",
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::DATA, "data_modified",
+  AddMediaDescriptionOptions(webrtc::MediaType::DATA, "data_modified",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   // Create offer.
@@ -4259,9 +4215,9 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestMIDsMatchesExistingOffer) {
   ASSERT_TRUE(audio_content);
   ASSERT_TRUE(video_content);
   ASSERT_TRUE(data_content);
-  EXPECT_EQ(audio_content->mid(), "audio_modified");
-  EXPECT_EQ(video_content->mid(), "video_modified");
-  EXPECT_EQ(data_content->mid(), "data_modified");
+  EXPECT_EQ("audio_modified", audio_content->mid());
+  EXPECT_EQ("video_modified", video_content->mid());
+  EXPECT_EQ("data_modified", data_content->mid());
 }
 
 // The following tests verify that the unified plan SDP is supported.
@@ -4270,57 +4226,61 @@ TEST_F(MediaSessionDescriptionFactoryTest, TestMIDsMatchesExistingOffer) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        CreateOfferWithMultipleAVMediaSections) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio_1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio_1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "audio_1", MediaType::AUDIO, kAudioTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("audio_1", webrtc::MediaType::AUDIO,
+                                        kAudioTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video_1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video_1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "video_1", MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("video_1", webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio_2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio_2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "audio_2", MediaType::AUDIO, kAudioTrack2, {kMediaStream2}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("audio_2", webrtc::MediaType::AUDIO,
+                                        kAudioTrack2, {kMediaStream2}, 1,
+                                        &opts);
 
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video_2",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video_2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "video_2", MediaType::VIDEO, kVideoTrack2, {kMediaStream2}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("video_2", webrtc::MediaType::VIDEO,
+                                        kVideoTrack2, {kMediaStream2}, 1,
+                                        &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
 
-  ASSERT_EQ(offer->contents().size(), 4u);
+  ASSERT_EQ(4u, offer->contents().size());
   EXPECT_FALSE(offer->contents()[0].rejected);
   const MediaContentDescription* acd = offer->contents()[0].media_description();
-  ASSERT_EQ(acd->streams().size(), 1u);
-  EXPECT_EQ(acd->streams()[0].id, kAudioTrack1);
-  EXPECT_EQ(acd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, acd->streams().size());
+  EXPECT_EQ(kAudioTrack1, acd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, acd->direction());
 
   EXPECT_FALSE(offer->contents()[1].rejected);
   const MediaContentDescription* vcd = offer->contents()[1].media_description();
-  ASSERT_EQ(vcd->streams().size(), 1u);
-  EXPECT_EQ(vcd->streams()[0].id, kVideoTrack1);
-  EXPECT_EQ(vcd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, vcd->streams().size());
+  EXPECT_EQ(kVideoTrack1, vcd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, vcd->direction());
 
   EXPECT_FALSE(offer->contents()[2].rejected);
   acd = offer->contents()[2].media_description();
-  ASSERT_EQ(acd->streams().size(), 1u);
-  EXPECT_EQ(acd->streams()[0].id, kAudioTrack2);
-  EXPECT_EQ(acd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, acd->streams().size());
+  EXPECT_EQ(kAudioTrack2, acd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, acd->direction());
 
   EXPECT_FALSE(offer->contents()[3].rejected);
   vcd = offer->contents()[3].media_description();
-  ASSERT_EQ(vcd->streams().size(), 1u);
-  EXPECT_EQ(vcd->streams()[0].id, kVideoTrack2);
-  EXPECT_EQ(vcd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, vcd->streams().size());
+  EXPECT_EQ(kVideoTrack2, vcd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, vcd->direction());
 }
 
 // Test that we can create an answer with multiple media sections of same media
@@ -4328,29 +4288,33 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        CreateAnswerWithMultipleAVMediaSections) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio_1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio_1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "audio_1", MediaType::AUDIO, kAudioTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("audio_1", webrtc::MediaType::AUDIO,
+                                        kAudioTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video_1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video_1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "video_1", MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("video_1", webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio_2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio_2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "audio_2", MediaType::AUDIO, kAudioTrack2, {kMediaStream2}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("audio_2", webrtc::MediaType::AUDIO,
+                                        kAudioTrack2, {kMediaStream2}, 1,
+                                        &opts);
 
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video_2",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video_2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      "video_2", MediaType::VIDEO, kVideoTrack2, {kMediaStream2}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions("video_2", webrtc::MediaType::VIDEO,
+                                        kVideoTrack2, {kMediaStream2}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -4358,32 +4322,32 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
 
-  ASSERT_EQ(answer->contents().size(), 4u);
+  ASSERT_EQ(4u, answer->contents().size());
   EXPECT_FALSE(answer->contents()[0].rejected);
   const MediaContentDescription* acd =
       answer->contents()[0].media_description();
-  ASSERT_EQ(acd->streams().size(), 1u);
-  EXPECT_EQ(acd->streams()[0].id, kAudioTrack1);
-  EXPECT_EQ(acd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, acd->streams().size());
+  EXPECT_EQ(kAudioTrack1, acd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, acd->direction());
 
   EXPECT_FALSE(answer->contents()[1].rejected);
   const MediaContentDescription* vcd =
       answer->contents()[1].media_description();
-  ASSERT_EQ(vcd->streams().size(), 1u);
-  EXPECT_EQ(vcd->streams()[0].id, kVideoTrack1);
-  EXPECT_EQ(vcd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, vcd->streams().size());
+  EXPECT_EQ(kVideoTrack1, vcd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, vcd->direction());
 
   EXPECT_FALSE(answer->contents()[2].rejected);
   acd = answer->contents()[2].media_description();
-  ASSERT_EQ(acd->streams().size(), 1u);
-  EXPECT_EQ(acd->streams()[0].id, kAudioTrack2);
-  EXPECT_EQ(acd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, acd->streams().size());
+  EXPECT_EQ(kAudioTrack2, acd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, acd->direction());
 
   EXPECT_FALSE(answer->contents()[3].rejected);
   vcd = answer->contents()[3].media_description();
-  ASSERT_EQ(vcd->streams().size(), 1u);
-  EXPECT_EQ(vcd->streams()[0].id, kVideoTrack2);
-  EXPECT_EQ(vcd->direction(), RtpTransceiverDirection::kSendRecv);
+  ASSERT_EQ(1u, vcd->streams().size());
+  EXPECT_EQ(kVideoTrack2, vcd->streams()[0].id);
+  EXPECT_EQ(RtpTransceiverDirection::kSendRecv, vcd->direction());
 }
 
 // Test that the media section will be rejected in offer if the corresponding
@@ -4392,16 +4356,16 @@ TEST_F(MediaSessionDescriptionFactoryTest,
        CreateOfferWithMediaSectionStoppedByOfferer) {
   // Create an offer with two audio sections and one of them is stopped.
   MediaSessionOptions offer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &offer_opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio2",
                              RtpTransceiverDirection::kInactive, kStopped,
                              &offer_opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(offer_opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 2u);
+  ASSERT_EQ(2u, offer->contents().size());
   EXPECT_FALSE(offer->contents()[0].rejected);
   EXPECT_TRUE(offer->contents()[1].rejected);
 }
@@ -4412,30 +4376,30 @@ TEST_F(MediaSessionDescriptionFactoryTest,
        CreateAnswerWithMediaSectionStoppedByOfferer) {
   // Create an offer with two audio sections and one of them is stopped.
   MediaSessionOptions offer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &offer_opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio2",
                              RtpTransceiverDirection::kInactive, kStopped,
                              &offer_opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(offer_opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 2u);
+  ASSERT_EQ(2u, offer->contents().size());
   EXPECT_FALSE(offer->contents()[0].rejected);
   EXPECT_TRUE(offer->contents()[1].rejected);
 
   // Create an answer based on the offer.
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), answer_opts, nullptr).MoveValue();
-  ASSERT_EQ(answer->contents().size(), 2u);
+  ASSERT_EQ(2u, answer->contents().size());
   EXPECT_FALSE(answer->contents()[0].rejected);
   EXPECT_TRUE(answer->contents()[1].rejected);
 }
@@ -4446,30 +4410,30 @@ TEST_F(MediaSessionDescriptionFactoryTest,
        CreateAnswerWithMediaSectionRejectedByAnswerer) {
   // Create an offer with two audio sections.
   MediaSessionOptions offer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &offer_opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &offer_opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(offer_opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 2u);
+  ASSERT_EQ(2u, offer->contents().size());
   ASSERT_FALSE(offer->contents()[0].rejected);
   ASSERT_FALSE(offer->contents()[1].rejected);
 
   // The answerer rejects one of the audio sections.
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio1",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, "audio2",
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, "audio2",
                              RtpTransceiverDirection::kInactive, kStopped,
                              &answer_opts);
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), answer_opts, nullptr).MoveValue();
-  ASSERT_EQ(answer->contents().size(), 2u);
+  ASSERT_EQ(2u, answer->contents().size());
   EXPECT_FALSE(answer->contents()[0].rejected);
   EXPECT_TRUE(answer->contents()[1].rejected);
 
@@ -4485,19 +4449,19 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   MediaSessionOptions opts;
   // This tests put video section first because normally audio comes first by
   // default.
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
 
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 2u);
-  EXPECT_EQ(offer->contents()[0].mid(), kVideoMid);
-  EXPECT_EQ(offer->contents()[1].mid(), kAudioMid);
+  ASSERT_EQ(2u, offer->contents().size());
+  EXPECT_EQ(kVideoMid, offer->contents()[0].mid());
+  EXPECT_EQ(kAudioMid, offer->contents()[1].mid());
 }
 
 // Test that different media sections using the same codec have same payload
@@ -4505,23 +4469,23 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        PayloadTypesSharedByMediaSectionsOfSameType) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video2",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   // Create an offer with two video sections using same codecs.
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 2u);
+  ASSERT_EQ(2u, offer->contents().size());
   const MediaContentDescription* vcd1 =
       offer->contents()[0].media_description();
   const MediaContentDescription* vcd2 =
       offer->contents()[1].media_description();
   EXPECT_EQ(vcd1->codecs().size(), vcd2->codecs().size());
-  ASSERT_EQ(vcd1->codecs().size(), 2u);
+  ASSERT_EQ(2u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].name, vcd2->codecs()[0].name);
   EXPECT_EQ(vcd1->codecs()[0].id, vcd2->codecs()[0].id);
   EXPECT_EQ(vcd1->codecs()[1].name, vcd2->codecs()[1].name);
@@ -4531,11 +4495,11 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   ASSERT_THAT(answer, NotNull());
-  ASSERT_EQ(answer->contents().size(), 2u);
+  ASSERT_EQ(2u, answer->contents().size());
   vcd1 = answer->contents()[0].media_description();
   vcd2 = answer->contents()[1].media_description();
   EXPECT_EQ(vcd1->codecs().size(), vcd2->codecs().size());
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].name, vcd2->codecs()[0].name);
   EXPECT_EQ(vcd1->codecs()[0].id, vcd2->codecs()[0].id);
 }
@@ -4729,7 +4693,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, H265TxModeIsEqualRetainIt) {
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
@@ -4737,19 +4701,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, H265TxModeIsEqualRetainIt) {
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 1u);
+  ASSERT_EQ(1u, offer->contents().size());
   const MediaContentDescription* vcd1 =
       offer->contents()[0].media_description();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].tx_mode, "mrst");
 
   // Create answer and negotiate the codecs.
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   ASSERT_THAT(answer, NotNull());
-  ASSERT_EQ(answer->contents().size(), 1u);
+  ASSERT_EQ(1u, answer->contents().size());
   vcd1 = answer->contents()[0].media_description();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].tx_mode, "mrst");
 }
 
@@ -4765,7 +4729,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, H265TxModeIsDifferentDropCodecs) {
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
@@ -4773,19 +4737,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, H265TxModeIsDifferentDropCodecs) {
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 1u);
+  ASSERT_EQ(1u, offer->contents().size());
   const VideoContentDescription* vcd1 =
       offer->contents()[0].media_description()->as_video();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].tx_mode, "mrst");
 
   // Create answer and negotiate the codecs.
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   ASSERT_THAT(answer, NotNull());
-  ASSERT_EQ(answer->contents().size(), 1u);
+  ASSERT_EQ(1u, answer->contents().size());
   vcd1 = answer->contents()[0].media_description()->as_video();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].tx_mode, std::nullopt);
 }
 #endif
@@ -4802,7 +4766,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, PacketizationIsEqual) {
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
@@ -4810,19 +4774,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, PacketizationIsEqual) {
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 1u);
+  ASSERT_EQ(1u, offer->contents().size());
   const MediaContentDescription* vcd1 =
       offer->contents()[0].media_description();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].packetization, "raw");
 
   // Create answer and negotiate the codecs.
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   ASSERT_THAT(answer, NotNull());
-  ASSERT_EQ(answer->contents().size(), 1u);
+  ASSERT_EQ(1u, answer->contents().size());
   vcd1 = answer->contents()[0].media_description();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].packetization, "raw");
 }
 
@@ -4838,7 +4802,7 @@ TEST_F(MediaSessionDescriptionFactoryTest, PacketizationIsDifferent) {
   codec_lookup_helper_2_.SetVideoCodecs(f2_codecs);
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
@@ -4846,19 +4810,19 @@ TEST_F(MediaSessionDescriptionFactoryTest, PacketizationIsDifferent) {
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 1u);
+  ASSERT_EQ(1u, offer->contents().size());
   const VideoContentDescription* vcd1 =
       offer->contents()[0].media_description()->as_video();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].packetization, "raw");
 
   // Create answer and negotiate the codecs.
   std::unique_ptr<SessionDescription> answer =
       f2_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   ASSERT_THAT(answer, NotNull());
-  ASSERT_EQ(answer->contents().size(), 1u);
+  ASSERT_EQ(1u, answer->contents().size());
   vcd1 = answer->contents()[0].media_description()->as_video();
-  ASSERT_EQ(vcd1->codecs().size(), 1u);
+  ASSERT_EQ(1u, vcd1->codecs().size());
   EXPECT_EQ(vcd1->codecs()[0].packetization, std::nullopt);
 }
 
@@ -4867,40 +4831,35 @@ TEST_F(MediaSessionDescriptionFactoryTest, PacketizationIsDifferent) {
 TEST_F(MediaSessionDescriptionFactoryTest,
        CreateOfferRespectsCodecPreferenceOrder) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video2",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   // Create an offer with two video sections using same codecs.
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 2u);
+  ASSERT_EQ(2u, offer->contents().size());
   MediaContentDescription* vcd1 = offer->contents()[0].media_description();
   const MediaContentDescription* vcd2 =
       offer->contents()[1].media_description();
-  auto video_codecs = kVideoCodecs1;
-  EXPECT_THAT(vcd1->codecs(),
-              CodecListsMatch(video_codecs, &env_.field_trials()));
-  EXPECT_THAT(vcd2->codecs(),
-              CodecListsMatch(video_codecs, &env_.field_trials()));
+  auto video_codecs = MAKE_VECTOR(kVideoCodecs1);
+  EXPECT_EQ(video_codecs, vcd1->codecs());
+  EXPECT_EQ(video_codecs, vcd2->codecs());
 
   // Change the codec preference of the first video section and create a
   // follow-up offer.
-  auto video_codecs_reverse = kVideoCodecs1Reverse;
-  vcd1->set_codecs(std::vector<Codec>(video_codecs_reverse.begin(),
-                                      video_codecs_reverse.end()));
+  auto video_codecs_reverse = MAKE_VECTOR(kVideoCodecs1Reverse);
+  vcd1->set_codecs(video_codecs_reverse);
   std::unique_ptr<SessionDescription> updated_offer(
       f1_.CreateOfferOrError(opts, offer.get()).MoveValue());
   vcd1 = updated_offer->contents()[0].media_description();
   vcd2 = updated_offer->contents()[1].media_description();
   // The video codec preference order should be respected.
-  EXPECT_THAT(vcd1->codecs(),
-              CodecListsMatch(video_codecs_reverse, &env_.field_trials()));
-  EXPECT_THAT(vcd2->codecs(),
-              CodecListsMatch(video_codecs, &env_.field_trials()));
+  EXPECT_EQ(video_codecs_reverse, vcd1->codecs());
+  EXPECT_EQ(video_codecs, vcd2->codecs());
 }
 
 // Test that the codec preference order per media section is respected in
@@ -4908,40 +4867,35 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 TEST_F(MediaSessionDescriptionFactoryTest,
        CreateAnswerRespectsCodecPreferenceOrder) {
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video1",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video1",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, "video2",
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, "video2",
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
   // Create an offer with two video sections using same codecs.
   std::unique_ptr<SessionDescription> offer =
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_THAT(offer, NotNull());
-  ASSERT_EQ(offer->contents().size(), 2u);
+  ASSERT_EQ(2u, offer->contents().size());
   MediaContentDescription* vcd1 = offer->contents()[0].media_description();
   const MediaContentDescription* vcd2 =
       offer->contents()[1].media_description();
-  auto video_codecs = kVideoCodecs1;
-  EXPECT_THAT(vcd1->codecs(),
-              CodecListsMatch(video_codecs, &env_.field_trials()));
-  EXPECT_THAT(vcd2->codecs(),
-              CodecListsMatch(video_codecs, &env_.field_trials()));
+  auto video_codecs = MAKE_VECTOR(kVideoCodecs1);
+  EXPECT_EQ(video_codecs, vcd1->codecs());
+  EXPECT_EQ(video_codecs, vcd2->codecs());
 
   // Change the codec preference of the first video section and create an
   // answer.
-  auto video_codecs_reverse = kVideoCodecs1Reverse;
-  vcd1->set_codecs(std::vector<Codec>(video_codecs_reverse.begin(),
-                                      video_codecs_reverse.end()));
+  auto video_codecs_reverse = MAKE_VECTOR(kVideoCodecs1Reverse);
+  vcd1->set_codecs(video_codecs_reverse);
   std::unique_ptr<SessionDescription> answer =
       f1_.CreateAnswerOrError(offer.get(), opts, nullptr).MoveValue();
   vcd1 = answer->contents()[0].media_description();
   vcd2 = answer->contents()[1].media_description();
   // The video codec preference order should be respected.
-  EXPECT_THAT(vcd1->codecs(),
-              CodecListsMatch(video_codecs_reverse, &env_.field_trials()));
-  EXPECT_THAT(vcd2->codecs(),
-              CodecListsMatch(video_codecs, &env_.field_trials()));
+  EXPECT_EQ(video_codecs_reverse, vcd1->codecs());
+  EXPECT_EQ(video_codecs, vcd2->codecs());
 }
 
 // Test that when creating an answer, the codecs use local parameters instead of
@@ -4954,10 +4908,10 @@ TEST_F(MediaSessionDescriptionFactoryTest, CreateAnswerWithLocalCodecParams) {
   const std::string video_value1 = "video_v1";
   const std::string video_value2 = "video_v2";
 
-  auto audio_codecs1 = kAudioCodecs1;
-  auto audio_codecs2 = kAudioCodecs1;
-  auto video_codecs1 = kVideoCodecs1;
-  auto video_codecs2 = kVideoCodecs1;
+  auto audio_codecs1 = MAKE_VECTOR(kAudioCodecs1);
+  auto audio_codecs2 = MAKE_VECTOR(kAudioCodecs1);
+  auto video_codecs1 = MAKE_VECTOR(kVideoCodecs1);
+  auto video_codecs2 = MAKE_VECTOR(kVideoCodecs1);
 
   // Set the parameters for codecs.
   audio_codecs1[0].SetParam(audio_param_name, audio_value1);
@@ -4971,10 +4925,10 @@ TEST_F(MediaSessionDescriptionFactoryTest, CreateAnswerWithLocalCodecParams) {
   codec_lookup_helper_2_.SetVideoCodecs(video_codecs2);
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
@@ -5025,7 +4979,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
   codec_lookup_helper_2_.SetVideoCodecs({h264_pm1});
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
@@ -5039,9 +4993,9 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 
   // Answer should have one negotiated codec with packetization-mode=1 using the
   // offered payload type.
-  ASSERT_EQ(answer->contents().size(), 1u);
+  ASSERT_EQ(1u, answer->contents().size());
   auto answer_vcd = answer->contents()[0].media_description();
-  ASSERT_EQ(answer_vcd->codecs().size(), 1u);
+  ASSERT_EQ(1u, answer_vcd->codecs().size());
   auto answer_codec = answer_vcd->codecs()[0];
   EXPECT_EQ(h264_pm1.id, answer_codec.id);
 }
@@ -5049,7 +5003,7 @@ TEST_F(MediaSessionDescriptionFactoryTest,
 class MediaProtocolTest : public testing::TestWithParam<const char*> {
  public:
   MediaProtocolTest()
-      : env_(CreateTestEnvironment()),
+      : env_(CreateEnvironment()),
         tdf1_(env_.field_trials()),
         tdf2_(env_.field_trials()),
         codec_lookup_helper_1_(env_.field_trials()),
@@ -5099,7 +5053,7 @@ TEST_P(MediaProtocolTest, TestAudioVideoAcceptance) {
       f1_.CreateOfferOrError(opts, nullptr).MoveValue();
   ASSERT_TRUE(offer.get());
   // Set the protocol for all the contents.
-  for (ContentInfo& content : offer->contents()) {
+  for (auto& content : offer->contents()) {
     content.media_description()->set_protocol(GetParam());
   }
   std::unique_ptr<SessionDescription> answer =
@@ -5123,8 +5077,23 @@ INSTANTIATE_TEST_SUITE_P(MediaProtocolDtlsPatternTest,
                          MediaProtocolTest,
                          ValuesIn(kMediaProtocolsDtls));
 
+// Compare the two vectors of codecs ignoring the payload type.
+bool CodecsMatch(const std::vector<Codec>& codecs1,
+                 const std::vector<Codec>& codecs2) {
+  if (codecs1.size() != codecs2.size()) {
+    return false;
+  }
+
+  for (size_t i = 0; i < codecs1.size(); ++i) {
+    if (!codecs1[i].Matches(codecs2[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void TestAudioCodecsOffer(RtpTransceiverDirection direction) {
-  Environment env(CreateTestEnvironment());
+  Environment env(CreateEnvironment());
   TransportDescriptionFactory tdf(env.field_trials());
   tdf.set_certificate(RTCCertificate::Create(
       std::unique_ptr<SSLIdentity>(new FakeSSLIdentity("id"))));
@@ -5134,22 +5103,20 @@ void TestAudioCodecsOffer(RtpTransceiverDirection direction) {
   FakeSctpTransportFactory sctpf;
   MediaSessionDescriptionFactory sf(env, nullptr, false, &ssrc_generator, &tdf,
                                     &sctpf, &codec_lookup_helper);
-  const std::vector<Codec> send_codecs(kAudioCodecs1.begin(),
-                                       kAudioCodecs1.end());
-  const std::vector<Codec> recv_codecs(kAudioCodecs2.begin(),
-                                       kAudioCodecs2.end());
-  const std::vector<Codec> sendrecv_codecs(kAudioCodecsAnswer.begin(),
-                                           kAudioCodecsAnswer.end());
+  const std::vector<Codec> send_codecs = MAKE_VECTOR(kAudioCodecs1);
+  const std::vector<Codec> recv_codecs = MAKE_VECTOR(kAudioCodecs2);
+  const std::vector<Codec> sendrecv_codecs = MAKE_VECTOR(kAudioCodecsAnswer);
   codec_lookup_helper.SetAudioCodecs(send_codecs, recv_codecs);
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid, direction, kActive,
-                             &opts);
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid, direction,
+                             kActive, &opts);
 
   if (direction == RtpTransceiverDirection::kSendRecv ||
       direction == RtpTransceiverDirection::kSendOnly) {
-    AttachSenderToMediaDescriptionOptions(
-        kAudioMid, MediaType::AUDIO, kAudioTrack1, {kMediaStream1}, 1, &opts);
+    AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
+                                          kAudioTrack1, {kMediaStream1}, 1,
+                                          &opts);
   }
 
   std::unique_ptr<SessionDescription> offer =
@@ -5168,14 +5135,11 @@ void TestAudioCodecsOffer(RtpTransceiverDirection direction) {
     // might eventually be used anything, but we don't know more at this
     // moment.
     if (acd->direction() == RtpTransceiverDirection::kSendOnly) {
-      EXPECT_THAT(acd->codecs(),
-                  CodecListsMatch(send_codecs, &env.field_trials()));
+      EXPECT_TRUE(CodecsMatch(send_codecs, acd->codecs()));
     } else if (acd->direction() == RtpTransceiverDirection::kRecvOnly) {
-      EXPECT_THAT(acd->codecs(),
-                  CodecListsMatch(recv_codecs, &env.field_trials()));
+      EXPECT_TRUE(CodecsMatch(recv_codecs, acd->codecs()));
     } else {
-      EXPECT_THAT(acd->codecs(),
-                  CodecListsMatch(sendrecv_codecs, &env.field_trials()));
+      EXPECT_TRUE(CodecsMatch(sendrecv_codecs, acd->codecs()));
     }
   }
 }
@@ -5235,7 +5199,7 @@ std::vector<T> VectorFromIndices(const T* array, const int (&indices)[IDXS]) {
 void TestAudioCodecsAnswer(RtpTransceiverDirection offer_direction,
                            RtpTransceiverDirection answer_direction,
                            bool add_legacy_stream) {
-  Environment env(CreateTestEnvironment());
+  Environment env(CreateEnvironment());
   TransportDescriptionFactory offer_tdf(env.field_trials());
   TransportDescriptionFactory answer_tdf(env.field_trials());
   FakeSctpTransportFactory offer_sctpf;
@@ -5262,11 +5226,11 @@ void TestAudioCodecsAnswer(RtpTransceiverDirection offer_direction,
       VectorFromIndices(kOfferAnswerCodecs, kAnswerRecvCodecs));
 
   MediaSessionOptions offer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid, offer_direction,
-                             kActive, &offer_opts);
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
+                             offer_direction, kActive, &offer_opts);
 
-  if (RtpTransceiverDirectionHasSend(offer_direction)) {
-    AttachSenderToMediaDescriptionOptions(kAudioMid, MediaType::AUDIO,
+  if (webrtc::RtpTransceiverDirectionHasSend(offer_direction)) {
+    AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
                                           kAudioTrack1, {kMediaStream1}, 1,
                                           &offer_opts);
   }
@@ -5276,11 +5240,11 @@ void TestAudioCodecsAnswer(RtpTransceiverDirection offer_direction,
   ASSERT_TRUE(offer.get());
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::AUDIO, kAudioMid, answer_direction,
-                             kActive, &answer_opts);
+  AddMediaDescriptionOptions(webrtc::MediaType::AUDIO, kAudioMid,
+                             answer_direction, kActive, &answer_opts);
 
-  if (RtpTransceiverDirectionHasSend(answer_direction)) {
-    AttachSenderToMediaDescriptionOptions(kAudioMid, MediaType::AUDIO,
+  if (webrtc::RtpTransceiverDirectionHasSend(answer_direction)) {
+    AttachSenderToMediaDescriptionOptions(kAudioMid, webrtc::MediaType::AUDIO,
                                           kAudioTrack1, {kMediaStream1}, 1,
                                           &answer_opts);
   }
@@ -5294,7 +5258,7 @@ void TestAudioCodecsAnswer(RtpTransceiverDirection offer_direction,
   // to send nor receive audio. The checks are still in place if at some point
   // we'd instead create an inactive stream.
   if (ac) {
-    ASSERT_EQ(ac->media_description()->type(), MediaType::AUDIO);
+    ASSERT_EQ(webrtc::MediaType::AUDIO, ac->media_description()->type());
     const MediaContentDescription* acd = ac->media_description();
 
     std::vector<Codec> target_codecs;
@@ -5330,11 +5294,11 @@ void TestAudioCodecsAnswer(RtpTransceiverDirection offer_direction,
         RTC_DCHECK_NOTREACHED();
     }
 
-    auto format_codecs = [](std::span<const Codec> codecs) {
+    auto format_codecs = [](const std::vector<Codec>& codecs) {
       StringBuilder os;
       bool first = true;
       os << "{";
-      for (const Codec& c : codecs) {
+      for (const auto& c : codecs) {
         os << (first ? " " : ", ") << c.id << ":" << c.name;
         first = false;
       }
@@ -5342,14 +5306,14 @@ void TestAudioCodecsAnswer(RtpTransceiverDirection offer_direction,
       return os.Release();
     };
 
-    EXPECT_THAT(acd->codecs(),
-                CodecListsMatch(target_codecs, &env.field_trials()))
+    EXPECT_TRUE(acd->codecs() == target_codecs)
         << "Expected: " << format_codecs(target_codecs)
-        << ", got: " << format_codecs(acd->codecs())
-        << "; Offered: " << RtpTransceiverDirectionToString(offer_direction)
+        << ", got: " << format_codecs(acd->codecs()) << "; Offered: "
+        << webrtc::RtpTransceiverDirectionToString(offer_direction)
         << ", answerer wants: "
-        << RtpTransceiverDirectionToString(answer_direction)
-        << "; got: " << RtpTransceiverDirectionToString(acd->direction());
+        << webrtc::RtpTransceiverDirectionToString(answer_direction)
+        << "; got: "
+        << webrtc::RtpTransceiverDirectionToString(acd->direction());
   } else {
     EXPECT_EQ(offer_direction, RtpTransceiverDirection::kInactive)
         << "Only inactive offers are allowed to not generate any audio "
@@ -5394,7 +5358,7 @@ INSTANTIATE_TEST_SUITE_P(MediaSessionDescriptionFactoryTest,
 class VideoCodecsOfferH265LevelIdTest : public testing::Test {
  public:
   VideoCodecsOfferH265LevelIdTest()
-      : env_(CreateTestEnvironment()),
+      : env_(CreateEnvironment()),
         tdf_offerer_(env_.field_trials()),
         tdf_answerer_(env_.field_trials()),
         sf_offerer_(env_,
@@ -5419,9 +5383,9 @@ class VideoCodecsOfferH265LevelIdTest : public testing::Test {
         std::unique_ptr<SSLIdentity>(new FakeSSLIdentity("answer_id"))));
   }
 
-  void CheckH265Level(std::span<const Codec> codecs,
+  void CheckH265Level(const std::vector<Codec>& codecs,
                       const std::string& expected_level) {
-    for (const Codec& codec : codecs) {
+    for (const auto& codec : codecs) {
       if (codec.name == "H265") {
         auto it = codec.params.find("level-id");
         ASSERT_TRUE(it != codec.params.end());
@@ -5448,26 +5412,24 @@ class VideoCodecsOfferH265LevelIdTest : public testing::Test {
 // Offer: level 5.2, SendRecv
 // Answer: level 5.2, SendRecv
 TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendRecvSymmetrical) {
-  const std::vector<Codec> send_codecs(kVideoCodecsH265Level52.begin(),
-                                       kVideoCodecsH265Level52.end());
-  const std::vector<Codec> recv_codecs(kVideoCodecsH265Level52.begin(),
-                                       kVideoCodecsH265Level52.end());
-  const std::vector<Codec> sendrecv_codecs(kVideoCodecsH265Level52.begin(),
-                                           kVideoCodecsH265Level52.end());
+  const std::vector<Codec> send_codecs = MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> recv_codecs = MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(send_codecs, recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(recv_codecs, send_codecs);
-  EXPECT_THAT(codec_lookup_helper_offerer_.GetCodecVendor()
-                  ->video_sendrecv_codecs()
-                  .codecs(),
-              CodecListsMatch(sendrecv_codecs, &env_.field_trials()));
+  EXPECT_EQ(sendrecv_codecs, codec_lookup_helper_offerer_.GetCodecVendor()
+                                 ->video_sendrecv_codecs()
+                                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -5475,15 +5437,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendRecvSymmetrical) {
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -5494,8 +5455,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendRecvSymmetrical) {
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level52LevelId);
 }
 
@@ -5503,25 +5463,23 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendRecvSymmetrical) {
 // Offer: level 6.0, SendOnly
 // Answer: level 6.0, RecvOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendOnlySymmetrical) {
-  const std::vector<Codec> send_codecs(kVideoCodecsH265Level6.begin(),
-                                       kVideoCodecsH265Level6.end());
-  const std::vector<Codec> recv_codecs(kVideoCodecsH265Level6.begin(),
-                                       kVideoCodecsH265Level6.end());
-  const std::vector<Codec> sendrecv_codecs(kVideoCodecsH265Level6.begin(),
-                                           kVideoCodecsH265Level6.end());
+  const std::vector<Codec> send_codecs = MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> recv_codecs = MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
   codec_lookup_helper_offerer_.SetVideoCodecs(send_codecs, recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(recv_codecs, send_codecs);
-  EXPECT_THAT(codec_lookup_helper_offerer_.GetCodecVendor()
-                  ->video_sendrecv_codecs()
-                  .codecs(),
-              CodecListsMatch(sendrecv_codecs, &env_.field_trials()));
+  EXPECT_EQ(sendrecv_codecs, codec_lookup_helper_offerer_.GetCodecVendor()
+                                 ->video_sendrecv_codecs()
+                                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &opts);
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -5529,12 +5487,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendOnlySymmetrical) {
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level6LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &answer_opts);
 
@@ -5545,8 +5502,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendOnlySymmetrical) {
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level6LevelId);
 }
 
@@ -5554,21 +5510,18 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestSendOnlySymmetrical) {
 // Offer: level 5.2, RecvOnly
 // Answer: level 5.2, SendOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest, TestRecvOnlySymmetrical) {
-  const std::vector<Codec> send_codecs(kVideoCodecsH265Level52.begin(),
-                                       kVideoCodecsH265Level52.end());
-  const std::vector<Codec> recv_codecs(kVideoCodecsH265Level52.begin(),
-                                       kVideoCodecsH265Level52.end());
-  const std::vector<Codec> sendrecv_codecs(kVideoCodecsH265Level52.begin(),
-                                           kVideoCodecsH265Level52.end());
+  const std::vector<Codec> send_codecs = MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> recv_codecs = MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(send_codecs, recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(recv_codecs, send_codecs);
-  EXPECT_THAT(codec_lookup_helper_offerer_.GetCodecVendor()
-                  ->video_sendrecv_codecs()
-                  .codecs(),
-              CodecListsMatch(sendrecv_codecs, &env_.field_trials()));
+  EXPECT_EQ(sendrecv_codecs, codec_lookup_helper_offerer_.GetCodecVendor()
+                                 ->video_sendrecv_codecs()
+                                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
 
@@ -5578,12 +5531,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestRecvOnlySymmetrical) {
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &answer_opts);
 
@@ -5594,8 +5546,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestRecvOnlySymmetrical) {
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level52LevelId);
 }
 
@@ -5605,32 +5556,33 @@ TEST_F(VideoCodecsOfferH265LevelIdTest, TestRecvOnlySymmetrical) {
 // Answer: level 5.2, SendRecv
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendRecvOffererEncode52Decode60AnswererEncode60Decode52) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
                                                answerer_recv_codecs);
-  EXPECT_THAT(codec_lookup_helper_offerer_.GetCodecVendor()
-                  ->video_sendrecv_codecs()
-                  .codecs(),
-              CodecListsMatch(offerer_sendrecv_codecs, &env_.field_trials()));
+  EXPECT_EQ(offerer_sendrecv_codecs,
+            codec_lookup_helper_offerer_.GetCodecVendor()
+                ->video_sendrecv_codecs()
+                .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -5638,15 +5590,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -5657,8 +5608,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level52LevelId);
 }
 
@@ -5668,16 +5618,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 5.2, SendRecv
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendRecvOffererEncode60Decode52AnswererEncode52Decode60) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -5688,12 +5638,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -5701,15 +5652,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -5720,8 +5670,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level52LevelId);
 }
 
@@ -5731,16 +5680,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 3.1, SendRecv
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendRecvOffererEncode60Decode52AnswererEncode31Decode50) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level31.begin(),
-                                                kVideoCodecsH265Level31.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level5.begin(),
-                                                kVideoCodecsH265Level5.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level31);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level5);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -5751,12 +5700,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -5764,15 +5714,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -5783,8 +5732,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level31, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level31), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level31LevelId);
 
   std::unique_ptr<SessionDescription> reoffer =
@@ -5793,8 +5741,8 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* reoffer_oc = reoffer->GetContentByName(kVideoMid);
   ASSERT_TRUE(reoffer_oc);
   const MediaContentDescription* reoffer_ocd = reoffer_oc->media_description();
-  EXPECT_THAT(reoffer_ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(
+      CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), reoffer_ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 }
 
@@ -5804,16 +5752,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 4, SendRecv
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendRecvOffererEncode60Decode52AnswererEncode40Decode60) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level4.begin(),
-                                                kVideoCodecsH265Level4.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -5824,12 +5772,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -5837,15 +5786,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -5856,8 +5804,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level4LevelId);
 }
 
@@ -5867,16 +5814,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 4, SendRecv
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendRecvOffererEncode40Decode60AnswererEncode60Decode52) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level4.begin(),
-                                               kVideoCodecsH265Level4.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level4.begin(), kVideoCodecsH265Level4.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -5887,12 +5834,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -5900,15 +5848,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level4LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -5919,8 +5866,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level4LevelId);
 }
 
@@ -5930,16 +5876,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 6, SendOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        RecvOnlyOffererEncode52Decode60AnswererEncode60Decode52) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -5950,7 +5896,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
 
@@ -5960,15 +5906,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level6LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -5979,8 +5924,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level6LevelId);
 }
 
@@ -5990,16 +5934,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 5.2, SendOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        RecvOnlyOffererEncode60Decode52AnswererEncode52Decode60) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6010,7 +5954,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
 
@@ -6020,15 +5964,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -6039,8 +5982,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level52LevelId);
 }
 
@@ -6050,16 +5992,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 3.1, SendOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        RecvOnlyOffererEncode60Decode52AnswererEncode31Decode50) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level31.begin(),
-                                                kVideoCodecsH265Level31.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level5.begin(),
-                                                kVideoCodecsH265Level5.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level31);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level5);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6070,7 +6012,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
 
@@ -6080,15 +6022,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -6099,8 +6040,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level31, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level31), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level31LevelId);
 }
 
@@ -6110,16 +6050,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 4, SendOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        RecvOnlyOffererEncode60Decode52AnswererEncode40Decode60) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level4.begin(),
-                                                kVideoCodecsH265Level4.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6130,7 +6070,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
 
@@ -6140,15 +6080,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -6159,8 +6098,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level4LevelId);
 }
 
@@ -6170,16 +6108,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 6, SendOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        RecvOnlyOffererEncode40Decode60AnswererEncode60Decode52) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level4.begin(),
-                                               kVideoCodecsH265Level4.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level4.begin(), kVideoCodecsH265Level4.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6190,7 +6128,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &opts);
 
@@ -6200,15 +6138,14 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level6LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &answer_opts);
-  AttachSenderToMediaDescriptionOptions(kVideoMid, MediaType::VIDEO,
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
                                         kVideoTrack1, {kMediaStream1}, 1,
                                         &answer_opts);
 
@@ -6219,8 +6156,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level6LevelId);
 }
 
@@ -6230,16 +6166,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 5.2, RecvOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendOnlyOffererEncode52Decode60AnswererEncode60Decode52) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6250,12 +6186,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -6263,12 +6200,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level52LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &answer_opts);
 
@@ -6279,8 +6215,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level52, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level52), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level52LevelId);
 }
 
@@ -6290,16 +6225,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 6, RecvOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendOnlyOffererEncode60Decode52AnswererEncode52Decode60) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6310,12 +6245,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -6323,12 +6259,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level6LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &answer_opts);
 
@@ -6339,8 +6274,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level6LevelId);
 }
 
@@ -6350,16 +6284,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 5, RecvOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendOnlyOffererEncode60Decode52AnswererEncode31Decode50) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level31.begin(),
-                                                kVideoCodecsH265Level31.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level5.begin(),
-                                                kVideoCodecsH265Level5.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level31);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level5);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6370,12 +6304,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -6383,12 +6318,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level6LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &answer_opts);
 
@@ -6399,8 +6333,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level5, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level5), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level5LevelId);
 }
 
@@ -6410,16 +6343,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 6, RecvOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendOnlyOffererEncode60Decode52AnswererEncode40Decode60) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                               kVideoCodecsH265Level52.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level52.begin(), kVideoCodecsH265Level52.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level4.begin(),
-                                                kVideoCodecsH265Level4.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6430,12 +6363,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -6443,12 +6377,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level6LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &answer_opts);
 
@@ -6459,8 +6392,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level6, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level6), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level6LevelId);
 }
 
@@ -6470,16 +6402,16 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
 // Answer: level 4, RecvOnly
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendOnlyOffererEncode40Decode60AnswererEncode60Decode52) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level4.begin(),
-                                               kVideoCodecsH265Level4.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level4.begin(), kVideoCodecsH265Level4.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6490,12 +6422,13 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendOnly, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
 
   std::unique_ptr<SessionDescription> offer =
       sf_offerer_.CreateOfferOrError(opts, nullptr).MoveValue();
@@ -6503,12 +6436,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level4LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &answer_opts);
 
@@ -6519,23 +6451,22 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level4LevelId);
 }
 
 TEST_F(VideoCodecsOfferH265LevelIdTest,
        SendOnlyOffererEncode40Decode60AnswererEncode60Decode52WithPreference) {
-  const std::vector<Codec> offerer_send_codecs(kVideoCodecsH265Level4.begin(),
-                                               kVideoCodecsH265Level4.end());
-  const std::vector<Codec> offerer_recv_codecs(kVideoCodecsH265Level6.begin(),
-                                               kVideoCodecsH265Level6.end());
-  const std::vector<Codec> offerer_sendrecv_codecs(
-      kVideoCodecsH265Level4.begin(), kVideoCodecsH265Level4.end());
-  const std::vector<Codec> answerer_send_codecs(kVideoCodecsH265Level6.begin(),
-                                                kVideoCodecsH265Level6.end());
-  const std::vector<Codec> answerer_recv_codecs(kVideoCodecsH265Level52.begin(),
-                                                kVideoCodecsH265Level52.end());
+  const std::vector<Codec> offerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> offerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> offerer_sendrecv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level4);
+  const std::vector<Codec> answerer_send_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level6);
+  const std::vector<Codec> answerer_recv_codecs =
+      MAKE_VECTOR(kVideoCodecsH265Level52);
   codec_lookup_helper_offerer_.SetVideoCodecs(offerer_send_codecs,
                                               offerer_recv_codecs);
   codec_lookup_helper_answerer_.SetVideoCodecs(answerer_send_codecs,
@@ -6546,17 +6477,17 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
                 .codecs());
 
   MediaSessionOptions opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kSendRecv, kActive,
                              &opts);
 
-  AttachSenderToMediaDescriptionOptions(
-      kVideoMid, MediaType::VIDEO, kVideoTrack1, {kMediaStream1}, 1, &opts);
+  AttachSenderToMediaDescriptionOptions(kVideoMid, webrtc::MediaType::VIDEO,
+                                        kVideoTrack1, {kMediaStream1}, 1,
+                                        &opts);
   std::vector<RtpCodecCapability> preferences;
-  for (const Codec& codec : codec_lookup_helper_offerer_.GetCodecVendor()
-                                ->video_recv_codecs()
-                                .codecs()) {
-    preferences.push_back(ToRtpCodecCapability(codec));
+  for (const auto& codec :
+       codec_lookup_helper_offerer_.GetCodecVendor()->video_recv_codecs()) {
+    preferences.push_back(webrtc::ToRtpCodecCapability(codec));
   }
   opts.media_description_options[0].codec_preferences = preferences;
 
@@ -6566,12 +6497,11 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* oc = offer->GetContentByName(kVideoMid);
   ASSERT_TRUE(oc);
   const MediaContentDescription* ocd = oc->media_description();
-  EXPECT_THAT(ocd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), ocd->codecs()));
   CheckH265Level(ocd->codecs(), kVideoCodecsH265Level4LevelId);
 
   MediaSessionOptions answer_opts;
-  AddMediaDescriptionOptions(MediaType::VIDEO, kVideoMid,
+  AddMediaDescriptionOptions(webrtc::MediaType::VIDEO, kVideoMid,
                              RtpTransceiverDirection::kRecvOnly, kActive,
                              &answer_opts);
 
@@ -6582,8 +6512,7 @@ TEST_F(VideoCodecsOfferH265LevelIdTest,
   const ContentInfo* ac = answer->GetContentByName(kVideoMid);
   ASSERT_TRUE(ac);
   const MediaContentDescription* acd = ac->media_description();
-  EXPECT_THAT(acd->codecs(),
-              CodecListsMatch(kVideoCodecsH265Level4, &env_.field_trials()));
+  EXPECT_TRUE(CodecsMatch(MAKE_VECTOR(kVideoCodecsH265Level4), acd->codecs()));
   CheckH265Level(acd->codecs(), kVideoCodecsH265Level4LevelId);
 }
 

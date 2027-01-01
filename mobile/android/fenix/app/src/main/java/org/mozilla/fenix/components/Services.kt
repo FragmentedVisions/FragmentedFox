@@ -16,7 +16,6 @@ import mozilla.components.service.fxa.manager.FxaAccountManager
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.perf.lazyMonitored
 import org.mozilla.fenix.settings.SupportUtils
-import org.mozilla.fenix.utils.PersistStoryUTMRequestInterceptor
 
 /**
  * Component group which encapsulates foreground-friendly services.
@@ -27,7 +26,7 @@ class Services(
     private val accountManager: FxaAccountManager,
 ) {
     val accountsAuthFeature by lazyMonitored {
-        FirefoxAccountsAuthFeature(accountManager, FxaServer.REDIRECT_URL) { context, authUrl ->
+        FirefoxAccountsAuthFeature(accountManager) { context, authUrl ->
             var url = authUrl
             if (context.components.settings.useReactFxAServer) {
                 url = url.toUri()
@@ -51,9 +50,5 @@ class Services(
             launchFromInterceptor = false,
             store = store,
         )
-    }
-
-    val storyUTMRequestInterceptor by lazyMonitored {
-        PersistStoryUTMRequestInterceptor()
     }
 }

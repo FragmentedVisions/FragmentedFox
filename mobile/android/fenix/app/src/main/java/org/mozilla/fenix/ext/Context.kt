@@ -17,16 +17,11 @@ import android.view.accessibility.AccessibilityManager
 import androidx.annotation.DimenRes
 import androidx.annotation.StringRes
 import mozilla.components.compose.base.theme.layout.AcornWindowSize
-import mozilla.components.support.base.log.logger.Logger
-import mozilla.components.support.locale.LocaleManager
 import org.mozilla.fenix.FenixApplication
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
-import org.mozilla.fenix.settings.advanced.getSelectedLocale
 import org.mozilla.fenix.utils.isLargeScreenSize
-import java.lang.String.format
-import java.util.Locale
 
 /**
  * Get the BrowserApplication object from a context.
@@ -55,32 +50,6 @@ fun Context.getPreferenceKey(
  */
 fun Context.getRootView(): View? =
     asActivity()?.window?.decorView?.findViewById<View>(android.R.id.content) as? ViewGroup
-
-/**
- * Used to catch IllegalArgumentException that is thrown when
- * a string's placeholder is incorrectly formatted in a translation
- *
- * @return the formatted string in locale language or English as a fallback
- */
-fun Context.getStringWithArgSafe(
-    @StringRes resId: Int,
-    formatArg: String,
-): String {
-    return try {
-        format(getString(resId), formatArg)
-    } catch (e: IllegalArgumentException) {
-        // fallback to <en> string
-        Logger("L10n").debug(
-            "String: " + resources.getResourceEntryName(resId) +
-                " not properly formatted in: " + LocaleManager.getSelectedLocale(this).language,
-            e,
-        )
-        val config = resources.configuration
-        config.setLocale(Locale.Builder().setLanguage("en").build())
-        val localizedContext: Context = this.createConfigurationContext(config)
-        return format(localizedContext.getString(resId), formatArg)
-    }
-}
 
 /**
  * Used to obtain a reference to an AccessibilityManager

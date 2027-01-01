@@ -5,7 +5,7 @@
 package mozilla.components.browser.state.reducer
 
 import mozilla.components.browser.state.action.TranslationsAction
-import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.SessionState
@@ -47,8 +47,8 @@ internal object TranslationsStateReducer {
         }
 
         is TranslationsAction.TranslateStateChangeAction -> {
-            var isExpectedTranslate = state.findTab(action.tabId)?.translationsState?.isExpectedTranslate ?: true
-            var isOfferTranslate = state.findTab(action.tabId)?.translationsState?.isOfferTranslate ?: true
+            var isExpectedTranslate = state.findTabOrCustomTab(action.tabId)?.translationsState?.isExpectedTranslate ?: false
+            var isOfferTranslate = state.findTabOrCustomTab(action.tabId)?.translationsState?.isOfferTranslate ?: false
 
             // Checking if a translation can be anticipated or not based on
             // the new translation engine state detected metadata.
@@ -189,7 +189,7 @@ internal object TranslationsStateReducer {
                     // state in the success case.
                     state.copy(
                         translationEngine = state.translationEngine.copy(
-                            neverTranslateSites = null,
+                            engineError = null,
                         ),
                     )
                 }
@@ -380,7 +380,7 @@ internal object TranslationsStateReducer {
 
         is TranslationsAction.UpdatePageSettingAction -> {
             val currentPageSettings =
-                state.findTab(action.tabId)?.translationsState?.pageSettings ?: TranslationPageSettings()
+                state.findTabOrCustomTab(action.tabId)?.translationsState?.pageSettings ?: TranslationPageSettings()
 
             when (action.operation) {
                 TranslationPageSettingOperation.UPDATE_ALWAYS_OFFER_POPUP -> {
@@ -388,7 +388,11 @@ internal object TranslationsStateReducer {
                         it.copy(
                             pageSettings = currentPageSettings.copy(alwaysOfferPopup = action.setting),
                         )
-                    }
+                    }.copy(
+                        translationEngine = state.translationEngine.copy(
+                            offerTranslation = action.setting,
+                        ),
+                    )
                 }
 
                 TranslationPageSettingOperation.UPDATE_ALWAYS_TRANSLATE_LANGUAGE -> {
@@ -529,7 +533,7 @@ internal object TranslationsStateReducer {
                 ModelState.DELETION_IN_PROGRESS
             }
             val newModelState = LanguageModel.determineNewLanguageModelState(
-                appLanguage = state.locale?.language.toString(),
+                appLanguage = state.locale?.language,
                 currentLanguageModels = state.translationEngine.languageModels,
                 options = action.options,
                 newStatus = processState,

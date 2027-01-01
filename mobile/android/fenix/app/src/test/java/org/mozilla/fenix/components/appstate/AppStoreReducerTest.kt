@@ -10,17 +10,13 @@ import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.concept.storage.BookmarkNode
 import mozilla.components.concept.storage.BookmarkNodeType
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
-import mozilla.components.lib.crash.Crash.NativeCodeCrash
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mozilla.fenix.components.appstate.AppAction.AddNonFatalCrash
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
-import org.mozilla.fenix.components.appstate.AppAction.RemoveAllNonFatalCrashes
-import org.mozilla.fenix.components.appstate.AppAction.RemoveNonFatalCrash
 import org.mozilla.fenix.components.appstate.AppAction.UpdateInactiveExpanded
 import org.mozilla.fenix.components.appstate.blockedtrackers.BlockedTrackersState
 import org.mozilla.fenix.components.appstate.search.SearchState
@@ -43,48 +39,6 @@ class AppStoreReducerTest {
 
         updatedState = AppStoreReducer.reduce(updatedState, UpdateInactiveExpanded(true))
         assertTrue(updatedState.inactiveTabsExpanded)
-    }
-
-    @Test
-    fun `GIVEN a Crash WHEN AddNonFatalCrash is called THEN add that Crash to the current list`() {
-        val initialState = AppState()
-        val crash1: NativeCodeCrash = mockk()
-        val crash2: NativeCodeCrash = mockk()
-
-        var updatedState = AppStoreReducer.reduce(initialState, AddNonFatalCrash(crash1))
-        assertTrue(listOf(crash1).containsAll(updatedState.nonFatalCrashes))
-
-        updatedState = AppStoreReducer.reduce(updatedState, AddNonFatalCrash(crash2))
-        assertTrue(listOf(crash1, crash2).containsAll(updatedState.nonFatalCrashes))
-    }
-
-    @Test
-    fun `GIVEN a Crash WHEN RemoveNonFatalCrash is called THEN remove that Crash from the current list`() {
-        val crash1: NativeCodeCrash = mockk()
-        val crash2: NativeCodeCrash = mockk()
-        val initialState = AppState(
-            nonFatalCrashes = listOf(crash1, crash2),
-        )
-
-        var updatedState = AppStoreReducer.reduce(initialState, RemoveNonFatalCrash(crash1))
-        assertTrue(listOf(crash2).containsAll(updatedState.nonFatalCrashes))
-
-        updatedState = AppStoreReducer.reduce(updatedState, RemoveNonFatalCrash(mockk()))
-        assertTrue(listOf(crash2).containsAll(updatedState.nonFatalCrashes))
-
-        updatedState = AppStoreReducer.reduce(updatedState, RemoveNonFatalCrash(crash2))
-        assertTrue(updatedState.nonFatalCrashes.isEmpty())
-    }
-
-    @Test
-    fun `GIVEN crashes exist in State WHEN RemoveAllNonFatalCrashes is called THEN clear the current list of crashes`() {
-        val initialState = AppState(
-            nonFatalCrashes = listOf(mockk(), mockk()),
-        )
-
-        val updatedState = AppStoreReducer.reduce(initialState, RemoveAllNonFatalCrashes)
-
-        assertTrue(updatedState.nonFatalCrashes.isEmpty())
     }
 
     @Test

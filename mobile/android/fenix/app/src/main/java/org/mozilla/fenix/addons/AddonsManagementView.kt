@@ -67,6 +67,6 @@ class AddonsManagementView(
             AddonsManagementFragmentDirections.actionAddonsManagementFragmentToNotYetSupportedAddonFragment(
                 unsupportedAddons.toTypedArray(),
             )
-        navController.navigate(directions)
+        navController.navigateSafe(R.id.addonsManagementFragment, directions)
     }
 }

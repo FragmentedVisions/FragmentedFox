@@ -20,10 +20,10 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import mozilla.components.lib.state.ext.consumeFrom
@@ -106,7 +106,7 @@ class HistoryMetadataGroupFragment :
                 navController = findNavController(),
                 settings = requireComponents.settings,
                 shareUseCases = requireComponents.useCases.shareUseCases,
-                scope = CoroutineScope(Dispatchers.IO),
+                scope = viewLifecycleOwner.lifecycleScope,
                 searchTerm = args.title,
                 deleteSnackbar = ::deleteSnackbar,
                 promptDeleteAll = ::promptDeleteAll,
@@ -236,7 +236,7 @@ class HistoryMetadataGroupFragment :
         undo: suspend (items: Set<History.Metadata>) -> Unit,
         delete: (Set<History.Metadata>) -> suspend (context: Context) -> Unit,
     ) {
-        CoroutineScope(Dispatchers.IO).allowUndo(
+        viewLifecycleOwner.lifecycleScope.allowUndo(
             requireView(),
             settings = requireComponents.settings,
             getSnackBarMessage(items),
@@ -284,7 +284,8 @@ class HistoryMetadataGroupFragment :
     }
 
     private fun getSnackBarMessage(historyItems: Set<History.Metadata>): String {
-        val historyItem = historyItems.first()
+        val historyItem = historyItems.firstOrNull()
+            ?: return requireContext().getString(R.string.delete_history_group_snackbar)
         return String.format(
             requireContext().getString(R.string.history_delete_single_item_snackbar),
             historyItem.url.toShortUrl(requireComponents.publicSuffixList),

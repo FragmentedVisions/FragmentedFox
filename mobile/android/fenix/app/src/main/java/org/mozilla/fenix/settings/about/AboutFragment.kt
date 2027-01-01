@@ -35,7 +35,6 @@ import org.mozilla.fenix.settings.about.AboutItemType.RIGHTS
 import org.mozilla.fenix.settings.about.AboutItemType.SUPPORT
 import org.mozilla.fenix.settings.about.AboutItemType.WHATS_NEW
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.whatsnew.WhatsNew
 import org.mozilla.geckoview.BuildConfig as GeckoViewBuildConfig
 
 /**
@@ -196,21 +195,18 @@ class AboutFragment(
     }
 
     private fun populateAboutList(): List<AboutPageItem> {
-        val context = requireContext()
-
         return listOf(
             AboutPageItem(
                 AboutItem.ExternalLink(
                     WHATS_NEW,
-                    SupportUtils.WHATS_NEW_URL,
+                    SupportUtils.FRAGMENTEDFOX_CHANGES_URL,
                 ),
-                // Note: Fenix only has release notes for 'Release' versions, NOT 'Beta' & 'Nightly'.
                 getString(R.string.about_whats_new, getString(R.string.firefox)),
             ),
             AboutPageItem(
                 AboutItem.ExternalLink(
                     SUPPORT,
-                    SupportUtils.getSumoURLForTopic(context, SupportUtils.SumoTopic.HELP),
+                    SupportUtils.FRAGMENTEDFOX_SUPPORT_URL,
                 ),
                 getString(R.string.about_support),
             ),
@@ -221,14 +217,14 @@ class AboutFragment(
             AboutPageItem(
                 AboutItem.ExternalLink(
                     PRIVACY_NOTICE,
-                    SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE),
+                    SupportUtils.FRAGMENTEDFOX_PRIVACY_URL,
                 ),
                 getString(R.string.about_privacy_notice),
             ),
             AboutPageItem(
                 AboutItem.ExternalLink(
                     RIGHTS,
-                    SupportUtils.getSumoURLForTopic(context, SupportUtils.SumoTopic.YOUR_RIGHTS),
+                    SupportUtils.FRAGMENTEDFOX_LICENSING_URL,
                 ),
                 getString(R.string.about_know_your_rights),
             ),
@@ -261,7 +257,6 @@ class AboutFragment(
             is AboutItem.ExternalLink -> {
                 when (item.type) {
                     WHATS_NEW -> {
-                        WhatsNew.userViewedWhatsNew(requireContext())
                         Events.whatsNewTapped.record(Events.WhatsNewTappedExtra(source = "ABOUT"))
                     }
                     SUPPORT, PRIVACY_NOTICE, LICENSING_INFO, RIGHTS -> {} // no telemetry needed

@@ -12,10 +12,10 @@ import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import mozilla.components.browser.icons.IconRequest
 import mozilla.components.browser.state.selector.selectedTab
 import org.mozilla.fenix.R
 import org.mozilla.fenix.databinding.FragmentCreateShortcutBinding
-import org.mozilla.fenix.ext.loadIntoView
 import org.mozilla.fenix.ext.requireComponents
 
 class CreateShortcutFragment : DialogFragment() {
@@ -45,13 +45,18 @@ class CreateShortcutFragment : DialogFragment() {
         if (tab == null) {
             dismiss()
         } else {
-            requireComponents.core.icons.loadIntoView(binding.faviconImage, tab.content.url)
+            requireComponents.core.icons.loadIntoView(
+                binding.faviconImage,
+                IconRequest(url = tab.content.url, isPrivate = tab.content.private),
+            )
 
             binding.cancelButton.setOnClickListener { dismiss() }
             binding.addButton.setOnClickListener {
-                val text = binding.shortcutText.text.toString().trim()
+                val safeBinding = _binding ?: return@setOnClickListener
+                val text = safeBinding.shortcutText.text.toString().trim()
+                val webAppUseCases = requireComponents.useCases.webAppUseCases
                 requireActivity().lifecycleScope.launch {
-                    requireComponents.useCases.webAppUseCases.addToHomescreen(text)
+                    webAppUseCases.addToHomescreen(text)
                 }
                 dismiss()
             }
@@ -71,9 +76,10 @@ class CreateShortcutFragment : DialogFragment() {
     }
 
     private fun updateAddButtonEnabledState() {
-        val text = binding.shortcutText.text
-        binding.addButton.isEnabled = text.isNotBlank()
-        binding.addButton.alpha = if (text.isNotBlank()) ENABLED_ALPHA else DISABLED_ALPHA
+        val safeBinding = _binding ?: return
+        val text = safeBinding.shortcutText.text
+        safeBinding.addButton.isEnabled = text.isNotBlank()
+        safeBinding.addButton.alpha = if (text.isNotBlank()) ENABLED_ALPHA else DISABLED_ALPHA
     }
 
     companion object {

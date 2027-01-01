@@ -40,7 +40,7 @@ class ToolbarBehaviorController(
             flow.mapNotNull { state ->
                 state.findCustomTabOrSelectedTab(customTabId)
             }.distinctUntilChangedBy {
-                arrayOf(it.content.loading, it.content.showToolbarAsExpanded)
+                it.content.loading to it.content.showToolbarAsExpanded
             }.collect { state ->
                 if (state.content.showToolbarAsExpanded) {
                     expandToolbar()

@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.storeProvider
 import org.mozilla.fenix.R
@@ -36,7 +37,7 @@ class CreditCardsManagementFragment : SecureFragment(), SystemInsetsPaddedFragme
 
     private lateinit var store: AutofillFragmentStore
     private lateinit var interactor: CreditCardsManagementInteractor
-    private lateinit var creditCardsView: CreditCardsManagementView
+    private var creditCardsView: CreditCardsManagementView? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -70,8 +71,13 @@ class CreditCardsManagementFragment : SecureFragment(), SystemInsetsPaddedFragme
                 return@consumeFrom
             }
 
-            creditCardsView.update(state)
+            creditCardsView?.update(state)
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        creditCardsView = null
     }
 
     override fun onResume() {
@@ -98,10 +104,11 @@ class CreditCardsManagementFragment : SecureFragment(), SystemInsetsPaddedFragme
      * [AutofillFragmentStore] with the list of credit cards.
      */
     private fun loadCreditCards() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val creditCards = requireContext().components.core.autofillStorage.getAllCreditCards()
+        val autofillStorage = context?.components?.core?.autofillStorage ?: return
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val creditCards = autofillStorage.getAllCreditCards()
 
-            lifecycleScope.launch(Dispatchers.Main) {
+            withContext(Dispatchers.Main) {
                 store.dispatch(AutofillAction.UpdateCreditCards(creditCards))
             }
         }

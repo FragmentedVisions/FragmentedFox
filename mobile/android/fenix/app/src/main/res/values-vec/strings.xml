@@ -114,7 +114,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Reserca</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Vota su Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -145,7 +144,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">Ƚengua</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Rancura dati</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Debug remoto tramite USB</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -302,7 +301,7 @@
   -->
   <string name="tab_crash_title_2">No xe posibiƚe cargare ƚa pàgina in %1$s.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Manda ƚa segnaƚasion de aresto anomaƚo a Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Sara su scheda</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -656,11 +655,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">Còpia</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">Incoƚa e và</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">Incoƚa</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL copià ne i scarabòci</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -744,8 +738,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">Verificà da: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Rimovi</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

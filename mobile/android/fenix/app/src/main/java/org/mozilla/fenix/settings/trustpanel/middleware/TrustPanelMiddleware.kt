@@ -70,7 +70,7 @@ class TrustPanelMiddleware(
             is TrustPanelAction.RequestClearSiteDataDialog -> requestClearSiteDataDialog(currentState, store)
             TrustPanelAction.ToggleTrackingProtection -> toggleTrackingProtection(currentState)
             is TrustPanelAction.UpdateTrackersBlocked,
-            -> updateTrackersBlocked(currentState, action.trackerLogs, store)
+            -> updateTrackersBlocked(action.trackerLogs, store)
             is TrustPanelAction.TogglePermission,
             -> togglePermission(currentState, action.permission, store)
             is TrustPanelAction.UpdateAutoplayValue,
@@ -106,13 +106,17 @@ class TrustPanelMiddleware(
     }
 
     private fun updateTrackersBlocked(
-        currentState: TrustPanelState,
         newTrackersBlocked: List<TrackerLog>,
         store: Store<TrustPanelState, TrustPanelAction>,
     ) = scope.launch {
-        currentState.bucketedTrackers.updateIfNeeded(newTrackersBlocked)
+        val updatedBuckets = TrackerBuckets().apply {
+            updateIfNeeded(newTrackersBlocked)
+        }
         store.dispatch(
-            TrustPanelAction.UpdateNumberOfTrackersBlocked(currentState.bucketedTrackers.numberOfTrackersBlocked()),
+            TrustPanelAction.UpdateNumberOfTrackersBlocked(
+                newNumberOfTrackersBlocked = updatedBuckets.numberOfTrackersBlocked(),
+                bucketedTrackers = updatedBuckets,
+            ),
         )
     }
 
@@ -122,6 +126,7 @@ class TrustPanelMiddleware(
     ) = scope.launch {
         val host = currentState.sessionState?.content?.url?.toUri()?.host.orEmpty()
         val domain = publicSuffixList.getPublicSuffixPlusOne(host).await()
+            ?: host.takeIf { it.isNotBlank() }
 
         domain?.let { baseDomain ->
             store.dispatch(TrustPanelAction.UpdateBaseDomain(baseDomain))

@@ -331,21 +331,26 @@ fun String.sanitizeURL(): String {
 fun String.sanitizeFileName(): String {
     val file = File(this.substringAfterLast(File.separatorChar))
     // Remove unwanted subsequent dots in the file name.
-    return if (file.extension.trim().isNotEmpty() && file.nameWithoutExtension.isNotEmpty()) {
+    val sanitized = if (file.extension.trim().isNotEmpty() && file.nameWithoutExtension.isNotEmpty()) {
         file.name.replace("\\.\\.+".toRegex(), ".")
     } else {
         file.name.replace(".", "")
     }.replaceContinuousSpaces()
         .replaceEscapedCharacters()
         .trim()
+    return if (sanitized.isBlank() || sanitized == "." || sanitized == "..") {
+        "downloadfile"
+    } else {
+        sanitized
+    }
 }
 
 /**
- * Replaces <, >, *, ", :, ?, \, |, and control characters from ASCII 0 to ASCII 19 with '_' so
+ * Replaces <, >, *, ", :, ?, \, |, bidi overrides, and ASCII control characters with '_' so
  * the file name is valid and is correctly displayed.
  */
 private fun String.replaceEscapedCharacters(): String {
-    val escapedCharactersRegex = "[\\x00-\\x13*\"?<>:|\\\\]".toRegex()
+    val escapedCharactersRegex = "[\\x00-\\x1F\\x7F\\u202A-\\u202E\\u2066-\\u2069*\"?<>:|\\\\]".toRegex()
     return replace(escapedCharactersRegex, UNDERSCORE)
 }
 
@@ -483,8 +488,12 @@ fun String.trimmed(): String {
  */
 fun String.base64ToBitmap(): Bitmap? =
     extractBase6RawString()?.let { rawString ->
-        val raw = Base64.decode(rawString, Base64.DEFAULT)
-        BitmapFactory.decodeByteArray(raw, 0, raw.size)
+        val raw = try {
+            Base64.decode(rawString, Base64.DEFAULT)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        raw?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
     }
 
 @VisibleForTesting

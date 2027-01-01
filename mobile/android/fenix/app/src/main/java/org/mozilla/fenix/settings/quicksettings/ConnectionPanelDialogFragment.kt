@@ -70,6 +70,7 @@ class ConnectionPanelDialogFragment : FenixDialogFragment() {
                 args.isLocalPdf,
                 args.isSecured,
                 args.certificateName,
+                isPrivate = getCurrentTab()?.content?.private == true,
             ),
         )
     }

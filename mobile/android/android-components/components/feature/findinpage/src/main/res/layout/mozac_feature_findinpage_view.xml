@@ -36,6 +36,7 @@
             app:layout_constraintEnd_toStartOf="@id/find_in_page_result_text"
             app:layout_constraintStart_toStartOf="parent"
             android:importantForAutofill="no"
+            android:saveEnabled="false"
             tools:ignore="UnusedAttribute"/>
 
     <TextView

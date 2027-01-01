@@ -16,18 +16,11 @@
     <string name="pref_key_accessibility_font_scale" translatable="false">pref_key_accessibility_font_scale</string>
     <string name="pref_key_accessibility_force_enable_zoom" translatable="false">pref_key_accessibility_force_enable_zoom</string>
     <string name="pref_key_advanced" translatable="false">pref_key_advanced</string>
-    <string name="pref_key_firefox_labs" translatable="false">pref_key_firefox_labs</string>
     <string name="pref_key_language" translatable="false">pref_key_language</string>
     <string name="pref_key_translation" translatable="false">pref_key_translation</string>
     <string name="pref_key_ai_controls" translatable="false">pref_key_ai_controls</string>
-    <string name="pref_key_import_bookmarks" translatable="false">pref_key_import_bookmarks</string>
     <string name="pref_key_enable_ai_controls" translatable="false">pref_key_enable_ai_controls</string>
     <string name="pref_key_enable_import_bookmarks" translatable="false">pref_key_enable_import_bookmarks</string>
-    <string name="pref_key_enable_ip_protection" translatable="false">pref_key_enable_ip_protection</string>
-    <string name="pref_key_has_used_ip_protection" translatable="false">pref_key_has_used_vpn</string>
-    <string name="pref_key_has_shown_ip_protection_prompt" translatable="false">pref_key_has_shown_ip_protection_prompt</string>
-    <string name="pref_key_ip_protection_settings" translatable="false">pref_key_ip_protection_settings</string>
-    <string name="pref_key_data_choices" translatable="false">pref_key_data_choices</string>
     <string name="pref_key_delete_browsing_data" translatable="false">pref_key_delete_browsing_data</string>
     <string name="pref_key_delete_browsing_data_on_quit_preference" translatable="false">pref_key_delete_browsing_data_on_quit_preference</string>
     <string name="pref_key_notifications" translatable="false">pref_key_notifications</string>
@@ -51,7 +44,6 @@
     <string name="pref_key_override_amo_user" translatable="false">pref_key_override_amo_user</string>
     <string name="pref_key_override_amo_collection" translatable="false">pref_key_override_amo_collection</string>
     <string name="pref_key_enable_gecko_logs" translatable="false">pref_key_enable_gecko_logs</string>
-    <string name="pref_key_rate" translatable="false">pref_key_rate</string>
     <string name="pref_key_about" translatable="false">pref_key_about</string>
     <string name="pref_key_account" translatable="false">pref_key_account</string>
     <string name="pref_key_sign_in" translatable="false">pref_key_sign_in</string>
@@ -60,7 +52,6 @@
     <string name="pref_key_override_fxa_server" translatable="false">pref_key_override_fxa_server</string>
     <string name="pref_key_use_react_fxa" translatable="false">pref_key_use_react_fxa</string>
     <string name="pref_key_override_sync_tokenserver" translatable="false">pref_key_override_sync_tokenserver</string>
-    <string name="pref_key_override_push_server" translatable="false">pref_key_override_push_server</string>
     <string name="pref_key_sync_debug_quit" translatable="false">pref_key_sync_debug_quit</string>
     <string name="pref_key_sync_debug_network_error" translatable="false">pref_key_sync_debug_network_error</string>
     <string name="pref_key_sync_debug_temporary_auth_error" translatable="false">pref_key_sync_debug_temporary_auth_error</string>
@@ -75,64 +66,36 @@
     <string name="pref_key_private_browsing" translatable="false">pref_key_private_browsing</string>
     <string name="pref_key_leakcanary" translatable="false">pref_key_leakcanary</string>
     <string name="pref_key_remote_debugging" translatable="false">pref_key_remote_debugging</string>
-    <string name="pref_key_remote_improvements" translatable="false">pref_key_remote_improvements</string>
-    <string name="pref_key_crash_reporting_choice" translatable="false">pref_key_crash_reporting_choice</string>
     <string name="pref_key_experimentation_v2" translatable="false">pref_key_experimentation_v2</string>
-    <string name="pref_key_rollouts" translatable="false">pref_key_rollouts</string>
-    <string name="pref_key_rollouts_learn_more" translatable="false">pref_key_rollouts_learn_more</string>
-    <string name="pref_key_user_disabled_experimentation" translatable="false">pref_key_user_disabled_experimentation</string>
     <string name="pref_key_private_mode_opened" translatable="false">pref_key_private_mode_opened</string>
     <string name="pref_key_open_in_app_opened" translatable="false">pref_key_open_in_app_opened</string>
     <string name="pref_key_install_pwa_opened" translatable="false">pref_key_install_pwa_opened</string>
     <string name="pref_key_install_pwa_visits" translatable="false">pref_key_install_pwa_visits</string>
     <string name="pref_key_times_app_opened" translatable="false">pref_key_times_app_opened</string>
-    <string name="pref_key_custom_review_prompt_enabled" translatable="false">pref_key_custom_review_prompt_enabled</string>
-    <string name="pref_key_custom_review_prompt_ui_enabled" translatable="false">pref_key_custom_review_prompt_ui_enabled</string>
     <string name="pref_key_last_browse_activity_time" translatable="false">pref_key_last_browse_activity_time</string>
     <string name="pref_key_last_home_activity_time" translatable="false">pref_key_last_home_activity_time</string>
     <string name="pref_key_last_cfr_shown_time" translatable="false">pref_key_last_cfr_shown_time</string>
     <string name="pref_key_is_first_run" translatable="false">pref_key_is_first_run</string>
     <string name="pref_key_is_first_splash_screen_shown" translatable="false">pref_key_is_first_splash_screen_shown</string>
-    <string name="pref_key_nimbus_last_fetch" translatable="false">pref_key_nimbus_last_fetch</string>
     <string name="pref_key_home_blocklist">pref_key_home_blocklist</string>
     <string name="pref_key_hidden_engines_restored" translatable="false">pref_key_hidden_engines_restored</string>
-    <string name="pref_key_enable_fxsuggest" translatable="false">pref_key_fxsuggest_enabled</string>
     <string name="pref_key_enable_debug_drawer" translatable="false">pref_key_enable_debug_drawer</string>
     <string name="pref_key_show_first_time_translation" translatable="false">pref_key_show_first_time_translation</string>
     <string name="pref_key_translations_offer" translatable="false">pref_key_translations_offer</string>
     <string name="pref_key_terms_accepted" translatable="false">pref_key_terms_accepted</string>
     <string name="pref_key_terms_accepted_date" translatable="false">pref_key_terms_accepted_date</string>
     <string name="pref_key_terms_accepted_version" translatable="false">pref_key_terms_accepted_version</string>
-    <string name="pref_key_terms_prompt_enabled" translatable="false">pref_key_terms_prompt_enabled</string>
-    <string name="pref_key_terms_prompt_drag_handle_enabled" translatable="false">pref_key_terms_prompt_drag_handle_enabled</string>
-    <string name="pref_key_terms_prompt_displayed_count" translatable="false">pref_key_terms_prompt_displayed_count</string>
-    <string name="pref_key_terms_prompt_content_option" translatable="false">pref_key_terms_prompt_content_option</string>
-    <string name="pref_key_terms_last_prompt_time" translatable="false">pref_key_terms_last_prompt_time</string>
-    <string name="pref_key_terms_postponed" translatable="false">pref_key_terms_postponed</string>
-    <string name="pref_key_terms_latest_date" translatable="false">pref_key_terms_latest_date</string>
-    <string name="pref_key_debug_terms_trigger_time" translatable="false">pref_key_debug_terms_trigger_time</string>
-    <string name="pref_key_should_show_marketing_onboarding" translatable="false">pref_key_should_show_marketing_onboarding</string>
-    <string name="pref_key_crash_pull_never_show_again" translatable="false">pref_key_crash_pull_never_show_again</string>
-    <string name="pref_key_crash_pull_dont_show_before" translatable="false">pref_key_crash_pull_dont_show_before</string>
-    <string name="pref_key_privacy_notice_banner_last_displayed_time" translatable="false">pref_key_privacy_notice_banner_last_displayed_time</string>
+    <string name="pref_key_default_extensions_prompt_seen" translatable="false">pref_key_default_extensions_prompt_seen</string>
     <string name="pref_cfr_popups_enabled" translatable="false">pref_cfr_popups_enabled</string>
     <string name="pref_in_app_messages_enabled" translatable="false">pref_in_app_messages_enabled</string>
     <string name="pref_key_onboarding_completed_timestamp" translatable="false">pref_key_onboarding_completed_timestamp</string>
     <string name="pref_key_enable_import_passwords" translatable="false">pref_key_enable_import_passwords</string>
 
     <!-- Continuous onboarding -->
-    <string name="pref_key_continuous_onboarding_enabled" translatable="false">pref_key_continuous_onboarding_enabled</string>
-    <string name="pref_key_continuous_onboarding_day_two_completed_timestamp" translatable="false">pref_key_continuous_onboarding_day_two_completed_timestamp</string>
-    <string name="pref_key_continuous_onboarding_day_three_completed_timestamp" translatable="false">pref_key_continuous_onboarding_day_three_completed_timestamp</string>
-    <string name="pref_key_continuous_onboarding_day_seven_completed_timestamp" translatable="false">pref_key_continuous_onboarding_day_seven_completed_timestamp</string>
 
     <!-- Data Choices -->
     <string name="pref_key_telemetry" translatable="false">pref_key_telemetry</string>
-    <string name="pref_key_marketing_telemetry" translatable="false">pref_key_marketing_telemetry</string>
-    <string name="pref_key_marketing_telemetry_selection_made" translatable="false">pref_key_marketing_telemetry_selection_made</string>
-    <string name="pref_key_learn_about_marketing_telemetry" translatable="false">pref_key_learn_about_marketing_telemetry</string>
     <string name="pref_key_daily_usage_ping" translatable="false">pref_key_daily_usage_ping</string>
-    <string name="pref_key_crash_reporter" translatable="false">pref_key_crash_reporter</string>
 
     <!-- Account Settings -->
     <string name="pref_key_account_category" translatable="false">pref_key_account_category</string>
@@ -145,7 +108,6 @@
     <string name="pref_key_sync_tabs" translatable="false">pref_key_sync_tabs</string>
     <string name="pref_key_sign_out" translatable="false">pref_key_sign_out</string>
     <string name="pref_key_sync_sign_in" translatable="false">pref_key_sync_sign_in</string>
-    <string name="pref_key_push_project_id" translatable="false">project_id</string>
     <string name="pref_key_search_widget_installed_2" translatable="false">pref_key_search_widget_installed_2</string>
     <!-- Key for credit cards sync preference in the account settings fragment -->
     <string name="pref_key_sync_credit_cards" translatable="false">pref_key_sync_credit_cards</string>
@@ -168,9 +130,6 @@
     <string name="pref_key_show_recent_search_suggestions" translatable="false">pref_key_show_recent_search_suggestions</string>
     <string name="pref_key_show_voice_search" translatable="false">pref_key_show_voice_search</string>
     <string name="pref_key_enable_autocomplete_urls" translatable="false">pref_key_enable_domain_autocomplete</string>
-    <string name="pref_key_show_sponsored_suggestions" translatable="false">pref_key_show_sponsored_suggestions</string>
-    <string name="pref_key_show_nonsponsored_suggestions" translatable="false">pref_key_show_nonsponsored_suggestions</string>
-    <string name="pref_key_learn_about_fx_suggest" translatable="false">pref_key_learn_about_fx_suggest</string>
     <string name="pref_key_use_remote_search_configuration" translatable="false">pref_key_use_remote_search_configuration</string>
 
     <!-- Site Permissions Settings -->
@@ -317,12 +276,17 @@
     <!-- Key for the enabling compose autofill preference in settings -->
     <string name="pref_key_enable_compose_autofill_settings" translatable="false">pref_key_enable_compose_autofill_settings</string>
 
+    <!-- Settings Category Keys -->
+    <string name="pref_key_browsing_category" translatable="false">pref_key_browsing_category</string>
+    <string name="pref_key_appearance_category" translatable="false">pref_key_appearance_category</string>
+    <string name="pref_key_passwords_autofill_category" translatable="false">pref_key_passwords_autofill_category</string>
+    <string name="pref_key_extensions_app_category" translatable="false">pref_key_extensions_app_category</string>
+    <string name="pref_key_about_category" translatable="false">pref_key_about_category</string>
+
     <!-- Privacy Settings -->
     <string name="pref_key_privacy_security_category" translatable="false">pref_key_privacy_security_category</string>
     <string name="pref_key_open_links_in_a_private_tab" translatable="false">pref_key_open_links_in_a_private_tab</string>
     <string name="pref_key_open_links_in_external_app_old" translatable="false">pref_key_open_links_in_external_app</string>
-    <string name="pref_key_link_sharing" translatable="false">pref_key_link_sharing</string>
-    <string name="pref_key_link_sharing_settings_snackbar" translatable="false">pref_key_link_sharing_settings_snackbar</string>
     <string name="pref_key_open_links_in_apps" translatable="false">pref_key_open_links_in_apps</string>
     <string name="pref_key_open_links_in_apps_always" translatable="false">pref_key_open_links_in_apps_always</string>
     <string name="pref_key_open_links_in_apps_ask" translatable="false">pref_key_open_links_in_apps_ask</string>
@@ -336,41 +300,10 @@
     <string name="pref_key_privacy_enable_global_privacy_control" translatable="false">pref_key_privacy_enable_global_privacy_control</string>
     <string name="pref_key_pbm_lock_category_divider" translatable="false">pref_key_pbm_lock_category_divider</string>
 
-    <string name="pref_key_adjust_campaign" translatable="false">pref_key_adjust_campaign</string>
-    <string name="pref_key_adjust_network" translatable="false">pref_key_adjust_network</string>
-    <string name="pref_key_adjust_adgroup" translatable="false">pref_key_adjust_adgroup</string>
-    <string name="pref_key_adjust_creative" translatable="false">pref_key_adjust_creative</string>
 
-    <string name="pref_key_nimbus_experiments_fetched" translatable="false">pref_key_nimbus_experiments_fetched</string>
-    <string name="pref_key_utm_params_known" translatable="false">pref_key_utm_params_known</string>
-    <string name="pref_key_utm_source" translatable="false">pref_key_utm_source</string>
-    <string name="pref_key_utm_medium" translatable="false">pref_key_utm_medium</string>
-    <string name="pref_key_utm_campaign" translatable="false">pref_key_utm_campaign</string>
-    <string name="pref_key_utm_term" translatable="false">pref_key_utm_term</string>
-    <string name="pref_key_utm_content" translatable="false">pref_key_utm_content</string>
-    <string name="pref_key_is_user_meta_attributed" translatable="false">pref_key_is_user_meta_attributed</string>
-    <string name="pref_key_is_user_tiktok_attributed" translatable="false">pref_key_is_user_tiktok_attributed</string>
-    <string name="pref_key_is_user_reddit_attributed" translatable="false">pref_key_is_user_reddit_attributed</string>
-    <string name="pref_key_is_user_x_twitter_attributed" translatable="false">pref_key_is_user_x_twitter_attributed</string>
 
     <!-- Return to AMO - addon to install at the first app launch -->
-    <string name="pref_key_rtamo_addon_download_url" translatable="false">pref_key_rtamo_addon_download_url</string>
-    <string name="pref_key_rtamo_addon_image_url" translatable="false">pref_key_rtamo_addon_image_url</string>
-    <string name="pref_key_rtamo_addon_name" translatable="false">pref_key_rtamo_addon_name</string>
 
-    <string name="pref_key_contile_context_id" translatable="false">pref_key_contile_context_id</string>
-
-    <!-- Wallpaper Settings -->
-    <string name="pref_key_wallpapers" translatable="false">pref_key_wallpapers</string>
-    <string name="pref_key_current_wallpaper" translatable="false">pref_key_current_wallpaper</string>
-    <string name="pref_key_current_wallpaper_text_color" translatable="false">pref_key_current_wallpaper_text_color</string>
-    <string name="pref_key_current_wallpaper_card_color_light" translatable="false">pref_key_current_wallpaper_card_color_light</string>
-    <string name="pref_key_current_wallpaper_card_color_dark" translatable="false">pref_key_current_wallpaper_card_color_dark</string>
-    <string name="pref_key_wallpapers_onboarding" translatable="false">pref_key_wallpapers_onboarding</string>
-    <string name="pref_key_should_migrate_wallpaper" translatable="false">pref_key_should_migrate_wallpaper</string>
-    <string name="pref_key_should_migrate_wallpaper_card_colors" translatable="false">pref_key_should_migrate_wallpaper_card_colors</string>
-
-    <string name="pref_key_encryption_key_generated" translatable="false">pref_key_encryption_key_generated</string>
 
     <!-- Top Sites -->
     <string name="default_top_sites_added" translatable="false">pref_key_pocket_top_site_added</string>
@@ -379,12 +312,8 @@
     <string name="pref_key_top_sites_max_limit" translatable="false">pref_key_top_sites_max_limit</string>
     <!-- Whether or not the top sites section is shown on the home screen -->
     <string name="pref_key_show_top_sites" translatable="false">pref_key_show_top_sites</string>
-    <!-- Whether or not the sponsored shortcuts are shown along with the top recent sites shortcuts -->
-    <string name="pref_key_enable_contile" translatable="false">pref_key_enable_contile</string>
     <!-- Query containing the search parameters to be hidden from the top frecent sites  -->
     <string name="pref_key_frecency_filter_query" translatable="false">pref_key_frecency_filter_query</string>
-    <!-- Whether or not the sponsored tiles should be shown to user. -->
-    <string name="pref_key_suppress_sponsored_tiles" translatable="false">pref_key_suppress_sponsored_tiles</string>
 
     <!-- A value  of `true` means the PWA dialog has been showed or user already has PWAs installed -->
     <string name="pref_key_user_knows_about_pwa" translatable="false">pref_key_user_knows_about_pwa</string>
@@ -403,7 +332,6 @@
     <!-- A value  of `true` means the Inactive tabs auto close dialog has been dismissed by the user -->
     <string name="pref_key_has_inactive_tabs_auto_close_dialog_dismissed" translatable="false">pref_key_has_inactive_tabs_auto_close_dialog_dismissed</string>
     <!-- A value  of `true` means the cookie banners handling action popup has not been shown yet -->
-    <string name="pref_key_should_show_cookie_banners_action_popup" translatable="false">pref_key_should_show_cookie_banners_action_popup</string>
 
     <string name="pref_key_debug_settings" translatable="false">pref_key_debug_settings</string>
 
@@ -428,11 +356,8 @@
 
     <string name="pref_key_login_exceptions" translatable="false">pref_key_login_exceptions</string>
 
-    <string name="pref_key_num_font_list_sent"  translatable="false">pref_key_num_font_list_sent</string>
 
     <!-- Adjust Activated User values-->
-    <string name="pref_key_growth_user_activated_sent" translatable="false">pref_key_growth_user_activated_sent</string>
-    <string name="pref_key_growth_early_search" translatable="false">pref_key_growth_early_search</string>
 
     <!-- Tabs Settings -->
     <!-- pref_key_tab_view_list_do_not_use is needed for UI implementation only and should be expected to be useful. -->
@@ -451,35 +376,23 @@
     <string name="pref_key_camera_permissions_needed" translatable="false">pref_key_camera_permissions_needed</string>
     <string name="pref_key_inactive_tabs_category" translatable="false">pref_key_inactive_tabs_category</string>
     <string name="pref_key_inactive_tabs" translatable="false">pref_key_inactive_tabs</string>
+    <string name="pref_key_limit_background_tabs" translatable="false">pref_key_limit_background_tabs</string>
+    <string name="pref_key_keep_media_tabs_active" translatable="false">pref_key_keep_media_tabs_active</string>
 
     <string name="pref_key_return_to_browser" translatable="false">pref_key_return_to_browser</string>
     <string name="pref_key_show_menu_banner" translatable="false">pref_key_show_menu_banner</string>
-
-    <!-- Pocket -->
-    <string name="pref_key_pocket_homescreen_recommendations" translatable="false">pref_key_pocket_homescreen_recommendations</string>
-    <string name="pref_key_pocket_sponsored_stories" translatable="false">pref_key_pocket_sponsored_stories</string>
 
     <!-- Secret Info Setting Keys -->
     <string name="pref_key_start_profiler" translatable="false">pref_key_start_profiler</string>
 
     <!-- Secret Settings -->
     <string name="pref_key_show_address_feature" translatable="false">pref_key_show_address_feature</string>
-    <string name="pref_key_nimbus_experiments" translatable="false">pref_key_nimbus_experiments</string>
-    <string name="pref_key_nimbus_use_preview" translatable="false">pref_key_nimbus_use_preview</string>
     <string name="pref_key_history_metadata_feature" translatable="false">pref_key_history_metadata_feature</string>
     <string name="pref_key_custom_glean_server_url" translatable="false">pref_key_custom_glean_server_url</string>
-    <string name="pref_key_enable_homepage_searchbar2" translatable="false">pref_key_enable_homepage_searchbar2</string>
     <string name="pref_key_should_show_custom_tab_extensions" translatable="false">pref_key_should_show_custom_tab_extensions</string>
     <string name="pref_key_enable_homepage_as_new_tab" translatable="false">pref_key_enable_homepage_as_new_tab</string>
-    <string name="pref_key_enable_homepage_sports_widget" translatable="false">pref_key_enable_homepage_sports_widget</string>
-    <string name="pref_key_show_homepage_sports_widget" translatable="false">pref_key_show_homepage_sports_widget</string>
-    <string name="pref_key_show_homepage_countdown_widget" translatable="false">pref_key_show_homepage_countdown_widget</string>
-    <string name="pref_key_enable_mozilla_ads_client" translatable="false">pref_key_enable_mozilla_ads_client</string>
-    <string name="pref_key_enable_firefox_labs" translatable="false">pref_key_enable_firefox_labs</string>
     <string name="pref_key_top_sites_pager" translatable="false">pref_key_top_sites_pager</string>
     <string name="pref_key_enable_add_shortcuts_improvement" translatable="false">pref_key_enable_add_shortcuts_improvement</string>
-    <string name="pref_key_enable_merino_client" translatable="false">pref_key_enable_merino_client</string>
-    <string name="pref_key_enable_merino_manifest" translatable="false">pref_key_enable_merino_manifest</string>
     <string name="pref_key_enable_unified_trust_panel" translatable="false">pref_key_enable_unified_trust_panel</string>
     <string name="pref_key_use_minimal_bottom_toolbar_while_entering_text" translatable="false">pref_key_use_minimal_bottom_toolbar_while_entering_text</string>"
     <string name="pref_key_enable_address_sync" translatable="false">pref_key_enable_address_sync</string>"
@@ -490,55 +403,21 @@
     <string name="pref_key_enable_app_zygote_process" translatable="false">pref_key_enable_app_zygote_process</string>
     <string name="pref_key_enable_persistent_onboarding" translatable="false">pref_key_enable_persistent_onboarding</string>
     <!-- Preference for the feature flag -->
-    <string name="pref_key_enable_shake_to_summarize" translatable="false">pref_key_enable_shake_to_summarize</string>
-    <string name="pref_key_page_summaries" translatable="false">pref_key_page_summaries</string>
 
-    <!-- Summarize feature: preference key to track if the user has turned off the shake gesture or not -->
-    <string name="pref_key_shake_gesture_enabled" translatable="false">pref_key_shake_gesture_enabled</string>
 
-    <!-- Summarize feature: preference key to track how many times we have shown the "Summarize page" menu item to the user.
-        We use it to know when to remove the highlight from the menu item.
-    -->
-    <string name="pref_key_summarize_highlight_menu_item_exposure_count" translatable="false">pref_key_summarize_highlight_menu_item_exposure_count</string>
 
-    <!-- Summarize feature: preference key to track the interactions with the "more" browser menu item.
-        We use it to know when to remove the highlight from the "more" item in the browser menu
-     -->
-    <string name="pref_key_summarize_highlight_more_item_interaction_count" translatable="false">pref_key_summarize_highlight_more_item_interaction_count</string>
 
-    <!-- Summarize feature: preference key to track the interactions with the toolbar.
-        We use it to know when to remove the highlight from the menu item in the toolbar
-     -->
-    <string name="pref_key_summarize_highlight_toolbar_interaction_count" translatable="false">pref_key_summarize_highlight_toolbar_interaction_count</string>
 
-    <!-- Summarize feature: preference key to track if the user has seen the shake to summarize toolbar CFR-->
-    <string name="pref_key_summarize_toolbar_cfr_shown" translatable="false">pref_key_summarize_toolbar_cfr_shown</string>
 
     <!-- Logins -->
     <string name="pref_key_logins_list_sort_order" translatable="false">pref_key_logins_list_sort_order</string>
 
     <!-- Growth Data -->
-    <string name="pref_key_growth_set_as_default" translatable="false">pref_key_growth_set_as_default</string>
-    <string name="pref_key_growth_first_week_series_sent" translatable="false">pref_key_growth_first_week_series_sent</string>
-    <string name="pref_key_growth_first_week_days_of_use" translatable="false">pref_key_growth_first_week_days_of_use</string>
-    <string name="pref_key_growth_ad_click_sent" translatable="false">pref_key_growth_ad_click_sent</string>
-    <string name="pref_key_growth_usage_time" translatable="false">pref_key_growth_usage_time</string>
-    <string name="pref_key_growth_usage_time_sent" translatable="false">pref_key_growth_usage_time_sent</string>
-    <string name="pref_key_growth_resume_last_sent" translatable="false">pref_key_growth_last_resumed</string>
-    <string name="pref_key_growth_uri_load_last_sent" translatable="false">pref_key_growth_uri_load_last_sent</string>
 
     <!-- Post Install Data -->
-    <string name="pref_key_first_week_post_install_last_three_days_activity_sent" translatable="false">pref_key_first_week_post_install_last_three_days_activity_sent</string>
-    <string name="pref_key_first_week_post_install_recurrent_activity_sent" translatable="false">pref_key_first_week_post_install_recurrent_activity_sent</string>
-    <string name="pref_key_first_week_post_install_everyday_activity_and_set_to_default_sent" translatable="false">pref_key_first_week_post_install_everyday_activity_and_set_to_default_sent</string>
-    <string name="pref_key_first_week_post_install_is_browser_set_to_default_during_first_four_days" translatable="false">pref_key_first_week_post_install_is_browser_set_to_default_during_first_four_days</string>
 
     <!--Translations -->
     <string name="pref_key_ignore_translations_data_saver_warning" translatable="false">pref_key_ignore_translations_data_saver_warning</string>
-
-    <!-- Microsurvey -->
-    <string name="pref_key_should_show_microsurvey_prompt" translatable="false">pref_key_should_show_microsurvey_prompt</string>
-    <string name="pref_key_microsurvey_feature_enabled" translatable="false">pref_key_microsurvey_feature_enabled</string>
 
     <!--ApplicationExitInfo-->
     <string name="pref_key_application_exit_info_last_handled_time" translatable="false">pref_key_application_exit_info_last_handled_time</string>
@@ -552,11 +431,6 @@
 
     <string name="pref_key_desktop_browsing" translatable="false">pref_key_desktop_browsing</string>
 
-    <!-- Crash reporting -->
-    <string name="pref_key_crash_reporting_cutoff_date" translatable="false">pref_key_crash_reporting_cutoff_date_2025_09_08</string>
-    <string name="pref_key_crash_reporting_deferred_until" translatable="false">pref_key_crash_reporting_deferred_until</string>
-    <string name="pref_key_use_new_crash_reporter" translatable="false">pref_key_use_new_crash_reporter</string>
-
     <!-- Bookmarks -->
     <string name="pref_last_folder_saved_in" translatable="false">pref_last_folder_saved_in</string>
     <string name="pref_key_bookmark_list_sort_order" translatable="false">pref_key_bookmark_list_sort_order</string>
@@ -566,15 +440,6 @@
 
     <!-- Glean usage profile id -->
     <string name="pref_key_glean_usage_profile_id" translatable="false">pref_key_glean_usage_profile_id</string>
-
-    <!-- Setup steps completed -->
-    <string name="pref_key_setup_checklist_complete" translatable="false">pref_key_setup_checklist_complete</string>
-    <string name="pref_key_setup_step_toolbar" translatable="false">pref_key_setup_step_toolbar</string>
-    <string name="pref_key_setup_step_theme" translatable="false">pref_key_setup_step_theme</string>
-    <string name="pref_key_setup_step_extensions" translatable="false">pref_key_setup_step_extensions</string>
-    <string name="pref_key_setup_step_install_search_widget" translatable="false">pref_key_setup_step_install_search_widget</string>
-
-    <string name="pref_key_distribution_id" translatable="false">pref_key_distribution_id</string>
 
     <!-- Downloads Settings-->
     <string name="pref_key_downloads_default_location" translatable="false">pref_key_downloads_default_location</string>
@@ -594,9 +459,6 @@
     <string name="pref_key_tab_manager_opening_animation" translatable="false">pref_key_tab_manager_opening_animation</string>
 
     <!-- Private Mode and Stories Entry Point -->
-    <string name="pref_key_private_mode_and_stories_entry_point" translatable="false">pref_key_private_mode_and_stories_entry_point</string>
-    <string name="pref_key_news_button_foreground_count" translatable="false">pref_key_news_button_foreground_count</string>
-    <string name="pref_key_news_button_animation_last_shown" translatable="false">pref_key_news_button_animation_last_shown</string>
 
     <!-- Tab Groups -->
     <string name="pref_key_tab_groups" translatable="false">pref_key_tab_groups_feature</string>
@@ -606,32 +468,7 @@
     <!-- Native Share Sheet -->
     <string name="pref_key_native_share_sheet" translatable="false">pref_key_native_share_sheet</string>
 
-    <!-- Longfox -->
-    <string name="pref_key_enable_longfox" translatable="false">pref_key_enable_longfox</string>
-    <string name="pref_key_app_launch_count" translatable="false">pref_key_app_launch_count</string>
-    <string name="pref_key_longfox_peek_animation_shown_count" translatable="false">pref_key_longfox_peek_animation_shown_count</string>
-
-    <!-- Sports Widget -->
-    <string name="pref_key_sports_selected_countries" translatable="false">pref_key_sports_selected_countries</string>
-    <string name="pref_key_sports_has_skipped_follow_team" translatable="false">pref_key_sports_has_skipped_follow_team</string>
-    <string name="pref_key_use_mock_world_cup_server" translatable="false">pref_key_use_mock_world_cup_server</string>
-    <string name="pref_key_mock_world_cup_server_session" translatable="false">pref_key_mock_world_cup_server_session</string>
-
-    <!-- Google Lens Integration -->
-    <string name="pref_key_google_lens_integration" translatable="false">pref_key_google_lens_integration</string>
-    <string name="pref_key_google_lens_integration_user_enabled" translatable="false">pref_key_google_lens_integration_user_enabled</string>
-
     <!-- Voice Search in Display Toolbar -->
     <string name="pref_key_show_voice_search_in_display_toolbar" translatable="false">pref_key_show_voice_search_in_display_toolbar</string>
-    <!--  Search Optimization Cards  -->
-    <string name="pref_key_search_optimization" translatable="false">pref_key_search_optimization</string>
-    <string name="pref_key_search_optimization_feature" translatable="false">pref_key_search_optimization_feature</string>
-    <string name="pref_key_search_optimization_cards" translatable="false">pref_key_search_optimization_cards</string>
-    <string name="pref_key_search_optimization_stocks" translatable="false">pref_key_search_optimization_stocks</string>
-    <string name="pref_key_search_optimization_flights" translatable="false">pref_key_search_optimization_flights</string>
-    <string name="pref_key_search_optimization_sports" translatable="false">pref_key_search_optimization_sports</string>
-
-    <!--  WebCompat Reporter Enhancements  -->
-    <string name="pref_key_webcompat_reporter_enhancements" translatable="false">pref_key_webcompat_reporter_enhancements</string>
 
 </resources>

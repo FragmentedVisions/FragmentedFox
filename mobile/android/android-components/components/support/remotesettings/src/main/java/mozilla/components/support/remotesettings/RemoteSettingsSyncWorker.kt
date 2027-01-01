@@ -8,6 +8,9 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mozilla.components.support.base.log.logger.Logger
 
 /**
@@ -24,7 +27,7 @@ class RemoteSettingsSyncWorker(
     val logger = Logger("RemoteSettingsSyncWorker")
 
     @SuppressWarnings("TooGenericExceptionCaught")
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
             val remoteSettingsService = GlobalRemoteSettingsDependencyProvider
                 .requireRemoteSettingsService().remoteSettingsService
@@ -33,9 +36,12 @@ class RemoteSettingsSyncWorker(
 
             onRemoteCollectionsUpdated(remoteSettingsService.sync())
 
-            return Result.success()
+            Result.success()
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
-            return Result.failure()
+            logger.error("Remote settings sync failed", exception)
+            Result.failure()
         }
     }
 

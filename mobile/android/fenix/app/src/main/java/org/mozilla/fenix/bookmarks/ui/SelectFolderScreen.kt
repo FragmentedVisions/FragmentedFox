@@ -190,7 +190,7 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
                 placeholder = {
-                    stringResource(R.string.select_bookmark_search_button_content_description)
+                    Text(text = stringResource(R.string.select_bookmark_search_button_content_description))
                 },
                 leadingIcon = {
                     Icon(

@@ -2,8 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 ---
-includes:
-  - messaging-evergreen-messages.fml.yaml
 import:
   - path: ../../android-components/components/service/nimbus/messaging.fml.yaml
     channel: release
@@ -81,7 +79,6 @@ import:
               OPEN_SETTINGS_PRIVACY: ://settings_privacy
               OPEN_SETTINGS_SEARCH_ENGINE: ://settings_search_engine
               OPEN_SETTINGS_TRACKING_PROTECTION: ://settings_tracking_protection
-              OPEN_SETTINGS_WALLPAPERS: ://settings_wallpapers
               OPEN_SETTINGS_APP_ICON: ://settings_app_icon
               OPEN_SETTINGS: ://settings
               OPEN_SHARE_SHEET: ://share_sheet

@@ -4,16 +4,16 @@
 
 package org.mozilla.fenix.addons
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import mozilla.components.feature.addons.ui.UnsupportedAddonsAdapter
 import mozilla.components.feature.addons.ui.UnsupportedAddonsAdapterDelegate
+import org.mozilla.fenix.BrowserDirection
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.databinding.FragmentNotYetSupportedAddonsBinding
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
@@ -50,8 +50,12 @@ class NotYetSupportedAddonFragment :
         }
 
         binding.learnMoreLabel.setOnClickListener {
-            val intent = Intent(Intent.ACTION_VIEW).setData(LEARN_MORE_URL.toUri())
-            startActivity(intent)
+            @Suppress("DEPRECATION")
+            (activity as? HomeActivity)?.openToBrowserAndLoad(
+                searchTermOrURL = LEARN_MORE_URL,
+                newTab = true,
+                from = BrowserDirection.FromAddonsManagementFragment,
+            )
         }
     }
 
@@ -60,19 +64,24 @@ class NotYetSupportedAddonFragment :
         showToolbar(getString(addonsR.string.mozac_feature_addons_unavailable_section))
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        unsupportedAddonsAdapter = null
+    }
+
     override fun onUninstallError(addonId: String, throwable: Throwable) {
         this@NotYetSupportedAddonFragment.view?.let { view ->
             showSnackBar(view, getString(addonsR.string.mozac_feature_addons_failed_to_remove, ""))
-        }
-
-        if (unsupportedAddonsAdapter?.itemCount == 0) {
-            findNavController().popBackStack()
         }
     }
 
     override fun onUninstallSuccess() {
         this@NotYetSupportedAddonFragment.view?.let { view ->
             showSnackBar(view, getString(addonsR.string.mozac_feature_addons_successfully_removed, ""))
+        }
+
+        if (unsupportedAddonsAdapter?.itemCount == 0) {
+            findNavController().popBackStack()
         }
     }
 }

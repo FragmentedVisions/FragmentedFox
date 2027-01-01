@@ -16,7 +16,6 @@ android {
 dependencies {
     implementation project(':components:concept-fetch')
 
-    implementation libs.kotlinx.coroutines
     implementation libs.okhttp
     implementation libs.okhttp.urlconnection
 

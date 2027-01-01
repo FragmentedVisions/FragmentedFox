@@ -7,15 +7,12 @@ package org.mozilla.fenix.components
 import android.content.Context
 import android.content.res.Configuration
 import androidx.core.content.ContextCompat
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import mozilla.components.browser.domains.autocomplete.BaseDomainAutocompleteProvider
-import mozilla.components.browser.domains.autocomplete.ShippedDomainsProvider
 import mozilla.components.browser.engine.gecko.GeckoEngine
 import mozilla.components.browser.engine.gecko.cookiebanners.GeckoCookieBannersStorage
 import mozilla.components.browser.engine.gecko.cookiebanners.ReportSiteDomainsRepository
@@ -47,7 +44,6 @@ import mozilla.components.feature.downloads.DefaultFileSizeFormatter
 import mozilla.components.feature.downloads.DownloadEstimator
 import mozilla.components.feature.downloads.DownloadMiddleware
 import mozilla.components.feature.downloads.FileSizeFormatter
-import mozilla.components.feature.fxsuggest.facts.FxSuggestFactsMiddleware
 import mozilla.components.feature.logins.exceptions.LoginExceptionStorage
 import mozilla.components.feature.media.MediaSessionFeature
 import mozilla.components.feature.media.middleware.LastMediaAccessMiddleware
@@ -55,8 +51,6 @@ import mozilla.components.feature.media.middleware.RecordingDevicesMiddleware
 import mozilla.components.feature.prompts.PromptMiddleware
 import mozilla.components.feature.prompts.file.FileUploadsDirCleaner
 import mozilla.components.feature.prompts.file.FileUploadsDirCleanerMiddleware
-import mozilla.components.feature.protection.dashboard.ProtectionsDashboardMiddleware
-import mozilla.components.feature.protection.dashboard.ProtectionsStorage
 import mozilla.components.feature.pwa.ManifestStorage
 import mozilla.components.feature.pwa.WebAppShortcutManager
 import mozilla.components.feature.readerview.ReaderViewMiddleware
@@ -65,19 +59,14 @@ import mozilla.components.feature.recentlyclosed.RecentlyClosedTabsStorage
 import mozilla.components.feature.search.SearchApplicationName
 import mozilla.components.feature.search.SearchDeviceType
 import mozilla.components.feature.search.SearchUpdateChannel
-import mozilla.components.feature.search.middleware.AdsTelemetryMiddleware
 import mozilla.components.feature.search.middleware.SearchExtraParams
 import mozilla.components.feature.search.middleware.SearchMiddleware
 import mozilla.components.feature.search.region.RegionMiddleware
 import mozilla.components.feature.search.storage.SearchEngineSelectorConfig
-import mozilla.components.feature.search.telemetry.SerpTelemetryRepository
-import mozilla.components.feature.search.telemetry.ads.AdsTelemetry
-import mozilla.components.feature.search.telemetry.incontent.InContentTelemetry
 import mozilla.components.feature.session.HistoryDelegate
 import mozilla.components.feature.session.middleware.LastAccessMiddleware
 import mozilla.components.feature.session.middleware.undo.UndoMiddleware
 import mozilla.components.feature.sitepermissions.OnDiskSitePermissionsStorage
-import mozilla.components.feature.summarize.settings.SummarizationSettings
 import mozilla.components.feature.top.sites.DefaultTopSitesStorage
 import mozilla.components.feature.top.sites.PinnedSiteStorage
 import mozilla.components.feature.webcompat.WebCompatFeature
@@ -87,33 +76,14 @@ import mozilla.components.service.digitalassetlinks.RelationChecker
 import mozilla.components.service.digitalassetlinks.local.StatementApi
 import mozilla.components.service.digitalassetlinks.local.StatementRelationChecker
 import mozilla.components.service.location.LocationService
-import mozilla.components.service.location.MozillaLocationService
-import mozilla.components.service.mars.MacTopSitesProvider
-import mozilla.components.service.mars.MacTopSitesRequestConfig
-import mozilla.components.service.mars.MarsTopSitesProvider
-import mozilla.components.service.mars.MarsTopSitesRequestConfig
-import mozilla.components.service.mars.NEW_TAB_TILE_1_PLACEMENT_KEY
-import mozilla.components.service.mars.NEW_TAB_TILE_2_PLACEMENT_KEY
-import mozilla.components.service.mars.Placement
-import mozilla.components.service.mars.contile.ContileTopSitesUpdater
-import mozilla.components.service.merino.manifest.MerinoManifestProvider
-import mozilla.components.service.pocket.ContentRecommendationsRequestConfig
-import mozilla.components.service.pocket.PocketStoriesConfig
-import mozilla.components.service.pocket.PocketStoriesService
-import mozilla.components.service.pocket.mars.api.MarsSpocsRequestConfig
-import mozilla.components.service.pocket.mars.api.NEW_TAB_SPOCS_PLACEMENT_KEY
 import mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStorage
 import mozilla.components.service.sync.logins.SyncableLoginsStorage
-import mozilla.components.support.base.worker.Frequency
 import mozilla.components.support.ktx.android.content.appVersionName
-import mozilla.components.support.ktx.android.content.res.readJSONObject
-import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.utils.DateTimeProvider
 import mozilla.components.support.utils.DefaultDateTimeProvider
 import mozilla.components.support.utils.DefaultDownloadFileUtils
 import mozilla.components.support.utils.RunWhenReadyQueue
 import org.mozilla.fenix.AppRequestInterceptor
-import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.IntentReceiverActivity
 import org.mozilla.fenix.R
@@ -129,30 +99,20 @@ import org.mozilla.fenix.gecko.GeckoProvider
 import org.mozilla.fenix.historymetadata.DefaultHistoryMetadataService
 import org.mozilla.fenix.historymetadata.HistoryMetadataMiddleware
 import org.mozilla.fenix.historymetadata.HistoryMetadataService
-import org.mozilla.fenix.longfox.LongFoxFeature
+import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
+import org.mozilla.fenix.home.dashboard.HomeWidgetFetcher
 import org.mozilla.fenix.media.MediaSessionService
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.perf.StrictModeManager
 import org.mozilla.fenix.perf.lazyMonitored
-import org.mozilla.fenix.settings.advanced.getSelectedLocale
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
-import org.mozilla.fenix.share.DefaultSentFromFirefoxManager
-import org.mozilla.fenix.share.DefaultSentFromStorage
 import org.mozilla.fenix.share.SaveToPDFMiddleware
-import org.mozilla.fenix.summarization.FenixSummarizationSettingsBinding
-import org.mozilla.fenix.summarization.eligibility.DefaultSummarizationEligibilityChecker
-import org.mozilla.fenix.summarization.eligibility.SummarizationEligibilityChecker
-import org.mozilla.fenix.summarization.onboarding.FenixSummarizationFeatureConfiguration
-import org.mozilla.fenix.summarization.onboarding.SummarizationFeatureDiscoveryConfiguration
 import org.mozilla.fenix.tabgroups.storage.redux.middleware.TabGroupMiddleware
 import org.mozilla.fenix.tabgroups.storage.repository.DefaultTabGroupRepository
-import org.mozilla.fenix.telemetry.TelemetryMiddleware
 import org.mozilla.fenix.translations.TranslationsEnabledSettings
 import org.mozilla.fenix.utils.Settings.DeleteDownloadBehavior
 import org.mozilla.fenix.utils.getUndoDelay
 import org.mozilla.geckoview.GeckoRuntime
-import java.util.concurrent.TimeUnit
-import mozilla.components.service.pocket.mars.api.Placement as MarsSpocsPlacement
 
 /**
  * Component group for all core browser functionality.
@@ -192,7 +152,7 @@ class Core(
             dohDefaultProviderUrl = context.components.settings.dohDefaultProviderUrl,
             dohExceptionsList = context.components.settings.dohExceptionsList.toList(),
             globalPrivacyControlEnabled = context.components.settings.shouldEnableGlobalPrivacyControl,
-            fdlibmMathEnabled = FxNimbus.features.fingerprintingProtection.value().fdlibmMath,
+            fdlibmMathEnabled = true,
             cookieBannerHandlingMode = context.components.settings.getCookieBannerHandling(),
             cookieBannerHandlingModePrivateBrowsing = context.components.settings.getCookieBannerHandlingPrivateMode(),
             cookieBannerHandlingDetectOnlyMode = context.components.settings.shouldEnableCookieBannerDetectOnly,
@@ -200,22 +160,21 @@ class Core(
             cookieBannerHandlingGlobalRulesSubFrames =
                 context.components.settings.shouldEnableCookieBannerGlobalRulesSubFrame,
             emailTrackerBlockingPrivateBrowsing = true,
-            userCharacteristicPingCurrentVersion = FxNimbus.features.userCharacteristics.value().currentVersion,
+            userCharacteristicPingCurrentVersion = 0,
             getDesktopMode = {
                 store.state.desktopMode
             },
-            webContentIsolationStrategy =
-                WebContentIsolationStrategy.fromValue(FxNimbus.features.fission.value().isolationStrategy),
+            webContentIsolationStrategy = WebContentIsolationStrategy.ISOLATE_HIGH_VALUE,
             fetchPriorityEnabled = true,
-            parallelMarkingEnabled = FxNimbus.features.javascript.value().parallelMarkingEnabled,
-            certificateTransparencyMode = FxNimbus.features.pki.value().certificateTransparencyMode,
-            postQuantumKeyExchangeEnabled = FxNimbus.features.pqcrypto.value().postQuantumKeyExchangeEnabled,
+            parallelMarkingEnabled = false,
+            certificateTransparencyMode = 2,
+            postQuantumKeyExchangeEnabled = null,
             dohAutoselectEnabled = FxNimbus.features.doh.value().autoselectEnabled,
-            bannedPorts = FxNimbus.features.networkingBannedPorts.value().bannedPortList,
+            bannedPorts = "",
             lnaBlockingEnabled = context.components.settings.isLnaBlockingEnabled,
             lnaFeatureEnabled = context.components.settings.isLnaFeatureEnabled,
             lnaTrackerBlockingEnabled = context.components.settings.isLnaTrackerBlockingEnabled,
-            crliteChannel = FxNimbus.features.pki.value().crliteChannel,
+            crliteChannel = null,
             downloadDelegate = EngineDownloadDelegate(
                 context = context,
                 downloadLocation = {
@@ -225,50 +184,9 @@ class Core(
             useContentBlockingDatabase = true,
         )
 
-        // Apply fingerprinting protection overrides if the feature is enabled in Nimbus
-        if (FxNimbus.features.fingerprintingProtection.value().enabled) {
-            defaultSettings.fingerprintingProtectionOverrides =
-                FxNimbus.features.fingerprintingProtection.value().overrides
-            defaultSettings.fingerprintingProtection =
-                FxNimbus.features.fingerprintingProtection.value().enabledNormal
-            defaultSettings.fingerprintingProtectionPrivateBrowsing =
-                FxNimbus.features.fingerprintingProtection.value().enabledPrivate
-        }
-
-        if (FxNimbus.features.baselineFpp.value().featEnabled) {
-            defaultSettings.baselineFingerprintingProtection =
-                FxNimbus.features.baselineFpp.value().enabled
-            defaultSettings.baselineFingerprintingProtectionOverrides =
-                FxNimbus.features.baselineFpp.value().overrides
-        }
-
-        // Apply third-party cookie blocking settings if the Nimbus feature is
-        // enabled.
-        if (FxNimbus.features.thirdPartyCookieBlocking.value().enabled) {
-            defaultSettings.cookieBehaviorOptInPartitioning =
-                FxNimbus.features.thirdPartyCookieBlocking.value().enabledNormal
-            defaultSettings.cookieBehaviorOptInPartitioningPBM =
-                FxNimbus.features.thirdPartyCookieBlocking.value().enabledPrivate
-        }
-
-        // Apply Safe Browsing V5 settings if the Nimbus feature is enabled.
-        if (FxNimbus.features.safeBrowsingV5.value().featureEnabled) {
-            defaultSettings.safeBrowsingV5Enabled =
-                FxNimbus.features.safeBrowsingV5.value().enableV5
-        }
-
-        // Apply Safe Browsing Real-Time settings if the Nimbus feature is enabled.
-        with(FxNimbus.features.safeBrowsingRealTime.value()) {
-            if (featureEnabled) {
-                defaultSettings.safeBrowsingGlobalCacheEnabled = globalCacheEnabled
-                defaultSettings.safeBrowsingRealTimeEnabled = realTimeEnabled
-                defaultSettings.safeBrowsingRealTimeSimulationEnabled = simulationEnabled
-                defaultSettings.safeBrowsingRealTimeSimulationHitProbability = simulationHitProbability
-                defaultSettings.safeBrowsingRealTimeSimulationCacheTTLSec = simulationCacheTtlSec
-                defaultSettings.safeBrowsingRealTimeSimulationNegativeCacheEnabled = simulationNegativeCacheEnabled
-                defaultSettings.safeBrowsingRealTimeSimulationNegativeCacheTTLSec = simulationNegativeCacheTtlSec
-            }
-        }
+        defaultSettings.fingerprintingProtection = context.components.settings.fingerprintingProtectionEnabled
+        defaultSettings.fingerprintingProtectionPrivateBrowsing =
+            context.components.settings.fingerprintingProtectionPrivateBrowsingEnabled
 
         GeckoEngine(
             context = context,
@@ -303,6 +221,14 @@ class Core(
         )
     }
 
+    val homeDashboardStorage: HomeDashboardStorage by lazyMonitored {
+        HomeDashboardStorage(context.applicationContext)
+    }
+
+    val homeWidgetFetcher: HomeWidgetFetcher by lazyMonitored {
+        HomeWidgetFetcher(client)
+    }
+
     val fileUploadsDirCleaner: FileUploadsDirCleaner by lazyMonitored {
         FileUploadsDirCleaner { context.cacheDir }
     }
@@ -318,6 +244,7 @@ class Core(
 
     private val Context.dataStore by preferencesDataStore(
         name = ReportSiteDomainsRepository.REPORT_SITE_DOMAINS_REPOSITORY_NAME,
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
     )
 
     val cookieBannersStorage by lazyMonitored {
@@ -336,11 +263,7 @@ class Core(
     }
 
     private val locationService: LocationService by lazyMonitored {
-        if (Config.channel.isDebug || BuildConfig.MLS_TOKEN.isEmpty()) {
-            LocationService.default()
-        } else {
-            MozillaLocationService(context, client, BuildConfig.MLS_TOKEN)
-        }
+        LocationService.default()
     }
 
     /**
@@ -381,7 +304,6 @@ class Core(
                     ),
                 ),
                 ReaderViewMiddleware(),
-                TelemetryMiddleware(context, context.components.settings, metrics, crashReporter),
                 ThumbnailsMiddleware(thumbnailStorage),
                 UndoMiddleware(context.components.settings.getUndoDelay()),
                 RegionMiddleware(context, locationService),
@@ -391,16 +313,18 @@ class Core(
                     migration = SearchMigration(context),
                     searchExtraParams = searchExtraParams,
                     searchEngineSelectorConfig = getSearchEngineSelectorConfig(),
+                    replaceBingWithEcosia = true,
                 ),
                 RecordingDevicesMiddleware(context, context.components.notificationsDelegate),
                 PromptMiddleware(),
-                AdsTelemetryMiddleware(adsTelemetry),
                 LastMediaAccessMiddleware(),
                 HistoryMetadataMiddleware(historyMetadataService),
-                ProtectionsDashboardMiddleware(protectionsStorage),
                 SessionPrioritizationMiddleware(),
+                BackgroundTabsLimitMiddleware(
+                    isEnabled = { context.components.settings.limitBackgroundTabs },
+                    keepMediaTabsActive = { context.components.settings.keepMediaTabsActive },
+                ),
                 SaveToPDFMiddleware(context),
-                FxSuggestFactsMiddleware(),
                 FileUploadsDirCleanerMiddleware(fileUploadsDirCleaner),
                 DesktopModeMiddleware(
                     repository = DefaultDesktopModeRepository(
@@ -431,37 +355,12 @@ class Core(
             )
 
         BrowserStore(
-            middleware = middlewareList + EngineMiddleware.create(
-                engine,
-                // We are disabling automatic suspending of engine sessions under memory pressure.
-                // Instead we solely rely on GeckoView and the Android system to reclaim memory
-                // when needed. For details, see:
-                // https://bugzilla.mozilla.org/show_bug.cgi?id=1752594
-                // https://github.com/mozilla-mobile/fenix/issues/12731
-                // https://github.com/mozilla-mobile/android-components/issues/11300
-                // https://github.com/mozilla-mobile/android-components/issues/11653
-                trimMemoryAutomatically = false,
-            ),
+            middleware = middlewareList + EngineMiddleware.create(engine),
         ).apply {
             // Install the "icons" WebExtension to automatically load icons for every visited website.
             icons.install(engine, this)
 
-            CoroutineScope(Dispatchers.Main).launch {
-                val readJson = { context.assets.readJSONObject("search/search_telemetry_v2.json") }
-                val providerList = withContext(Dispatchers.IO) {
-                    SerpTelemetryRepository(
-                        readJson = readJson,
-                        collectionName = COLLECTION_NAME,
-                        remoteSettingsService = context.components.remoteSettingsService.value,
-                    ).updateProviderList()
-                }
-                // Install the "ads" WebExtension to get the links in an partner page.
-                adsTelemetry.install(engine, this@apply, providerList)
-                // Install the "cookies" WebExtension and tracks user interaction with SERPs.
-                searchTelemetry.install(engine, this@apply, providerList)
-            }
-
-            WebNotificationFeature(
+            webNotificationFeature = WebNotificationFeature(
                 context,
                 engine,
                 icons,
@@ -474,6 +373,9 @@ class Core(
             MediaSessionFeature(context, MediaSessionService::class.java, this).start()
         }
     }
+
+    var webNotificationFeature: WebNotificationFeature? = null
+        private set
 
     /**
      * The [CustomTabsServiceStore] holds global custom tabs related data.
@@ -510,38 +412,13 @@ class Core(
     }
 
     /**
-     * The [ProtectionsStorage] is used to store tracker blocking statistics.
-     */
-    val protectionsStorage: ProtectionsStorage by lazyMonitored {
-        ProtectionsStorage(context)
-    }
-
-    val merinoManifestProvider by lazyMonitored {
-        MerinoManifestProvider(context.assets)
-    }
-
-    /**
      * Icons component for loading, caching and processing website icons.
      */
     val icons by lazyMonitored {
         BrowserIcons(
             context = context,
             httpClient = client,
-            manifestProvider = merinoManifestProvider,
-            useMerinoManifest = context.components.settings.enableMerinoManifest,
         )
-    }
-
-    val metrics by lazyMonitored {
-        context.components.analytics.metrics
-    }
-
-    val adsTelemetry by lazyMonitored {
-        AdsTelemetry()
-    }
-
-    val searchTelemetry by lazyMonitored {
-        InContentTelemetry()
     }
 
     /**
@@ -555,21 +432,6 @@ class Core(
         )
     }
 
-    /**
-     * A component for managing `sent from firefox` feature.
-     */
-    val sentFromFirefoxManager by lazyMonitored {
-        with(FxNimbus.features.sentFromFirefox.value()) {
-            DefaultSentFromFirefoxManager(
-                snackbarEnabled = showSnackbar,
-                templateMessage = templateMessage,
-                appName = context.getString(R.string.firefox),
-                downloadLink = downloadLink,
-                storage = DefaultSentFromStorage(context.components.settings),
-            )
-        }
-    }
-
     // Lazy wrappers around storage components are used to pass references to these components without
     // initializing them until they're accessed.
     // Use these for startup-path code, where we don't want to do any work that's not strictly necessary.
@@ -580,13 +442,6 @@ class Core(
     val lazyPasswordsStorage = lazyMonitored { SyncableLoginsStorage(context, lazySecurePrefs) }
     val lazyAutofillStorage =
         lazyMonitored { AutofillCreditCardsAddressesStorage(context, lazySecurePrefs) }
-    val lazyDomainsAutocompleteProvider = lazyMonitored {
-        // Assume this is used together with other autocomplete providers (like history) which have priority 0
-        // and set priority 1 for the domains provider to ensure other providers' results are shown first.
-        ShippedDomainsProvider(1).also { shippedDomainsProvider ->
-            shippedDomainsProvider.initialize(context)
-        }
-    }
     val lazySessionAutocompleteProvider = lazyMonitored {
         SessionAutocompleteProvider(store)
     }
@@ -604,12 +459,7 @@ class Core(
     val bookmarksStorage: PlacesBookmarksStorage get() = lazyBookmarksStorage.value
     val passwordsStorage: SyncableLoginsStorage get() = lazyPasswordsStorage.value
     val autofillStorage: AutofillCreditCardsAddressesStorage get() = lazyAutofillStorage.value
-    val domainsAutocompleteProvider: BaseDomainAutocompleteProvider? get() =
-        if (FxNimbus.features.suggestShippedDomains.value().enabled) {
-            lazyDomainsAutocompleteProvider.value
-        } else {
-            null
-        }
+    val domainsAutocompleteProvider: BaseDomainAutocompleteProvider? = null
     val sessionAutocompleteProvider: SessionAutocompleteProvider get() = lazySessionAutocompleteProvider.value
 
     val tabCollectionStorage by lazyMonitored {
@@ -626,85 +476,10 @@ class Core(
 
     val pinnedSiteStorage by lazyMonitored { PinnedSiteStorage(context) }
 
-    @Suppress("MagicNumber")
-    val pocketStoriesConfig by lazyMonitored {
-        PocketStoriesConfig(
-            client,
-            Frequency(4, TimeUnit.HOURS),
-            contentRecommendationsParams = ContentRecommendationsRequestConfig(
-                locale = LocaleManager.getSelectedLocale(context).toLanguageTag(),
-            ),
-            marsSponsoredContentsParams = MarsSpocsRequestConfig(
-                contextId = context.components.settings.contileContextId,
-                userAgent = engine.settings.userAgentString,
-                placements = listOf(
-                    MarsSpocsPlacement(
-                        placement = NEW_TAB_SPOCS_PLACEMENT_KEY,
-                        count = 10,
-                    ),
-                ),
-            ),
-        )
-    }
-    val pocketStoriesService by lazyMonitored { PocketStoriesService(context, pocketStoriesConfig) }
-
-    val marsTopSitesProvider by lazyMonitored {
-        MarsTopSitesProvider(
-            context = context,
-            client = client,
-            requestConfig = MarsTopSitesRequestConfig(
-                contextId = context.components.settings.contileContextId,
-                userAgent = engine.settings.userAgentString,
-                placements = listOf(
-                    Placement(
-                        placement = NEW_TAB_TILE_1_PLACEMENT_KEY,
-                        count = 1,
-                    ),
-                    Placement(
-                        placement = NEW_TAB_TILE_2_PLACEMENT_KEY,
-                        count = 1,
-                    ),
-                ),
-            ),
-            maxCacheAgeInSeconds = MARS_TOP_SITES_MAX_CACHE_AGE,
-        )
-    }
-
-    val macTopSitesProvider by lazyMonitored {
-        MacTopSitesProvider(
-            adsClientProvider = context.components.ads.lazyAdsClientProvider,
-            requestConfig = MacTopSitesRequestConfig(
-                placements = listOf(
-                    NEW_TAB_TILE_1_PLACEMENT_KEY,
-                    NEW_TAB_TILE_2_PLACEMENT_KEY,
-                ),
-            ),
-            crashReporter = crashReporter,
-        )
-    }
-
-    @Suppress("MagicNumber")
-    val contileTopSitesUpdater by lazyMonitored {
-        ContileTopSitesUpdater(
-            context = context,
-            provider = if (context.components.settings.enableMozillaAdsClient) {
-                macTopSitesProvider
-            } else {
-                marsTopSitesProvider
-            },
-            frequency = Frequency(3, TimeUnit.HOURS),
-        )
-    }
-
     val topSitesStorage by lazyMonitored {
         DefaultTopSitesStorage(
             pinnedSitesStorage = pinnedSiteStorage,
             historyStorage = historyStorage,
-            topSitesProvider = if (context.components.settings.enableMozillaAdsClient) {
-                macTopSitesProvider
-            } else {
-                marsTopSitesProvider
-            },
         )
     }
 
@@ -714,31 +489,8 @@ class Core(
 
     val loginExceptionStorage by lazyMonitored { LoginExceptionStorage(context) }
 
-    val summarizationSettings: FenixSummarizationSettingsBinding by lazyMonitored {
-        FenixSummarizationSettingsBinding(SummarizationSettings.dataStore(context))
-    }
-
-    /**
-     * Fenix implementation of [SummarizationFeatureDiscoveryConfiguration]
-     * backed by [org.mozilla.fenix.utils.Settings]
-     */
-    val summarizeFeatureSettings: FenixSummarizationFeatureConfiguration by lazyMonitored {
-        FenixSummarizationFeatureConfiguration(
-            settings = context.components.settings,
-            summarizationSettingsBinding = summarizationSettings,
-        )
-    }
-
     val tabGroupRepository by lazyMonitored { DefaultTabGroupRepository(context) }
 
-    /**
-     * Summarization eligibility checker
-     */
-    val summarizationEligibilityChecker: SummarizationEligibilityChecker by lazyMonitored {
-        DefaultSummarizationEligibilityChecker()
-    }
-
-    val longFoxFeature by lazyMonitored { LongFoxFeature() }
 
     /**
      * Shared Preferences that encrypt/decrypt using Android KeyStore and lib-dataprotect for 23+
@@ -750,7 +502,7 @@ class Core(
         SecureAbove22Preferences(
             context = context,
             name = KEY_STORAGE_NAME,
-            forceInsecure = !Config.channel.isDebug,
+            forceInsecure = false,
             crashReporting = crashReporter,
         )
 
@@ -809,18 +561,11 @@ class Core(
         private const val KEY_STORAGE_NAME = "core_prefs"
         private const val RECENTLY_CLOSED_MAX = 10
         const val HISTORY_METADATA_MAX_AGE_IN_MS = 14 * 24 * 60 * 60 * 1000 // 14 days
-        private const val MARS_TOP_SITES_MAX_CACHE_AGE = 1800L // 30 minutes
 
         // Maximum number of suggestions returned from the history search engine source.
         const val METADATA_HISTORY_SUGGESTION_LIMIT = 100
 
         // Maximum number of suggestions returned from shortcut search engine.
         const val METADATA_SHORTCUT_SUGGESTION_LIMIT = 20
-
-        // collection name to fetch from server for SERP telemetry
-        const val COLLECTION_NAME = "search-telemetry-v2"
-        internal const val REMOTE_PROD_ENDPOINT_URL = "https://firefox.settings.services.mozilla.com"
-        internal const val REMOTE_STAGE_ENDPOINT_URL = "https://firefox.settings.services.allizom.org"
-        internal const val REMOTE_DEV_ENDPOINT_URL = "https://remote-settings-dev.allizom.org"
     }
 }

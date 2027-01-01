@@ -45,6 +45,7 @@ class RelayFeature(
 
     private var scope: CoroutineScope? = null
     private val accountObserver = RelayAccountObserver()
+    @Volatile
     private var fxRelay: FxRelay? = null
 
     override fun start() {
@@ -58,11 +59,10 @@ class RelayFeature(
 
         val authenticatedAccount = accountManager.authenticatedAccount()
         val isLoggedIn = authenticatedAccount != null
-        store.dispatch(RelayEligibilityAction.AccountLoginStatusChanged(isLoggedIn))
-
         if (authenticatedAccount != null) {
             fxRelay = fxRelayFactory(authenticatedAccount)
         }
+        store.dispatch(RelayEligibilityAction.AccountLoginStatusChanged(isLoggedIn))
 
         scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.ifAnyChanged { arrayOf(it.eligibilityState) }
@@ -79,11 +79,13 @@ class RelayFeature(
         logger.debug("Stopping RelayFeature")
         accountManager.unregister(accountObserver)
         scope?.cancel().also { scope = null }
+        fxRelay = null
     }
 
     private suspend fun checkRelayStatus(state: RelayState) {
         logger.debug("Request to check for relay status..")
-        val shouldCheck = state.shouldCheckStatus(fetchTimeoutMs)
+        val now = dateTimeProvider.currentTimeMillis()
+        val shouldCheck = state.shouldCheckStatus(fetchTimeoutMs, now)
         if (!shouldCheck) {
             logger.info("Check status conditions not satisfied.")
             return
@@ -95,7 +97,12 @@ class RelayFeature(
             return
         }
 
-        val relayDetails: RelayAccountDetails? = fxRelay?.fetchAccountDetails()
+        val relay = fxRelay ?: run {
+            logger.debug("A status check is due but there is no FxRelay instance.")
+            return
+        }
+
+        val relayDetails: RelayAccountDetails? = relay.fetchAccountDetails()
         logger.info("Updating Relay account state..")
 
         store.dispatch(
@@ -106,19 +113,6 @@ class RelayFeature(
                 lastCheckedMs = dateTimeProvider.currentTimeMillis(),
             ),
         )
-
-        if (fxRelay == null) {
-            logger.debug("A status check is due but there is no FxRelay instance.")
-        }
-    }
-
-    /**
-     * Fetches a list of email masks for a Relay user.
-     *
-     * @return a list of email masks or `null` if the operation fails.
-     */
-    suspend fun fetchEmailMasks(): List<EmailMask>? {
-        return fxRelay?.fetchEmailMasks()
     }
 
     /**
@@ -134,8 +128,8 @@ class RelayFeature(
 
     private inner class RelayAccountObserver : AccountObserver {
         override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
-            store.dispatch(RelayEligibilityAction.AccountLoginStatusChanged(true))
             fxRelay = fxRelayFactory(account)
+            store.dispatch(RelayEligibilityAction.AccountLoginStatusChanged(true))
         }
 
         override fun onProfileUpdated(profile: Profile) {
@@ -143,8 +137,8 @@ class RelayFeature(
         }
 
         override fun onLoggedOut() {
-            store.dispatch(RelayEligibilityAction.AccountLoginStatusChanged(false))
             fxRelay = null
+            store.dispatch(RelayEligibilityAction.AccountLoginStatusChanged(false))
         }
     }
 }

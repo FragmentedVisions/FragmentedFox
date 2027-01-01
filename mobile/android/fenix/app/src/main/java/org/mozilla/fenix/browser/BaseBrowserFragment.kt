@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.storage.StorageManager
 import android.provider.Settings
+import android.text.TextUtils
 import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -24,19 +25,17 @@ import androidx.annotation.CallSuper
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.biometric.BiometricManager
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.getSystemService
 import androidx.core.text.HtmlCompat
 import androidx.core.view.OnApplyWindowInsetsListener
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
@@ -52,6 +51,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.components.browser.errorpages.ErrorType
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.SystemPermissionRequestAction
 import mozilla.components.browser.state.selector.findCustomTab
@@ -66,7 +66,6 @@ import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.thumbnails.BrowserThumbnails
-import mozilla.components.browser.toolbar.BrowserToolbar
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.engine.permission.SitePermissions
@@ -89,7 +88,6 @@ import mozilla.components.feature.downloads.temporary.CopyDownloadFeature
 import mozilla.components.feature.downloads.temporary.ShareResourceFeature
 import mozilla.components.feature.findinpage.view.FindInPageBar
 import mozilla.components.feature.intent.ext.EXTRA_SESSION_ID
-import mozilla.components.feature.ipprotection.IPProtectionWarningBinding
 import mozilla.components.feature.media.fullscreen.MediaSessionFullscreenFeature
 import mozilla.components.feature.privatemode.feature.SecureWindowFeature
 import mozilla.components.feature.prompts.PromptFeature
@@ -126,7 +124,6 @@ import mozilla.components.feature.sitepermissions.SitePermissionsLearnMoreUrlPro
 import mozilla.components.feature.tabs.LastTabFeature
 import mozilla.components.feature.webauthn.WebAuthnFeature
 import mozilla.components.lib.state.ext.consumeFlow
-import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import mozilla.components.service.sync.autofill.DefaultCreditCardValidationDelegate
@@ -148,21 +145,17 @@ import mozilla.components.support.utils.DefaultDownloadFileUtils
 import mozilla.components.ui.widgets.behavior.EngineViewClippingBehavior
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 import mozilla.telemetry.glean.private.NoExtras
-import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.FeatureFlags
 import org.mozilla.fenix.GleanMetrics.EmailMask
 import org.mozilla.fenix.GleanMetrics.MediaState
 import org.mozilla.fenix.GleanMetrics.PullToRefreshInBrowser
-import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.HomeActivity
-import org.mozilla.fenix.IntentReceiverActivity
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.OnLongPressedListener
 import org.mozilla.fenix.OpenInFirefoxBinding
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ReaderViewBinding
 import org.mozilla.fenix.bindings.FindInPageBinding
-import org.mozilla.fenix.bindings.SummarizeToolbarCFRBinding
 import org.mozilla.fenix.biometricauthentication.AuthenticationStatus
 import org.mozilla.fenix.biometricauthentication.BiometricAuthenticationManager
 import org.mozilla.fenix.browser.applinks.AppLinksPromptFragment
@@ -175,23 +168,18 @@ import org.mozilla.fenix.browser.store.BrowserScreenState
 import org.mozilla.fenix.browser.store.BrowserScreenStore
 import org.mozilla.fenix.browser.tabstrip.TabStrip
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.FenixAutocompletePrompt
 import org.mozilla.fenix.components.FenixEmailMaskPrompt
 import org.mozilla.fenix.components.FenixSuggestStrongPasswordPrompt
 import org.mozilla.fenix.components.FindInPageIntegration
 import org.mozilla.fenix.components.accounts.FxaWebChannelIntegration
 import org.mozilla.fenix.components.appstate.AppAction
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction
-import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction
 import org.mozilla.fenix.components.share.ShareSource
-import org.mozilla.fenix.components.toolbar.BottomToolbarContainerIntegration
-import org.mozilla.fenix.components.toolbar.BottomToolbarContainerView
 import org.mozilla.fenix.components.toolbar.BrowserNavigationBar
 import org.mozilla.fenix.components.toolbar.BrowserToolbarComposable
-import org.mozilla.fenix.components.toolbar.ToolbarContainerView
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.components.toolbar.ToolbarsIntegration
+import org.mozilla.fenix.components.toolbar.inspectSiteSecurity
 import org.mozilla.fenix.compose.snackbar.DefaultSnackbarFactory
 import org.mozilla.fenix.crashes.CrashContentIntegration
 import org.mozilla.fenix.crashes.CrashContentView
@@ -207,7 +195,6 @@ import org.mozilla.fenix.ext.getBottomToolbarHeight
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.ext.getTopToolbarHeight
 import org.mozilla.fenix.ext.hideToolbar
-import org.mozilla.fenix.ext.isToolbarAtBottom
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.pixelSizeFor
 import org.mozilla.fenix.ext.registerForActivityResult
@@ -215,12 +202,6 @@ import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 import org.mozilla.fenix.ext.secure
 import org.mozilla.fenix.ext.tabClosedUndoMessage
-import org.mozilla.fenix.ext.updateMicrosurveyPromptForConfigurationChange
-import org.mozilla.fenix.messaging.FenixMessageSurfaceId
-import org.mozilla.fenix.messaging.MessagingFeature
-import org.mozilla.fenix.microsurvey.ui.MicrosurveyRequestPrompt
-import org.mozilla.fenix.microsurvey.ui.ext.MicrosurveyUIData
-import org.mozilla.fenix.microsurvey.ui.ext.toMicrosurveyUIData
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.pbmlock.BlackScreenOverlay
 import org.mozilla.fenix.pbmlock.NavigationOrigin
@@ -243,6 +224,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
 import mozilla.components.feature.downloads.R as downloadsR
+import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.widgets.R as widgetsR
 
 /**
@@ -281,21 +263,12 @@ abstract class BaseBrowserFragment :
     @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
     internal var browserNavigationBar: BrowserNavigationBar? = null
 
-    @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
-    @Suppress("VariableNaming")
-    internal var _bottomToolbarContainerView: BottomToolbarContainerView? = null
-    protected val bottomToolbarContainerView: BottomToolbarContainerView
-        get() = _bottomToolbarContainerView!!
-
     private var _findInPageLauncher: (() -> Unit)? = null
     private val findInPageLauncher: () -> Unit
         get() = _findInPageLauncher!!
 
     protected val readerViewFeature = ViewBoundFeatureWrapper<ReaderViewFeature>()
     protected val thumbnailsFeature = ViewBoundFeatureWrapper<BrowserThumbnails>()
-
-    @VisibleForTesting
-    internal val messagingFeatureMicrosurvey = ViewBoundFeatureWrapper<MessagingFeature>()
 
     private val sessionFeature = ViewBoundFeatureWrapper<SessionFeature>()
     private val lastTabFeature = ViewBoundFeatureWrapper<LastTabFeature>()
@@ -309,7 +282,6 @@ abstract class BaseBrowserFragment :
     @VisibleForTesting
     internal val findInPageIntegration = ViewBoundFeatureWrapper<FindInPageIntegration>()
     private val toolbarsIntegration = ViewBoundFeatureWrapper<ToolbarsIntegration>()
-    private val bottomToolbarContainerIntegration = ViewBoundFeatureWrapper<BottomToolbarContainerIntegration>()
     private val sitePermissionsFeature = ViewBoundFeatureWrapper<SitePermissionsFeature>()
     private val fullScreenFeature = ViewBoundFeatureWrapper<FullScreenFeature>()
     protected val hideToolbarFeature = ViewBoundFeatureWrapper<WebAppHideToolbarFeature>()
@@ -331,9 +303,6 @@ abstract class BaseBrowserFragment :
     private val findInPageBinding = ViewBoundFeatureWrapper<FindInPageBinding>()
     private val snackbarBinding = ViewBoundFeatureWrapper<SnackbarBinding>()
     private val standardSnackbarErrorBinding = ViewBoundFeatureWrapper<StandardSnackbarErrorBinding>()
-    private val ipProtectionWarningBinding = ViewBoundFeatureWrapper<IPProtectionWarningBinding>()
-
-    protected val summarizeToolbarCfrBinding = ViewBoundFeatureWrapper<SummarizeToolbarCFRBinding>()
 
     private val sitePermissionsLearnMoreUrlProvider: SitePermissionsLearnMoreUrlProvider by lazy {
         FenixSitePermissionLearnMoreUrlProvider()
@@ -353,8 +322,7 @@ abstract class BaseBrowserFragment :
     protected val browserScreenStore by buildBrowserScreenStore()
 
     private var downloadDialog: AlertDialog? = null
-
-    private var lastSavedGeneratedPassword: String? = null
+    private var securityBlockedDialog: AlertDialog? = null
 
     protected open val isSandboxCustomTab: Boolean = false
 
@@ -410,12 +378,7 @@ abstract class BaseBrowserFragment :
         binding.engineView.setActivityContext(originalContext)
 
         startForResult = registerForActivityResult { result ->
-            listOf(
-                promptsFeature,
-                webAuthnFeature,
-            ).any {
-                it.onActivityResult(PIN_REQUEST, result.data, result.resultCode)
-            }
+            promptsFeature.onActivityResult(PIN_REQUEST, result.data, result.resultCode)
         }
 
         // DO NOT MOVE ANYTHING BELOW THIS addMarker CALL!
@@ -449,10 +412,15 @@ abstract class BaseBrowserFragment :
                 },
                 failedToLaunchAction = { fallbackUrl ->
                     fallbackUrl?.let {
-                        val appLinksUseCases = requireComponents.useCases.appLinksUseCases
-                        val getRedirect = appLinksUseCases.appLinkRedirect
-                        val redirect = getRedirect.invoke(fallbackUrl)
-                        appLinksUseCases.openAppLink.invoke(redirect.appIntent)
+                        val targetSessionId = customTabSessionId ?: requireComponents.core.store.state.selectedTabId
+                        requireComponents.useCases.sessionUseCases.loadUrl(
+                            url = it,
+                            sessionId = targetSessionId,
+                            flags = mozilla.components.concept.engine.EngineSession.LoadUrlFlags.select(
+                                mozilla.components.concept.engine.EngineSession.LoadUrlFlags.EXTERNAL,
+                                mozilla.components.concept.engine.EngineSession.LoadUrlFlags.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE,
+                            ),
+                        )
                     }
                 },
             ),
@@ -522,7 +490,7 @@ abstract class BaseBrowserFragment :
         val activity = requireActivity() as HomeActivity
         val appStore = context.components.appStore
 
-        val openInFenixIntent = Intent(context, IntentReceiverActivity::class.java).apply {
+        val openInFenixIntent = Intent(context, HomeActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             putExtra(HomeActivity.OPEN_TO_BROWSER, true)
         }
@@ -532,16 +500,13 @@ abstract class BaseBrowserFragment :
             binding.readerViewControlsBar,
             isPrivate = appStore.state.mode.isPrivate,
             onReaderModeChanged = { activity.finishActionMode() },
+            isPrivateProvider = { appStore.state.mode.isPrivate },
         )
         _findInPageLauncher = {
             launchFindInPageFeature(view, store)
         }
 
         _browserToolbar = initializeBrowserToolbar(activity, store, readerMenuController)
-
-        if (context.components.settings.microsurveyFeatureEnabled) {
-            listenForMicrosurveyMessage(context)
-        }
 
         toolbarsIntegration.set(
             feature = ToolbarsIntegration(
@@ -602,7 +567,7 @@ abstract class BaseBrowserFragment :
                 useCases = context.components.useCases.contextMenuUseCases,
                 tabId = customTabSessionId,
                 shouldHide = {
-                    val state = requireComponents.appStore.state
+                    val state = context.components.appStore.state
                     state.isPrivateScreenLocked && state.mode.isPrivate
                 },
             ),
@@ -637,20 +602,6 @@ abstract class BaseBrowserFragment :
             view = binding.root,
         )
 
-        ipProtectionWarningBinding.set(
-            feature = IPProtectionWarningBinding(
-                store = requireComponents.ipProtection.store,
-                proxyUnavailable = {
-                    Vpn.proxyUnavailable.record()
-                    findNavController().navigate(
-                        BrowserFragmentDirections.actionGlobalIpProtectionUnavailableDialog(),
-                    )
-                },
-            ),
-            owner = this,
-            view = view,
-        )
-
         secureWindowFeature.set(
             feature = SecureWindowFeature(
                 window = requireActivity().window,
@@ -662,6 +613,68 @@ abstract class BaseBrowserFragment :
             owner = this,
             view = view,
         )
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                requireComponents.core.requestInterceptor.securityBlockedEvents.collect { event ->
+                    val activeTabId = customTabSessionId ?: requireComponents.core.store.state.selectedTabId
+                    if (event.sessionId != null && event.sessionId == activeTabId) {
+                        showSecurityBlockedDialog(event.reasons)
+                    }
+                }
+            }
+        }
+
+        consumeFlow(store) { flow ->
+            flow.mapNotNull { state ->
+                val interceptor = requireComponents.core.requestInterceptor
+                val activeIds = buildSet {
+                    state.tabs.forEach { add(it.id) }
+                    state.customTabs.forEach { add(it.id) }
+                }
+                val hasPrivate = state.tabs.any { it.content.private } || state.customTabs.any { it.content.private }
+                interceptor.pruneClosedSessions(activeIds, hasPrivate)
+                state.findCustomTabOrSelectedTab(customTabSessionId)
+            }
+                .distinctUntilChangedBy { tab ->
+                    listOf(
+                        tab.id,
+                        tab.content.url,
+                        tab.content.securityInfo,
+                        tab.trackingProtection.blockedTrackers.size,
+                    )
+                }
+                .collect { tab ->
+                    val interceptor = requireComponents.core.requestInterceptor
+                    val securityInfo = tab.content.securityInfo
+                    val url = tab.content.url
+                    val isBlocked = interceptor.isSecurityBlocked(tab.id, url)
+                    val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(tab.id, url)
+                    val inspection = inspectSiteSecurity(tab, isBlocked, isHttpsOnlyWarning)
+                    if (securityInfo.isSecure && !securityInfo.isException && !inspection.shouldHardBlock) {
+                        interceptor.clearSecurityBlocked(tab.id)
+                        interceptor.clearHttpsOnlyWarning(tab.id)
+                    } else if (inspection.shouldHardBlock && !isBlocked) {
+                        val reasons = inspection.failedLayers.map { getString(it.reasonResId) }
+                        val engineSession = tab.engineState.engineSession
+                        engineSession?.stopLoading()
+                        interceptor.handleSecurityBlock(
+                            sessionId = tab.id,
+                            uri = url,
+                            errorType = ErrorType.ERROR_SECURITY_SSL,
+                            reasons = reasons,
+                            isPrivate = tab.content.private,
+                        )
+                        val errorPageUri = interceptor.buildSecurityBlockedErrorPageUri(
+                            uri = url,
+                            errorType = ErrorType.ERROR_SECURITY_SSL,
+                            isPrivate = tab.content.private,
+                            reasons = reasons,
+                        )
+                        engineSession?.loadUrl(errorPageUri)
+                    }
+                }
+        }
 
         fullScreenMediaSessionFeature.set(
             feature = MediaSessionFullscreenFeature(
@@ -842,6 +855,9 @@ abstract class BaseBrowserFragment :
                                     Breadcrumb("DownloaderAppDialog onDismiss"),
                                 )
                             },
+                            onCancel = {
+                                negativeActionCallback.value.invoke()
+                            },
                         )
                         downloadDialog?.show()
                     }
@@ -855,7 +871,7 @@ abstract class BaseBrowserFragment :
                         HtmlCompat.fromHtml(
                             getString(
                                 R.string.download_file_has_not_enough_storage_dialog_message,
-                                filename.value,
+                                TextUtils.htmlEncode(filename.value),
                             ),
                             HtmlCompat.FROM_HTML_MODE_COMPACT,
                         ),
@@ -883,10 +899,7 @@ abstract class BaseBrowserFragment :
                 appStore = requireComponents.appStore,
                 downloadState = downloadState,
                 downloadJobStatus = downloadJobStatus,
-                browserToolbars = listOfNotNull(
-                    browserToolbar,
-                    _bottomToolbarContainerView?.toolbarContainerView,
-                ),
+                browserToolbars = listOf(browserToolbar),
                 downloadFileUtils = downloadFileUtils,
             )
         }
@@ -1041,13 +1054,18 @@ abstract class BaseBrowserFragment :
                             isPrivate = currentTab?.content?.private ?: false,
                             isCustomTab = currentTab is CustomTabSessionState,
                             navigateToShareFragment = {
-                                findNavController().navigate(
-                                    NavGraphDirections.actionGlobalShareFragment(
-                                        data = arrayOf(shareData),
-                                        showPage = true,
-                                        sessionId = currentTab?.id,
-                                    ),
-                                )
+                                try {
+                                    findNavController().navigate(
+                                        NavGraphDirections.actionGlobalShareFragment(
+                                            data = arrayOf(shareData),
+                                            showPage = true,
+                                            sessionId = currentTab?.id,
+                                        ),
+                                    )
+                                    onSuccess()
+                                } catch (_: IllegalArgumentException) {
+                                    onDismiss()
+                                }
                             },
                         )
                     }
@@ -1080,27 +1098,26 @@ abstract class BaseBrowserFragment :
                         requireComponents.emailMasksRepository.dismissCfr()
                     }
 
-                    override suspend fun onEmailMaskClick(generatedFor: String) = withContext(Dispatchers.IO) {
-                        EmailMask.promptClicked.record()
-
+                    override suspend fun onEmailMaskClick(generatedFor: String): String? {
                         val relay = requireComponents.relayFeatureIntegration
-                        // For this phase, we'll also use the generatedFor value for the description.
-                        val created = relay.getOrCreateNewMask(generatedFor, generatedFor)
+                        val errorMessage = getString(R.string.email_masks_error_retrieving_masks)
+                        return withContext(Dispatchers.IO) {
+                            EmailMask.promptClicked.record()
 
-                        if (created == null) {
-                            // Record failure telemetry
-                            EmailMask.getOrCreateFailed.record()
-                            // Log failure
-                            val errorMessage =
-                                getString(R.string.email_masks_error_retrieving_masks)
+                            // For this phase, we'll also use the generatedFor value for the description.
+                            val created = relay.getOrCreateNewMask(generatedFor, generatedFor)
 
-                            appStore.dispatch(AppAction.SnackbarAction.ShowSnackbar(errorMessage))
-                            return@withContext null
+                            if (created == null) {
+                                // Record failure telemetry
+                                EmailMask.getOrCreateFailed.record()
+                                appStore.dispatch(AppAction.SnackbarAction.ShowSnackbar(errorMessage))
+                                return@withContext null
+                            }
+
+                            EmailMask.autofillSuccess.record()
+
+                            created.fullAddress
                         }
-
-                        EmailMask.autofillSuccess.record()
-
-                        created.fullAddress
                     }
                 },
                 isEmailMaskFeatureEnabled = { context.components.settings.isEmailMaskFeatureEnabled },
@@ -1111,20 +1128,6 @@ abstract class BaseBrowserFragment :
                 onFirstTimeEngagedWithSignup = {
                     context.components.settings.isFirstTimeEngagingWithSignup = false
                 },
-                onSaveLoginWithStrongPassword = { url, password ->
-                    handleOnSaveLoginWithGeneratedStrongPassword(
-                        passwordsStorage = context.components.core.passwordsStorage,
-                        url = url,
-                        password = password,
-                    )
-                },
-                hideUpdateFragmentAfterSavingGeneratedPassword = { username, password ->
-                    hideUpdateFragmentAfterSavingGeneratedPassword(
-                        username,
-                        password,
-                    )
-                },
-                removeLastSavedGeneratedPassword = { removeLastSavedGeneratedPassword() },
                 creditCardDelegate = object : CreditCardDelegate {
                     override val creditCardPickerView
                         get() = creditCardSelectBar
@@ -1184,7 +1187,6 @@ abstract class BaseBrowserFragment :
                 appStore = requireComponents.appStore,
                 toolbar = browserToolbar,
                 components = requireComponents,
-                settings = context.components.settings,
                 navController = findNavController(),
                 customTabSessionId = customTabSessionId,
                 getTopToolbarHeightValue = { includeTabStrip ->
@@ -1198,6 +1200,9 @@ abstract class BaseBrowserFragment :
                     )
                 },
             ).apply {
+                existingViewProvider = {
+                    view.findViewById(R.id.crash_reporter_view)
+                }
                 viewProvider = {
                     view.findViewById(R.id.crash_reporter_view)
                         ?: binding.crashReporterViewStub.inflate() as CrashContentView
@@ -1258,7 +1263,7 @@ abstract class BaseBrowserFragment :
                 shouldShowDoNotAskAgainCheckBox = context.components.appStore.state.mode != BrowsingMode.Private,
                 store = store,
                 shouldHide = {
-                    val state = requireComponents.appStore.state
+                    val state = context.components.appStore.state
                     state.isPrivateScreenLocked && state.mode.isPrivate
                 },
             ),
@@ -1275,19 +1280,16 @@ abstract class BaseBrowserFragment :
             view = view,
         )
 
-        // This component feature only works on Fenix when built on Mozilla infrastructure.
-        if (BuildConfig.MOZILLA_OFFICIAL) {
-            webAuthnFeature.set(
-                feature = WebAuthnFeature(
-                    engine = requireComponents.core.engine,
-                    activity = requireActivity(),
-                    exitFullScreen = requireComponents.useCases.sessionUseCases.exitFullscreen::invoke,
-                    currentTab = { store.state.selectedTabId },
-                ),
-                owner = this,
-                view = view,
-            )
-        }
+        webAuthnFeature.set(
+            feature = WebAuthnFeature(
+                engine = requireComponents.core.engine,
+                activity = requireActivity(),
+                exitFullScreen = requireComponents.useCases.sessionUseCases.exitFullscreen::invoke,
+                currentTab = { store.state.selectedTabId },
+            ),
+            owner = this,
+            view = view,
+        )
 
         screenOrientationFeature.set(
             feature = ScreenOrientationFeature(
@@ -1370,8 +1372,6 @@ abstract class BaseBrowserFragment :
             ),
             bottomToolbarHeight = bottomToolbarHeight,
         )
-
-        initializeMicrosurveyFeature(context)
     }
 
     private fun initializeBrowserToolbar(
@@ -1391,22 +1391,6 @@ abstract class BaseBrowserFragment :
                 settings = settings,
                 hideWhenKeyboardShown = true,
             )
-
-        // set the summarize CFR binding only for regular, non-custom tabs
-        if (customTabSessionId == null) {
-            summarizeToolbarCfrBinding.set(
-                feature = SummarizeToolbarCFRBinding(
-                    browserStore = requireComponents.core.store,
-                    browserToolbarStore = toolbarStore,
-                    featureDiscovery = requireComponents.core.summarizeFeatureSettings,
-                    eligibilityChecker = requireComponents.core.summarizationEligibilityChecker,
-                    mainDispatcher = Dispatchers.Main,
-                    ioDispatcher = Dispatchers.IO,
-                ),
-                owner = viewLifecycleOwner,
-                view = binding.root,
-            )
-        }
 
         return BrowserToolbarComposable(
             activity = activity,
@@ -1549,7 +1533,7 @@ abstract class BaseBrowserFragment :
     }
 
     private fun onAutocompleteBarShow() {
-        removeBottomToolbarDivider()
+        browserToolbar.layout.elevation = 0.0f
     }
 
     /**
@@ -1629,6 +1613,48 @@ abstract class BaseBrowserFragment :
         context.components.settings.incrementSecureWarningCount()
     }
 
+    private fun showSecurityBlockedDialog(reasons: List<String> = emptyList()) {
+        if (!isAdded) return
+        securityBlockedDialog?.dismiss()
+        val context = requireContext()
+        val baseMessage = getString(R.string.security_blocked_dialog_message, getString(R.string.app_name))
+        val message = if (reasons.isNotEmpty()) {
+            val header = getString(R.string.security_blocked_failed_checks_header)
+            val bullets = reasons.joinToString("\n") { "\u2022 $it" }
+            "$baseMessage\n\n$header\n$bullets"
+        } else {
+            baseMessage
+        }
+        securityBlockedDialog = MaterialAlertDialogBuilder(context).apply {
+            setTitle(R.string.security_blocked_dialog_title)
+            setMessage(message)
+            setIcon(iconsR.drawable.mozac_ic_shield_cross_24)
+            setCancelable(false)
+            setPositiveButton(R.string.security_blocked_dialog_go_back) { dialog, _ ->
+                dialog.dismiss()
+                val tab = requireComponents.core.store.state.findCustomTabOrSelectedTab(customTabSessionId)
+                if (tab?.content?.canGoBack == true) {
+                    requireComponents.useCases.sessionUseCases.goBack(tab.id)
+                } else if (customTabSessionId == null) {
+                    findNavController().navigate(NavGraphDirections.actionGlobalHome())
+                } else {
+                    activity?.finish()
+                }
+            }
+            setNeutralButton(R.string.security_blocked_dialog_ok) { dialog, _ ->
+                dialog.dismiss()
+            }
+            setOnDismissListener { dialog ->
+                if (securityBlockedDialog === dialog) {
+                    securityBlockedDialog = null
+                }
+            }
+        }.create().also { dialog ->
+            dialog.show()
+            dialog.withCenterAlignedButtons().secure(activity)
+        }
+    }
+
     private fun closeFindInPageBarOnNavigation(
         store: BrowserStore,
         mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
@@ -1663,8 +1689,7 @@ abstract class BaseBrowserFragment :
      * @param topToolbarHeight The height of the top toolbar, which could be zero if the toolbar is positioned at the
      * bottom, or it could be equal to the height of [BrowserToolbar].
      * @param bottomToolbarHeight The height of the bottom toolbar, which could be equal to the height of
-     * [BrowserToolbar] or [ToolbarContainerView], or zero if the toolbar is positioned at the top without a navigation
-     * bar.
+     * [BrowserToolbar], or zero if the toolbar is positioned at the top without a navigation bar.
      */
     @VisibleForTesting
     internal fun initializeEngineView(
@@ -1707,137 +1732,6 @@ abstract class BaseBrowserFragment :
             ),
         )
     }
-
-    @VisibleForTesting
-    internal fun initializeMicrosurveyFeature(context: Context) {
-        if (context.components.settings.isExperimentationEnabled &&
-            context.components.settings.microsurveyFeatureEnabled
-        ) {
-            messagingFeatureMicrosurvey.set(
-                feature = MessagingFeature(
-                    appStore = requireComponents.appStore,
-                    surface = FenixMessageSurfaceId.MICROSURVEY,
-                    runWhenReadyQueue = requireComponents.performance.visualCompletenessQueue,
-                ),
-                owner = viewLifecycleOwner,
-                view = binding.root,
-            )
-        }
-    }
-
-    @Suppress("LongMethod", "CognitiveComplexMethod")
-    private fun initializeMicrosurveyPrompt() {
-        val context = requireContext()
-        val view = requireView()
-
-        val isToolbarAtBottom = context.isToolbarAtBottom()
-        val browserToolbarLayout = browserToolbar.layout
-        val navigationBar = browserNavigationBar?.layout
-        // The toolbar view has already been added directly to the container.
-        if (isToolbarAtBottom) {
-            binding.browserLayout.removeView(browserToolbarLayout)
-        } else if (navigationBar != null) {
-            binding.browserLayout.removeView(navigationBar)
-        }
-
-        _bottomToolbarContainerView = BottomToolbarContainerView(
-            context = context,
-            parent = binding.browserLayout,
-            hideOnScroll = isToolbarDynamic(context),
-            content = {
-                FirefoxTheme {
-                    Column {
-                        val activity = requireActivity() as HomeActivity
-
-                        if (!activity.isMicrosurveyPromptDismissed.value) {
-                            currentMicrosurvey?.let {
-                                if (isToolbarAtBottom) {
-                                    removeBottomToolbarDivider()
-                                }
-
-                                HorizontalDivider()
-
-                                MicrosurveyRequestPrompt(
-                                    microsurvey = it,
-                                    onStartSurveyClicked = {
-                                        context.components.appStore.dispatch(MicrosurveyAction.Started(it.id))
-                                        findNavController().nav(
-                                            R.id.browserFragment,
-                                            BrowserFragmentDirections.actionGlobalMicrosurveyDialog(it.id),
-                                        )
-                                    },
-                                    onCloseButtonClicked = {
-                                        context.components.appStore.dispatch(
-                                            MicrosurveyAction.Dismissed(it.id),
-                                        )
-
-                                        context.components.settings.shouldShowMicrosurveyPrompt = false
-                                        activity.isMicrosurveyPromptDismissed.value = true
-                                    },
-                                )
-                            }
-                        }
-
-                        if (isToolbarAtBottom) {
-                            AndroidView(factory = { _ -> browserToolbarLayout })
-                        } else if (navigationBar != null) {
-                            AndroidView(factory = { _ -> navigationBar })
-                        }
-                    }
-                }
-            },
-        ).apply {
-            // This covers the usecase when the app goes into fullscreen mode from portrait orientation.
-            // Transition to fullscreen happens first, and orientation change follows. Microsurvey container is getting
-            // reinitialized when going into landscape mode, but it shouldn't be visible if the app is already in the
-            // fullscreen mode. It still has to be initialized to be shown after the user exits the fullscreen.
-            val isFullscreen = fullScreenFeature.get()?.isFullScreen == true
-            toolbarContainerView.isVisible = !isFullscreen
-        }
-
-        bottomToolbarContainerIntegration.set(
-            feature = BottomToolbarContainerIntegration(
-                toolbar = bottomToolbarContainerView.toolbarContainerView,
-                store = requireComponents.core.store,
-                sessionId = customTabSessionId,
-            ),
-            owner = this,
-            view = view,
-        )
-
-        reinitializeEngineView()
-    }
-
-    private fun removeBottomToolbarDivider() {
-        browserToolbar.layout.elevation = 0.0f
-    }
-
-    private var currentMicrosurvey: MicrosurveyUIData? = null
-
-    /**
-     * Listens for the microsurvey message and initializes the microsurvey prompt if one is available.
-     */
-    private fun listenForMicrosurveyMessage(context: Context) {
-        binding.root.consumeFrom(context.components.appStore, viewLifecycleOwner) { state ->
-            state.messaging.messageToShow[FenixMessageSurfaceId.MICROSURVEY]?.let { message ->
-                if (message.id != currentMicrosurvey?.id) {
-                    message.toMicrosurveyUIData()?.let { microsurvey ->
-                        context.components.settings.shouldShowMicrosurveyPrompt = true
-                        currentMicrosurvey = microsurvey
-
-                        _bottomToolbarContainerView?.toolbarContainerView.let {
-                            binding.browserLayout.removeView(it)
-                        }
-
-                        initializeMicrosurveyPrompt()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun shouldShowMicrosurveyPrompt(context: Context) =
-        context.components.settings.shouldShowMicrosurveyPrompt
 
     private fun isToolbarDynamic(context: Context) =
         !context.components.settings.shouldUseFixedTopToolbar && context.components.settings.isDynamicToolbarEnabled
@@ -1957,8 +1851,6 @@ abstract class BaseBrowserFragment :
         }
         hideToolbar()
 
-        evaluateMessagesForMicrosurvey(components)
-
         BiometricAuthenticationManager.biometricAuthenticationNeededInfo.shouldShowAuthenticationPrompt =
             true
         BiometricAuthenticationManager.biometricAuthenticationNeededInfo.authenticationStatus =
@@ -1973,9 +1865,6 @@ abstract class BaseBrowserFragment :
             )
         }
     }
-
-    private fun evaluateMessagesForMicrosurvey(components: Components) =
-        components.appStore.dispatch(MessagingAction.Evaluate(FenixMessageSurfaceId.MICROSURVEY))
 
     @CallSuper
     override fun onPause() {
@@ -2056,7 +1945,6 @@ abstract class BaseBrowserFragment :
     final override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_CUSTOM_TAB_SESSION_ID, customTabSessionId)
-        outState.putString(LAST_SAVED_GENERATED_PASSWORD, lastSavedGeneratedPassword)
     }
 
     /**
@@ -2069,7 +1957,6 @@ abstract class BaseBrowserFragment :
                 customTabSessionId = it
             }
         }
-        lastSavedGeneratedPassword = savedInstanceState?.getString(LAST_SAVED_GENERATED_PASSWORD)
     }
 
     /**
@@ -2088,7 +1975,13 @@ abstract class BaseBrowserFragment :
             else -> null
         }
 
-        feature?.onPermissionsResult(permissions, grantResults)
+        if (feature != null) {
+            feature.onPermissionsResult(permissions, grantResults)
+        } else if (requestCode == REQUEST_CODE_APP_PERMISSIONS) {
+            requireComponents.core.store.dispatch(
+                SystemPermissionRequestAction.SystemPermissionStateRequestNotInProgress,
+            )
+        }
 
         val shouldRemoveBlackScreen =
             !requireComponents.core.store.state.systemPermissionRequestInProgress && blackScreenOverlay != null
@@ -2097,57 +1990,11 @@ abstract class BaseBrowserFragment :
         }
     }
 
-    protected abstract fun navToQuickSettingsSheet(
-        tab: SessionState,
-        sitePermissions: SitePermissions?,
-    )
-
     /**
      * Returns the layout [android.view.Gravity] for the quick settings and ETP dialog.
      */
     protected fun getAppropriateLayoutGravity(): Int =
         requireComponents.settings.toolbarPosition.androidGravity
-
-    /**
-     * Configure the engine view to know where to place website's dynamic elements
-     * depending on the space taken by any dynamic toolbar.
-     */
-    @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
-    internal fun configureEngineViewWithDynamicToolbarsMaxHeight() {
-        val currentTab = requireComponents.core.store.state.findCustomTabOrSelectedTab(customTabSessionId)
-        if (currentTab?.content?.isPdf == true) return
-        if (findInPageIntegration.get()?.isFeatureActive == true) return
-        val toolbarHeights = view?.let { probeToolbarHeights() } ?: return
-
-        context?.also {
-            if (isToolbarDynamic(it)) {
-                if (!requireComponents.core.geckoRuntime.isInteractiveWidgetDefaultResizesVisual) {
-                    getEngineView().setDynamicToolbarMaxHeight(toolbarHeights.first + toolbarHeights.second)
-                }
-            } else {
-                (getSwipeRefreshLayout().layoutParams as? CoordinatorLayout.LayoutParams)?.apply {
-                    bottomMargin = toolbarHeights.second
-                }
-            }
-        }
-    }
-
-    /**
-     * Get an instant reading of the top toolbar height and the bottom toolbar height.
-     */
-    private fun probeToolbarHeights(): Pair<Int, Int> {
-        // Avoid any change for scenarios where the toolbar is not shown
-        if (fullScreenFeature.get()?.isFullScreen == true) return 0 to 0
-
-        val topToolbarHeight = getTopToolbarHeight(
-            includeTabStripIfAvailable = customTabSessionId == null,
-        )
-        val bottomToolbarHeight = getBottomToolbarHeight(
-            includeNavBarIfEnabled = customTabSessionId == null,
-        )
-
-        return topToolbarHeight to bottomToolbarHeight
-    }
 
     /**
      * Updates the site permissions rules based on user settings.
@@ -2261,10 +2108,6 @@ abstract class BaseBrowserFragment :
             gone()
         }
 
-        _bottomToolbarContainerView?.toolbarContainerView?.apply {
-            collapse()
-            isVisible = false
-        }
         val browserEngine = getSwipeRefreshLayout().layoutParams as CoordinatorLayout.LayoutParams
         browserEngine.behavior = null
         browserEngine.bottomMargin = 0
@@ -2285,25 +2128,14 @@ abstract class BaseBrowserFragment :
         if (webAppToolbarShouldBeVisible) {
             browserToolbar.visible()
             browserNavigationBar?.visible()
-            _bottomToolbarContainerView?.toolbarContainerView?.isVisible = true
             reinitializeEngineView()
             browserToolbar.expand()
-            _bottomToolbarContainerView?.toolbarContainerView?.expand()
         }
     }
 
     @CallSuper
     internal open fun onUpdateToolbarForConfigurationChange(toolbar: BrowserToolbarComposable) {
         reinitializeEngineView()
-
-        // If the microsurvey feature is visible, we should update it's state.
-        if (shouldShowMicrosurveyPrompt(requireContext())) {
-            updateMicrosurveyPromptForConfigurationChange(
-                parent = binding.browserLayout,
-                bottomToolbarContainerView = _bottomToolbarContainerView?.toolbarContainerView,
-                reinitializeMicrosurveyPrompt = ::initializeMicrosurveyPrompt,
-            )
-        }
 
         view?.let { setupIMEInsetsHandling(it) }
     }
@@ -2347,12 +2179,14 @@ abstract class BaseBrowserFragment :
         emailMaskBar = null
 
         _findInPageLauncher = null
+        pipFeature = null
 
-        _bottomToolbarContainerView = null
         _browserToolbar = null
         awesomeBarComposable = null
         browserNavigationBar = null
         blackScreenOverlay = null
+        securityBlockedDialog?.dismiss()
+        securityBlockedDialog = null
         _binding = null
     }
 
@@ -2381,11 +2215,12 @@ abstract class BaseBrowserFragment :
         private const val REQUEST_CODE_DOWNLOAD_PERMISSIONS = 1
         private const val REQUEST_CODE_PROMPT_PERMISSIONS = 2
         private const val REQUEST_CODE_APP_PERMISSIONS = 3
-        private const val LAST_SAVED_GENERATED_PASSWORD = "last_saved_generated_password"
 
         val onboardingLinksList: List<String> = listOf(
-            SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE),
-            SupportUtils.FXACCOUNT_SUMO_URL,
+            SupportUtils.FRAGMENTEDFOX_LICENSE_URL,
+            SupportUtils.FRAGMENTEDFOX_ABOUT_URL,
+            SupportUtils.FRAGMENTEDFOX_LICENSING_URL,
+            SupportUtils.FRAGMENTEDFOX_PRIVACY_URL,
         )
     }
 
@@ -2429,52 +2264,6 @@ abstract class BaseBrowserFragment :
         return isValidStatus && isSameTab
     }
 
-    private fun handleOnSaveLoginWithGeneratedStrongPassword(
-        passwordsStorage: SyncableLoginsStorage,
-        url: String,
-        password: String,
-    ) {
-        lastSavedGeneratedPassword = password
-        val loginToSave = LoginEntry(
-            origin = url,
-            httpRealm = url,
-            username = "",
-            password = password,
-        )
-        var saveLoginJob: Deferred<Unit>? = null
-        lifecycleScope.launch(Dispatchers.IO) {
-            saveLoginJob = async {
-                try {
-                    passwordsStorage.add(loginToSave)
-                } catch (loginException: LoginsApiException) {
-                    loginException.printStackTrace()
-                    Log.e(
-                        "Add new login",
-                        "Failed to add new login with generated password.",
-                        loginException,
-                    )
-                }
-                saveLoginJob?.await()
-            }
-            saveLoginJob.invokeOnCompletion {
-                if (it is CancellationException) {
-                    saveLoginJob.cancel()
-                }
-            }
-        }
-    }
-
-    private fun hideUpdateFragmentAfterSavingGeneratedPassword(
-        username: String,
-        password: String,
-    ): Boolean {
-        return username.isEmpty() && password == lastSavedGeneratedPassword
-    }
-
-    private fun removeLastSavedGeneratedPassword() {
-        lastSavedGeneratedPassword = null
-    }
-
     private fun launchFindInPageFeature(view: View, store: BrowserStore) {
         if (findInPageIntegration.get() == null) {
             val findInPageBar = view.findViewById(R.id.findInPageView)
@@ -2510,10 +2299,7 @@ abstract class BaseBrowserFragment :
 
         when (context?.components?.settings?.toolbarPosition) {
             ToolbarPosition.BOTTOM -> {
-                val toolbar = listOf(
-                    _bottomToolbarContainerView?.toolbarContainerView,
-                    _browserToolbar?.layout,
-                ).firstOrNull { it != null } ?: return
+                val toolbar = _browserToolbar?.layout ?: return
 
                 // Ensure the toolbar is anchored to the bottom of the screen.
                 (toolbar.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin = 0
@@ -2585,12 +2371,10 @@ abstract class BaseBrowserFragment :
             AppLinksPromptFragment.create(
                 appName = requireContext().appName,
                 title = redirectDialogData.title,
-                message = redirectDialogData.message,
                 showCheckbox = redirectDialogData.showCheckbox,
                 sourceUrl = redirectDialogData.sourceUrl,
                 destinationUrl = redirectDialogData.destinationUrl,
                 firefoxUrl = redirectDialogData.firefoxUrl,
-                uniqueIdentifier = redirectDialogData.uniqueIdentifier,
                 packageName = redirectDialogData.packageName,
             )
         }

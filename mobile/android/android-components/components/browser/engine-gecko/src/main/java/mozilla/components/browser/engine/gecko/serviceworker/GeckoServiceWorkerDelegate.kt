@@ -36,7 +36,10 @@ class GeckoServiceWorkerDelegate(
 
         return when (delegate.addNewTab(newEngineSession)) {
             true -> GeckoResult.fromValue(newEngineSession.geckoSession)
-            false -> GeckoResult.fromValue(null)
+            false -> {
+                newEngineSession.close()
+                GeckoResult.fromValue(null)
+            }
         }
     }
 }

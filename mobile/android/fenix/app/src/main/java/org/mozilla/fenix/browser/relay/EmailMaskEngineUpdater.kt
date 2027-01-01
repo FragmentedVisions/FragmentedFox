@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapLatest
 import mozilla.components.concept.engine.Engine
 import mozilla.components.lib.state.helpers.AbstractBinding
@@ -22,20 +23,24 @@ import mozilla.components.service.fxrelay.eligibility.RelayState
  * @param engine the [Engine] for updating the relevant setting.
  * @param store the [RelayEligibilityStore] instance that holds the eligibility status for the attached account.
  * @param mainDispatcher the dispatcher to run asynchronous work on.
+ * @param isSuggestEmailMaskEnabled callback indicating whether email mask suggestions are enabled.
  */
 class EmailMaskEngineUpdater(
     private val engine: Engine,
     store: RelayEligibilityStore,
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val isSuggestEmailMaskEnabled: () -> Boolean = { true },
 ) : AbstractBinding<RelayState>(store, mainDispatcher) {
 
     @OptIn(ExperimentalCoroutinesApi::class) // mapLatest
     override suspend fun onState(flow: Flow<RelayState>) {
         flow.mapLatest { it.eligibilityState }
+            .distinctUntilChanged()
             .collect { state ->
-                val mode = when (state) {
-                    is Eligible -> Engine.FirefoxRelayMode.ENABLED
-                    is Ineligible -> Engine.FirefoxRelayMode.DISABLED
+                val mode = if (state is Eligible && isSuggestEmailMaskEnabled()) {
+                    Engine.FirefoxRelayMode.ENABLED
+                } else {
+                    Engine.FirefoxRelayMode.DISABLED
                 }
                 engine.settings.firefoxRelay = mode
             }

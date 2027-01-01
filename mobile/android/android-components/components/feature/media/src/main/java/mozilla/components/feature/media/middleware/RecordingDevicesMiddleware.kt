@@ -9,7 +9,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Binder
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -47,6 +46,7 @@ class RecordingDevicesMiddleware(
     private val notificationsDelegate: NotificationsDelegate,
 ) : Middleware<BrowserState, BrowserAction> {
     private var isShowingNotification: Boolean = false
+    private var dismissedReceiver: NotificationDismissedReceiver? = null
 
     override fun invoke(
         store: Store<BrowserState, BrowserAction>,
@@ -70,7 +70,7 @@ class RecordingDevicesMiddleware(
         store: Store<BrowserState, BrowserAction>,
         isReminder: Boolean,
     ) {
-        val devices = store.state.tabs
+        val devices = (store.state.tabs + store.state.customTabs)
             .map { tab -> tab.content.recordingDevices }
             .flatten()
             .filter { device -> device.status == RecordingDevice.Status.RECORDING }
@@ -118,7 +118,19 @@ class RecordingDevicesMiddleware(
         }
     }
 
+    private fun unregisterDismissedReceiver() {
+        dismissedReceiver?.let { receiver ->
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: IllegalArgumentException) {
+                // Already unregistered.
+            }
+            dismissedReceiver = null
+        }
+    }
+
     private fun hideNotification() {
+        unregisterDismissedReceiver()
         NotificationManagerCompat.from(context)
             .cancel(NOTIFICATION_TAG, NOTIFICATION_ID)
     }
@@ -148,16 +160,18 @@ class RecordingDevicesMiddleware(
         val dismissPendingIntent = PendingIntent.getBroadcast(
             context,
             0,
-            Intent(ACTION_RECORDING_DEVICES_NOTIFICATION_DISMISSED),
-            PendingIntent.FLAG_IMMUTABLE,
+            Intent(ACTION_RECORDING_DEVICES_NOTIFICATION_DISMISSED).setPackage(context.packageName),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+        unregisterDismissedReceiver()
         val broadcastReceiver = NotificationDismissedReceiver(processRecordingState)
+        dismissedReceiver = broadcastReceiver
 
         context.registerReceiverCompat(
             broadcastReceiver,
             IntentFilter(ACTION_RECORDING_DEVICES_NOTIFICATION_DISMISSED),
-            ContextCompat.RECEIVER_EXPORTED,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
 
         val textResource = if (isReminder) {
@@ -192,8 +206,7 @@ class RecordingDevicesMiddleware(
         private val processRecordingState: () -> Unit,
     ) : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val callingAppInfo = context.packageManager.getNameForUid(Binder.getCallingUid())
-            if (callingAppInfo.equals(context.packageName)) {
+            if (intent.action == ACTION_RECORDING_DEVICES_NOTIFICATION_DISMISSED) {
                 ThreadUtils.postToMainThreadDelayed(
                     {
                         processRecordingState.invoke()

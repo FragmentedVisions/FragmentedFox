@@ -52,6 +52,7 @@ class SyncedTabsStorage(
      */
     @OptIn(FlowPreview::class)
     fun start() {
+        scope?.cancel()
         scope = store.flowScoped(dispatcher = dispatcher) { flow ->
             flow.distinctUntilChangedBy { it.toSyncTabState() }
                 .map { state ->
@@ -79,6 +80,7 @@ class SyncedTabsStorage(
      */
     fun stop() {
         scope?.cancel()
+        scope = null
     }
 
     /**

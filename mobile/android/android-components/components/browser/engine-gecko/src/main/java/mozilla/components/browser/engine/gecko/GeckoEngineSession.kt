@@ -18,7 +18,6 @@ import mozilla.components.browser.engine.gecko.ext.isExcludedForTrackingProtecti
 import mozilla.components.browser.engine.gecko.fetch.toResponse
 import mozilla.components.browser.engine.gecko.media.GeckoMediaDelegate
 import mozilla.components.browser.engine.gecko.mediasession.GeckoMediaSessionDelegate
-import mozilla.components.browser.engine.gecko.pageextraction.intoPageExtractionError
 import mozilla.components.browser.engine.gecko.permission.GeckoPermissionRequest
 import mozilla.components.browser.engine.gecko.prompt.GeckoPromptDelegate
 import mozilla.components.browser.engine.gecko.translate.GeckoTranslateSessionDelegate
@@ -37,9 +36,6 @@ import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.history.HistoryTrackingDelegate
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.concept.engine.manifest.WebAppManifestParser
-import mozilla.components.concept.engine.pageextraction.ContentParams
-import mozilla.components.concept.engine.pageextraction.PageExtractionError
-import mozilla.components.concept.engine.pageextraction.PageMetadata
 import mozilla.components.concept.engine.request.RequestInterceptor
 import mozilla.components.concept.engine.request.RequestInterceptor.InterceptionResponse
 import mozilla.components.concept.engine.translate.TranslationError
@@ -72,7 +68,6 @@ import mozilla.components.support.utils.DownloadUtils.makePdfContentDisposition
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.ContentBlocking
-import org.mozilla.geckoview.ExperimentalGeckoViewApi
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
@@ -83,7 +78,6 @@ import org.mozilla.geckoview.GeckoSession.APP_LINK_LAUNCH_TYPE_WARM
 import org.mozilla.geckoview.GeckoSession.NavigationDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
-import org.mozilla.geckoview.PageExtractionController
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 import java.security.cert.X509Certificate
@@ -97,7 +91,7 @@ import org.mozilla.geckoview.TranslationsController.SessionTranslation as GeckoV
 @Suppress("TooManyFunctions", "LargeClass")
 class GeckoEngineSession(
     private val runtime: GeckoRuntime,
-    private val privateMode: Boolean = false,
+    internal val privateMode: Boolean = false,
     private val defaultSettings: Settings? = null,
     contextId: String? = null,
     private val geckoSessionProvider: () -> GeckoSession = {
@@ -110,11 +104,6 @@ class GeckoEngineSession(
     context: CoroutineContext = Dispatchers.IO,
     openGeckoSession: Boolean = true,
 ) : EngineSession() {
-
-    // This logger is temporary and parsed by FNPRMS for performance measurements. It can be
-    // removed once FNPRMS is replaced: https://github.com/mozilla-mobile/android-components/issues/8662
-    // It mimics GeckoView debug log statements, hence the unintuitive tag and messages.
-    private val fnprmsLogger = Logger("GeckoSession")
 
     private val logger = Logger("GeckoEngineSession")
 
@@ -241,8 +230,10 @@ class GeckoEngineSession(
      */
     override fun loadData(data: String, mimeType: String, encoding: String) {
         when (encoding) {
-            "base64" -> geckoSession.load(GeckoSession.Loader().data(data.toByteArray(), mimeType))
-            else -> geckoSession.load(GeckoSession.Loader().data(data, mimeType))
+            "base64" -> geckoSession.load(GeckoSession.Loader().uri("data:$mimeType;base64,$data"))
+            else -> geckoSession.load(
+                GeckoSession.Loader().data(data.toByteArray(Charsets.UTF_8), "$mimeType;charset=utf-8"),
+            )
         }
         notifyObservers { onLoadData() }
     }
@@ -858,67 +849,6 @@ class GeckoEngineSession(
     }
 
     /**
-     * See [EngineSession.getPageContent]
-     */
-    @OptIn(ExperimentalGeckoViewApi::class)
-    override fun getPageContent(
-        options: ContentParams,
-        onResult: (String) -> Unit,
-        onException: (Throwable) -> Unit,
-    ) {
-        val geckoViewOptions = PageExtractionController.ContentParams(
-            options.removeBoilerplate,
-        )
-        geckoSession.sessionPageExtractor.getPageContent(geckoViewOptions)
-            .then(
-                { content ->
-                    if (content == null) {
-                        onException(PageExtractionError.UnexpectedNull())
-                        return@then GeckoResult()
-                    }
-                    onResult(content)
-                    GeckoResult<Unit>()
-                },
-                { error ->
-                    onException(error.intoPageExtractionError())
-                    GeckoResult()
-                },
-            )
-    }
-
-    /**
-     * See [EngineSession.getPageMetadata]
-     */
-    @OptIn(ExperimentalGeckoViewApi::class)
-    override fun getPageMetadata(
-        onResult: (PageMetadata) -> Unit,
-        onException: (Throwable) -> Unit,
-    ) {
-        geckoSession.sessionPageExtractor.pageMetadata
-            .then(
-                { metadata ->
-                    if (metadata == null) {
-                        onException(PageExtractionError.UnexpectedNull())
-                        return@then GeckoResult()
-                    }
-                    onResult(
-                        PageMetadata(
-                            structuredDataTypes = metadata.structuredDataTypes.toList(),
-                            wordCount = metadata.wordCount,
-                            language = metadata.language,
-                            isReaderable = metadata.isReaderable,
-                        ),
-                    )
-                    GeckoResult<Unit>()
-                },
-                { error ->
-                    onException(error.intoPageExtractionError())
-                    GeckoResult()
-                },
-            )
-    }
-
-    /**
      * Purges the history for the session (back and forward history).
      */
     override fun purgeHistory() {
@@ -1080,6 +1010,7 @@ class GeckoEngineSession(
                 GeckoEngineSession(
                     runtime = runtime,
                     privateMode = privateMode,
+                    contextId = geckoSession.settings.contextId,
                     defaultSettings = defaultSettings,
                     openGeckoSession = false,
                 )
@@ -1181,21 +1112,26 @@ class GeckoEngineSession(
                 return
             }
 
+            val hasActiveMixedContent =
+                securityInfo.mixedModeActive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED
+            val hasMixedContent =
+                securityInfo.mixedModePassive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED ||
+                    hasActiveMixedContent
+
             notifyObservers {
-                onSecurityChange(
-                    securityInfo.isSecure,
-                    securityInfo.host,
-                    CertificateUtils.issuerOrganization(securityInfo.certificate),
-                    securityInfo.certificate,
+                onSecurityDetailsChange(
+                    secure = securityInfo.isSecure,
+                    host = securityInfo.host,
+                    issuer = CertificateUtils.issuerOrganization(securityInfo.certificate),
+                    certificate = securityInfo.certificate,
+                    hasMixedContent = hasMixedContent,
+                    isException = securityInfo.isException,
+                    hasActiveMixedContent = hasActiveMixedContent,
                 )
             }
         }
 
         override fun onPageStart(session: GeckoSession, url: String) {
-            // This log statement is temporary and parsed by FNPRMS for performance measurements. It can be
-            // removed once FNPRMS is replaced: https://github.com/mozilla-mobile/android-components/issues/8662
-            fnprmsLogger.info("handleMessage GeckoView:PageStart uri=") // uri intentionally blank
-
             pageLoadingUrl = url
 
             // Ignore initial load of about:blank (see https://github.com/mozilla-mobile/android-components/issues/403)
@@ -1210,9 +1146,6 @@ class GeckoEngineSession(
         }
 
         override fun onPageStop(session: GeckoSession, success: Boolean) {
-            // This log statement is temporary and parsed by FNPRMS for performance measurements. It can be
-            // removed once FNPRMS is replaced: https://github.com/mozilla-mobile/android-components/issues/8662
-            fnprmsLogger.info("handleMessage GeckoView:PageStop uri=null") // uri intentionally hard-coded to null
             // by the time we reach here, any new request will come from web content.
             // If it comes from the chrome, loadUrl(url) or loadData(string) will set it to
             // false.
@@ -1544,29 +1477,21 @@ class GeckoEngineSession(
     }
 
     private fun ContentBlocking.BlockEvent.getCookiePolicies(): List<TrackingProtectionPolicy.CookiePolicy> {
-        val cookiesPolicies = mutableListOf<TrackingProtectionPolicy.CookiePolicy>()
-
-        if (cookieBehaviorCategory == ContentBlocking.CookieBehavior.ACCEPT_ALL) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ALL)
+        return when (cookieBehaviorCategory) {
+            ContentBlocking.CookieBehavior.ACCEPT_ALL ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ALL)
+            ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ONLY_FIRST_PARTY)
+            ContentBlocking.CookieBehavior.ACCEPT_NONE ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NONE)
+            ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NON_TRACKERS)
+            ContentBlocking.CookieBehavior.ACCEPT_VISITED ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_VISITED)
+            ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS ->
+                listOf(TrackingProtectionPolicy.CookiePolicy.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS)
+            else -> emptyList()
         }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_ONLY_FIRST_PARTY)
-        }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_NONE)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NONE)
-        }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_NON_TRACKERS)
-        }
-
-        if (cookieBehaviorCategory.contains(ContentBlocking.CookieBehavior.ACCEPT_VISITED)) {
-            cookiesPolicies.add(TrackingProtectionPolicy.CookiePolicy.ACCEPT_VISITED)
-        }
-
-        return cookiesPolicies
     }
 
     private operator fun Int.contains(mask: Int): Boolean {
@@ -1796,15 +1721,10 @@ private fun EngineSession.LoadUrlFlags.getGeckoAppLinkLaunchType(): Int {
  **/
 @VisibleForTesting
 internal fun EngineSession.LoadUrlFlags.getGeckoFlags(): Int {
-    var newValue = value
-
-    if (contains(ALLOW_ADDITIONAL_HEADERS)) {
-        newValue -= ALLOW_ADDITIONAL_HEADERS
-    }
-
-    if (contains(ALLOW_JAVASCRIPT_URL)) {
-        newValue -= ALLOW_JAVASCRIPT_URL
-    }
-
-    return newValue
+    val acOnlyFlags = ALLOW_ADDITIONAL_HEADERS or
+        ALLOW_JAVASCRIPT_URL or
+        APP_LINK_LAUNCH_TYPE_COLD or
+        APP_LINK_LAUNCH_TYPE_WARM or
+        APP_LINK_LAUNCH_TYPE_HOT
+    return value and acOnlyFlags.inv()
 }

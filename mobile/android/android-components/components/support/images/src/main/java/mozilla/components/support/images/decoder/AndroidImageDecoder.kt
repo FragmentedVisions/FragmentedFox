@@ -65,8 +65,12 @@ class AndroidImageDecoder(
     }
 
     private fun isGoodSize(bounds: Size, desiredSize: DesiredSize): Boolean {
-        val (_, minSize, maxSize, maxScaleFactor) = desiredSize
+        val (targetSize, minSize, maxSize, maxScaleFactor) = desiredSize
         return when {
+            targetSize <= 0 -> {
+                logger.debug("Desired target size must be > 0")
+                false
+            }
             min(bounds.width, bounds.height) <= 0 -> {
                 logger.debug("BitmapFactory returned too small bitmap with width or height <= 0")
                 false
@@ -117,7 +121,10 @@ class AndroidImageDecoder(
     private fun Size.scaledSize(desiredSize: DesiredSize): Size {
         val maxBoundLength = max(width, height)
         val scale = min(desiredSize.targetSize / maxBoundLength.toFloat(), desiredSize.maxScaleFactor)
-        return Size((width * scale).roundToInt(), (height * scale).roundToInt())
+        return Size(
+            (width * scale).roundToInt().coerceAtLeast(1),
+            (height * scale).roundToInt().coerceAtLeast(1),
+        )
     }
 
     private fun Size.computeSampleSize(desiredSize: DesiredSize): Int {

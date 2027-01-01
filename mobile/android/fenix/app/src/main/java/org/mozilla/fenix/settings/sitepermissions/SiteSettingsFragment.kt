@@ -9,7 +9,7 @@ import androidx.navigation.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.Preference.OnPreferenceClickListener
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.color.MaterialColors
 import mozilla.components.browser.state.action.DefaultDesktopModeAction
@@ -19,6 +19,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.navigateWithBreadcrumb
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
@@ -31,7 +32,8 @@ import com.google.android.material.R as materialR
  * Screen for managing settings related to site permissions and content defaults.
  */
 @SuppressWarnings("TooManyFunctions")
-class SiteSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class SiteSettingsFragment : SettingsCardPreferenceFragment() {
+    override val attachNavigationChevrons: Boolean = true
 
     val args by navArgs<SiteSettingsFragmentArgs>()
 
@@ -81,7 +83,7 @@ class SiteSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragm
 
         exceptionsCategory.onPreferenceClickListener = OnPreferenceClickListener {
             val directions = SiteSettingsFragmentDirections.actionSitePermissionsToExceptions()
-            requireView().findNavController().navigate(directions)
+            nav(R.id.sitePermissionsFragment, directions)
             true
         }
     }

@@ -169,7 +169,7 @@ class ExceptionsAdapter(private val clickListener: View.OnClickListener) :
     }
 
     override fun onBindViewHolder(holder: SitePermissionsViewHolder, position: Int) {
-        val sitePermissions = requireNotNull(getItem(position))
+        val sitePermissions = getItem(position) ?: return
         val context = holder.view.context
         context.components.core.icons.loadIntoView(holder.iconView, sitePermissions.origin)
         holder.siteTextView.text = sitePermissions.origin.stripDefaultPort()

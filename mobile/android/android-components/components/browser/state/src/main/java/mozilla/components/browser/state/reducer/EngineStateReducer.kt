@@ -8,6 +8,7 @@ import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.EngineState
 import mozilla.components.browser.state.state.SessionState
+import mozilla.components.browser.state.state.TabSessionState
 
 internal object EngineStateReducer {
     // Maximum number of recently killed tabs to retain in memory.
@@ -132,10 +133,22 @@ private inline fun BrowserState.copyWithEngineState(
 @Suppress("UNCHECKED_CAST")
 private fun <T : SessionState> purgeEngineStates(tabs: List<T>): List<T> {
     return tabs.map { session ->
-        if (session.engineState.engineSession == null && session.engineState.engineSessionState != null) {
-            session.createCopy(engineState = session.engineState.copy(engineSessionState = null))
+        val clearedEngineState = if (
+            session.engineState.engineSession == null &&
+            session.engineState.engineSessionState != null
+        ) {
+            session.engineState.copy(engineSessionState = null)
+        } else {
+            session.engineState
+        }
+
+        val updated = if (session is TabSessionState && session.historyMetadata != null) {
+            session.copy(engineState = clearedEngineState, historyMetadata = null)
+        } else if (clearedEngineState !== session.engineState) {
+            session.createCopy(engineState = clearedEngineState)
         } else {
             session
-        } as T
+        }
+        updated as T
     }
 }

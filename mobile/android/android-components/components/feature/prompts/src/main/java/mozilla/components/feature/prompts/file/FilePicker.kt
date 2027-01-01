@@ -6,6 +6,7 @@ package mozilla.components.feature.prompts.file
 
 import android.app.Activity
 import android.app.Activity.RESULT_OK
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.EXTRA_INITIAL_INTENTS
@@ -96,7 +97,13 @@ internal class FilePicker(
         intent.apply {
             addCategory(Intent.CATEGORY_DEFAULT)
         }
-        container.startActivityForResult(intent, FOLDER_PICKER_ACTIVITY_REQUEST_CODE)
+        try {
+            container.startActivityForResult(intent, FOLDER_PICKER_ACTIVITY_REQUEST_CODE)
+        } catch (_: ActivityNotFoundException) {
+            store.consumePromptFrom<Folder>(sessionId) { request ->
+                request.onDismiss()
+            }
+        }
     }
 
     /**
@@ -131,7 +138,11 @@ internal class FilePicker(
                 putExtra(EXTRA_INITIAL_INTENTS, intents.toTypedArray())
             }
 
-            container.startActivityForResult(chooser, FILE_PICKER_ACTIVITY_REQUEST_CODE)
+            try {
+                container.startActivityForResult(chooser, FILE_PICKER_ACTIVITY_REQUEST_CODE)
+            } catch (_: ActivityNotFoundException) {
+                dismissRequest()
+            }
         }
     }
 
@@ -162,9 +173,14 @@ internal class FilePicker(
                         promptRequest.captureMode,
                     )
                 ) {
-                    type.buildIntent(container.context, promptRequest)?.also {
+                    type.buildCaptureIntent(container.context, promptRequest)?.also {
                         saveCaptureUriIfPresent(it)
-                        container.startActivityForResult(it, FILE_PICKER_ACTIVITY_REQUEST_CODE)
+                        try {
+                            container.startActivityForResult(it, FILE_PICKER_ACTIVITY_REQUEST_CODE)
+                        } catch (_: ActivityNotFoundException) {
+                            deleteUnusedCaptureFile()
+                            dismissRequest()
+                        }
                         return emptyList<Intent>().toMutableList()
                     }
                 }
@@ -198,12 +214,19 @@ internal class FilePicker(
      */
     fun onActivityResult(requestCode: Int, resultCode: Int, intent: Intent?): Boolean {
         var resultHandled = false
-        val request = getActivePromptRequest() ?: return false
+        val request = getActivePromptRequest()
+        if (request == null) {
+            if (requestCode == FILE_PICKER_ACTIVITY_REQUEST_CODE) {
+                deleteUnusedCaptureFile()
+            }
+            return false
+        }
         if (requestCode == FILE_PICKER_ACTIVITY_REQUEST_CODE && request is File) {
             store.consumePromptFrom(sessionId, request.uid) {
                 if (resultCode == RESULT_OK) {
                     handleFilePickerIntentResult(intent, request)
                 } else {
+                    deleteUnusedCaptureFile()
                     request.onDismiss()
                 }
             }
@@ -239,9 +262,12 @@ internal class FilePicker(
      * @see [onNeedToRequestPermissions].
      */
     override fun onPermissionsResult(permissions: Array<String>, grantResults: IntArray) {
+        val request = (currentRequest as? File) ?: (getActivePromptRequest() as? File)
         if (grantResults.isNotEmpty() && grantResults.any { it == PERMISSION_GRANTED }) {
             // at least one permission was granted
-            onPermissionsGranted(currentRequest as File)
+            if (request != null) {
+                onPermissionsGranted(request)
+            }
             currentRequest = null
         } else {
             // all permissions were denied, either when requested or already permanently denied
@@ -279,8 +305,9 @@ internal class FilePicker(
 
     @VisibleForTesting
     internal fun canUseAndroidPhotoPicker(): Boolean {
+        val request = (currentRequest as? File) ?: (getActivePromptRequest() as? File)
         return androidPhotoPicker != null &&
-            isPhotoOrVideoRequest(currentRequest) &&
+            isPhotoOrVideoRequest(request) &&
             androidPhotoPicker?.isPhotoPickerAvailable == true
     }
 
@@ -313,16 +340,17 @@ internal class FilePicker(
     }
 
     private fun launchAndroidPhotoPicker() {
-        if ((currentRequest as File).isMultipleFilesSelection) {
+        val request = (currentRequest as? File) ?: (getActivePromptRequest() as? File) ?: return
+        if (request.isMultipleFilesSelection) {
             androidPhotoPicker?.multipleMediaPicker?.launch(
                 PickVisualMediaRequest(
-                    getVisualMediaType(currentRequest),
+                    getVisualMediaType(request),
                 ),
             )
         } else {
             androidPhotoPicker?.singleMediaPicker?.launch(
                 PickVisualMediaRequest(
-                    getVisualMediaType(currentRequest),
+                    getVisualMediaType(request),
                 ),
             )
         }
@@ -337,9 +365,12 @@ internal class FilePicker(
 
     @VisibleForTesting(otherwise = PRIVATE)
     internal fun handleFilePickerIntentResult(intent: Intent?, request: File) {
+        val pendingCaptureUri = captureUri
+        captureUri = null
         if (intent?.clipData != null && request.isMultipleFilesSelection) {
+            deleteCaptureFile(pendingCaptureUri)
             intent.clipData?.run {
-                val uris = Array<Uri>(itemCount) { index -> getItemAt(index).uri }
+                val uris = (0 until itemCount).mapNotNull { index -> getItemAt(index).uri }.toTypedArray()
                 // We want to verify that we are not exposing any private data
                 val sanitizedUris = uris.removeUrisUnderPrivateAppDir(container.context)
                 if (sanitizedUris.isEmpty()) {
@@ -352,19 +383,26 @@ internal class FilePicker(
                 }
             }
         } else {
-            val uri = intent?.data ?: captureUri
+            val intentData = intent?.data
+            val uri = intentData ?: pendingCaptureUri
+            val isExpectedCaptureUri = intentData == null && pendingCaptureUri != null && uri == pendingCaptureUri
+            if (intentData != null && pendingCaptureUri != null && intentData != pendingCaptureUri) {
+                deleteCaptureFile(pendingCaptureUri)
+            }
             uri?.let {
                 // We want to verify that we are not exposing any private data
-                if (!it.isUnderPrivateAppDirectory(container.context)) {
+                if (isExpectedCaptureUri || !it.isUnderPrivateAppDirectory(container.context)) {
                     enqueueForCleanup(container.context, it)
                     request.onSingleFileSelected(container.context, it)
                 } else {
+                    deleteCaptureFile(pendingCaptureUri)
                     request.onDismiss()
                 }
-            } ?: request.onDismiss()
+            } ?: run {
+                deleteCaptureFile(pendingCaptureUri)
+                request.onDismiss()
+            }
         }
-
-        captureUri = null
     }
 
     @VisibleForTesting(otherwise = PRIVATE)
@@ -378,6 +416,21 @@ internal class FilePicker(
                 request.onDismiss()
             }
         } ?: request.onDismiss()
+    }
+
+    private fun deleteUnusedCaptureFile() {
+        val uri = captureUri ?: return
+        captureUri = null
+        deleteCaptureFile(uri)
+    }
+
+    private fun deleteCaptureFile(uri: Uri?) {
+        if (uri == null) return
+        try {
+            container.context.contentResolver.delete(uri, null, null)
+        } catch (_: RuntimeException) {
+            // Ignore cleanup failures for already-deleted or inaccessible URIs.
+        }
     }
 
     private fun saveCaptureUriIfPresent(intent: Intent) =
@@ -396,13 +449,21 @@ internal class FilePicker(
     }
 
     fun onAndroidPhotoPickerResult(uriList: Array<Uri>) {
-        if (uriList.size == 1) {
-            (currentRequest as? File)?.onSingleFileSelected?.let { it(container.context, uriList[0]) }
-        } else {
-            (currentRequest as? File)?.onMultipleFilesSelected?.let { it(container.context, uriList) }
+        val sanitizedUris = uriList.removeUrisUnderPrivateAppDir(container.context)
+        if (sanitizedUris.isEmpty()) {
+            dismissRequest()
+            return
         }
 
-        dismissRequest()
+        store.consumePromptFrom<File>(sessionId) { request ->
+            currentRequest = null
+            sanitizedUris.forEach { enqueueForCleanup(container.context, it) }
+            if (sanitizedUris.size == 1) {
+                request.onSingleFileSelected(container.context, sanitizedUris[0])
+            } else {
+                request.onMultipleFilesSelected(container.context, sanitizedUris)
+            }
+        }
     }
 
     companion object {

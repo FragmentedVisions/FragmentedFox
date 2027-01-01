@@ -208,7 +208,6 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">Jabıw</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -240,7 +239,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">Izlew</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Playda baxa beriń</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -317,7 +315,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">Til</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">Maǵlıwmatlardı jıynaw</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">Aralıqtan USB arqalı nasazlıqtı sazlaw</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -368,33 +366,20 @@
   -->
   <string name="customize_toggle_recently_visited">Jaqında kirilgenler</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">Qáwenderlik maqalalar</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">Fon súwretleri</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">Qáwenderlik operativ buyrıqları</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">Fon súwreti elementi: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">Fon súwreti júklep alınbadı</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">Qayta urınıp kóriń</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">Fon súwreti ózgermedi</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">Tolıǵıraq úyreniw</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
-  <string name="wallpaper_classic_title">Klassik %s</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">Reńdi shayqap kóriń</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">Talǵamıńızǵa mas fon temasın tańlań.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">Kóbirek fon súwretlerin kóriw</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Házir sáykeslestiriw</string>
   <!-- Preference category for sync -->
@@ -454,9 +439,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">Tolıǵıraq úyreniw</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">Izertlewler</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Mozillaǵa izleniwlerdi ornatıw hám júrgiziwge ruqsat beredi</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">Qayta jalǵanıw ushın sistemaǵa kiriń</string>
   <!-- Preference for removing FxA account -->
@@ -579,8 +562,6 @@
   <string name="close_tabs_after_one_week">Bir hápteden keyin</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">Bir aydan keyin</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">Ashıq betlerdi avtomat tárizde jabıw</string>
   <!--
     Opening screen
 
@@ -620,11 +601,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">Alıp taslaw</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">Aktiv</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">Tolıǵıraq úyreniw</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Bet qosıw</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -649,8 +627,6 @@
   <string name="close_tab_title">%s betin jabıw</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">Betler menyusin ashıw</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">Betlerdi toplamǵa saqlaw</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">Toplamdı óshiriw</string>
   <!-- Text for the menu button to rename a collection -->
@@ -708,7 +684,7 @@
   -->
   <string name="tab_crash_title_2">Keshiresiz. %1$s bul betti júkley almaydı.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Nasazlıq esabatın Mozillaǵa jiberiw</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">Betti jabıw</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -938,15 +914,6 @@
     Text shown in the notification that pops up to remind the user that a private browsing session is active.
   -->
   <string name="notification_pbm_delete_text_2">Jeke betlerdı jabıw</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">Marketing</string>
-  <!--
-    Title shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">Firefox — tez hám jeke</string>
-  <!-- Preference for not taking the short survey. -->
-  <string name="preferences_not_take_survey">Yaq, raxmet</string>
   <!--
     Snackbar
 
@@ -1197,11 +1164,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">Kóshirip alıw</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">Qoyıw hám ótiw</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">Qoyıw</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL almasıw buferine kóshirip alındı</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -1349,7 +1311,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">Biykarlaw</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">Mánzildi óshiriw</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Óshiriw</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -1417,12 +1378,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">Tastıyıqlawshı: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">Óshiriw</string>
-  <!-- Negative action of a dialog asking to delete login -->
-  <string name="dialog_delete_negative">Biykarlaw</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">Server atı talap etiledi</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">Dawıslı izlew</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1471,12 +1426,6 @@
   <string name="shortcut_name_hint">Operativ buyrıq ataması</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">Biykarlaw</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">Sazlawlar</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">Bizlerdiń qáwenderlerimiz hám siziń qupıyalıǵıńız</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">Qáwenderlik etken</string>
   <!--
     Inactive tabs in the tabs tray
 
@@ -1489,40 +1438,17 @@
   <string name="inactive_tabs_expand_content_description">Aktiv emes betkerdi keńeytiw</string>
   <!-- Content description for collapsing the inactive tabs section. -->
   <string name="inactive_tabs_collapse_content_description">Aktiv emes betleri qısqartıw</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">Bir aydan soń avtomat tárizde jabılsın ba?</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">Firefox ótken ayda kórilmegen betlerdi jabıwı múmkin.</string>
-  <!-- A call to action below the description to allow the user to turn on the auto closing of inactive tabs. -->
-  <string name="inactive_tabs_auto_close_message_action" tools:ignore="UnusedResources">AVTOMAT TÁRIZDE JABÍWDÍ QOSÍW</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">Avtomat tárizde jabıw iske túsirilgen</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">Firefox usınıs etedi</string>
   <!-- Title for search suggestions when Google is the default search suggestion engine. -->
   <string name="google_search_engine_suggestion_header">Googlede izlew</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->
   <string name="other_default_search_engine_suggestion_header">%s da izlew</string>
-  <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Saytlardaǵı, elektron xatlardaǵı hám xabarlardaǵı siltemelerdi Firefoxda avtomat tárizde ashılatuǵın etip sazlań.</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">Kóbirek biliw ushın basıń</string>
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">Joqarıǵa ótiw</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">Qáwenderlik etken</string>
-  <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Maǵlıwmatlardı jiberiw ushın telemetriyanı qosıw.</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">Sazlawlarǵa ótiw</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 
@@ -1532,7 +1458,6 @@
   <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
   <string name="a11y_action_label_expand">keńeytiw</string>
   <!-- Action label for links to a website containing documentation about a wallpaper collection. Talkback will append this to say "Double tap to open link to learn more about this collection". -->
-  <string name="a11y_action_label_wallpaper_collection_learn_more">bul toplam haqqında kóbirek biliw ushın siltemeni ashıń</string>
   <!-- Translations feature -->
 
   <!-- TextField Design System Component -->

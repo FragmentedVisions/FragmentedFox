@@ -6,6 +6,9 @@ package mozilla.components.browser.session.storage
 
 import android.content.Context
 import android.util.AtomicFile
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSessionState
 import mozilla.components.concept.engine.EngineSessionStateStorage
@@ -24,36 +27,42 @@ import java.io.File
  *
  * @param context A [Context] used for accessing file system.
  * @param engine An [Engine] instance used for rehydrating persisted [EngineSessionState].
+ * @param ioDispatcher Dispatcher used for disk operations.
  */
 class FileEngineSessionStateStorage(
     private val context: Context,
     private val engine: Engine,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : EngineSessionStateStorage {
     private val filesDir by lazy { context.filesDir }
 
-    override suspend fun write(uuid: String, state: EngineSessionState): Boolean {
-        return getStateFile(uuid).streamJSON {
-            state.writeTo(this)
+    override suspend fun write(uuid: String, state: EngineSessionState): Boolean =
+        withContext(ioDispatcher) {
+            getStateFile(uuid).streamJSON {
+                state.writeTo(this)
+            }
         }
-    }
 
-    override suspend fun read(uuid: String): EngineSessionState? {
-        val jsonObject = getStateFile(uuid).readAndDeserialize { json ->
-            JSONObject(json)
+    override suspend fun read(uuid: String): EngineSessionState? =
+        withContext(ioDispatcher) {
+            val jsonObject = getStateFile(uuid).readAndDeserialize { json ->
+                JSONObject(json)
+            }
+            jsonObject?.let { engine.createSessionState(it) }
         }
-        return jsonObject?.let { engine.createSessionState(it) }
-    }
 
-    override suspend fun delete(uuid: String) {
-        getStateFile(uuid).delete()
-    }
+    override suspend fun delete(uuid: String): Unit =
+        withContext(ioDispatcher) {
+            getStateFile(uuid).delete()
+        }
 
-    override suspend fun deleteAll() {
-        getStateDirectory(filesDir).truncateDirectory()
-    }
+    override suspend fun deleteAll(): Unit =
+        withContext(ioDispatcher) {
+            getStateDirectory(filesDir).truncateDirectory()
+        }
 
     private fun getStateFile(uuid: String): AtomicFile {
-        return AtomicFile(File(getStateDirectory(filesDir), uuid))
+        return AtomicFile(File(getStateDirectory(filesDir), File(uuid).name))
     }
 
     private fun getStateDirectory(filesDir: File): File {

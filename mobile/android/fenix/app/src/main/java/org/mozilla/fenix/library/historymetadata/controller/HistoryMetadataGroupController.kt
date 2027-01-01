@@ -114,11 +114,12 @@ class DefaultHistoryMetadataGroupController(
 ) : HistoryMetadataGroupController {
 
     override fun handleOpen(item: History.Metadata) {
-        if (settings.enableHomepageAsNewTab) {
+        val isPrivate = appStore.state.mode.isPrivate
+        if (settings.enableHomepageAsNewTab || isPrivate) {
             fenixBrowserUseCases.loadUrlOrSearch(
                 searchTermOrURL = item.url,
                 newTab = false,
-                private = appStore.state.mode.isPrivate,
+                private = isPrivate,
             )
         } else {
             selectOrAddUseCase.invoke(item.url, item.historyMetadataKey)
@@ -198,16 +199,19 @@ class DefaultHistoryMetadataGroupController(
 
     override fun handleDeleteAllConfirmed() {
         scope.launch {
-            store.state.items.forEach {
-                historyStorage.deleteVisitsFor(it.url)
+            val itemsToDelete = store.state.items.toList()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                itemsToDelete.forEach {
+                    historyStorage.deleteVisitsFor(it.url)
+                }
             }
             store.dispatch(HistoryMetadataGroupFragmentAction.DeleteAll)
             browserStore.dispatch(
                 HistoryMetadataAction.DisbandSearchGroupAction(searchTerm = searchTerm),
             )
             GleanHistory.searchTermGroupRemoveAll.record(NoExtras())
-            allDeletedSnackbar.invoke()
             launch(Main) {
+                allDeletedSnackbar.invoke()
                 navController.popBackStack(R.id.historyFragment, false)
             }
         }

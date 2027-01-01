@@ -72,7 +72,6 @@
 
     Text for the message displayed in the contextual feature recommendation popup promoting swipe of address bar.
   -->
-  <string name="address_bar_swipe_cfr_message_2">sina wile lukin e poki ante poka la o tawa e ilo pi nasin poki kepeken nena.</string>
   <!-- Text for the positive action button to go to Android Settings to grant permissions. -->
   <string name="camera_permissions_needed_positive_button_text">o lukin e lipu wile</string>
   <!-- Text for the negative action button to dismiss the dialog. -->
@@ -214,8 +213,6 @@
   <string name="browser_menu_customize_reader_view_2">o nasin e lukin pona</string>
   <!-- Browser menu label to sign in to sync on the device using Mozilla accounts -->
   <string name="browser_menu_sign_in">o lon sijelo</string>
-  <!-- Browser menu label that creates a private tab -->
-  <string name="browser_menu_new_private_tab">poki sin pi nasin len</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">nimi open</string>
   <!-- Browser menu label that bookmarks the currently visited page -->
@@ -226,8 +223,6 @@
   <string name="browser_menu_save_as_pdf_2">o lipu lon nasin PDF</string>
   <!-- Browser menu label for navigating to the translation feature, which provides language translation options the current visited page -->
   <string name="browser_menu_translate_page_2">o ante e toki lipu</string>
-  <!-- Browser menu label for navigating to the Web Compat Reporter feature, which provides users the ability to send bug reports for broken sites. -->
-  <string name="browser_menu_webcompat_reporter_2">o toki e pakala lipu</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">mi ante e toki lipu</string>
   <!-- Browser menu label for the print feature -->
@@ -294,23 +289,10 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">o pini</string>
   <!-- Title for the privacy preferences dialog shown during onboarding. Note: The word "Firefox" should NOT be translated. -->
-  <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">o pana e pona tawa ilo Firefox</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">o sona</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_positive_button">pona</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
-  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">o kama pona tawa ilo Firefox</string>
-  <!-- Line one of the terms of service onboarding page. %1$s is replaced by an active link, using onboarding_term_of_service_line_one_link_text_2 as text (“Firefox Terms of Use”). -->
-  <string name="onboarding_term_of_service_line_one_2">sina kepeken ilo ni la %1$s li lawa e sina.</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_one_2. -->
-  <string name="onboarding_term_of_service_line_one_link_text_2" tools:ignore="BrandUsage">nasin kepeken pi ilo Firefox</string>
-  <!-- Line two of the terms of service onboarding page. 'Firefox' is intentionally hardcoded. %1$s is replaced by an active link, using onboarding_term_of_service_line_two_link_text as text (“Privacy Notice”). -->
-  <string name="onboarding_term_of_service_line_two_2" tools:ignore="BrandUsage">ilo Firefox li wile awen e len sina. o lukin e %1$s</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_two. -->
-  <string name="onboarding_term_of_service_line_two_link_text">toki lawa pi len sona</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -345,12 +327,7 @@
   <string name="preferences_search">ilo alasa</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">ilo alasa</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">ilo Firefox Suggest la poki alasa</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">o sona e ilo Firefox Suggest</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">o pana e pilin lon ilo Google Play</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -395,7 +372,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">ante toki lipu</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">jo sona</string>
+  
   <!-- Preference title for switch preference to show search suggestions -->
   <string name="preferences_show_search_suggestions">o lukin e toki alasa ken</string>
   <!-- Preference title for switch preference to show voice search button -->
@@ -410,10 +387,6 @@
   <string name="preferences_search_bookmarks">o alasa e lipu awen</string>
   <!-- Preference for account settings -->
   <string name="preferences_account_settings">nasin sijelo</string>
-  <!-- Snackbar message shown when user shares a link -->
-  <string name="link_shared_snackbar_message">sina pana e lipu</string>
-  <!-- Snackbar action label shown when user shares a link -->
-  <string name="link_shared_snackbar_action">o nasin e ilo</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">o open e lipu lon ilo ante lon tenpo seme</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -460,27 +433,18 @@
   -->
   <string name="customize_toggle_recently_visited">lukin poka</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">selo kule</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">selo kule: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">pakala la mi ken ala kama jo e selo kule</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">o sin</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">pakala la mi ken ala ante e selo kule</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">o sona</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">o alasa e kule pona</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">o alasa e selo lipu pona a.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">o lukin e selo lipu ante</string>
   <!--
     Icon picker
 
@@ -494,17 +458,6 @@
   <!-- Title for the "Red" alternative app icon variant in the icon picker screen. -->
   <string name="alternative_app_icon_option_red">loje</string>
   <!-- Subtitle for the "Momo" themed alternative app icon variant in the icon picker screen. The app icon was created by artist @heyheymomodraws and features a unique hand-drawn style with a friendly fox. -->
-  <string name="alternative_app_icon_option_momo_subtitle">jan @heyheymomodraws li sitelen</string>
-  <!--
-    Add-ons general availability nimbus message
-
-    Title of the Nimbus message for extension general availability
-  -->
-  <string name="addon_ga_message_title_2" tools:ignore="UnusedResources">ilo namako sin li lon</string>
-  <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
-  <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">o alasa e ilo namako mute a. ona li ken nasin sina e ilo Firefox.</string>
-  <!-- Button text of the Nimbus message for extensions general availability. -->
-  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">o alasa e ilo namako</string>
   <!--
     Extension process crash dialog to user
 
@@ -560,7 +513,6 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">o sona</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">sona pali</string>
   <!--
     Pairing Feature strings
 
@@ -667,8 +619,6 @@
   <string name="close_tabs_after_one_week">lon sike esun wan</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">lon sike mun wan</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">o pini e poki open kepeken wile ala jan</string>
   <!--
     Opening screen
 
@@ -700,9 +650,7 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">o weka</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">o sona</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">o open e poki</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -717,8 +665,6 @@
   <string name="close_tab">o pini e poki</string>
   <!-- Content description (not visible, for screen readers etc.): Close tab <title> button. %s is the tab title -->
   <string name="close_tab_title">o pini e poki \"%s\"</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">o pana poki tawa kulupu ni</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">o weka e kulupu poki</string>
   <!-- Text for the menu button to rename a collection -->
@@ -840,20 +786,6 @@
   <string name="download_content_type_filter_video">sitelen tawa</string>
   <!-- Text for the filter button to show only documents in the downloads list -->
   <string name="download_content_type_filter_document">lipu</string>
-  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
-  <string name="webcompat_reporter_label_url">nimi nasin</string>
-  <!-- The error message of the URL text field when an invalid URL has been entered. -->
-  <string name="webcompat_reporter_url_error_invalid">o pana e nimi nasin pona</string>
-  <!-- The error message of the dropdown, prompting the user to select a high-level reason why the site is broken. -->
-  <string name="webcompat_reporter_choose_reason_error">o alasa e tan</string>
-  <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
-  <string name="webcompat_reporter_cancel">ala</string>
-  <!-- The button text for the send button to submit the provided form data. -->
-  <string name="webcompat_reporter_send">o pana</string>
-  <!-- Broken site reason text for site asked to turn off ad blocker -->
-  <string name="webcompat_reporter_reason_turn_off_adblocker">lipu ni li wile e ni: sina weka ala e sitelen esun</string>
-  <!-- Broken site reason text for something else -->
-  <string name="webcompat_reporter_reason_other">ijo ante</string>
   <!--
     Crashes
 
@@ -861,17 +793,17 @@
   -->
   <string name="tab_crash_title_2">pakala la ilo %1$s li ken ala pana e lipu ni.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">o pana e sona pakala tawa kulupu Mozilla</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">o weka e poki</string>
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">o pini</string>
+  
   <!-- Unsubmitted crash dialog negative button to never be asked for the submission -->
-  <string name="unsubmitted_crash_requested_by_devs_dialog_never_button">o lukin lon tenpo ala</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">o pana e toki pakala</string>
+  
   <!-- Unsubmitted crash dialog button to open a web page with more details on the feature and privacy policy -->
-  <string name="unsubmitted_crash_requested_by_devs_learn_more">o sona</string>
+  
   <!-- Text for the cancel button on delete bookmark dialog -->
   <string name="bookmark_delete_negative">wile ala</string>
   <!-- Snackbar title that confirms a bookmark was saved into a folder. %s is the name of the folder the bookmark was saved into. -->
@@ -1044,10 +976,6 @@
   <string name="sync_confirmation_button">mi sona</string>
   <!-- Add new device screen title -->
   <string name="sync_add_new_device_title">o pana tawa ilo ante</string>
-  <!-- A message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template" tools:ignore="UnusedResources">%1$s\n\nmi pana e ni tan ilo %2$s 🦊 o kepeken e ilo alasa ni: %3$s</string>
-  <!-- A short message template for the shared link with a footer. %1$s is the shared link, %2$s is the app name (e.g. Firefox) and %3$s is a download link for the app. -->
-  <string name="sent_from_firefox_template_short" tools:ignore="UnusedResources">%1$s\n\nmi toki e ni tan ilo %2$s 🦊 %3$s</string>
   <!--
     Notifications
 
@@ -1057,20 +985,6 @@
   <!-- Text shown in the notification that pops up to remind the user that a private browsing session is active for Android 14+ -->
   <string name="notification_erase_title_android_14">sina wile ala wile pini e poki len?</string>
   <string name="notification_erase_text_android_14">wile la o nena e poki mu ni.</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">mu esun</string>
-  <!--
-    Title shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">ilo Firefox li awen suli</string>
-  <!--
-    Text shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">o open e lipu ale kepeken ilo Firefox</string>
-  <!-- Preference for not taking the short survey. -->
-  <string name="preferences_not_take_survey">mi wile ala</string>
   <!--
     Snackbar
 
@@ -1174,8 +1088,6 @@
   <string name="about_privacy_notice">toki lawa pi len sona</string>
   <!-- About page link text to open know your rights link -->
   <string name="about_know_your_rights">o sona e ken</string>
-  <!-- About page link text to open terms of use link -->
-  <string name="about_terms_of_use" tools:ignore="UnusedResources">lawa kepeken</string>
   <!-- About page link text to open licensing information link -->
   <string name="about_licensing_information">toki lawa pi nasin kepeken</string>
   <!--
@@ -1189,11 +1101,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">o jo</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">o pana o alasa</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">o pana</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">mi jo e nimi nasin</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -1321,7 +1228,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">ala</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">o weka e nimi ma</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">sina wile ala wile weka e nimi ma?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
@@ -1352,8 +1258,6 @@
   <string name="saved_login_password_required_2">o pana e nimi open</string>
   <!-- The error message in add login view when username field is blank. -->
   <string name="saved_login_username_required_2">o pana e nimi sijelo</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required_2" tools:ignore="UnusedResources">o pana e nimi pi ma ilo</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">o alasa kepeken toki uta</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1377,9 +1281,6 @@
   <!-- Content description for expanding the inactive tabs section. -->
   <string name="inactive_tabs_expand_content_description">o lukin e poki pi pali ala</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">jan li pana e mani tawa lipu ni</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">o lukin e nasin ilo</string>
   <!-- Translations feature -->
 
   <!--

@@ -15,14 +15,13 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Build.VERSION.SDK_INT
 import android.os.IBinder
-import android.webkit.MimeTypeMap
-import android.widget.Toast
 import androidx.annotation.ColorRes
 import androidx.annotation.GuardedBy
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +51,6 @@ import mozilla.components.feature.downloads.ext.addCompletedDownload
 import mozilla.components.feature.downloads.ext.isScheme
 import mozilla.components.feature.downloads.ext.withResponse
 import mozilla.components.feature.downloads.facts.emitNotificationCancelFact
-import mozilla.components.feature.downloads.facts.emitNotificationOpenFact
 import mozilla.components.feature.downloads.facts.emitNotificationPauseFact
 import mozilla.components.feature.downloads.facts.emitNotificationResumeFact
 import mozilla.components.feature.downloads.facts.emitNotificationTryAgainFact
@@ -64,12 +62,12 @@ import mozilla.components.support.ktx.kotlinx.coroutines.throttleLatest
 import mozilla.components.support.utils.DateTimeProvider
 import mozilla.components.support.utils.DefaultDateTimeProvider
 import mozilla.components.support.utils.DownloadFileUtils
-import mozilla.components.support.utils.ext.registerReceiverCompat
 import mozilla.components.support.utils.ext.stopForegroundCompat
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 /**
@@ -90,6 +88,8 @@ abstract class AbstractFetchDownloadService : Service() {
     protected open val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     protected open val notificationUpdateScope by lazy { CoroutineScope(mainDispatcher + SupervisorJob()) }
+    private val serviceIoScope by lazy { CoroutineScope(ioDispatcher + SupervisorJob()) }
+    private var notificationUpdateJob: Job? = null
 
     protected abstract val httpClient: Client
 
@@ -98,11 +98,9 @@ abstract class AbstractFetchDownloadService : Service() {
     @VisibleForTesting
     internal open val context: Context get() = this
 
-    @VisibleForTesting
-    internal var compatForegroundNotificationId: Int = COMPAT_DEFAULT_FOREGROUND_ID
     private val logger = Logger("AbstractFetchDownloadService")
 
-    internal var downloadJobs = mutableMapOf<String, DownloadJobState>()
+    internal var downloadJobs: MutableMap<String, DownloadJobState> = ConcurrentHashMap()
 
     protected abstract val fileSizeFormatter: FileSizeFormatter
     protected abstract val downloadEstimator: DownloadEstimator
@@ -194,8 +192,8 @@ abstract class AbstractFetchDownloadService : Service() {
                             updateDownloadNotification()
                         } else {
                             setDownloadJobStatus(currentDownloadJobState, DOWNLOADING)
-
-                            currentDownloadJobState.job = CoroutineScope(ioDispatcher).launch {
+                            currentDownloadJobState.job?.cancel()
+                            currentDownloadJobState.job = serviceIoScope.launch {
                                 startDownloadJob(currentDownloadJobState)
                             }
                         }
@@ -218,7 +216,8 @@ abstract class AbstractFetchDownloadService : Service() {
                         currentDownloadJobState.createdTime = dateTimeProvider.currentTimeMillis()
                         setDownloadJobStatus(currentDownloadJobState, DOWNLOADING)
 
-                        currentDownloadJobState.job = CoroutineScope(ioDispatcher).launch {
+                        currentDownloadJobState.job?.cancel()
+                        currentDownloadJobState.job = serviceIoScope.launch {
                             startDownloadJob(currentDownloadJobState)
                         }
 
@@ -229,30 +228,6 @@ abstract class AbstractFetchDownloadService : Service() {
                     ACTION_DISMISS -> {
                         removeDownloadJob(currentDownloadJobState)
                         logger.debug("ACTION_DISMISS for ${currentDownloadJobState.state.id}")
-                    }
-
-                    ACTION_OPEN -> {
-                        if (!downloadFileUtils.openFile(
-                                fileName = currentDownloadJobState.state.fileName,
-                                directoryPath = currentDownloadJobState.state.directoryPath,
-                                contentType = currentDownloadJobState.state.contentType,
-                            )
-                        ) {
-                            val fileExt = MimeTypeMap.getFileExtensionFromUrl(
-                                currentDownloadJobState.state.filePath,
-                            )
-                            val errorMessage = applicationContext.getString(
-                                R.string.mozac_feature_downloads_open_not_supported1,
-                                fileExt,
-                            )
-
-                            Toast.makeText(applicationContext, errorMessage, Toast.LENGTH_SHORT)
-                                .show()
-                            logger.debug("ACTION_OPEN errorMessage for ${currentDownloadJobState.state.id} ")
-                        }
-
-                        emitNotificationOpenFact()
-                        logger.debug("ACTION_OPEN for ${currentDownloadJobState.state.id}")
                     }
                 }
             }
@@ -269,7 +244,11 @@ abstract class AbstractFetchDownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val download = intent?.getStringExtra(EXTRA_DOWNLOAD_ID)?.let {
             store.state.downloads[it]
-        } ?: return START_REDELIVER_INTENT
+        } ?: run {
+            startForeground(NOTIFICATION_DOWNLOAD_GROUP_ID, updateNotificationGroup())
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
 
         when (intent.action) {
             ACTION_REMOVE_PRIVATE_DOWNLOAD -> {
@@ -309,8 +288,10 @@ abstract class AbstractFetchDownloadService : Service() {
 
     @VisibleForTesting
     internal fun handleDownloadIntent(download: DownloadState) {
+        val existingJob = downloadJobs[download.id]
+        existingJob?.job?.cancel()
         // If the job already exists, then don't create a new ID. This can happen when calling tryAgain
-        val foregroundServiceId = downloadJobs[download.id]?.foregroundServiceId ?: Random.nextInt()
+        val foregroundServiceId = existingJob?.foregroundServiceId ?: Random.nextInt()
 
         val actualStatus = if (download.status == INITIATED) DOWNLOADING else download.status
 
@@ -324,7 +305,7 @@ abstract class AbstractFetchDownloadService : Service() {
         store.dispatch(DownloadAction.UpdateDownloadAction(downloadJobState.state))
 
         if (actualStatus == DOWNLOADING) {
-            downloadJobState.job = CoroutineScope(ioDispatcher).launch {
+            downloadJobState.job = serviceIoScope.launch {
                 startDownloadJob(downloadJobState)
             }
         }
@@ -333,11 +314,16 @@ abstract class AbstractFetchDownloadService : Service() {
 
         setForegroundNotification()
 
-        notificationUpdateScope.launch {
-            while (isActive) {
-                delay(PROGRESS_UPDATE_INTERVAL)
-                updateDownloadNotification()
-                if (downloadJobs.isEmpty()) cancel()
+        if (notificationUpdateJob?.isActive != true) {
+            notificationUpdateJob = notificationUpdateScope.launch {
+                while (isActive) {
+                    delay(PROGRESS_UPDATE_INTERVAL)
+                    updateDownloadNotification()
+                    if (downloadJobs.isEmpty()) {
+                        notificationUpdateJob = null
+                        cancel()
+                    }
+                }
             }
         }
     }
@@ -345,7 +331,7 @@ abstract class AbstractFetchDownloadService : Service() {
     @VisibleForTesting
     internal fun cancelDownloadJob(
         currentDownloadJobState: DownloadJobState,
-        coroutineScope: CoroutineScope = CoroutineScope(ioDispatcher),
+        coroutineScope: CoroutineScope = serviceIoScope,
     ) {
         currentDownloadJobState.lastNotificationUpdate = dateTimeProvider.currentTimeMillis()
         setDownloadJobStatus(
@@ -354,8 +340,9 @@ abstract class AbstractFetchDownloadService : Service() {
         )
         val resolver = context.contentResolver
 
-        currentDownloadJobState.job?.cancel()
-        currentDownloadJobState.job?.invokeOnCompletion {
+        val previousJob = currentDownloadJobState.job
+        previousJob?.cancel()
+        val deletePartialFile = {
             currentDownloadJobState.job = coroutineScope.launch {
                 downloadFileUtils.deleteMediaFile(
                     contentResolver = resolver,
@@ -366,6 +353,13 @@ abstract class AbstractFetchDownloadService : Service() {
                     true
             }
         }
+        if (previousJob == null) {
+            deletePartialFile()
+        } else {
+            previousJob.invokeOnCompletion {
+                deletePartialFile()
+            }
+        }
     }
 
     /**
@@ -373,7 +367,7 @@ abstract class AbstractFetchDownloadService : Service() {
      * notifications are not dropped
      */
     private fun updateDownloadNotification() {
-        for (download in downloadJobs.values) {
+        for (download in downloadJobs.values.toList()) {
             if (!download.canUpdateNotification()) { continue }
             /*
              * We want to keep a consistent state in the UI, download.status can be changed from
@@ -411,7 +405,7 @@ abstract class AbstractFetchDownloadService : Service() {
     internal fun updateDownloadNotification(
         latestUIStatus: Status,
         download: DownloadJobState,
-        scope: CoroutineScope = CoroutineScope(ioDispatcher),
+        scope: CoroutineScope = serviceIoScope,
     ) {
         val notification = when (latestUIStatus) {
             DOWNLOADING -> DownloadNotification.createOngoingDownloadNotification(
@@ -475,6 +469,7 @@ abstract class AbstractFetchDownloadService : Service() {
 
         clearAllDownloadsNotificationsAndJobs()
         unregisterNotificationActionsReceiver()
+        serviceIoScope.cancel()
     }
 
     // Cancels all running jobs and remove all notifications.
@@ -483,16 +478,17 @@ abstract class AbstractFetchDownloadService : Service() {
         val notificationManager = NotificationManagerCompat.from(context)
 
         stopForegroundCompat(true)
-        compatForegroundNotificationId = COMPAT_DEFAULT_FOREGROUND_ID
 
         // Before doing any cleaning, we have to stop the notification updater scope.
         // To ensure we are not recreating the notifications.
         notificationUpdateScope.cancel()
+        notificationUpdateJob = null
 
-        downloadJobs.values.forEach { state ->
+        val cleanupScope = CoroutineScope(ioDispatcher + SupervisorJob())
+        downloadJobs.values.toList().forEach { state ->
             notificationManager.cancel(state.foregroundServiceId)
             if (state.status != COMPLETED && state.status != CANCELLED) {
-                cancelDownloadJob(state)
+                cancelDownloadJob(state, cleanupScope)
             }
         }
         notificationManager.cancel(NOTIFICATION_DOWNLOAD_GROUP_ID)
@@ -503,9 +499,13 @@ abstract class AbstractFetchDownloadService : Service() {
         logger.debug("Starting download for ${currentDownloadJobState.state.id} ")
         try {
             performDownload(currentDownloadJobState)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error("Unable to complete download for ${currentDownloadJobState.state.id} marked as FAILED", e)
-            setDownloadJobStatus(currentDownloadJobState, FAILED)
+            if (getDownloadJobStatus(currentDownloadJobState) == DOWNLOADING) {
+                setDownloadJobStatus(currentDownloadJobState, FAILED)
+            }
         }
     }
 
@@ -517,9 +517,9 @@ abstract class AbstractFetchDownloadService : Service() {
     @VisibleForTesting
     internal fun addToDownloadSystemDatabaseCompat(
         download: DownloadState,
-        scope: CoroutineScope = CoroutineScope(ioDispatcher),
+        scope: CoroutineScope = serviceIoScope,
     ) {
-        if (!shouldUseScopedStorage()) {
+        if (!shouldUseScopedStorage() && !download.private) {
             val fileName = download.fileName
                 ?: throw IllegalStateException("A fileName for a download is required")
             val file = File(download.filePath)
@@ -582,12 +582,14 @@ abstract class AbstractFetchDownloadService : Service() {
             addAction(ACTION_CANCEL)
             addAction(ACTION_DISMISS)
             addAction(ACTION_TRY_AGAIN)
-            addAction(ACTION_OPEN)
         }
 
-        context.registerReceiverCompat(
+        ContextCompat.registerReceiver(
+            context,
             broadcastReceiver,
             filter,
+            "${packageNameProvider.packageName}.permission.RECEIVE_DOWNLOAD_BROADCAST",
+            null,
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
@@ -659,7 +661,9 @@ abstract class AbstractFetchDownloadService : Service() {
         // If all downloads have been completed we don't need the status of
         // foreground service anymore, we can call stopForeground and let the user
         // swipe the foreground notification.
-        val finishedDownloading = downloadJobs.values.toList().all { it.status == COMPLETED }
+        val finishedDownloading = downloadJobs.values.toList().none {
+            it.status == DOWNLOADING || it.status == INITIATED
+        }
         if (finishedDownloading) {
             stopForegroundCompat(false)
         }
@@ -788,34 +792,39 @@ abstract class AbstractFetchDownloadService : Service() {
                 " currentBytesCopied ${downloadJobState.state.currentBytesCopied}",
         )
 
+        val throttleScope = CoroutineScope(SupervisorJob() + ioDispatcher)
         val throttleUpdateDownload = throttleLatest<Long>(
             PROGRESS_UPDATE_INTERVAL,
-            coroutineScope = CoroutineScope(ioDispatcher),
+            coroutineScope = throttleScope,
         ) { copiedBytes ->
             val newState = downloadJobState.state.copy(currentBytesCopied = copiedBytes)
             updateDownloadState(newState)
         }
 
         var isInStreamClosed = false
-        // To ensure that we copy all files (even ones that don't have fileSize, we must NOT check < fileSize
-        while (getDownloadJobStatus(downloadJobState) == DOWNLOADING) {
-            var bytesRead: Int
-            try {
-                bytesRead = inStream.read(data)
-            } catch (e: IOException) {
-                if (downloadWithHttpClient) {
-                    throw e
+        try {
+            // To ensure that we copy all files (even ones that don't have fileSize, we must NOT check < fileSize
+            while (getDownloadJobStatus(downloadJobState) == DOWNLOADING) {
+                var bytesRead: Int
+                try {
+                    bytesRead = inStream.read(data)
+                } catch (e: IOException) {
+                    if (downloadWithHttpClient) {
+                        throw e
+                    }
+                    isInStreamClosed = true
+                    break
                 }
-                isInStreamClosed = true
-                break
+                // If bytesRead is -1, there's no data left to read from the stream
+                if (bytesRead == -1) { break }
+                downloadJobState.currentBytesCopied += bytesRead
+
+                throttleUpdateDownload(downloadJobState.currentBytesCopied)
+
+                outStream.write(data, 0, bytesRead)
             }
-            // If bytesRead is -1, there's no data left to read from the stream
-            if (bytesRead == -1) { break }
-            downloadJobState.currentBytesCopied += bytesRead
-
-            throttleUpdateDownload(downloadJobState.currentBytesCopied)
-
-            outStream.write(data, 0, bytesRead)
+        } finally {
+            throttleScope.cancel()
         }
         if (isInStreamClosed) {
             // In cases where [download.response] is available and users with slow
@@ -867,7 +876,8 @@ abstract class AbstractFetchDownloadService : Service() {
      */
     @VisibleForTesting
     internal fun updateDownloadState(updatedDownload: DownloadState) {
-        downloadJobs[updatedDownload.id]?.state = updatedDownload
+        val jobState = downloadJobs[updatedDownload.id] ?: return
+        jobState.state = updatedDownload
         store.dispatch(DownloadAction.UpdateDownloadAction(updatedDownload))
     }
 
@@ -884,13 +894,11 @@ abstract class AbstractFetchDownloadService : Service() {
         internal const val PROGRESS_UPDATE_INTERVAL = 750L
 
         const val EXTRA_DOWNLOAD_STATUS = "mozilla.components.feature.downloads.extras.DOWNLOAD_STATUS"
-        const val ACTION_OPEN = "mozilla.components.feature.downloads.OPEN"
         const val ACTION_PAUSE = "mozilla.components.feature.downloads.PAUSE"
         const val ACTION_RESUME = "mozilla.components.feature.downloads.RESUME"
         const val ACTION_CANCEL = "mozilla.components.feature.downloads.CANCEL"
         const val ACTION_DISMISS = "mozilla.components.feature.downloads.DISMISS"
         const val ACTION_REMOVE_PRIVATE_DOWNLOAD = "mozilla.components.feature.downloads.ACTION_REMOVE_PRIVATE_DOWNLOAD"
         const val ACTION_TRY_AGAIN = "mozilla.components.feature.downloads.TRY_AGAIN"
-        const val COMPAT_DEFAULT_FOREGROUND_ID = -1
     }
 }

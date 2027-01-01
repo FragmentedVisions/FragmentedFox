@@ -9,7 +9,6 @@ internal object TabsTrayTestTag {
 
     // Tabs Tray Banner
     const val BANNER_ROOT = "$TABS_TRAY.banner"
-    const val BANNER_HANDLE = "$BANNER_ROOT.handle"
     const val NORMAL_TABS_PAGE_BUTTON = "$BANNER_ROOT.normalTabsPageButton"
     const val PRIVATE_TABS_PAGE_BUTTON = "$BANNER_ROOT.privateTabsPageButton"
     const val TAB_GROUPS_PAGE_BUTTON = "$BANNER_ROOT.tabGroupsPageButton"
@@ -27,7 +26,6 @@ internal object TabsTrayTestTag {
     const val RECENTLY_CLOSED_TABS = "$THREE_DOT_BUTTON.recentlyClosedTabs"
     const val SELECT_TABS = "$THREE_DOT_BUTTON.selectTabs"
     const val SELECT_ALL_TABS = "$THREE_DOT_BUTTON.selectAllTabs"
-    const val SHARE_ALL_TABS = "$THREE_DOT_BUTTON.shareAllTabs"
     const val TAB_SETTINGS = "$THREE_DOT_BUTTON.tabSettings"
 
     // FAB

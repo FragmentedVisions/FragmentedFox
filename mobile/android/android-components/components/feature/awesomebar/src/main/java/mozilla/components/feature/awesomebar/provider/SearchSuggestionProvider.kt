@@ -112,7 +112,11 @@ class SearchSuggestionProvider private constructor(
         private: Boolean = false,
         suggestionsHeader: String? = null,
     ) : this (
-        SearchSuggestionClient(store) { url -> fetch(fetchClient, url, private) },
+        SearchSuggestionClient(
+            store = store,
+            fetcher = { url -> fetch(fetchClient, url, private) },
+            private = private,
+        ),
         searchUseCase,
         limit,
         mode,
@@ -259,6 +263,8 @@ class SearchSuggestionProvider private constructor(
                     readTimeout = Pair(READ_TIMEOUT_IN_MS, TimeUnit.MILLISECONDS),
                     connectTimeout = Pair(CONNECT_TIMEOUT_IN_MS, TimeUnit.MILLISECONDS),
                     private = private,
+                    cookiePolicy = Request.CookiePolicy.OMIT,
+                    useCaches = false,
                 )
 
                 val response = fetchClient.fetch(request)

@@ -66,6 +66,11 @@ class StandardSnackbarErrorBinding(
                     )
                 },
             ),
+            onDismiss = {
+                appStore.dispatch(
+                    AppAction.UpdateStandardSnackbarErrorAction(standardSnackbarError = null),
+                )
+            },
         )
         return snackbarFactory.make(snackbarParent, snackbarState)
     }

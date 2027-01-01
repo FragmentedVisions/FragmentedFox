@@ -560,9 +560,7 @@ TEST_F(StatsEndToEndTest, MAYBE_ContentTypeSwitches) {
     CreateReceiveTransport(test.GetReceiveTransportConfig(), &test);
     CreateSendTransport(test.GetReceiveTransportConfig(), &test);
 
-    network_thread()->BlockingCall([this]() {
-      receiver_call_->SignalChannelNetworkState(MediaType::VIDEO, kNetworkUp);
-    });
+    receiver_call_->SignalChannelNetworkState(MediaType::VIDEO, kNetworkUp);
     CreateSendConfig(1, 0, 0);
     CreateMatchingReceiveConfigs();
 
@@ -758,9 +756,7 @@ TEST_F(StatsEndToEndTest, CallReportsRttForSender) {
     CreateFrameGeneratorCapturer(test::VideoTestConstants::kDefaultFramerate,
                                  test::VideoTestConstants::kDefaultWidth,
                                  test::VideoTestConstants::kDefaultHeight);
-    network_thread()->BlockingCall([this]() {
-      receiver_call_->SignalChannelNetworkState(MediaType::VIDEO, kNetworkUp);
-    });
+    receiver_call_->SignalChannelNetworkState(MediaType::VIDEO, kNetworkUp);
     Start();
   });
 

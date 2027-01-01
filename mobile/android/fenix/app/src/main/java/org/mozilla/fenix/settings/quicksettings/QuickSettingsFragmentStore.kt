@@ -78,6 +78,7 @@ class QuickSettingsFragmentStore(
             sessionId: String,
             isTrackingProtectionEnabled: Boolean,
             cookieBannerUIMode: CookieBannerUIMode,
+            isPrivate: Boolean = false,
         ) = QuickSettingsFragmentStore(
             QuickSettingsFragmentState(
                 webInfoState = createWebsiteInfoState(
@@ -86,6 +87,7 @@ class QuickSettingsFragmentStore(
                     isLocalPdf,
                     isSecured,
                     certificateName,
+                    isPrivate,
                 ),
                 websitePermissionsState = createWebsitePermissionState(
                     context,

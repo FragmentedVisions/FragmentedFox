@@ -21,14 +21,14 @@ import java.util.Locale
 import com.google.android.material.R as materialR
 
 object SupportUtils {
-    const val RATE_APP_URL = "market://details?id=" + BuildConfig.APPLICATION_ID
-    const val FENIX_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
     const val GOOGLE_URL = "https://www.google.com/"
-    const val GOOGLE_US_URL = "https://www.google.com/webhp?client=firefox-b-1-m&channel=ts"
-    const val GOOGLE_XX_URL = "https://www.google.com/webhp?client=firefox-b-m&channel=ts"
-    const val WHATS_NEW_URL = "https://www.mozilla.org/firefox/android/notes"
-    const val FXACCOUNT_SUMO_URL = "https://support.mozilla.org/kb/access-mozilla-services-firefox-account"
-    const val ANDROID_SUPPORT_SUMO_URL = "mzl.la/AndroidSupport"
+    const val FRAGMENTEDFOX_REPO_URL = "https://github.com/FragmentedVisions/FragmentedFox"
+    const val FRAGMENTEDFOX_CHANGES_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/fragmentedfox-docs/changes.md"
+    const val FRAGMENTEDFOX_SUPPORT_URL = "$FRAGMENTEDFOX_REPO_URL/issues"
+    const val FRAGMENTEDFOX_PRIVACY_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/PRIVACY.md"
+    const val FRAGMENTEDFOX_LICENSING_URL = "$FRAGMENTEDFOX_REPO_URL/blob/HEAD/fragmentedfox-docs/licensing.md"
+    const val FRAGMENTEDFOX_LICENSE_URL = "https://www.mozilla.org/MPL/2.0/"
+    const val FRAGMENTEDFOX_ABOUT_URL = "$FRAGMENTEDFOX_REPO_URL#readme"
     const val RELAY_MANAGE_URL = "https://relay.firefox.com"
 
     // This is locale-less on purpose so that the content negotiation happens on the AMO side because the current
@@ -37,20 +37,14 @@ object SupportUtils {
     const val AMO_HOMEPAGE_FOR_ANDROID = "${BuildConfig.AMO_BASE_URL}/android/"
 
     enum class SumoTopic(internal val topicStr: String) {
-        HELP("faq-android"),
         PRIVATE_BROWSING_MYTHS("common-myths-about-private-browsing"),
-        YOUR_RIGHTS("your-rights"),
         TRACKING_PROTECTION("tracking-protection-firefox-android"),
-        TOTAL_COOKIE_PROTECTION("enhanced-tracking-protection-android"),
-        OPT_OUT_STUDIES("how-opt-out-studies-firefox-android"),
-        REMOTE_IMPROVEMENTS("remote-improvements"),
         SEND_TABS("send-tab-preview"),
         SET_AS_DEFAULT_BROWSER("make-firefox-default-browser-android"),
         SEARCH_SUGGESTION("how-search-firefox-preview"),
         CUSTOM_SEARCH_ENGINES("custom-search-engines"),
         SYNC_SETUP("how-set-firefox-sync-firefox-android"),
         SMARTBLOCK("smartblock-enhanced-tracking-protection"),
-        SPONSOR_PRIVACY("sponsor-privacy"),
         HTTPS_ONLY_MODE("https-only-mode-firefox-android"),
         DNS_OVER_HTTPS("configure-dns-over-https-protection-levels-firefox-android"),
         DNS_OVER_HTTPS_LOCAL_PROVIDER(
@@ -58,33 +52,20 @@ object SupportUtils {
         ),
         DNS_OVER_HTTPS_NETWORK("configure-dns-over-https-protection-levels-firefox-android"),
         UNSIGNED_ADDONS("unsigned-addons"),
-        FX_SUGGEST("search-suggestions-firefox"),
         TRANSLATIONS("android-translation"),
         AI_CONTROLS("android-ai-controls"),
         MANAGE_OPTIONAL_EXTENSION_PERMISSIONS("manage-optional-permissions-android-extensions"),
         EXTENSION_PERMISSIONS("extension-permissions"),
-        CRASH_REPORTS("mobile-crash-reports"),
-        TECHNICAL_AND_INTERACTION_DATA("mobile-technical-and-interaction-data"),
-        USAGE_PING_SETTINGS("usage-ping-settings-mobile"),
-        MARKETING_DATA("mobile-marketing-data"),
-        REQUESTED_CRASH_MINIDUMP("unsent-crash-reports-in-firefox-android"),
-        TERMS_OF_USE("firefox-terms-of-use-faq"),
         RELAY("relay-masks-android"),
-        VPN("mobile-android-vpn"),
 
         /**
          * SUMO page for Local Network Access & Local Device Access permissions
          */
         LOCAL_NETWORK_AND_DEVICE_ACCESS("control-personal-device-local-network-permissions-firefox-android"),
-        PAGE_SUMMARIZATION("summarize-pages-android"),
     }
 
     enum class MozillaPage(internal val path: String) {
-        PRIVACY_NOTICE("privacy/firefox/"),
-        PRIVACY_NOTICE_UPDATE("${PRIVACY_NOTICE.path}update/"),
-        PRIVACY_NOTICE_NEXT("${PRIVACY_NOTICE.path}next/"),
         MANIFESTO("about/manifesto/"),
-        TERMS_OF_SERVICE("about/legal/terms/firefox/"),
     }
 
     /**

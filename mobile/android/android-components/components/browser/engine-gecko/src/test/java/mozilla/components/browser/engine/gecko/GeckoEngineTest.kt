@@ -108,7 +108,6 @@ import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_UNEX
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_USER_CANCELED
 import org.mozilla.geckoview.WebExtensionController
 import org.mozilla.geckoview.WebNotification
-import org.mozilla.geckoview.WebPushController
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import java.io.IOException
@@ -332,7 +331,7 @@ class GeckoEngineTest {
         engine.settings.emailTrackerBlockingPrivateBrowsing = true
         assertTrue(engine.settings.emailTrackerBlockingPrivateBrowsing)
 
-        val safeStrictBrowsingCategories = SafeBrowsingPolicy.RECOMMENDED.id
+        val safeStrictBrowsingCategories = SafeBrowsingPolicy.NONE.id
         assertEquals(safeStrictBrowsingCategories, contentBlockingSettings.safeBrowsingCategories)
 
         engine.settings.safeBrowsingPolicy = arrayOf(SafeBrowsingPolicy.PHISHING)
@@ -1036,7 +1035,7 @@ class GeckoEngineTest {
             contentBlockingSettings.antiTrackingCategories,
         )
 
-        assertEquals(SafeBrowsingPolicy.RECOMMENDED.id, contentBlockingSettings.safeBrowsingCategories)
+        assertEquals(SafeBrowsingPolicy.NONE.id, contentBlockingSettings.safeBrowsingCategories)
 
         assertEquals(CookiePolicy.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS.id, contentBlockingSettings.cookieBehavior)
         assertEquals(
@@ -3102,88 +3101,6 @@ class GeckoEngineTest {
     }
 
     @Test
-    fun `GIVEN a request to fetch total trackers blocked WHEN successful THEN return their sum`() {
-        val runtime: GeckoRuntime = mock()
-        val controller: ContentBlockingController = mock()
-        whenever(runtime.contentBlockingController).thenReturn(controller)
-        val engine = GeckoEngine(context, runtime = runtime)
-
-        val result = GeckoResult<Int>()
-        whenever(controller.sumAllTrackingDbEvents()).thenReturn(result)
-
-        var onSuccessCalled = false
-        var onErrorCalled = false
-        var total = -1
-
-        engine.sumAllTrackingProtectionEvents(
-            onSuccess = {
-                onSuccessCalled = true
-                total = it
-            },
-            onError = { onErrorCalled = true },
-        )
-        result.complete(42)
-        shadowOf(getMainLooper()).idle()
-
-        assertTrue(onSuccessCalled)
-        assertFalse(onErrorCalled)
-        assertEquals(42, total)
-    }
-
-    @Test
-    fun `GIVEN a request to fetch total trackers blocked WHEN no data is available THEN return 0`() {
-        val runtime: GeckoRuntime = mock()
-        val controller: ContentBlockingController = mock()
-        whenever(runtime.contentBlockingController).thenReturn(controller)
-        val engine = GeckoEngine(context, runtime = runtime)
-
-        val result = GeckoResult<Int>()
-        whenever(controller.sumAllTrackingDbEvents()).thenReturn(result)
-
-        var onSuccessCalled = false
-        var onErrorCalled = false
-        var total = -1
-
-        engine.sumAllTrackingProtectionEvents(
-            onSuccess = {
-                onSuccessCalled = true
-                total = it
-            },
-            onError = { onErrorCalled = true },
-        )
-        result.complete(null)
-        shadowOf(getMainLooper()).idle()
-
-        assertTrue(onSuccessCalled)
-        assertFalse(onErrorCalled)
-        assertEquals(0, total)
-    }
-
-    @Test
-    fun `GIVEN a request to fetch total trackers blocked WHEN an error is encountered THEN call the error callback`() {
-        val runtime: GeckoRuntime = mock()
-        val controller: ContentBlockingController = mock()
-        whenever(runtime.contentBlockingController).thenReturn(controller)
-        val engine = GeckoEngine(context, runtime = runtime)
-
-        val result = GeckoResult<Int>()
-        whenever(controller.sumAllTrackingDbEvents()).thenReturn(result)
-
-        var onSuccessCalled = false
-        var onErrorCalled = false
-
-        engine.sumAllTrackingProtectionEvents(
-            onSuccess = { onSuccessCalled = true },
-            onError = { onErrorCalled = true },
-        )
-        result.completeExceptionally(Exception())
-        shadowOf(getMainLooper()).idle()
-
-        assertFalse(onSuccessCalled)
-        assertTrue(onErrorCalled)
-    }
-
-    @Test
     fun `GIVEN a request to fetch earliest tracking date WHEN successful THEN return that date`() {
         val runtime: GeckoRuntime = mock()
         val controller: ContentBlockingController = mock()
@@ -3367,22 +3284,6 @@ class GeckoEngineTest {
         engine.registerWebNotificationDelegate(mock())
 
         verify(runtime).webNotificationDelegate = any()
-    }
-
-    @Test
-    fun `registerWebPushDelegate sets delegate and returns same handler`() {
-        val runtime = mock<GeckoRuntime>()
-        val controller: WebPushController = mock()
-        val engine = GeckoEngine(context, runtime = runtime)
-
-        whenever(runtime.webPushController).thenReturn(controller)
-
-        val handler1 = engine.registerWebPushDelegate(mock())
-        val handler2 = engine.registerWebPushDelegate(mock())
-
-        verify(controller, times(2)).setDelegate(any())
-
-        assert(handler1 == handler2)
     }
 
     @Test

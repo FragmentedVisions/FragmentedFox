@@ -16,7 +16,7 @@ internal val Uri.hostWithCommonDomain: String?
     get() {
         val host = host ?: return null
         for (domain in commonDomain) {
-            if (host.endsWith(domain)) return domain
+            if (host == domain || host.endsWith(".$domain")) return domain
         }
         return null
     }

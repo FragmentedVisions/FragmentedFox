@@ -52,7 +52,6 @@ import org.mozilla.gecko.annotation.WrapForJNI;
 import org.mozilla.gecko.crashhelper.CrashHelper;
 import org.mozilla.gecko.process.GeckoProcessManager;
 import org.mozilla.gecko.process.GeckoProcessType;
-import org.mozilla.gecko.process.MemoryController;
 import org.mozilla.gecko.util.BundleEventListener;
 import org.mozilla.gecko.util.DebugConfig;
 import org.mozilla.gecko.util.EventCallback;
@@ -144,8 +143,6 @@ public final class GeckoRuntime implements Parcelable {
    * to the user, if any.
    */
   public static final String CRASHED_PROCESS_VISIBILITY_BACKGROUND_CHILD = "BACKGROUND_CHILD";
-
-  private final MemoryController mMemoryController = new MemoryController();
 
   /** Crashed process visibility type definitions for process crash handling. */
   @Retention(RetentionPolicy.SOURCE)
@@ -261,9 +258,6 @@ public final class GeckoRuntime implements Parcelable {
   private StorageController mStorageController;
   private final WebExtensionController mWebExtensionController;
   private WebPushController mPushController;
-
-  @OptIn(markerClass = ExperimentalGeckoViewApi.class)
-  private IPProtectionController mIPProtectionController;
 
   private final ContentBlockingController mContentBlockingController;
   private final Autocomplete.StorageProxy mAutocompleteStorageProxy;
@@ -686,8 +680,6 @@ public final class GeckoRuntime implements Parcelable {
     if (!runtime.init(context, settings)) {
       throw new IllegalStateException("Failed to initialize GeckoRuntime");
     }
-
-    context.registerComponentCallbacks(runtime.mMemoryController);
 
     return runtime;
   }
@@ -1160,24 +1152,6 @@ public final class GeckoRuntime implements Parcelable {
     }
 
     return mPushController;
-  }
-
-  /**
-   * Get the IP protection controller for this runtime. The IP protection controller can be used to
-   * manage IP protection state.
-   *
-   * @return The {@link IPProtectionController} for this instance.
-   */
-  @ExperimentalGeckoViewApi
-  @UiThread
-  public @NonNull IPProtectionController getIPProtectionController() {
-    ThreadUtils.assertOnUiThread();
-
-    if (mIPProtectionController == null) {
-      mIPProtectionController = new IPProtectionController();
-    }
-
-    return mIPProtectionController;
   }
 
   /**

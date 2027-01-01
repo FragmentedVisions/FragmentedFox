@@ -166,7 +166,15 @@ private fun ObserveLifecycle(
         lifecycle.addObserver(observer)
 
         onDispose {
-            activityContext.window?.unlock()
+            val homeActivity = activityContext as? org.mozilla.fenix.HomeActivity
+            if (homeActivity != null) {
+                homeActivity.updateSecureWindowFlags()
+            } else {
+                val settings = activityContext.components.settings
+                if (settings.shouldSecureModeBeOverridden || !settings.lastKnownMode.isPrivate) {
+                    activityContext.window?.unlock()
+                }
+            }
             onDispose()
             lifecycle.removeObserver(observer)
         }

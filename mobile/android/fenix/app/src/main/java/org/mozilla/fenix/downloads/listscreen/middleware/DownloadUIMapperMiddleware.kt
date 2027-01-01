@@ -73,9 +73,9 @@ class DownloadUIMapperMiddleware(
     }
 
     private suspend fun Map<String, DownloadState>.toFileItemsList(): List<FileItem> = values
-        .filter { isDisplayableItem(it.status) }
+        .filter { !it.private && isDisplayableItem(it.status) }
         .sortedByDescending { it.createdTime }
-        .distinctBy { Triple(it.fileName, it.status, it.directoryPath) }
+        .distinctBy { if (it.fileName != null) Triple(it.fileName, it.status, it.directoryPath) else it.id }
         .map { it.toFileItem() }
 
     private fun isDisplayableItem(status: DownloadState.Status) =

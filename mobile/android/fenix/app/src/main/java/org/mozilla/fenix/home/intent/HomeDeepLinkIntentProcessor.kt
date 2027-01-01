@@ -75,7 +75,6 @@ class HomeDeepLinkIntentProcessor(
             // https://github.com/mozilla-mobile/fenix/issues/11856
             // The current version of UI has these features in more complex screens.
             "settings_privacy" -> GlobalDirections.Settings
-            "settings_wallpapers" -> GlobalDirections.WallpaperSettings
             "home_collections" -> GlobalDirections.Home
             "settings_private_browsing" -> GlobalDirections.SettingsPrivateBrowsing
             "settings_app_icon" -> GlobalDirections.SettingsAppIcon
@@ -100,7 +99,7 @@ class HomeDeepLinkIntentProcessor(
     ) {
         when (deepLink.host) {
             "home" -> {
-                if (extras?.containsKey(EXTRA_TAB_TRAY_ANIMATION) == true) {
+                if (BuildConfig.DEBUG && extras?.containsKey(EXTRA_TAB_TRAY_ANIMATION) == true) {
                     val tabTrayAnimationPreference = extras.getBoolean(
                         EXTRA_TAB_TRAY_ANIMATION,
                         settings.tabManagerOpeningAnimationEnabled,

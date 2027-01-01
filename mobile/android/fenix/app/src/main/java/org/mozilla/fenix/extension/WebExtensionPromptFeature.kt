@@ -68,12 +68,9 @@ class WebExtensionPromptFeature(
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : LifecycleAwareFeature {
 
-    /**
-     * Whether or not an add-on installation is in progress.
-     */
-    private var isInstallationInProgress = false
     private var downloadAddonOperation: CancellableOperation? = null
     private var scope: CoroutineScope? = null
+    private var errorDialog: AlertDialog? = null
 
     /**
      * Job that completes once the [DownloadAddonDialogFragment] has been on screen for
@@ -108,7 +105,6 @@ class WebExtensionPromptFeature(
                     is WebExtensionPromptRequest.BeforeInstallation.InstallationFailed -> {
                         guardPromptActionWithDownloadDialogDelay {
                             handleBeforeInstallationRequest(promptRequest)
-                            consumePromptRequest()
                         }
                     }
                 }
@@ -289,11 +285,13 @@ class WebExtensionPromptFeature(
     }
 
     private fun formatBlocklistURL(exception: WebExtensionInstallException): String? {
-        var url: String? = exception.extensionId?.let { AMO_BLOCKED_PAGE_URL.format(it) }
+        var url: String? = exception.extensionId?.let {
+            AMO_BLOCKED_PAGE_URL.format(android.net.Uri.encode(it))
+        }
         // Only append the version if the URL is valid and we have a version. The AMO "blocked" page
         // can be loaded without a version, but it's always better to specify a version if we have one.
         if (url != null && exception.extensionVersion != null) {
-            url += "${exception.extensionVersion}/"
+            url += "${android.net.Uri.encode(exception.extensionVersion)}/"
         }
 
         return url
@@ -304,6 +302,8 @@ class WebExtensionPromptFeature(
      */
     override fun stop() {
         scope?.cancel()
+        errorDialog?.dismiss()
+        errorDialog = null
     }
 
     @VisibleForTesting
@@ -367,7 +367,7 @@ class WebExtensionPromptFeature(
         origins: List<String> = emptyList(),
         dataCollectionPermissions: List<String> = emptyList(),
     ): PermissionsDialogFragment? {
-        if (isInstallationInProgress || hasExistingPermissionDialogFragment()) {
+        if (hasExistingPermissionDialogFragment()) {
             return null
         }
 
@@ -486,6 +486,23 @@ class WebExtensionPromptFeature(
                     consumePromptRequest()
                 }
             }
+            dialog.onConfirmButtonClicked = { _ ->
+                store.state.webExtensionPromptRequest?.let { _ ->
+                    consumePromptRequest()
+                }
+            }
+            dialog.onExtensionSettingsLinkClicked = { addon ->
+                try {
+                    navController.navigate(
+                        AddonsManagementFragmentDirections.actionGlobalToInstalledAddonDetailsFragment(addon),
+                    )
+                } catch (_: IllegalArgumentException) {
+                    // Destination unreachable.
+                }
+                store.state.webExtensionPromptRequest?.let { _ ->
+                    consumePromptRequest()
+                }
+            }
         }
     }
 
@@ -554,7 +571,7 @@ class WebExtensionPromptFeature(
 
     @VisibleForTesting
     internal fun showPostInstallationDialog(addon: Addon): AddonInstallationDialogFragment? {
-        if (!isInstallationInProgress && !hasExistingAddonPostInstallationDialogFragment()) {
+        if (!hasExistingAddonPostInstallationDialogFragment()) {
             val dialog = AddonInstallationDialogFragment.newInstance(
                 addon = addon,
                 promptsStyling = AddonDialogFragment.PromptsStyling(
@@ -577,9 +594,13 @@ class WebExtensionPromptFeature(
                     consumePromptRequest()
                 },
                 onExtensionSettingsLinkClicked = {
-                    navController.navigate(
-                        AddonsManagementFragmentDirections.actionGlobalToInstalledAddonDetailsFragment(it),
-                    )
+                    try {
+                        navController.navigate(
+                            AddonsManagementFragmentDirections.actionGlobalToInstalledAddonDetailsFragment(it),
+                        )
+                    } catch (_: IllegalArgumentException) {
+                        // Destination unreachable.
+                    }
                     consumePromptRequest()
                 },
             )
@@ -598,6 +619,7 @@ class WebExtensionPromptFeature(
         url: String? = null,
     ): AlertDialog {
         context.let {
+            errorDialog?.dismiss()
             var dialog: AlertDialog? = null
             val inflater = LayoutInflater.from(it)
             val view = inflater.inflate(R.layout.addon_installation_failed_dialog, null)
@@ -620,6 +642,12 @@ class WebExtensionPromptFeature(
                 .setView(view)
                 .create()
                 .withCenterAlignedButtons()
+            dialog.setOnDismissListener {
+                if (errorDialog === dialog) {
+                    errorDialog = null
+                }
+            }
+            errorDialog = dialog
             dialog.show()
 
             return dialog
@@ -637,7 +665,17 @@ class WebExtensionPromptFeature(
             delayJob?.join()
 
             if (delayJob != null && delayJob.isCancelled) {
-                consumePromptRequest()
+                val pending = store.state.webExtensionPromptRequest
+                if (pending is WebExtensionPromptRequest.AfterInstallation.Permissions) {
+                    handlePermissions(
+                        pending,
+                        granted = false,
+                        privateBrowsingAllowed = false,
+                        technicalAndInteractionDataGranted = false,
+                    )
+                } else {
+                    consumePromptRequest()
+                }
             } else {
                 action()
             }

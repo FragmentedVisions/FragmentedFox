@@ -262,4 +262,27 @@ class ManifestUpdateFeatureTest {
 
         verify(storage).updateManifestUsedAt(baseManifest)
     }
+
+    @Test
+    fun `manifest updates continue after stop and start`() = runTest(testDispatcher) {
+        val feature = ManifestUpdateFeature(testContext, store, shortcutManager, storage, sessionId, baseManifest, testScope)
+
+        feature.start()
+        testScheduler.advanceUntilIdle()
+        feature.stop()
+
+        feature.start()
+        testScheduler.advanceUntilIdle()
+
+        val newManifest = baseManifest.copy(shortName = "Moz")
+        store.dispatch(
+            ContentAction.UpdateWebAppManifestAction(
+                sessionId,
+                newManifest,
+            ),
+        )
+        testScheduler.advanceUntilIdle()
+
+        verify(storage).updateManifest(newManifest)
+    }
 }

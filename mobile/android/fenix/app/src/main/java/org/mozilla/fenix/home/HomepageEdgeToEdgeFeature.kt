@@ -19,8 +19,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.lib.state.ext.flowScoped
@@ -28,15 +26,12 @@ import mozilla.components.support.base.feature.LifecycleAwareFeature
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
-import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.wallpapers.Wallpaper
 
 /**
  * Feature responsible for managing window insets, background styling, and toolbar visibility
  * during the home screen lifecycle, when edge to edge background is enabled.
  *
- * @param appStore [AppStore] used for querying and updating application state.
  * @param activity The activity containing the window to manage.
  * @param settings The [Settings] used to determine the current position of the toolbar.
  * @param browsingModeManager The [BrowsingModeManager] used to determine the current browsing mode.
@@ -44,7 +39,6 @@ import org.mozilla.fenix.wallpapers.Wallpaper
  * @param mainDispatcher The [CoroutineDispatcher] used for main thread operations.
  */
 class HomepageEdgeToEdgeFeature(
-    private val appStore: AppStore,
     private val activity: Activity,
     private val settings: Settings,
     private val browsingModeManager: BrowsingModeManager,
@@ -56,40 +50,19 @@ class HomepageEdgeToEdgeFeature(
     private var statusBarHeight: Int = 0
     private var shouldApplyEdgeToEdgeBackgroundOnNextInsets = false
     private var toolbarScope: CoroutineScope? = null
-    private var wallpaperScope: CoroutineScope? = null
 
     override fun start() {
         if (!settings.enableHomepageEdgeToEdgeBackgroundFeature) {
             return
         }
 
-        observeWallpaperUpdates()
-    }
-
-    private fun observeWallpaperUpdates() {
-        wallpaperScope = appStore.flowScoped(dispatcher = mainDispatcher) { flow ->
-            flow.map { state -> state.wallpaperState.currentWallpaper }
-                .distinctUntilChanged()
-                .collect { wallpaper ->
-                    setWallpaper(wallpaper)
-                }
+        if (setupStatusBarBackground()) {
+            setBackground(Background.HomeEdgeToEdge)
         }
     }
 
     override fun stop() {
         removeEdgeToEdgeComponents()
-        wallpaperScope?.cancel()
-        wallpaperScope = null
-    }
-
-    private fun setWallpaper(wallpaper: Wallpaper) {
-        if (wallpaper == Wallpaper.EdgeToEdge) {
-            if (setupStatusBarBackground()) {
-                setBackground(Background.HomeEdgeToEdge)
-            }
-        } else {
-            removeEdgeToEdgeComponents()
-        }
     }
 
     private fun removeEdgeToEdgeComponents() {

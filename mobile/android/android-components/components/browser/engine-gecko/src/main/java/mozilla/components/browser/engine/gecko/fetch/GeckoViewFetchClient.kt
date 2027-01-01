@@ -52,10 +52,12 @@ class GeckoViewFetchClient(
             unit.toMillis(timeout)
         }
 
+        val result = executor.fetch(webRequest, request.fetchFlags)
         return try {
-            val webResponse = executor.fetch(webRequest, request.fetchFlags).poll(readTimeOutMillis)
+            val webResponse = result.poll(readTimeOutMillis)
             webResponse?.toResponse() ?: throw IOException("Fetch failed with null response")
         } catch (e: TimeoutException) {
+            result.cancel()
             throw SocketTimeoutException()
         } catch (e: WebRequestError) {
             throw IOException(e)

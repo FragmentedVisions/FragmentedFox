@@ -8,4 +8,5 @@ import android.widget.ImageView
 import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.browser.icons.IconRequest
 
-fun BrowserIcons.loadIntoView(view: ImageView, url: String) = loadIntoView(view, IconRequest(url))
+fun BrowserIcons.loadIntoView(view: ImageView, url: String, isPrivate: Boolean = false) =
+    loadIntoView(view, IconRequest(url, isPrivate = isPrivate))

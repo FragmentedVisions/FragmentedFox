@@ -53,9 +53,10 @@ suspend fun CookieBannersStorage.getCookieBannerUIMode(
     }
 }
 
-private suspend fun SessionState.isCookieBannerSupported(): CookieBannerUIMode =
-    suspendCoroutine { continuation ->
-        engineState.engineSession?.hasCookieBannerRuleForSession(
+private suspend fun SessionState.isCookieBannerSupported(): CookieBannerUIMode {
+    val engineSession = engineState.engineSession ?: return CookieBannerUIMode.HIDE
+    return suspendCoroutine { continuation ->
+        engineSession.hasCookieBannerRuleForSession(
             onResult = { isSupported ->
                 val mode = if (isSupported) {
                     CookieBannerUIMode.ENABLE
@@ -69,3 +70,4 @@ private suspend fun SessionState.isCookieBannerSupported(): CookieBannerUIMode =
             },
         )
     }
+}

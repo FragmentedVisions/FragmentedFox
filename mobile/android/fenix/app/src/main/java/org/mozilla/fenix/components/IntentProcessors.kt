@@ -21,9 +21,6 @@ import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.CustomTabsUseCases
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.webnotifications.WebNotificationIntentProcessor
-import org.mozilla.fenix.customtabs.FennecWebAppIntentProcessor
-import org.mozilla.fenix.home.intent.FennecBookmarkShortcutsIntentProcessor
-import org.mozilla.fenix.intent.ExternalDeepLinkIntentProcessor
 import org.mozilla.fenix.perf.lazyMonitored
 import org.mozilla.fenix.shortcut.PasswordManagerIntentProcessor
 
@@ -63,19 +60,10 @@ class IntentProcessors(
         CustomTabIntentProcessor(customTabsUseCases.add, context.resources, isPrivate = true)
     }
 
-    val externalDeepLinkIntentProcessor by lazyMonitored {
-        ExternalDeepLinkIntentProcessor()
-    }
-
     val externalAppIntentProcessors by lazyMonitored {
         listOf(
             WebAppIntentProcessor(store, customTabsUseCases.addWebApp, sessionUseCases.loadUrl, manifestStorage),
-            FennecWebAppIntentProcessor(context, customTabsUseCases, manifestStorage),
         )
-    }
-
-    val fennecPageShortcutIntentProcessor by lazyMonitored {
-        FennecBookmarkShortcutsIntentProcessor(tabsUseCases.addTab)
     }
 
     val webNotificationsIntentProcessor by lazyMonitored {

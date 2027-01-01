@@ -18,7 +18,6 @@ import mozilla.components.lib.crash.R
 internal class CrashViewHolder(
     view: View,
     private val onShareCrashClicked: (DisplayableCrash) -> Unit,
-    private val onCrashServiceSelected: (DisplayableCrash.Report) -> Unit,
 ) : RecyclerView.ViewHolder(view) {
     private val titleView = view.findViewById<TextView>(R.id.mozac_lib_crash_title)
     private val idView = view.findViewById<TextView>(R.id.mozac_lib_crash_id)
@@ -42,16 +41,6 @@ internal class CrashViewHolder(
             append(" - ")
             append(itemView.context.getString(R.string.mozac_lib_crash_share)) {
                 onShareCrashClicked(crash)
-            }
-            if (crash.reports.isNotEmpty()) {
-                append(" - ")
-                crash.reports.forEachIndexed { index, report ->
-                    append(report.serviceName) { onCrashServiceSelected(report) }
-
-                    if (index < crash.reports.lastIndex) {
-                        append(" ")
-                    }
-                }
             }
         }
         ViewCompat.enableAccessibleClickableSpanSupport(footerView)

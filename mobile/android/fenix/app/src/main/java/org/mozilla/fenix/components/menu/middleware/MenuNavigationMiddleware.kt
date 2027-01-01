@@ -27,11 +27,9 @@ import mozilla.components.service.fxa.manager.AccountState.Authenticating
 import mozilla.components.service.fxa.manager.AccountState.AuthenticationProblem
 import mozilla.components.service.fxa.manager.AccountState.NotAuthenticated
 import mozilla.components.service.fxa.manager.AccountState.Unknown
-import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.BrowserFragmentDirections
 import org.mozilla.fenix.collections.SaveCollectionStep
-import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.menu.BrowserNavigationParams
 import org.mozilla.fenix.components.menu.MenuDialogFragmentDirections
 import org.mozilla.fenix.components.menu.store.MenuAction
@@ -44,10 +42,6 @@ import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.settings.SupportUtils.AMO_HOMEPAGE_FOR_ANDROID
 import org.mozilla.fenix.share.ShareFragment
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.utils.Stories.hasUrlOfAHomeScreenStory
-import org.mozilla.fenix.utils.Stories.hasUrlOfAStoriesScreenStory
-import org.mozilla.fenix.webcompat.WEB_COMPAT_REPORTER_URL
-import org.mozilla.fenix.webcompat.WebCompatReporterMoreInfoSender
 
 /**
  * [Middleware] implementation for handling navigating events based on [MenuAction]s that are
@@ -65,8 +59,6 @@ import org.mozilla.fenix.webcompat.WebCompatReporterMoreInfoSender
  * @param onDismiss Callback invoked to dismiss the menu dialog.
  * @param scope [CoroutineScope] used to launch coroutines.
  * @param customTab [CustomTabSessionState] used for sharing custom tab.
- * @param webCompatReporterMoreInfoSender [WebCompatReporterMoreInfoSender] used
- * to send WebCompat info to webcompat.com.
  */
 @Suppress("LongParameterList")
 class MenuNavigationMiddleware(
@@ -80,7 +72,6 @@ class MenuNavigationMiddleware(
     private val onDismiss: suspend () -> Unit,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
     private val customTab: CustomTabSessionState?,
-    private val webCompatReporterMoreInfoSender: WebCompatReporterMoreInfoSender,
 ) : Middleware<MenuState, MenuAction> {
 
     @Suppress("CyclomaticComplexMethod", "LongMethod", "CognitiveComplexMethod")
@@ -127,11 +118,6 @@ class MenuNavigationMiddleware(
                     MenuDialogFragmentDirections.actionGlobalSettingsFragment(),
                 )
 
-                is MenuAction.Navigate.Wallpaper -> navController.nav(
-                    R.id.menuDialogFragment,
-                    MenuDialogFragmentDirections.actionGlobalWallpaperSettingsFragment(),
-                )
-
                 is MenuAction.Navigate.InstalledAddonDetails -> navController.nav(
                     R.id.menuDialogFragment,
                     MenuDialogFragmentDirections.actionMenuDialogFragmentToInstalledAddonDetailsFragment(
@@ -165,7 +151,6 @@ class MenuNavigationMiddleware(
                             R.id.menuDialogFragment,
                             BrowserFragmentDirections.actionGlobalBookmarkEditFragment(
                                 guidToEdit = guidToEdit,
-                                requiresSnackbarPaddingForToolbar = true,
                             ),
                         )
                     }
@@ -189,6 +174,9 @@ class MenuNavigationMiddleware(
 
                 is MenuAction.Navigate.SaveToCollection -> {
                     currentState.browserMenuState?.selectedTab?.let { currentSession ->
+                        if (currentSession.content.private) {
+                            return@let
+                        }
                         navController.nav(
                             R.id.menuDialogFragment,
                             MenuDialogFragmentDirections.actionGlobalCollectionCreationFragment(
@@ -218,6 +206,7 @@ class MenuNavigationMiddleware(
                 is MenuAction.Navigate.Share -> {
                     val session: SessionState? = customTab ?: currentState.browserMenuState?.selectedTab
                     val url = customTab?.content?.url ?: currentState.browserMenuState?.selectedTab?.getUrl()
+                    var navigatedToShareFragment = false
 
                     shareUseCases.shareUrl(
                         id = session?.id,
@@ -231,6 +220,7 @@ class MenuNavigationMiddleware(
                         isPrivate = session?.content?.private ?: false,
                         isCustomTab = customTab != null,
                         navigateToShareFragment = {
+                            navigatedToShareFragment = true
                             val shareData = arrayOf(ShareData(title = session?.content?.title, url = url))
                             val popUpToId = if (customTab != null) {
                                 R.id.externalAppBrowserFragment
@@ -252,7 +242,9 @@ class MenuNavigationMiddleware(
                         },
                     )
 
-                    onDismiss()
+                    if (!navigatedToShareFragment) {
+                        onDismiss()
+                    }
                 }
 
                 is MenuAction.Navigate.ManageExtensions -> navController.nav(
@@ -271,55 +263,20 @@ class MenuNavigationMiddleware(
                     ),
                 )
 
-                is MenuAction.Navigate.WebCompatReporter -> {
-                    val session = customTab ?: currentState.browserMenuState?.selectedTab
-                    session?.content?.url?.let { tabUrl ->
-                        if (settings.isTelemetryEnabled) {
-                            navController.nav(
-                                id = R.id.menuDialogFragment,
-                                directions = MenuDialogFragmentDirections
-                                    .actionMenuDialogFragmentToWebCompatReporterFragment(
-                                        tabUrl = tabUrl,
-                                    ),
-                            )
-                        } else {
-                            val selectedTab = browserStore.state.selectedTab
-
-                            webCompatReporterMoreInfoSender.sendMoreWebCompatInfo(
-                                reason = null,
-                                problemDescription = null,
-                                enteredUrl = null,
-                                tabUrl = selectedTab?.getUrl(),
-                                engineSession = selectedTab?.engineState?.engineSession,
-                            )
-
-                            openToBrowser(
-                                BrowserNavigationParams(url = "$WEB_COMPAT_REPORTER_URL$tabUrl"),
-                            )
-                        }
-                    }
-                }
-
-                is MenuAction.Navigate.Summarizer -> {
-                    navController.nav(
-                        id = R.id.menuDialogFragment,
-                        directions = MenuDialogFragmentDirections
-                            .actionMenuDialogFragmentToSummarizationFragment(),
-                        navOptions = NavOptions.Builder()
-                            .setPopUpTo(R.id.browserFragment, false)
-                            .build(),
-                    )
-                }
-
                 is MenuAction.Navigate.Back -> {
                     if (action.viewHistory) {
+                        val popUpToId = if (customTab != null) {
+                            R.id.externalAppBrowserFragment
+                        } else {
+                            R.id.browserFragment
+                        }
                         navController.nav(
                             id = R.id.menuDialogFragment,
                             directions = MenuDialogFragmentDirections.actionGlobalTabHistoryDialogFragment(
                                 activeSessionId = currentState.customTabSessionId,
                             ),
                             navOptions = NavOptions.Builder()
-                                .setPopUpTo(R.id.browserFragment, false)
+                                .setPopUpTo(popUpToId, false)
                                 .build(),
                         )
                     } else {
@@ -328,31 +285,6 @@ class MenuNavigationMiddleware(
                         when {
                             settings.enableHomepageAsNewTab ->
                                 browserStore.dispatch(EngineAction.GoBackAction(session.id))
-                            customTab == null && session.hasUrlOfAHomeScreenStory() -> {
-                                // First attempting to go back to the existing home fragment
-                                // to preserve its scroll position.
-                                val popToExistingHomeFragment =
-                                    navController.popBackStack(R.id.homeFragment, false)
-                                if (!popToExistingHomeFragment) {
-                                    navController.nav(
-                                        id = R.id.menuDialogFragment,
-                                        directions = NavGraphDirections.actionGlobalHome(),
-                                    )
-                                }
-                            }
-                            customTab == null && session.hasUrlOfAStoriesScreenStory() -> {
-                                // First attempting to go back to the existing stories fragment
-                                // to preserve its scroll position.
-                                val popToExistingStoriesFragment =
-                                    navController.popBackStack(R.id.storiesFragment, false)
-                                if (!popToExistingStoriesFragment) {
-                                    navController.nav(
-                                        id = R.id.menuDialogFragment,
-                                        directions = MenuDialogFragmentDirections
-                                            .actionMenuDialogFragmentToStoriesFragment(),
-                                    )
-                                }
-                            }
                             else -> sessionUseCases.goBack.invoke(session.id)
                         }
 
@@ -362,13 +294,18 @@ class MenuNavigationMiddleware(
 
                 is MenuAction.Navigate.Forward -> {
                     if (action.viewHistory) {
+                        val popUpToId = if (customTab != null) {
+                            R.id.externalAppBrowserFragment
+                        } else {
+                            R.id.browserFragment
+                        }
                         navController.nav(
                             id = R.id.menuDialogFragment,
                             directions = MenuDialogFragmentDirections.actionGlobalTabHistoryDialogFragment(
                                 activeSessionId = currentState.customTabSessionId,
                             ),
                             navOptions = NavOptions.Builder()
-                                .setPopUpTo(R.id.browserFragment, false)
+                                .setPopUpTo(popUpToId, false)
                                 .build(),
                         )
                     } else {
@@ -404,15 +341,6 @@ class MenuNavigationMiddleware(
                         sessionUseCases.stopLoading.invoke(it.id)
                         onDismiss()
                     }
-                }
-
-                is MenuAction.Navigate.IPProtectionSettings -> {
-                    navController.nav(
-                        id = R.id.menuDialogFragment,
-                        directions = MenuDialogFragmentDirections.actionMenuDialogFragmentToIpProtectionFragment(
-                            entrypoint = FenixFxAEntryPoint.IPProtectionMainMenu,
-                        ),
-                    )
                 }
 
                 else -> Unit

@@ -89,15 +89,16 @@ class SearchUseCases(
                 tabsUseCases.addTab(
                     url = searchUrl,
                     flags = flags,
+                    private = isTabPrivate,
                     isSearch = true,
-                    searchEngineName = searchEngine?.name,
+                    searchEngineName = resolvedEngine.name,
                     additionalHeaders = additionalHeaders,
                 )
             } else {
                 // If we got a `sessionId` then try to find the tab and load the search URL in it
                 val existingTab = store.state.findTabOrCustomTab(sessionId)
                 if (existingTab != null) {
-                    store.dispatch(ContentAction.UpdateIsSearchAction(existingTab.id, true, searchEngine?.name))
+                    store.dispatch(ContentAction.UpdateIsSearchAction(existingTab.id, true, resolvedEngine.name))
                     store.dispatch(
                         EngineAction.LoadUrlAction(
                             tabId = existingTab.id,
@@ -111,8 +112,9 @@ class SearchUseCases(
                     // If the tab with the provided id was not found then create a new tab
                     tabsUseCases.addTab(
                         url = searchUrl,
+                        private = isTabPrivate,
                         isSearch = true,
-                        searchEngineName = searchEngine?.name,
+                        searchEngineName = resolvedEngine.name,
                         flags = flags,
                         additionalHeaders = additionalHeaders,
                     )

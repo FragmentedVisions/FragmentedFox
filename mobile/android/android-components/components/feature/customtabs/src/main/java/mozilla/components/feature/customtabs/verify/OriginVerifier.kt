@@ -18,6 +18,7 @@ import mozilla.components.service.digitalassetlinks.Relation.HANDLE_ALL_URLS
 import mozilla.components.service.digitalassetlinks.Relation.USE_AS_ORIGIN
 import mozilla.components.service.digitalassetlinks.RelationChecker
 import mozilla.components.support.utils.ext.PackageManagerCompatHelper
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Used to verify postMessage origin for a designated package name.
@@ -48,7 +49,8 @@ class OriginVerifier(
 
     @Suppress("ReturnCount")
     private fun verifyOriginInternal(origin: Uri): Boolean {
-        val cachedOrigin = cachedOriginMap[packageName]
+        val cacheKey = packageName to relation
+        val cachedOrigin = cachedOriginMap[cacheKey]
         if (cachedOrigin == origin) return true
 
         if (origin.scheme != "https") return false
@@ -64,13 +66,13 @@ class OriginVerifier(
             relation = relationship,
         )
 
-        if (originVerified && packageName !in cachedOriginMap) {
-            cachedOriginMap[packageName] = origin
+        if (originVerified) {
+            cachedOriginMap.putIfAbsent(cacheKey, origin)
         }
         return originVerified
     }
 
     companion object {
-        private val cachedOriginMap = mutableMapOf<String, Uri>()
+        private val cachedOriginMap = ConcurrentHashMap<Pair<String, Int>, Uri>()
     }
 }

@@ -8,20 +8,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import mozilla.components.compose.base.badge.StatusBadge
-import mozilla.components.compose.base.theme.information
 import org.mozilla.fenix.R
-import org.mozilla.fenix.components.menu.store.SummarizationMenuState
 import org.mozilla.fenix.components.menu.store.TranslationInfo
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.PreviewThemeProvider
@@ -37,16 +32,11 @@ internal fun MoreSettingsSubmenu(
     hasExternalApp: Boolean,
     externalAppName: String,
     isReaderViewActive: Boolean,
-    isWebCompatEnabled: Boolean,
     isOpenInAppMenuHighlighted: Boolean,
     translationInfo: TranslationInfo,
     showShortcuts: Boolean,
     isAndroidAutomotiveAvailable: Boolean,
-    summarizationMenuState: SummarizationMenuState,
     isPrivate: Boolean,
-    onWebCompatReporterClick: () -> Unit,
-    onSummarizePageMenuExposed: () -> Unit,
-    onSummarizePageClick: () -> Unit,
     onShortcutsMenuClick: () -> Unit,
     onAddToHomeScreenMenuClick: () -> Unit,
     onSaveToCollectionMenuClick: () -> Unit,
@@ -62,32 +52,25 @@ internal fun MoreSettingsSubmenu(
             translationInfo = translationInfo,
             isReaderViewActive = isReaderViewActive,
         )
-        SummarizationMenuItem(
-            summarizationMenuState = summarizationMenuState,
-            onSummarizePageMenuExposed = onSummarizePageMenuExposed,
-            onSummarizePageClick = onSummarizePageClick,
-        )
         MoveToNonPrivateTabMenuItem(
             isPrivate = isPrivate,
             onMoveToNonPrivateTabMenuClick = onMoveToNonPrivateTabMenuClick,
-        )
-        WebCompatReporterMenuItem(
-            isWebCompatEnabled = isWebCompatEnabled,
-            onWebCompatReporterClick = onWebCompatReporterClick,
         )
         ShortcutsSection(
             showShortcuts = showShortcuts,
             isPinned = isPinned,
             onShortcutsMenuClick = onShortcutsMenuClick,
         )
-        AddToHomeScreenMenuItem(
-            isAddToHomeScreenSupported = isAddToHomeScreenSupported,
-            isInstallable = isInstallable,
-            onAddToHomeScreenMenuClick = onAddToHomeScreenMenuClick,
-        )
-        SaveToCollectionMenuItem(
-            onSaveToCollectionMenuClick = onSaveToCollectionMenuClick,
-        )
+        if (!isPrivate) {
+            AddToHomeScreenMenuItem(
+                isAddToHomeScreenSupported = isAddToHomeScreenSupported,
+                isInstallable = isInstallable,
+                onAddToHomeScreenMenuClick = onAddToHomeScreenMenuClick,
+            )
+            SaveToCollectionMenuItem(
+                onSaveToCollectionMenuClick = onSaveToCollectionMenuClick,
+            )
+        }
         OpenInAppMenuItem(
             hasExternalApp = hasExternalApp,
             externalAppName = externalAppName,
@@ -115,71 +98,6 @@ private fun TranslationSection(
             isReaderViewActive = isReaderViewActive,
         )
     }
-}
-
-/**
- * Summarization menu item.
- *
- * @param summarizationMenuState The state of the summarization menu.
- * @param onSummarizePageMenuExposed A callback to be executed when the menu is exposed to the user.
- * it will be used to know when to remove the highlight.
- * @param onSummarizePageClick A callback to be executed when the menu item is clicked.
- */
-@Composable
-private fun SummarizationMenuItem(
-    summarizationMenuState: SummarizationMenuState,
-    onSummarizePageMenuExposed: () -> Unit,
-    onSummarizePageClick: () -> Unit,
-) {
-    if (summarizationMenuState.visible) {
-        LaunchedEffect(Unit) {
-            if (summarizationMenuState.highlighted) {
-                onSummarizePageMenuExposed()
-            }
-        }
-        val state: MenuItemState = if (summarizationMenuState.enabled) {
-            MenuItemState.ENABLED
-        } else {
-            MenuItemState.DISABLED
-        }
-
-        val containerColor = if (summarizationMenuState.enabled) {
-            MaterialTheme.colorScheme.information
-        } else {
-            MaterialTheme.colorScheme.information.copy(alpha = 0.38f)
-        }
-
-        MenuItem(
-            label = stringResource(id = R.string.browser_menu_summarize_page),
-            labelModifier = Modifier.wrapContentWidth(),
-            beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lightning_24),
-            isBeforeIconHighlighted = summarizationMenuState.highlighted,
-            onClick = onSummarizePageClick,
-            state = state,
-            afterContent = {
-                if (summarizationMenuState.showNewFeatureBadge) {
-                    StatusBadge(
-                        containerColor = containerColor,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        status = stringResource(R.string.browser_menu_summarize_page_badge),
-                    )
-                }
-            },
-        )
-    }
-}
-
-@Composable
-private fun WebCompatReporterMenuItem(
-    isWebCompatEnabled: Boolean,
-    onWebCompatReporterClick: () -> Unit,
-) {
-    MenuItem(
-        label = stringResource(id = R.string.browser_menu_webcompat_reporter_2),
-        beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_lightbulb_24),
-        state = if (isWebCompatEnabled) MenuItemState.ENABLED else MenuItemState.DISABLED,
-        onClick = onWebCompatReporterClick,
-    )
 }
 
 @Composable
@@ -365,7 +283,6 @@ private fun MoreSettingsSubmenuPreview(
                     hasExternalApp = true,
                     externalAppName = "Pocket",
                     isReaderViewActive = false,
-                    isWebCompatEnabled = true,
                     isOpenInAppMenuHighlighted = false,
                     translationInfo = TranslationInfo(
                         isTranslationSupported = true,
@@ -376,15 +293,7 @@ private fun MoreSettingsSubmenuPreview(
                     ),
                     showShortcuts = true,
                     isAndroidAutomotiveAvailable = false,
-                    summarizationMenuState = SummarizationMenuState.Default.copy(
-                        visible = true,
-                        highlighted = true,
-                        showNewFeatureBadge = true,
-                    ),
                     isPrivate = true,
-                    onWebCompatReporterClick = {},
-                    onSummarizePageMenuExposed = {},
-                    onSummarizePageClick = {},
                     onShortcutsMenuClick = {},
                     onAddToHomeScreenMenuClick = {},
                     onSaveToCollectionMenuClick = {},
@@ -417,7 +326,6 @@ private fun MoreSettingsSubmenuDisabledOpenPreview(
                     hasExternalApp = false,
                     externalAppName = "Pocket",
                     isReaderViewActive = false,
-                    isWebCompatEnabled = true,
                     isOpenInAppMenuHighlighted = true,
                     translationInfo = TranslationInfo(
                         isTranslationSupported = true,
@@ -428,11 +336,7 @@ private fun MoreSettingsSubmenuDisabledOpenPreview(
                     ),
                     showShortcuts = true,
                     isAndroidAutomotiveAvailable = false,
-                    summarizationMenuState = SummarizationMenuState.Default,
                     isPrivate = false,
-                    onWebCompatReporterClick = {},
-                    onSummarizePageMenuExposed = {},
-                    onSummarizePageClick = {},
                     onShortcutsMenuClick = {},
                     onAddToHomeScreenMenuClick = {},
                     onSaveToCollectionMenuClick = {},

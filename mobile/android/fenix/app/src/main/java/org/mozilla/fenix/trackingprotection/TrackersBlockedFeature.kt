@@ -16,6 +16,7 @@ import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
+import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.CRYPTOMINERS
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.FINGERPRINTERS
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.SOCIAL
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent.Companion.SUSPICIOUS_FINGERPRINTERS
@@ -87,9 +88,14 @@ class TrackersBlockedFeature(
     }
 
     private fun syncTotalTrackerBlocked() {
-        trackingProtectionUseCases.fetchTotalTrackersBlocked(
-            onSuccess = {
-                appStore.dispatch(UpdateTrackersBlockedCount(it))
+        trackingProtectionUseCases.fetchTrackingEvents(
+            dateFrom = 0L,
+            dateTo = DefaultDateTimeProvider().currentTimeMillis(),
+            onSuccess = { events ->
+                val total = events.orEmpty()
+                    .filter { it.type in countedTypes }
+                    .sumOf { it.count }
+                appStore.dispatch(UpdateTrackersBlockedCount(total))
             },
         )
     }
@@ -131,6 +137,12 @@ class TrackersBlockedFeature(
                     category = TrackerCategory.SOCIAL_MEDIA_TRACKERS,
                 ),
                 CategoryConfig(
+                    nameRes = R.plurals.trackers_blocked_panel_num_cryptominers,
+                    iconRes = iconsR.drawable.mozac_ic_cryptominer_24,
+                    types = setOf(CRYPTOMINERS),
+                    category = TrackerCategory.CRYPTOMINERS,
+                ),
+                CategoryConfig(
                     nameRes = R.plurals.trackers_blocked_panel_num_fingerprinters,
                     iconRes = iconsR.drawable.mozac_ic_fingerprinter_24,
                     types = setOf(FINGERPRINTERS, SUSPICIOUS_FINGERPRINTERS),
@@ -150,6 +162,15 @@ class TrackersBlockedFeature(
                 TrackersBlockedCategory(config.iconRes, config.nameRes, count, config.category)
             }
         }
+
+    private val countedTypes = setOf(
+        TRACKING_COOKIES,
+        SOCIAL,
+        CRYPTOMINERS,
+        FINGERPRINTERS,
+        SUSPICIOUS_FINGERPRINTERS,
+        TRACKERS,
+    )
 
     private data class CategoryConfig(
         val nameRes: Int,

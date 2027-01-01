@@ -11,6 +11,7 @@ import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
 import mozilla.components.concept.engine.serviceworker.ServiceWorkerDelegate
 import org.mozilla.fenix.ext.components
+import java.lang.ref.WeakReference
 
 /**
  * Fenix own version of the `ServiceWorkerSupportFeature` from Android-Components
@@ -23,12 +24,35 @@ import org.mozilla.fenix.ext.components
 class ServiceWorkerSupportFeature(
     private val homeActivity: HomeActivity,
 ) : ServiceWorkerDelegate, DefaultLifecycleObserver {
-    override fun onDestroy(owner: LifecycleOwner) {
-        homeActivity.components.core.engine.unregisterServiceWorkerDelegate()
+    override fun onStop(owner: LifecycleOwner) {
+        unregisterSelf()
     }
 
-    override fun onCreate(owner: LifecycleOwner) {
-        homeActivity.components.core.engine.registerServiceWorkerDelegate(this)
+    override fun onDestroy(owner: LifecycleOwner) {
+        unregisterSelf()
+    }
+
+    override fun onStart(owner: LifecycleOwner) {
+        synchronized(registeredStack) {
+            registeredStack.removeAll { it.get() == null || it.get() === this }
+            registeredStack.add(WeakReference(this))
+            homeActivity.components.core.engine.registerServiceWorkerDelegate(this)
+        }
+    }
+
+    private fun unregisterSelf() {
+        synchronized(registeredStack) {
+            val wasTop = registeredStack.lastOrNull()?.get() === this
+            registeredStack.removeAll { it.get() == null || it.get() === this }
+            if (wasTop) {
+                val previous = registeredStack.lastOrNull()?.get()
+                if (previous != null) {
+                    homeActivity.components.core.engine.registerServiceWorkerDelegate(previous)
+                } else {
+                    homeActivity.components.core.engine.unregisterServiceWorkerDelegate()
+                }
+            }
+        }
     }
 
     override fun addNewTab(engineSession: EngineSession): Boolean {
@@ -43,5 +67,9 @@ class ServiceWorkerSupportFeature(
         }
 
         return true
+    }
+
+    private companion object {
+        val registeredStack = mutableListOf<WeakReference<ServiceWorkerSupportFeature>>()
     }
 }

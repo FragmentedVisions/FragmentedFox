@@ -4,9 +4,8 @@
 
 /* eslint-disable no-unsanitized/property */ /* bug 1889942 */
 
-/**
- * Handles the parsing of the ErrorPages URI and then passes them to injectValues
- */
+const SAFE_IMAGE_NAME = /^[a-zA-Z0-9_-]+\.svg$/;
+
 function parseQuery(queryString) {
   if (queryString[0] === "?") {
     queryString = queryString.substr(1);
@@ -15,21 +14,21 @@ function parseQuery(queryString) {
   injectValues(query);
 }
 
-/**
- * Updates the HTML elements based on the queryMap
- */
 function injectValues(queryMap) {
-  // Go through each element and inject the values
-  document.title = queryMap.title;
-  document.getElementById("errorTitleText").innerHTML = queryMap.title;
-  document.getElementById("errorShortDesc").innerHTML = queryMap.description;
+  document.title = queryMap.title ?? "";
+  document.getElementById("errorTitleText").textContent = queryMap.title ?? "";
+  document.getElementById("errorShortDesc").innerHTML =
+    queryMap.description ?? "";
 
-  // If no image is passed in, remove the element so as not to leave an empty iframe
   const errorImage = document.getElementById("errorImage");
-  if (!queryMap.image) {
+  if (!queryMap.image || !SAFE_IMAGE_NAME.test(queryMap.image)) {
     errorImage.remove();
   } else {
     errorImage.src = "resource://android/assets/" + queryMap.image;
+  }
+
+  if (queryMap.badCertGoBack) {
+    document.getElementById("backButton").textContent = queryMap.badCertGoBack;
   }
 }
 
@@ -43,4 +42,4 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 
-parseQuery(document.documentURI);
+parseQuery(window.location.search || new URL(document.documentURI).search);

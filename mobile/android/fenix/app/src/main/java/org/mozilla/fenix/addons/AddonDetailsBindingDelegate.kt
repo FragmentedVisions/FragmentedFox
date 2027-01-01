@@ -63,23 +63,28 @@ class AddonDetailsBindingDelegate(
     }
 
     private fun bindRating(addon: Addon) {
-        addon.rating?.let { rating ->
-            val resources = binding.root.resources
-            val ratingContentDescription =
-                resources.getString(addonsR.string.mozac_feature_addons_rating_content_description_2)
-            binding.ratingLabel.contentDescription = String.format(ratingContentDescription, rating.average)
-            binding.ratingView.rating = rating.average
+        val rating = addon.rating
+        if (rating == null) {
+            binding.ratingLabel.isVisible = false
+            binding.ratingView.isVisible = false
+            binding.reviewCount.isVisible = false
+            return
+        }
+        val resources = binding.root.resources
+        val ratingContentDescription =
+            resources.getString(addonsR.string.mozac_feature_addons_rating_content_description_2)
+        binding.ratingLabel.contentDescription = String.format(ratingContentDescription, rating.average)
+        binding.ratingView.rating = rating.average
 
-            val reviewCount = resources.getString(addonsR.string.mozac_feature_addons_user_rating_count_2)
-            binding.reviewCount.contentDescription = String.format(reviewCount, numberFormatter.format(rating.reviews))
-            binding.reviewCount.text = numberFormatter.format(rating.reviews)
+        val reviewCount = resources.getString(addonsR.string.mozac_feature_addons_user_rating_count_2)
+        binding.reviewCount.contentDescription = String.format(reviewCount, numberFormatter.format(rating.reviews))
+        binding.reviewCount.text = numberFormatter.format(rating.reviews)
 
-            if (addon.ratingUrl.isNotBlank()) {
-                binding.reviewCount.setTextColor(binding.root.context.getColorFromAttr(materialR.attr.colorTertiary))
-                binding.reviewCount.addUnderline()
-                binding.reviewCount.setOnClickListener {
-                    interactor.openWebsite(addon.ratingUrl.toUri())
-                }
+        if (addon.ratingUrl.isNotBlank()) {
+            binding.reviewCount.setTextColor(binding.root.context.getColorFromAttr(materialR.attr.colorTertiary))
+            binding.reviewCount.addUnderline()
+            binding.reviewCount.setOnClickListener {
+                interactor.openWebsite(addon.ratingUrl.toUri())
             }
         }
     }
@@ -98,14 +103,19 @@ class AddonDetailsBindingDelegate(
     }
 
     private fun bindLastUpdated(addon: Addon) {
-        if (addon.updatedAt.isBlank()) {
+        val updatedDate = if (addon.updatedAt.isNotBlank()) {
+            runCatching { addon.updatedAtDate }.getOrNull()
+        } else {
+            null
+        }
+        if (updatedDate == null) {
             binding.lastUpdatedLabel.isVisible = false
             binding.lastUpdatedText.isVisible = false
             binding.lastUpdatedDivider.isVisible = false
             return
         }
 
-        val formattedDate = dateFormatter.format(addon.updatedAtDate)
+        val formattedDate = dateFormatter.format(updatedDate)
         binding.lastUpdatedText.text = formattedDate
         binding.lastUpdatedLabel.joinContentDescriptions(formattedDate)
     }
@@ -173,9 +183,7 @@ class AddonDetailsBindingDelegate(
         val flags = spannableStringBuilder.getSpanFlags(link)
         val clickable: ClickableSpan = object : ClickableSpan() {
             override fun onClick(view: View) {
-                view.setOnClickListener {
-                    interactor.openWebsite(link.url.toUri())
-                }
+                interactor.openWebsite(link.url.toUri())
             }
         }
         spannableStringBuilder.setSpan(clickable, start, end, flags)

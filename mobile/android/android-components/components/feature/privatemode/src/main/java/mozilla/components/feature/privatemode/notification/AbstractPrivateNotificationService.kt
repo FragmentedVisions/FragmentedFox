@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -127,13 +128,14 @@ abstract class AbstractPrivateNotificationService(
             val channelId = getChannelId()
             val notification = createNotification(channelId)
 
-            if (SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationsDelegate.requestNotificationPermission(
-                    onPermissionGranted = { refreshNotification() },
-                )
-            }
-
             withContext(mainDispatcher) {
+                if (SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !notificationsDelegate.hasPostNotificationsPermission()
+                ) {
+                    notificationsDelegate.requestNotificationPermission(
+                        onPermissionGranted = { refreshNotification() },
+                    )
+                }
                 startForeground(notificationId, notification)
             }
         }
@@ -187,25 +189,28 @@ abstract class AbstractPrivateNotificationService(
             .build()
     }
 
-    final override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
-        if (intent.action == ACTION_ERASE) {
+    final override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_ERASE) {
             erasePrivateTabs()
         }
 
         return START_NOT_STICKY
     }
 
-    final override fun onDestroy() {
+    override fun onDestroy() {
+        notificationScope.coroutineContext.cancelChildren()
         privateTabsScope?.cancel()
         localeScope?.cancel()
     }
 
     final override fun onBind(intent: Intent?): IBinder? = null
 
-    final override fun onTaskRemoved(rootIntent: Intent) {
-        if (rootIntent.action in defaultIgnoreTaskActions ||
-            rootIntent.action in ignoreTaskActions() ||
-            rootIntent.component?.className in ignoreTaskComponentClasses()
+    final override fun onTaskRemoved(rootIntent: Intent?) {
+        val action = rootIntent?.action
+        val componentClass = rootIntent?.component?.className
+        if (action in defaultIgnoreTaskActions ||
+            action in ignoreTaskActions() ||
+            componentClass in ignoreTaskComponentClasses()
         ) {
             // The app may have multiple tasks (e.g. for PWAs). If tasks get removed that are not
             // the main browser task then we do not want to remove all private tabs here.

@@ -26,9 +26,10 @@ internal class GeckoTrackingProtectionExceptionStorage(
 ) : TrackingProtectionExceptionStorage {
 
     override fun contains(session: EngineSession, onResult: (Boolean) -> Unit) {
-        val url = (session as GeckoEngineSession).currentUrl
+        val geckoEngineSession = (session as GeckoEngineSession)
+        val url = geckoEngineSession.currentUrl
         if (!url.isNullOrEmpty()) {
-            getPermissions(url) { permissions ->
+            getPermissions(url, geckoEngineSession.privateMode) { permissions ->
                 val contains = permissions.isNotEmpty()
                 onResult(contains)
             }
@@ -39,7 +40,9 @@ internal class GeckoTrackingProtectionExceptionStorage(
 
     override fun fetchAll(onResult: (List<TrackingProtectionException>) -> Unit) {
         runtime.storageController.allPermissions.accept { permissions ->
-            val trackingExceptions = permissions.filterTrackingProtectionExceptions()
+            val trackingExceptions = permissions
+                .filterTrackingProtectionExceptions()
+                .filterNot { it.privateMode }
             onResult(trackingExceptions.map { exceptions -> exceptions.toTrackingProtectionException() })
         }
     }
@@ -47,12 +50,15 @@ internal class GeckoTrackingProtectionExceptionStorage(
     private fun List<ContentPermission>?.filterTrackingProtectionExceptions() =
         this.orEmpty().filter { it.isExcludedForTrackingProtection }
 
-    private fun List<ContentPermission>?.filterTrackingProtectionExceptions(url: String) =
-        this.orEmpty()
-            .filter {
-                it.isExcludedForTrackingProtection && it.uri.getOrigin().orEmpty()
-                    .stripDefaultPort() == url
-            }
+    private fun List<ContentPermission>?.filterTrackingProtectionExceptions(
+        url: String,
+        privateMode: Boolean? = null,
+    ) = this.orEmpty()
+        .filter {
+            it.isExcludedForTrackingProtection &&
+                (privateMode == null || it.privateMode == privateMode) &&
+                it.uri.getOrigin().orEmpty().stripDefaultPort() == url
+        }
 
     override fun add(session: EngineSession, persistInPrivateMode: Boolean) {
         val geckoEngineSession = (session as GeckoEngineSession)
@@ -79,10 +85,13 @@ internal class GeckoTrackingProtectionExceptionStorage(
     override fun remove(session: EngineSession) {
         val geckoEngineSession = (session as GeckoEngineSession)
         val url = geckoEngineSession.currentUrl ?: return
+        geckoEngineSession.geckoTrackingProtectionPermission?.let {
+            runtime.storageController.setPermission(it, VALUE_DENY)
+        }
         geckoEngineSession.notifyObservers {
             onExcludedOnTrackingProtectionChange(false)
         }
-        remove(url)
+        remove(url, geckoEngineSession.privateMode)
     }
 
     override fun remove(exception: TrackingProtectionException) {
@@ -94,9 +103,9 @@ internal class GeckoTrackingProtectionExceptionStorage(
     }
 
     @VisibleForTesting
-    internal fun remove(url: String) {
+    internal fun remove(url: String, privateMode: Boolean? = null) {
         val storage = runtime.storageController
-        getPermissions(url) { permissions ->
+        getPermissions(url, privateMode) { permissions ->
             permissions.forEach { geckoPermissions ->
                 storage.setPermission(geckoPermissions, VALUE_DENY)
             }
@@ -104,12 +113,16 @@ internal class GeckoTrackingProtectionExceptionStorage(
     }
 
     // This is a workaround until https://bugzilla.mozilla.org/show_bug.cgi?id=1723280 gets addressed
-    private fun getPermissions(url: String, onFinish: (List<ContentPermission>) -> Unit) {
+    private fun getPermissions(
+        url: String,
+        privateMode: Boolean? = null,
+        onFinish: (List<ContentPermission>) -> Unit,
+    ) {
         val localUrl = url.getOrigin().orEmpty().stripDefaultPort()
         val storage = runtime.storageController
         if (localUrl.isNotEmpty()) {
             storage.allPermissions.accept { permissions ->
-                onFinish(permissions.filterTrackingProtectionExceptions(localUrl))
+                onFinish(permissions.filterTrackingProtectionExceptions(localUrl, privateMode))
             }
         } else {
             onFinish(emptyList())

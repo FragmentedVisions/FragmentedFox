@@ -28,6 +28,7 @@ class RelayFeatureIntegration(
     private val appStore: AppStore,
     private val accountManager: FxaAccountManager,
     private val errorMessages: ErrorMessages,
+    private val isSuggestEmailMaskEnabled: () -> Boolean = { true },
 ) : LifecycleAwareFeature {
     private var isStarted = false
 
@@ -38,7 +39,11 @@ class RelayFeatureIntegration(
         )
     }
     private val emailMaskEngineUpdater by lazy {
-        EmailMaskEngineUpdater(engine, store)
+        EmailMaskEngineUpdater(
+            engine = engine,
+            store = store,
+            isSuggestEmailMaskEnabled = isSuggestEmailMaskEnabled,
+        )
     }
     private val emailMaskInfoPrompter by lazy {
         EmailMaskInfoPrompter(store, appStore, errorMessages)

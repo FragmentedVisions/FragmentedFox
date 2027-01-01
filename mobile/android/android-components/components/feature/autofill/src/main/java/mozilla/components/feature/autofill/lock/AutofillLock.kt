@@ -15,14 +15,15 @@ private const val AUTOLOCK_TIME = 5 * 60 * 1000
  * decrypting of the underlying storage is done by the [LoginsStorage] implementation.
  */
 class AutofillLock {
-    private var lastUnlockTimestmap: Long = 0
+    private var lastUnlockTimestamp: Long? = null
 
     /**
      * Checks whether the autofill lock is still unlocked and whether autofill options will be shown
      * without authenticating again.
      */
     @Synchronized
-    fun isUnlocked() = lastUnlockTimestmap + AUTOLOCK_TIME >= Clock.elapsedRealtime()
+    fun isUnlocked(): Boolean =
+        lastUnlockTimestamp?.let { it + AUTOLOCK_TIME >= Clock.elapsedRealtime() } ?: false
 
     /**
      * If the autofill lock is unlocked then this will keep it unlocked by extending the time until
@@ -43,6 +44,6 @@ class AutofillLock {
      */
     @Synchronized
     fun unlock() {
-        lastUnlockTimestmap = Clock.elapsedRealtime()
+        lastUnlockTimestamp = Clock.elapsedRealtime()
     }
 }

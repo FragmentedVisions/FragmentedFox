@@ -79,7 +79,11 @@ data class SnackbarState(
             Duration.Preset.Indefinite -> SnackbarDuration.Indefinite
             Duration.Preset.Long -> SnackbarDuration.Long
             Duration.Preset.Short -> SnackbarDuration.Short
-            is Duration.Custom -> SnackbarDuration.Short
+            is Duration.Custom -> if (duration.durationMs > Duration.Preset.Short.durationMs) {
+                SnackbarDuration.Long
+            } else {
+                SnackbarDuration.Short
+            }
         }
     }
 
@@ -110,6 +114,7 @@ data class SnackbarState(
             visuals = SnackbarVisuals(
                 message = message,
                 subMessage = subMessage?.text,
+                subMessageTextOverflow = subMessage?.textOverflow ?: TextOverflow.Ellipsis,
                 actionLabel = action?.label,
                 withDismissAction = withDismissAction,
                 duration = toSnackbarDuration(),

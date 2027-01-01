@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -82,7 +83,7 @@ class RenameAndChangeLocationDialogFragment : DialogFragment() {
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
-        requireContext().components.analytics.crashReporter.recordCrashBreadcrumb(
+        context?.components?.analytics?.crashReporter?.recordCrashBreadcrumb(
             Breadcrumb("RenameAndChangeLocationDialogFragment onDismiss"),
         )
     }
@@ -92,9 +93,20 @@ class RenameAndChangeLocationDialogFragment : DialogFragment() {
             fileUtils = DefaultAndroidFileUtils(requireContext()),
         )
 
+        val defaultLocation = Environment.getExternalStoragePublicDirectory(
+            Environment.DIRECTORY_DOWNLOADS,
+        ).path
+        val validDirectoryPath = try {
+            downloadLocationFormatter.getFriendlyPath(directoryPath)
+            directoryPath
+        } catch (e: MissingUriPermission) {
+            logger.warn("Resetting download location to default due to lost permissions.", e)
+            defaultLocation
+        }
+
         dialogState = RenameAndChangeLocationDialogState(
             fileName = fileName,
-            directoryPath = directoryPath,
+            directoryPath = validDirectoryPath,
         )
 
         val composeView = createComposeView()
@@ -123,14 +135,22 @@ class RenameAndChangeLocationDialogFragment : DialogFragment() {
         return ComposeView(requireContext()).apply {
             setContent {
                 FirefoxTheme {
+                    val defaultLocation = Environment.getExternalStoragePublicDirectory(
+                        Environment.DIRECTORY_DOWNLOADS,
+                    ).path
+                    var missingPermission = false
                     val friendlyPath = try {
                         downloadLocationFormatter.getFriendlyPath(dialogState.directoryPath)
                     } catch (e: MissingUriPermission) {
                         logger.warn("Resetting download location to default due to lost permissions.", e)
-                        val defaultLocation = Environment.getExternalStoragePublicDirectory(
-                            Environment.DIRECTORY_DOWNLOADS,
-                        ).path
+                        missingPermission = true
                         downloadLocationFormatter.getFriendlyPath(defaultLocation)
+                    }
+
+                    if (missingPermission) {
+                        LaunchedEffect(dialogState.directoryPath) {
+                            dialogState = dialogState.copy(directoryPath = defaultLocation)
+                        }
                     }
 
                     RenameAndChangeLocationDialogContent(

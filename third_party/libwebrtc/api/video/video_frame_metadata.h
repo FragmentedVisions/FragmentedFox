@@ -67,14 +67,8 @@ class RTC_EXPORT VideoFrameMetadata {
   int GetTemporalIndex() const;
   void SetTemporalIndex(int temporal_index);
 
-  // TODO: https://issues.webrtc.org/515776877 - Deprecate and remove this
-  // method.
   std::span<const int64_t> GetFrameDependencies() const;
-  // TODO: https://issues.webrtc.org/515776877 - Deprecate and remove this
-  // method.
   void SetFrameDependencies(std::span<const int64_t> frame_dependencies);
-  std::optional<std::span<const int64_t>> GetDependencies() const;
-  void SetDependencies(std::optional<std::span<const int64_t>> dependencies);
 
   std::span<const DecodeTargetIndication> GetDecodeTargetIndications() const;
   void SetDecodeTargetIndications(
@@ -115,7 +109,7 @@ class RTC_EXPORT VideoFrameMetadata {
   std::optional<int64_t> frame_id_;
   int spatial_index_ = 0;
   int temporal_index_ = 0;
-  std::optional<absl::InlinedVector<int64_t, 5>> frame_dependencies_;
+  absl::InlinedVector<int64_t, 5> frame_dependencies_;
   absl::InlinedVector<DecodeTargetIndication, 10> decode_target_indications_;
 
   bool is_last_frame_in_picture_ = true;

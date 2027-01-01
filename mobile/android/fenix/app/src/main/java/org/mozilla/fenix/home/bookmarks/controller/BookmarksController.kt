@@ -6,6 +6,7 @@ package org.mozilla.fenix.home.bookmarks.controller
 
 import androidx.navigation.NavController
 import mozilla.appservices.places.BookmarkRoot
+import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags.Companion.ALLOW_JAVASCRIPT_URL
@@ -55,23 +56,24 @@ class DefaultBookmarksController(
 ) : BookmarksController {
 
     override fun handleBookmarkClicked(bookmark: Bookmark) {
+        val url = bookmark.url ?: return
         if (settings.enableHomepageAsNewTab) {
             navController.navigate(R.id.browserFragment)
             fenixBrowserUseCases.loadUrlOrSearch(
-                searchTermOrURL = bookmark.url!!,
+                searchTermOrURL = url,
                 newTab = false,
                 private = false,
                 flags = EngineSession.LoadUrlFlags.select(ALLOW_JAVASCRIPT_URL),
             )
         } else {
-            val existingTabForBookmark = browserStore.state.tabs.firstOrNull {
-                it.content.url == bookmark.url
+            val existingTabForBookmark = browserStore.state.normalTabs.firstOrNull {
+                it.content.url == url
             }
 
             if (existingTabForBookmark == null) {
                 navController.navigate(R.id.browserFragment)
                 fenixBrowserUseCases.loadUrlOrSearch(
-                    searchTermOrURL = bookmark.url!!,
+                    searchTermOrURL = url,
                     newTab = true,
                     private = false,
                     flags = EngineSession.LoadUrlFlags.select(ALLOW_JAVASCRIPT_URL),

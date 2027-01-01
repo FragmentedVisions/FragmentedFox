@@ -126,15 +126,6 @@ private fun ResetCfrTool(
             verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.dynamic150),
         ) {
             CfrSectionTitle(
-                text = stringResource(R.string.debug_drawer_cfr_tools_toolbar_cfr_title),
-            )
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.dynamic150),
-        ) {
-            CfrSectionTitle(
                 text = stringResource(R.string.debug_drawer_cfr_tools_other_cfr_title),
             )
 

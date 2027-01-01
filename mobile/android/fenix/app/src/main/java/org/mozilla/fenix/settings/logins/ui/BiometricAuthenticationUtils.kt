@@ -4,15 +4,10 @@
 
 package org.mozilla.fenix.settings.logins.ui
 
-import android.app.Activity
 import android.app.KeyguardManager
 import android.content.DialogInterface
 import android.content.Intent
 import android.provider.Settings
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultCallback
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -59,31 +54,26 @@ interface BiometricAuthenticationUtils {
     fun canUsePinVerification(activity: FragmentActivity): Boolean
 
     /**
-     * Prompts the pin verification dialog, adapted to be called from a composable context.
-     * @param title The title of the authentication prompt.
-     * @param activity The base activity.
-     * @param onAuthSuccess Callback triggered when pin verification succeeds.
-     */
-    fun showPinVerificationPrompt(
-        title: String,
-        activity: FragmentActivity,
-        onAuthSuccess: () -> Unit,
-    )
-
-    /**
      * Prompts a warning dialog, in case the user hasn't set a secure lock.
      * @param activity The base activity.
-     * @param onAuthSuccess Callback triggered when the user chooses to set a pin or continue without one.
+     * @param onAuthSuccess Callback triggered when the user chooses to continue without a pin.
+     * @param onAuthFailure Callback triggered when the user cancels or navigates to security settings.
      */
-    fun showPinWarningPrompt(activity: FragmentActivity, onAuthSuccess: () -> Unit)
+    fun showPinWarningPrompt(
+        activity: FragmentActivity,
+        onAuthSuccess: () -> Unit,
+        onAuthFailure: () -> Unit = {},
+    )
 }
 
 /**
  * Default implementation of [BiometricAuthenticationUtils].
  */
 object DefaultBiometricUtils : BiometricAuthenticationUtils {
-    override fun canUseBiometricAuthentication(activity: FragmentActivity): Boolean =
-        BiometricPromptFeature.canUseFeature(BiometricManager.from(activity))
+    override fun canUseBiometricAuthentication(activity: FragmentActivity): Boolean {
+        val biometricManager = BiometricManager.from(activity)
+        return BiometricPromptFeature.canUseFeature(biometricManager)
+    }
 
     override fun showBiometricPromptForCompose(
         title: String,
@@ -109,7 +99,6 @@ object DefaultBiometricUtils : BiometricAuthenticationUtils {
 
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
-                    onAuthFailure()
                 }
             },
         )
@@ -146,40 +135,13 @@ object DefaultBiometricUtils : BiometricAuthenticationUtils {
         }
     }
 
-    @Suppress("Deprecation")
-    override fun showPinVerificationPrompt(
-        title: String,
-        activity: FragmentActivity,
-        onAuthSuccess: () -> Unit,
-    ) {
-        val manager = activity.getSystemService<KeyguardManager>()
-        if (manager != null) {
-            val confirmDeviceCredentialIntent = manager.createConfirmDeviceCredentialIntent(
-                activity.resources.getString(R.string.logins_biometric_prompt_message_pin),
-                title,
-            )
-
-            val startForResult: ActivityResultLauncher<Intent> =
-                activity.registerForActivityResult(
-                    ActivityResultContracts.StartActivityForResult(),
-                    object : ActivityResultCallback<ActivityResult> {
-                        override fun onActivityResult(result: ActivityResult) {
-                            if (result.resultCode == Activity.RESULT_OK) {
-                                onAuthSuccess()
-                            }
-                        }
-                    },
-                )
-            startForResult.launch(confirmDeviceCredentialIntent)
-        }
-    }
-
     override fun showPinWarningPrompt(
         activity: FragmentActivity,
         onAuthSuccess: () -> Unit,
+        onAuthFailure: () -> Unit,
     ) {
         if (activity.components.settings.shouldShowSecurityPinWarning) {
-            showPinDialogWarning(activity, onAuthSuccess)
+            showPinDialogWarning(activity, onAuthSuccess, onAuthFailure)
         } else {
             onAuthSuccess()
         }
@@ -189,6 +151,7 @@ object DefaultBiometricUtils : BiometricAuthenticationUtils {
 private fun showPinDialogWarning(
     activity: FragmentActivity,
     onIgnorePinWarning: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     MaterialAlertDialogBuilder(activity).apply {
         setTitle(context.resources.getString(R.string.logins_warning_dialog_title_2))
@@ -206,10 +169,17 @@ private fun showPinDialogWarning(
             context.resources.getString(R.string.logins_warning_dialog_set_up_now),
         ) { it: DialogInterface, _ ->
             it.dismiss()
+            onCancel()
             val intent = Intent(Settings.ACTION_SECURITY_SETTINGS)
             context.startActivity(intent)
         }
-        create().withCenterAlignedButtons()
-    }.show().secure(activity)
+
+        setOnCancelListener {
+            onCancel()
+        }
+    }.create().withCenterAlignedButtons().apply {
+        show()
+        secure(activity)
+    }
     activity.components.settings.incrementSecureWarningCount()
 }

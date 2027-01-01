@@ -30,17 +30,6 @@ class ProtectionsStore(initialState: ProtectionsState) :
  */
 sealed class ProtectionsAction : Action {
     /**
-     * The values of the tracking protection view has been changed.
-     */
-    data class Change(
-        val url: String,
-        val isTrackingProtectionEnabled: Boolean,
-        val cookieBannerUIMode: CookieBannerUIMode,
-        val listTrackers: List<TrackerLog>,
-        val mode: ProtectionsState.Mode,
-    ) : ProtectionsAction()
-
-    /**
      * Toggles the enabled state of cookie banner handling protection.
      *
      * @property cookieBannerUIMode the current status of the cookie banner handling mode.
@@ -222,13 +211,6 @@ fun protectionsStateReducer(
     action: ProtectionsAction,
 ): ProtectionsState {
     return when (action) {
-        is ProtectionsAction.Change -> state.copy(
-            url = action.url,
-            isTrackingProtectionEnabled = action.isTrackingProtectionEnabled,
-            cookieBannerUIMode = action.cookieBannerUIMode,
-            listTrackers = action.listTrackers,
-            mode = action.mode,
-        )
         is ProtectionsAction.UrlChange -> state.copy(
             url = action.url,
         )

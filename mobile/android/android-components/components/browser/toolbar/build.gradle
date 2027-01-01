@@ -19,7 +19,6 @@ dependencies {
     api project(':components:ui-autocomplete')
 
     implementation project(':components:browser-menu')
-    implementation project(':components:browser-menu2')
     implementation project(':components:concept-engine')
     implementation project(':components:concept-menu')
     implementation project(':components:ui-colors')

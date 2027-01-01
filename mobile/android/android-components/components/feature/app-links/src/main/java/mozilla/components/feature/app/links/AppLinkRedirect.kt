@@ -34,9 +34,4 @@ data class AppLinkRedirect(
      * If the app link is a redirect (to an app or URL).
      */
     fun isRedirect() = hasExternalApp() || hasFallback() || hasMarketplaceIntent()
-
-    /**
-     * Is the app link one that can be installed from a store.
-     */
-    fun isInstallable() = appIntent?.data?.scheme == "market"
 }

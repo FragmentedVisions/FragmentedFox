@@ -6,6 +6,7 @@ package org.mozilla.fenix.bookmarks
 
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.launchIn
@@ -75,6 +76,7 @@ internal class BookmarksMiddleware(
     private val importResults: () -> Flow<ImporterResult>,
     private val lifecycleScope: CoroutineScope,
 ) : Middleware<BookmarksState, BookmarksAction> {
+    private var importResultsJob: Job? = null
 
     @Suppress("LongMethod", "CognitiveComplexMethod", "CyclomaticComplexMethod")
     override fun invoke(
@@ -97,7 +99,8 @@ internal class BookmarksMiddleware(
             is ViewAppeared -> {
                 if (action.bookmarkToLoad == null) {
                     store.tryDispatchLoadFor(BookmarkRoot.Mobile.id)
-                    importResults()
+                    importResultsJob?.cancel()
+                    importResultsJob = importResults()
                         .onEach { result ->
                             when (result) {
                                 ImporterResult.Canceled -> Unit
@@ -699,7 +702,12 @@ internal class BookmarksMiddleware(
             }
             is BookmarksListMenuAction.SelectAll -> store.tryDispatchReceivedRecursiveCountUpdate()
             is BookmarksListMenuAction.Bookmark.DeleteClicked -> { handleDeleteBookmark(bookmark) }
-            is BookmarksListMenuAction.MultiSelect.DeleteClicked,
+            is BookmarksListMenuAction.MultiSelect.DeleteClicked -> {
+                val selected = preReductionState.selectedItems
+                if (selected.size == 1 && selected.first() is BookmarkItem.Bookmark) {
+                    handleDeleteBookmark(selected.first() as BookmarkItem.Bookmark)
+                }
+            }
             is BookmarksListMenuAction.Folder.DeleteClicked,
             is BookmarksListMenuAction.Folder.SelectClicked,
             is BookmarksListMenuAction.Bookmark.SelectClicked,

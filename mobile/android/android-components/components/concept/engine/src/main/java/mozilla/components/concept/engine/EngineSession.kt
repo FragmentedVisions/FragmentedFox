@@ -13,8 +13,6 @@ import mozilla.components.concept.engine.history.HistoryItem
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.concept.engine.media.RecordingDevice
 import mozilla.components.concept.engine.mediasession.MediaSession
-import mozilla.components.concept.engine.pageextraction.ContentParams
-import mozilla.components.concept.engine.pageextraction.PageMetadata
 import mozilla.components.concept.engine.permission.PermissionRequest
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.engine.translate.TranslationEngineState
@@ -77,6 +75,16 @@ abstract class EngineSession(
             issuer: String? = null,
             certificate: X509Certificate? = null,
         ) = Unit
+
+        fun onSecurityDetailsChange(
+            secure: Boolean,
+            host: String? = null,
+            issuer: String? = null,
+            certificate: X509Certificate? = null,
+            hasMixedContent: Boolean = false,
+            isException: Boolean = false,
+            hasActiveMixedContent: Boolean = false,
+        ) = onSecurityChange(secure, host, issuer, certificate)
 
         fun onTrackerBlockingEnabledChange(enabled: Boolean) = Unit
 
@@ -611,7 +619,7 @@ abstract class EngineSession(
                 cookiePolicy = ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS,
                 strictSocialTrackingProtection = false,
                 cookiePurging = true,
-                bounceTrackingProtectionMode = BounceTrackingProtectionMode.ENABLED_STANDBY,
+                bounceTrackingProtectionMode = BounceTrackingProtectionMode.ENABLED,
                 allowListBaselineTrackingProtection = true,
                 allowListConvenienceTrackingProtection = true,
             )
@@ -1153,25 +1161,6 @@ abstract class EngineSession(
      * @param enabled True if the activity is in picture-in-picture mode.
      */
     open fun onPipModeChanged(enabled: Boolean) = Unit
-
-    /**
-     * Gets the page text content of this session.
-     *
-     * @param options options controlling how the text is extracted
-     */
-    open fun getPageContent(
-        options: ContentParams = ContentParams(),
-        onResult: (String) -> Unit,
-        onException: (Throwable) -> Unit,
-    ) = Unit
-
-    /**
-     * Gets metadata about the current page.
-     */
-    open fun getPageMetadata(
-        onResult: (PageMetadata) -> Unit,
-        onException: (Throwable) -> Unit,
-    ) = Unit
 
     /**
      * Allow the Engine to handle back navigation events to dismiss some HTML elements such as &lt;dialog&gt;.

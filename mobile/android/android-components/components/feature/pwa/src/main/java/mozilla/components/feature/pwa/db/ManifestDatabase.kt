@@ -28,14 +28,14 @@ internal abstract class ManifestDatabase : RoomDatabase() {
         @VisibleForTesting
         internal val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                val cursor = db.query("SELECT * FROM manifests LIMIT 0,1")
+                db.query("SELECT * FROM manifests LIMIT 0,1").use { cursor ->
+                    if (cursor.getColumnIndex("used_at") < 0) {
+                        db.execSQL("ALTER TABLE manifests ADD COLUMN used_at INTEGER NOT NULL DEFAULT 0")
+                    }
 
-                if (cursor.getColumnIndex("used_at") < 0) {
-                    db.execSQL("ALTER TABLE manifests ADD COLUMN used_at INTEGER NOT NULL DEFAULT 0")
-                }
-
-                if (cursor.getColumnIndex("scope") < 0) {
-                    db.execSQL("ALTER TABLE manifests ADD COLUMN scope TEXT")
+                    if (cursor.getColumnIndex("scope") < 0) {
+                        db.execSQL("ALTER TABLE manifests ADD COLUMN scope TEXT")
+                    }
                 }
 
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_manifests_scope ON manifests (scope)")
@@ -59,7 +59,7 @@ internal abstract class ManifestDatabase : RoomDatabase() {
             instance?.let { return it }
 
             return Room.databaseBuilder(
-                context,
+                context.applicationContext,
                 ManifestDatabase::class.java,
                 "manifests",
             ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also {

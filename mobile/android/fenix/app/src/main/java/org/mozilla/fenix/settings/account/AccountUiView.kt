@@ -12,7 +12,6 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.sync.Profile
@@ -95,7 +94,8 @@ class AccountUiView(
      * Cancel any running coroutine jobs for loading account images.
      */
     fun cancel() {
-        scope.cancel()
+        avatarJob?.cancel()
+        avatarJob = null
     }
 
     /**

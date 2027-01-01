@@ -28,8 +28,7 @@ namespace webrtc {
 // Returns nullptr if unable to read the file or initialize a model from the
 // file contents.
 //
-// `model` needs to outlive the created estimator. `op_resolver` is only used
-// during this call.
+// Beware: This is an experimental API and may change without notice.
 RTC_EXPORT
 absl_nullable std::unique_ptr<NeuralResidualEchoEstimator>
 CreateNeuralResidualEchoEstimator(const tflite::FlatBufferModel* model,

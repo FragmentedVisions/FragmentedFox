@@ -14,8 +14,11 @@ import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import mozilla.components.browser.state.action.ExtensionsProcessAction
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.support.ktx.android.content.appName
 import mozilla.components.support.webextensions.ExtensionsProcessDisabledPromptObserver
 import org.mozilla.fenix.R
@@ -35,80 +38,102 @@ import org.mozilla.fenix.ext.components
  * @param dispatcher The [CoroutineDispatcher] to use for the observer logic.
  */
 class ExtensionsProcessDisabledForegroundController(
-    @UiContext context: Context,
-    browserStore: BrowserStore = context.components.core.store,
+    @param:UiContext private val context: Context,
+    private val browserStore: BrowserStore = context.components.core.store,
     appStore: AppStore = context.components.appStore,
-    builder: MaterialAlertDialogBuilder = MaterialAlertDialogBuilder(context),
-    appName: String = context.appName,
+    private val builderProvider: () -> MaterialAlertDialogBuilder = { MaterialAlertDialogBuilder(context) },
+    private val appName: String = context.appName,
     dispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : ExtensionsProcessDisabledPromptObserver(
     store = browserStore,
     shouldCancelOnStop = true,
     dispatcher = dispatcher,
-    {
-        if (appStore.state.isForeground) {
-            presentDialog(context, browserStore, builder, appName)
-        }
-    },
+    onShowExtensionsProcessDisabledPrompt = {},
 ) {
-    override fun onDestroy(owner: LifecycleOwner) {
-        super.onDestroy(owner)
-        // In case the activity gets destroyed, we want to re-create the dialog.
-        shouldCreateDialog = true
+    private var activeDialog: androidx.appcompat.app.AlertDialog? = null
+
+    constructor(
+        @UiContext context: Context,
+        browserStore: BrowserStore,
+        appStore: AppStore,
+        builder: MaterialAlertDialogBuilder,
+        appName: String,
+        dispatcher: CoroutineDispatcher,
+    ) : this(
+        context = context,
+        browserStore = browserStore,
+        appStore = appStore,
+        builderProvider = { builder },
+        appName = appName,
+        dispatcher = dispatcher,
+    )
+
+    private var promptScope: kotlinx.coroutines.CoroutineScope? = null
+
+    private val appStoreRef: AppStore = appStore
+
+    override fun start() {
+        if (promptScope == null) {
+            promptScope = browserStore.flowScoped(dispatcher = Dispatchers.Main) { flow ->
+                flow.distinctUntilChangedBy { it.showExtensionsProcessDisabledPrompt }
+                    .collect { state ->
+                        if (state.showExtensionsProcessDisabledPrompt && appStoreRef.state.isForeground) {
+                            presentDialog()
+                        }
+                    }
+            }
+        }
     }
 
-    companion object {
-        private var shouldCreateDialog: Boolean = true
+    override fun stop() {
+        promptScope?.cancel()
+        promptScope = null
+        dismissActiveDialog()
+    }
 
-        /**
-         * Present a dialog to the user notifying of extensions process spawning disabled and also asking
-         * whether they would like to continue trying or disable extensions. If the user chooses to retry,
-         * enable the extensions process spawning. Otherwise, disable it.
-         *
-         * @param context to show the AlertDialog
-         * @param store The [BrowserStore] which holds the state for showing the dialog
-         * @param builder to use for creating the dialog which can be styled as needed
-         * @param appName to be added to the message. Necessary to be added as a param for testing
-         */
-        @SuppressLint("InflateParams")
-        private fun presentDialog(
-            @UiContext context: Context,
-            store: BrowserStore,
-            builder: MaterialAlertDialogBuilder,
-            appName: String,
-        ) {
-            if (!shouldCreateDialog) {
-                return
+    override fun onDestroy(owner: LifecycleOwner) {
+        stop()
+        super.onDestroy(owner)
+    }
+
+    private fun dismissActiveDialog() {
+        activeDialog?.dismiss()
+        activeDialog = null
+    }
+
+    @SuppressLint("InflateParams")
+    private fun presentDialog() {
+        if (activeDialog?.isShowing == true) {
+            return
+        }
+
+        val message = context.getString(R.string.extension_process_crash_dialog_message, appName)
+        val layout = LayoutInflater.from(context)
+            .inflate(R.layout.crash_extension_dialog, null, false)
+        layout?.apply {
+            findViewById<TextView>(R.id.message)?.text = message
+            findViewById<Button>(R.id.positive)?.setOnClickListener {
+                browserStore.dispatch(ExtensionsProcessAction.ShowPromptAction(false))
+                browserStore.dispatch(ExtensionsProcessAction.EnabledAction)
+                dismissActiveDialog()
             }
+            findViewById<Button>(R.id.negative)?.setOnClickListener {
+                browserStore.dispatch(ExtensionsProcessAction.ShowPromptAction(false))
+                browserStore.dispatch(ExtensionsProcessAction.DisabledAction)
+                dismissActiveDialog()
+            }
+        }
+        val builder = builderProvider().apply {
+            setCancelable(false)
+            setView(layout)
+            setTitle(R.string.extension_process_crash_dialog_title)
+        }
 
-            val message = context.getString(R.string.extension_process_crash_dialog_message, appName)
-            var onDismissDialog: (() -> Unit)? = null
-            val layout = LayoutInflater.from(context)
-                .inflate(R.layout.crash_extension_dialog, null, false)
-            layout?.apply {
-                findViewById<TextView>(R.id.message)?.text = message
-                findViewById<Button>(R.id.positive)?.setOnClickListener {
-                    store.dispatch(ExtensionsProcessAction.ShowPromptAction(false))
-                    store.dispatch(ExtensionsProcessAction.EnabledAction)
-                    onDismissDialog?.invoke()
+        activeDialog = builder.show()?.also { dialog ->
+            dialog.setOnDismissListener {
+                if (activeDialog === dialog) {
+                    activeDialog = null
                 }
-                findViewById<Button>(R.id.negative)?.setOnClickListener {
-                    store.dispatch(ExtensionsProcessAction.ShowPromptAction(false))
-                    store.dispatch(ExtensionsProcessAction.DisabledAction)
-                    onDismissDialog?.invoke()
-                }
-            }
-            builder.apply {
-                setCancelable(false)
-                setView(layout)
-                setTitle(R.string.extension_process_crash_dialog_title)
-            }
-
-            val dialog = builder.show()
-            shouldCreateDialog = false
-            onDismissDialog = {
-                dialog?.dismiss()
-                shouldCreateDialog = true
             }
         }
     }

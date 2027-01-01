@@ -73,7 +73,7 @@ pref("browser.chrome.toolbar_tips", false);
 // $ adb shell stop
 // $ adb shell setprop log.redirect-stdio true
 // $ adb shell start
-pref("browser.dom.window.dump.enabled", true);
+pref("browser.dom.window.dump.enabled", false);
 
 // Default to ~/Downloads (bug 437954)
 pref("browser.download.folderList", 1);
@@ -104,11 +104,11 @@ pref("browser.meta_refresh_when_inactive.disabled", true);
 // The download protection UI is not implemented yet (bug 1239094).
 pref("browser.safebrowsing.downloads.enabled", false);
 
-pref("browser.safebrowsing.features.harmfuladdon.update", true);
+pref("browser.safebrowsing.features.harmfuladdon.update", false);
 pref("browser.safebrowsing.features.cryptomining.update", true);
 pref("browser.safebrowsing.features.fingerprinting.update", true);
-pref("browser.safebrowsing.features.malware.update", true);
-pref("browser.safebrowsing.features.phishing.update", true);
+pref("browser.safebrowsing.features.malware.update", false);
+pref("browser.safebrowsing.features.phishing.update", false);
 pref("browser.safebrowsing.features.trackingAnnotation.update", true);
 pref("browser.safebrowsing.features.trackingProtection.update", true);
 
@@ -121,6 +121,12 @@ pref("browser.search.update", false);
 // Session history
 pref("browser.sessionhistory.contentViewerTimeout", 360);
 pref("browser.sessionhistory.max_entries", 50);
+pref("browser.sessionhistory.max_total_viewers", 0);
+
+// Drop decoded images that are off screen after 15 seconds instead of 60
+pref("image.mem.surfacecache.min_expiration_ms", 15000);
+// Keep decoded images to at most 1/8 of device memory per process instead of 1/4
+pref("image.mem.surfacecache.size_factor", 8);
 
 // Session store
 pref("browser.sessionstore.interval", 10000); // milliseconds
@@ -224,12 +230,13 @@ pref("extensions.manifestV2.actionsPopupURLRestricted", true);
 pref("extensions.strictCompatibility", false);
 
 // Allow system add-on updates (bug 1260213)
-pref("extensions.systemAddon.update.enabled", true);
-pref("extensions.systemAddon.update.url", "https://aus5.mozilla.org/update/3/SystemAddons/%VERSION%/%BUILD_ID%/%BUILD_TARGET%/%LOCALE%/%CHANNEL%/%OS_VERSION%/%DISTRIBUTION%/%DISTRIBUTION_VERSION%/update.xml");
+pref("extensions.systemAddon.update.enabled", false);
+pref("extensions.systemAddon.update.url", "");
 
 // Enable the EnvironmentAddonBuilder collecting the Glean
 // activeAddons/theme/GMPlugins metrics.
-pref("extensions.telemetry.EnvironmentAddonBuilder", true);
+pref("extensions.telemetry.EnvironmentAddonBuilder", false);
+pref("dom.security.https_only_mode_send_http_background_request", false);
 
 pref("extensions.update.background.url", "https://versioncheck-bg.addons.mozilla.org/update/VersionCheck.php?reqVersion=%REQ_VERSION%&id=%ITEM_ID%&version=%ITEM_VERSION%&maxAppVersion=%ITEM_MAXAPPVERSION%&status=%ITEM_STATUS%&appID=%APP_ID%&appVersion=%APP_VERSION%&appOS=%APP_OS%&appABI=%APP_ABI%&locale=%APP_LOCALE%&currentAppVersion=%CURRENT_APP_VERSION%&updateType=%UPDATE_TYPE%&compatMode=%COMPATIBILITY_MODE%");
 pref("extensions.update.enabled", true);
@@ -289,6 +296,9 @@ pref("media.eme.require-app-approval", true);
 // Enable autoplay permission prompts (bug 1577596)
 pref("media.geckoview.autoplay.request", true);
 
+// Allow autoplay only within a few seconds of a tap, not for the rest of the page's life
+pref("media.autoplay.blocking_policy", 1);
+
 // Enable Widevine MediaKeySystem (bug 1306219)
 pref("media.mediadrm-widevinecdm.visible", true);
 
@@ -328,13 +338,13 @@ pref("network.protocol-handler.warn-external.vnd.youtube", false);
 // Transmit UDP busy-work to the LAN when anticipating low latency
 // network reads and on wifi to mitigate 802.11 Power Save Polling delays
 // (bug 888268)
-pref("network.tickle-wifi.enabled", true);
+pref("network.tickle-wifi.enabled", false);
 
 // Controls OHTTP config URL
-pref("network.ohttp.configURL", "https://prod.ohttp-gateway.prod.webservices.mozgcp.net/ohttp-configs");
+pref("network.ohttp.configURL", "");
 
 // Controls OHTTP relay URL
-pref("network.ohttp.relayURL", "https://mozilla-ohttp.fastly-edge.com/");
+pref("network.ohttp.relayURL", "");
 
 // Nimbus QA prefs. Used for testing pref-setting experiments.
 pref("nimbus.qa.pref-string-default", "default");
@@ -384,7 +394,53 @@ pref("xpinstall.signatures.required", true);
 pref("xpinstall.whitelist.add", "https://addons.mozilla.org");
 pref("xpinstall.whitelist.fileRequest", false);
 
-// Pref to enable the IP protection feature
-pref("browser.ipProtection.enabled", true);
-pref("browser.ipProtection.guardian.endpoint", "https://vpn.mozilla.org/");
-pref("toolkit.ipProtection.android.authProvider", "fxa");
+pref("media.navigator.video.enabled", false);
+pref("media.peerconnection.ice.default_address_only", true);
+pref("media.peerconnection.ice.no_host", true);
+pref("media.peerconnection.enabled", false);
+
+// Send cross-site referrers as the origin only, even when a site asks for more, and none to trackers
+pref("network.http.referer.XOriginTrimmingPolicy", 2);
+pref("network.http.referer.defaultPolicy.trackers", 1);
+pref("network.http.referer.defaultPolicy.trackers.pbmode", 1);
+
+// Turn off TLS 1.2 ciphers without forward secrecy (3DES, static RSA) and the CBC ciphers, leaving AEAD only
+pref("security.ssl3.deprecated.rsa_des_ede3_sha", false);
+pref("security.ssl3.rsa_aes_128_sha", false);
+pref("security.ssl3.rsa_aes_256_sha", false);
+pref("security.ssl3.rsa_aes_128_gcm_sha256", false);
+pref("security.ssl3.rsa_aes_256_gcm_sha384", false);
+pref("security.ssl3.ecdhe_rsa_aes_128_sha", false);
+pref("security.ssl3.ecdhe_rsa_aes_256_sha", false);
+pref("security.ssl3.ecdhe_ecdsa_aes_256_sha", false);
+
+// Turn off TLS 1.3 early data (0-RTT), which a network attacker can replay
+pref("security.tls.enable_0rtt_data", false);
+
+// Refuse servers that do not support secure renegotiation (RFC 5746)
+pref("security.ssl.require_safe_negotiation", true);
+
+// No connections or DNS lookups for links before they are opened
+pref("network.http.speculative-parallel-limit", 0);
+pref("network.dns.disablePrefetch", true);
+pref("network.dns.disablePrefetchFromHTTPS", true);
+
+// Sites cannot read the battery level
+pref("dom.battery.enabled", false);
+
+pref("browser.ipProtection.enabled", false);
+
+pref("security.remote_settings.intermediates.enabled", false);
+
+// Actively purge bounce trackers (mode 1) instead of dry-run/standby
+pref("privacy.bounceTrackingProtection.mode", 1);
+
+// Disable navigator.sendBeacon background analytics pings
+pref("beacon.enabled", false);
+
+// Enforce Local Network Access checks on WebSocket upgrades and block insecure public contexts from probing local/LAN targets
+pref("network.lna.websocket.enabled", true);
+pref("network.lna.block_insecure_contexts", true);
+
+// Cap single WebSocket messages at 64 MB on mobile (down from 2 GB) to prevent tab OOM crashes
+pref("network.websocket.max-message-size", 67108864);

@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
@@ -24,6 +25,7 @@ import mozilla.components.compose.base.button.LongPressIconButton
 import mozilla.components.compose.base.menu.CustomPlacementPopup
 import mozilla.components.compose.base.menu.CustomPlacementPopupVerticalContent
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton.IconTint
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton.State
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
@@ -44,6 +46,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param onClick [BrowserToolbarInteraction] describing how to handle this button being clicked.
  * @param onLongClick Optional [BrowserToolbarInteraction] describing how to handle this button being long clicked.
  * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
+ * @param iconTint Optional semantic [IconTint] override for the icon.
  */
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod", "CognitiveComplexMethod")
@@ -55,17 +58,22 @@ internal fun ActionButton(
     onClick: BrowserToolbarInteraction? = null,
     onLongClick: BrowserToolbarInteraction? = null,
     onInteraction: (BrowserToolbarEvent) -> Unit,
+    iconTint: IconTint = IconTint.DEFAULT,
 ) {
     val shouldReactToLongClicks = remember(onLongClick) {
         onLongClick != null
     }
     var currentMenuState by remember { mutableStateOf(None) }
     val colors = MaterialTheme.colorScheme
-    val tint = remember(state, colors) {
-        when (state) {
-            State.ACTIVE -> colors.tertiary
-            State.DISABLED -> colors.onSurface.copy(alpha = 0.38f)
-            State.DEFAULT -> colors.onSurface
+    val isDarkSurface = colors.surface.luminance() < 0.5f
+    val tint = remember(state, iconTint, colors, isDarkSurface) {
+        when {
+            state == State.DISABLED -> colors.onSurface.copy(alpha = 0.38f)
+            iconTint == IconTint.SECURE -> if (isDarkSurface) Color(0xFF00E676) else Color(0xFF007A45)
+            iconTint == IconTint.WARNING -> if (isDarkSurface) Color(0xFFFFA726) else Color(0xFFD96B00)
+            iconTint == IconTint.INSECURE -> if (isDarkSurface) Color(0xFFFF4757) else Color(0xFFD4122A)
+            state == State.ACTIVE -> colors.tertiary
+            else -> colors.onSurface
         }
     }
 

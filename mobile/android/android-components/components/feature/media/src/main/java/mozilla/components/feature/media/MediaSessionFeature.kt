@@ -52,9 +52,7 @@ class MediaSessionFeature(
             val serviceBinder = binder as MediaServiceBinder
             mediaService = serviceBinder.getMediaService()
             // The service is bound when media starts playing. Ensure in-progress media status is correctly shown.
-            store.state.findActiveMediaTab()?.let {
-                showMediaStatus(it)
-            }
+            showMediaStatus(store.state.findActiveMediaTab())
         }
 
         override fun onServiceDisconnected(className: ComponentName?) {

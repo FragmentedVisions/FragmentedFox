@@ -26,13 +26,15 @@ object CertificateUtils {
         // numeric OIDs of the form "1.2.3=#AABBCC".
         // `components` will consist of `distinguishedName` split into an array
         // like ["C=US", "O=Let's Encrypt", "RN=R13"].
-        val components = distinguishedName?.split(Regex(",(?=(CN|L|ST|O|OU|C|STREET|DC|UID|([0-9\\.]+))=)"))
+        val components = distinguishedName
+            ?.split(Regex(",\\s*(?=(CN|L|ST|O|OU|C|STREET|DC|UID|([0-9\\.]+))=)"))
+            ?.map { it.trim() }
         // Find and return the value of the organization ("O") component, and
         // fall back to organizational unit ("OU") and then common name ("CN")
         // if those are not present.
         val componentTags = arrayOf("O=", "OU=", "CN=")
         for (componentTag in componentTags) {
-          components?.find { it.startsWith(componentTag) }?.let { return it.substringAfter(componentTag) }
+            components?.find { it.startsWith(componentTag) }?.let { return it.substringAfter(componentTag) }
         }
         return null
     }

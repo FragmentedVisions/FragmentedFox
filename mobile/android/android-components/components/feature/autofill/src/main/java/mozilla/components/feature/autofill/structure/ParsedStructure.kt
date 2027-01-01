@@ -64,7 +64,6 @@ data class ParsedStructure(
  * the domain into a "base" domain (public suffix + 1) before returning.
  */
 internal suspend fun ParsedStructure.getLookupDomain(publicSuffixList: PublicSuffixList): String {
-    println("Lookup: webDomain=$webDomain, packageName=$packageName")
     val domain = if (webDomain != null && Browsers.isBrowser(packageName)) {
         // If the application we are auto-filling is a known browser and it provided a webDomain
         // for the content it is displaying then we try to autofill for that.

@@ -85,16 +85,6 @@ class DebugDrawerNavigationMiddlewareTest {
         }
 
     @Test
-    fun `WHEN the glean debug tools screen is the next destination THEN the glean debug tools screen is navigated to`() =
-        runTest(testDispatcher) {
-            store.dispatch(DebugDrawerAction.NavigateTo.GleanDebugTools)
-
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            verify { navController.navigate(DebugDrawerRoute.GleanDebugTools.route) }
-        }
-
-    @Test
     fun `WHEN the region tools screen is the next destination THEN the region tools screen is navigated to`() =
         runTest(testDispatcher) {
             store.dispatch(DebugDrawerAction.NavigateTo.RegionDebugTools)
@@ -122,16 +112,6 @@ class DebugDrawerNavigationMiddlewareTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             verify { navController.navigate(DebugDrawerRoute.TabProcessTools.route) }
-        }
-
-    @Test
-    fun `WHEN the distribution tools screen is the next destination THEN the distribution tools screen is navigated to`() =
-        runTest(testDispatcher) {
-            store.dispatch(DebugDrawerAction.NavigateTo.DistributionTools)
-
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            verify { navController.navigate(DebugDrawerRoute.DistributionTools.route) }
         }
 
     @Test

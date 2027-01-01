@@ -23,20 +23,10 @@ object FeatureFlags {
     const val PULL_TO_REFRESH_ENABLED = true
 
     /**
-     * Allows users to enable Firefox Suggest.
-     */
-    const val FX_SUGGEST = true
-
-    /**
      * Disables the Onboarding feature for debug builds by default. Set this to `true` if you need
      * to access the Onboarding feature for development purposes.
      *
      * ⚠️ DO NOT MODIFY THIS FLAG IN PRODUCTION.
      */
     val onboardingFeatureEnabled = !Config.channel.isDebug
-
-    /**
-     * Enables Firefox Labs.
-     */
-    const val FIREFOX_LABS = false
 }

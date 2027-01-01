@@ -66,7 +66,10 @@ internal fun Filters(
             listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == selectedContentTypeFilter }
 
         if (selectedItemInfo == null || listState.isItemPartiallyVisible(selectedItemInfo)) {
-            listState.animateScrollToItem(contentTypeFilters.indexOf(selectedContentTypeFilter))
+            val index = contentTypeFilters.indexOf(selectedContentTypeFilter)
+            if (index >= 0) {
+                listState.animateScrollToItem(index)
+            }
         }
     }
 }

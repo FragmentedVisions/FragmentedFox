@@ -5,7 +5,6 @@
 package org.mozilla.fenix.components.metrics
 
 import androidx.annotation.VisibleForTesting
-import mozilla.components.browser.menu.facts.BrowserMenuFacts
 import mozilla.components.browser.toolbar.facts.ToolbarFacts
 import mozilla.components.concept.awesomebar.AwesomeBar
 import mozilla.components.feature.autofill.facts.AutofillFacts
@@ -16,8 +15,6 @@ import mozilla.components.feature.awesomebar.provider.HistoryStorageSuggestionPr
 import mozilla.components.feature.awesomebar.provider.SearchSuggestionProvider
 import mozilla.components.feature.awesomebar.provider.SessionSuggestionProvider
 import mozilla.components.feature.contextmenu.facts.ContextMenuFacts
-import mozilla.components.feature.fxsuggest.FxSuggestInteractionInfo
-import mozilla.components.feature.fxsuggest.facts.FxSuggestFacts
 import mozilla.components.feature.media.facts.MediaFacts
 import mozilla.components.feature.prompts.dialog.GeneratedPasswordFacts
 import mozilla.components.feature.prompts.dialog.LoginDialogFacts
@@ -27,8 +24,6 @@ import mozilla.components.feature.prompts.facts.LoginAutofillDialogFacts
 import mozilla.components.feature.protection.dashboard.TrackerCategory
 import mozilla.components.feature.protection.dashboard.facts.ProtectionDashboardFacts
 import mozilla.components.feature.pwa.ProgressiveWebAppFacts
-import mozilla.components.feature.search.telemetry.ads.AdsTelemetry
-import mozilla.components.feature.search.telemetry.incontent.InContentTelemetry
 import mozilla.components.feature.sitepermissions.SitePermissionsFacts
 import mozilla.components.feature.syncedtabs.facts.SyncedTabsFacts
 import mozilla.components.feature.top.sites.facts.TopSitesFacts
@@ -46,19 +41,16 @@ import org.mozilla.fenix.GleanMetrics.Addons
 import org.mozilla.fenix.GleanMetrics.Addresses
 import org.mozilla.fenix.GleanMetrics.AndroidAutofill
 import org.mozilla.fenix.GleanMetrics.Awesomebar
-import org.mozilla.fenix.GleanMetrics.BrowserSearch
 import org.mozilla.fenix.GleanMetrics.ContextMenu
 import org.mozilla.fenix.GleanMetrics.ContextualMenu
 import org.mozilla.fenix.GleanMetrics.CreditCards
 import org.mozilla.fenix.GleanMetrics.Events
-import org.mozilla.fenix.GleanMetrics.FxSuggest
 import org.mozilla.fenix.GleanMetrics.GeneratedPasswordDialog
 import org.mozilla.fenix.GleanMetrics.LoginDialog
 import org.mozilla.fenix.GleanMetrics.Logins
 import org.mozilla.fenix.GleanMetrics.MediaNotification
 import org.mozilla.fenix.GleanMetrics.MediaState
 import org.mozilla.fenix.GleanMetrics.PerfAwesomebar
-import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.GleanMetrics.ProgressiveWebApp
 import org.mozilla.fenix.GleanMetrics.SitePermissions
 import org.mozilla.fenix.GleanMetrics.Sync
@@ -69,13 +61,11 @@ import org.mozilla.fenix.telemetry.ACTION_TAB_COUNTER_CLICKED
 import org.mozilla.fenix.telemetry.ACTION_TAB_COUNTER_LONG_CLICKED
 import org.mozilla.fenix.telemetry.SOURCE_ADDRESS_BAR
 import org.mozilla.fenix.utils.Settings
-import java.util.UUID
 import mozilla.components.compose.browser.awesomebar.AwesomeBarFacts as ComposeAwesomeBarFacts
 
 interface MetricController {
     fun start(type: MetricServiceType)
     fun stop(type: MetricServiceType)
-    fun track(event: Event)
 
     companion object {
         /**
@@ -83,14 +73,12 @@ interface MetricController {
          * The debug version writes logs rather than sending real telemetry.
          * @param services the list of available services to start
          * @param isDataTelemetryEnabled has data telemetry been enabled?
-         * @param isMarketingDataTelemetryEnabled has marketing telemetry been enabled?
          * @param isUsageTelemetryEnabled has usage telemetry been enabled?
          * @param settings the user's preferences are held in the settings object
          */
         fun create(
             services: List<MetricsService>,
             isDataTelemetryEnabled: () -> Boolean,
-            isMarketingDataTelemetryEnabled: () -> Boolean,
             isUsageTelemetryEnabled: () -> Boolean,
             settings: Settings,
         ): MetricController {
@@ -98,7 +86,6 @@ interface MetricController {
                 ReleaseMetricController(
                     services,
                     isDataTelemetryEnabled,
-                    isMarketingDataTelemetryEnabled,
                     isUsageTelemetryEnabled,
                     settings,
                 )
@@ -121,10 +108,6 @@ internal class DebugMetricController(
     override fun stop(type: MetricServiceType) {
         logger.debug("DebugMetricController: stop")
     }
-
-    override fun track(event: Event) {
-        logger.debug("DebugMetricController: track event: $event")
-    }
 }
 
 @VisibleForTesting
@@ -132,7 +115,6 @@ internal class DebugMetricController(
 internal class ReleaseMetricController(
     private val services: List<MetricsService>,
     private val isDataTelemetryEnabled: () -> Boolean,
-    private val isMarketingDataTelemetryEnabled: () -> Boolean,
     private val isUsageTelemetryEnabled: () -> Boolean,
     private val settings: Settings,
 ) : MetricController {
@@ -215,12 +197,6 @@ internal class ReleaseMetricController(
                 contextMenuAllowList[item]?.let { extraKey ->
                     ContextMenu.itemTapped.record(ContextMenu.ItemTappedExtra(extraKey))
                 }
-            } ?: Unit
-        }
-
-        Component.BROWSER_MENU to BrowserMenuFacts.Items.WEB_EXTENSION_MENU_ITEM -> {
-            metadata?.get("id")?.let {
-                Addons.openAddonInToolbarMenu.record(Addons.OpenAddonInToolbarMenuExtra(it.toString()))
             } ?: Unit
         }
         Component.FEATURE_PROMPTS to CreditCardAutofillDialogFacts.Items.AUTOFILL_CREDIT_CARD_FORM_DETECTED ->
@@ -345,22 +321,6 @@ internal class ReleaseMetricController(
         Component.FEATURE_AWESOMEBAR to AwesomeBarFacts.Items.SEARCH_TERM_SUGGESTION_CLICKED -> {
             Awesomebar.searchTermSuggestionClicked.record(NoExtras())
         }
-        Component.FEATURE_AWESOMEBAR to AwesomeBarFacts.Items.OPTIMIZED_SUGGESTION_CARD_DISPLAYED -> {
-            Awesomebar.optimizedSuggestionCardDisplayed.record(
-                Awesomebar.OptimizedSuggestionCardDisplayedExtra(
-                    cardType = value,
-                    extra = metadata?.get("extra")?.toString(),
-                ),
-            )
-        }
-        Component.FEATURE_AWESOMEBAR to AwesomeBarFacts.Items.OPTIMIZED_SUGGESTION_CARD_CLICKED -> {
-            Awesomebar.optimizedSuggestionCardClicked.record(
-                Awesomebar.OptimizedSuggestionCardClickedExtra(
-                    cardType = value,
-                    extra = metadata?.get("extra")?.toString(),
-                ),
-            )
-        }
         Component.FEATURE_CONTEXTMENU to ContextMenuFacts.Items.TEXT_SELECTION_OPTION -> {
             when (metadata?.get("textSelectionOption")?.toString()) {
                 CONTEXT_MENU_COPY -> ContextualMenu.copyTapped.record(NoExtras())
@@ -373,66 +333,6 @@ internal class ReleaseMetricController(
             }
         }
 
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.AMP_SUGGESTION_CLICKED,
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.WIKIPEDIA_SUGGESTION_CLICKED,
-        -> {
-            val clickInfo = metadata?.get(FxSuggestFacts.MetadataKeys.INTERACTION_INFO)
-
-            // Record an event for this click in the `events` ping. These events include the `client_id`.
-            when (clickInfo) {
-                is FxSuggestInteractionInfo.Amp -> {
-                    Awesomebar.sponsoredSuggestionClicked.record(
-                        Awesomebar.SponsoredSuggestionClickedExtra(
-                            provider = "amp",
-                        ),
-                    )
-                }
-                is FxSuggestInteractionInfo.Wikipedia -> {
-                    Awesomebar.nonSponsoredSuggestionClicked.record(
-                        Awesomebar.NonSponsoredSuggestionClickedExtra(
-                            provider = "wikipedia",
-                        ),
-                    )
-                }
-            }
-
-            // Submit a separate `fx-suggest` ping for this click. These pings do not include the `client_id`.
-            FxSuggest.pingType.set("fxsuggest-click")
-            (metadata?.get(FxSuggestFacts.MetadataKeys.CLIENT_COUNTRY) as? String)?.let {
-                FxSuggest.country.set(it)
-            }
-            FxSuggest.isClicked.set(true)
-            (metadata?.get(FxSuggestFacts.MetadataKeys.POSITION) as? Long)?.let {
-                FxSuggest.position.set(it)
-            }
-            when (clickInfo) {
-                is FxSuggestInteractionInfo.Amp -> {
-                    FxSuggest.blockId.set(clickInfo.blockId)
-                    FxSuggest.advertiser.set(clickInfo.advertiser)
-                    FxSuggest.reportingUrl.set(clickInfo.reportingUrl)
-                    FxSuggest.iabCategory.set(clickInfo.iabCategory)
-                    FxSuggest.contextId.set(UUID.fromString(clickInfo.contextId))
-                }
-                is FxSuggestInteractionInfo.Wikipedia -> {
-                    FxSuggest.advertiser.set("wikipedia")
-                    FxSuggest.contextId.set(UUID.fromString(clickInfo.contextId))
-                }
-            }
-            Pings.fxSuggest.submit()
-        }
-
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.AMP_SUGGESTION_IMPRESSED,
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.WIKIPEDIA_SUGGESTION_IMPRESSED,
-        -> recordFxSuggestImpression(metadata)
-
-        Component.FEATURE_FXSUGGEST to FxSuggestFacts.Items.SUGGESTION_QUERY_COUNT -> {
-            FxSuggest.pingType.set("fxsuggest-query")
-            (metadata?.get("query_count") as? Long)?.let {
-                FxSuggest.queryCount.set(it)
-            }
-            Pings.fxSuggestApi.submit()
-        }
-
         Component.FEATURE_PWA to ProgressiveWebAppFacts.Items.HOMESCREEN_ICON_TAP -> {
             ProgressiveWebApp.homescreenTap.record(NoExtras())
         }
@@ -440,17 +340,6 @@ internal class ReleaseMetricController(
             ProgressiveWebApp.installTap.record(NoExtras())
         }
 
-        Component.FEATURE_SEARCH to AdsTelemetry.SERP_ADD_CLICKED -> {
-            BrowserSearch.adClicks[value!!].add()
-            track(Event.GrowthData.ConversionEvent5)
-        }
-        Component.FEATURE_SEARCH to AdsTelemetry.SERP_SHOWN_WITH_ADDS -> {
-            BrowserSearch.withAds[value!!].add()
-        }
-        Component.FEATURE_SEARCH to InContentTelemetry.IN_CONTENT_SEARCH -> {
-            BrowserSearch.inContent[value!!].add()
-            track(Event.GrowthData.ConversionEvent7(fromSearch = true))
-        }
         Component.SUPPORT_WEBEXTENSIONS to WebExtensionFacts.Items.WEB_EXTENSIONS_INITIALIZED -> {
             metadata?.get("installed")?.let { installedAddons ->
                 if (installedAddons is List<*>) {
@@ -557,79 +446,10 @@ internal class ReleaseMetricController(
         initialized.remove(type)
     }
 
-    override fun track(event: Event) {
-        services
-            .filter { it.shouldTrack(event) }
-            .forEach {
-                val isEnabled = isTelemetryEnabled(it.type)
-                val isInitialized = isInitialized(it.type)
-                if (!isEnabled || !isInitialized) {
-                    return@forEach
-                }
-
-                it.track(event)
-            }
-    }
-
-    private fun recordFxSuggestImpression(metadata: Map<String, Any>?) {
-        val impressionInfo = metadata?.get(FxSuggestFacts.MetadataKeys.INTERACTION_INFO)
-        val engagementAbandoned = metadata?.get(FxSuggestFacts.MetadataKeys.ENGAGEMENT_ABANDONED) as? Boolean
-            ?: false
-
-        // Record an event for this impression in the `events` ping. These events include the `client_id`, and
-        // we record them for engaged and abandoned search sessions.
-        when (impressionInfo) {
-            is FxSuggestInteractionInfo.Amp -> {
-                Awesomebar.sponsoredSuggestionImpressed.record(
-                    Awesomebar.SponsoredSuggestionImpressedExtra(
-                        provider = "amp",
-                    ),
-                )
-            }
-            is FxSuggestInteractionInfo.Wikipedia -> {
-                Awesomebar.nonSponsoredSuggestionImpressed.record(
-                    Awesomebar.NonSponsoredSuggestionImpressedExtra(
-                        provider = "wikipedia",
-                    ),
-                )
-            }
-        }
-
-        // Submit a separate `fx-suggest` ping for this impression. These pings do not include the `client_id`,
-        // and we submit them for engaged search sessions only.
-        if (engagementAbandoned) return
-
-        FxSuggest.pingType.set("fxsuggest-impression")
-        (metadata?.get(FxSuggestFacts.MetadataKeys.CLIENT_COUNTRY) as? String)?.let {
-            FxSuggest.country.set(it)
-        }
-        (metadata?.get(FxSuggestFacts.MetadataKeys.IS_CLICKED) as? Boolean)?.let {
-            FxSuggest.isClicked.set(it)
-        }
-        (metadata?.get(FxSuggestFacts.MetadataKeys.POSITION) as? Long)?.let {
-            FxSuggest.position.set(it)
-        }
-        when (impressionInfo) {
-            is FxSuggestInteractionInfo.Amp -> {
-                FxSuggest.blockId.set(impressionInfo.blockId)
-                FxSuggest.advertiser.set(impressionInfo.advertiser)
-                FxSuggest.reportingUrl.set(impressionInfo.reportingUrl)
-                FxSuggest.iabCategory.set(impressionInfo.iabCategory)
-                FxSuggest.contextId.set(UUID.fromString(impressionInfo.contextId))
-            }
-            is FxSuggestInteractionInfo.Wikipedia -> {
-                FxSuggest.advertiser.set("wikipedia")
-                FxSuggest.contextId.set(UUID.fromString(impressionInfo.contextId))
-            }
-        }
-        Pings.fxSuggest.submit()
-    }
-
     private fun isInitialized(type: MetricServiceType): Boolean = initialized.contains(type)
 
     private fun isTelemetryEnabled(type: MetricServiceType): Boolean = when (type) {
         MetricServiceType.Data -> isDataTelemetryEnabled()
-        MetricServiceType.Marketing -> isMarketingDataTelemetryEnabled()
         MetricServiceType.UsageReporting -> isUsageTelemetryEnabled()
     }
 

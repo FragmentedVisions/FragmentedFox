@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
 
@@ -25,13 +26,11 @@ class DefaultOnboardingTermsOfServiceEventHandlerTest {
     private lateinit var settings: Settings
 
     private var openLinkUrl: String? = null
-    private var showManagePrivacyPreferencesDialogCalled = false
     private var gleanStarted = false
 
     @Before
     fun setup() {
         openLinkUrl = null
-        showManagePrivacyPreferencesDialogCalled = false
         gleanStarted = false
 
         telemetryRecorder = mockk(relaxed = true)
@@ -40,7 +39,6 @@ class DefaultOnboardingTermsOfServiceEventHandlerTest {
         eventHandler = DefaultOnboardingTermsOfServiceEventHandler(
             telemetryRecorder = telemetryRecorder,
             openLink = { openLinkUrl = it },
-            showManagePrivacyPreferencesDialog = { showManagePrivacyPreferencesDialogCalled = true },
             settings = settings,
             startGlean = { gleanStarted = true },
         )
@@ -59,6 +57,16 @@ class DefaultOnboardingTermsOfServiceEventHandlerTest {
     }
 
     @Test
+    fun `GIVEN blank url WHEN onTermsOfServiceLinkClicked THEN falls back to FragmentedFox license url`() {
+        eventHandler.onTermsOfServiceLinkClicked("   ")
+
+        verify {
+            telemetryRecorder.onTermsOfServiceLinkClick()
+        }
+        assertEquals(SupportUtils.FRAGMENTEDFOX_LICENSE_URL, openLinkUrl)
+    }
+
+    @Test
     fun onPrivacyNoticeLinkClicked() {
         val url = "privacy-notice"
 
@@ -71,13 +79,13 @@ class DefaultOnboardingTermsOfServiceEventHandlerTest {
     }
 
     @Test
-    fun onManagePrivacyPreferencesLinkClicked() {
-        eventHandler.onManagePrivacyPreferencesLinkClicked()
+    fun `GIVEN empty url WHEN onPrivacyNoticeLinkClicked THEN falls back to FragmentedFox about url`() {
+        eventHandler.onPrivacyNoticeLinkClicked("")
 
         verify {
-            telemetryRecorder.onTermsOfServiceManagePrivacyPreferencesLinkClick()
+            telemetryRecorder.onTermsOfServicePrivacyNoticeLinkClick()
         }
-        assertTrue(showManagePrivacyPreferencesDialogCalled)
+        assertEquals(SupportUtils.FRAGMENTEDFOX_ABOUT_URL, openLinkUrl)
     }
 
     @Test

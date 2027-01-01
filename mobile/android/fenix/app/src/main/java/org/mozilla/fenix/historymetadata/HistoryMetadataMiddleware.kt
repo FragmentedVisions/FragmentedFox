@@ -64,6 +64,8 @@ class HistoryMetadataMiddleware(
                         updateHistoryMetadata(it)
                     }
                 }
+                directLoadTriggeredSet.remove(action.tabId)
+                historyMetadataService.removeTracking(listOf(action.tabId))
             }
             is TabListAction.RemoveTabsAction -> {
                 action.tabIds.find { it == store.state.selectedTabId }?.let {
@@ -71,6 +73,15 @@ class HistoryMetadataMiddleware(
                         updateHistoryMetadata(tab)
                     }
                 }
+                directLoadTriggeredSet.removeAll(action.tabIds.toSet())
+                historyMetadataService.removeTracking(action.tabIds)
+            }
+            is TabListAction.RemoveAllTabsAction,
+            TabListAction.RemoveAllNormalTabsAction,
+            EngineAction.PurgeHistoryAction,
+            -> {
+                directLoadTriggeredSet.clear()
+                historyMetadataService.clearTracking()
             }
             is ContentAction.UpdateUrlAction -> {
                 store.state.findNormalTab(action.sessionId)?.let { tab ->
@@ -179,7 +190,7 @@ class HistoryMetadataMiddleware(
                 searchTerms to tabParent.content.url
             }
             // Page was navigated to via content i.e., the user followed a link. Look for search terms in tab history.
-            !directLoadTriggered && previousUrlIndex >= 0 -> {
+            !directLoadTriggered && previousUrlIndex in tab.content.history.items.indices -> {
                 // Once a tab is within the search group, only a direct load event (via the toolbar) can change that.
                 val previousUrl = tab.content.history.items[previousUrlIndex].uri
                 val (searchTerms, referrerUrl) = if (tabMetadataHasSearchTerms) {

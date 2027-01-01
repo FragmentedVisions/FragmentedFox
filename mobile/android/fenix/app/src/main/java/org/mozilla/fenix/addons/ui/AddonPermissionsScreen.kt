@@ -63,7 +63,7 @@ fun AddonPermissionsScreen(
         // Early return with a "no permissions required" message when the add-on doesn't have any permission that we can
         // list in this screen.
         if (hasNoPermission) {
-            return@Surface LazyColumn(modifier = Modifier.padding(vertical = 8.dp)) {
+            return@Surface LazyColumn(modifier = modifier.padding(vertical = 8.dp)) {
                 item {
                     TextListItem(
                         label = stringResource(R.string.addons_does_not_require_permissions),
@@ -127,7 +127,7 @@ fun AddonPermissionsScreen(
                 items(
                     items = optionalPermissions,
                     key = {
-                        it.localizedName
+                        it.permission.name
                     },
                 ) { optionalPermission ->
 
@@ -199,7 +199,7 @@ fun AddonPermissionsScreen(
 
                 items(
                     items = optionalDataCollectionPermissions,
-                    key = { it.localizedName },
+                    key = { it.permission.name },
                 ) { optionalPermission ->
                     OptionalPermissionSwitch(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),

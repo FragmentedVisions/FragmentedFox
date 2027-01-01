@@ -40,15 +40,14 @@ import mozilla.components.concept.base.images.ImageLoadRequest
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
 import mozilla.components.support.ktx.android.view.toScope
 import mozilla.components.support.ktx.kotlin.applyRegistrableDomainSpan
-import mozilla.components.support.ktx.kotlin.isContentUrl
 import mozilla.components.support.ktx.util.URLStringUtils
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
+import org.mozilla.fenix.components.toolbar.resolveSiteSecurityIndicator
 import org.mozilla.fenix.databinding.TabPreviewBinding
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isTallWindow
 import org.mozilla.fenix.ext.isWideWindow
-import org.mozilla.fenix.home.toolbar.BrowserSimpleToolbar
 import org.mozilla.fenix.search.BrowserToolbarSearchMiddleware
 import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -187,32 +186,17 @@ class TabPreview @JvmOverloads constructor(
                         tab?.trackingProtection?.ignoredOnTrackingProtection == true
                         )
 
-                if (tab?.content?.url?.isContentUrl() == true) {
-                    ActionButtonRes(
-                        drawableResId = iconsR.drawable.mozac_ic_page_portrait_24,
-                        contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                        highlighted = highlight,
-                        onClick = object : BrowserToolbarEvent {},
-                    )
-                } else if (
-                    tab?.content?.securityInfo?.isSecure == true &&
-                    tab.trackingProtection.enabled &&
-                    !tab.trackingProtection.ignoredOnTrackingProtection
-                ) {
-                    ActionButtonRes(
-                        drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-                        contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                        highlighted = highlight,
-                        onClick = object : BrowserToolbarEvent {},
-                    )
-                } else {
-                    ActionButtonRes(
-                        drawableResId = iconsR.drawable.mozac_ic_shield_slash_24,
-                        contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                        highlighted = highlight,
-                        onClick = object : BrowserToolbarEvent {},
-                    )
-                }
+                val interceptor = context.components.core.requestInterceptor
+                val isSecurityBlocked = interceptor.isSecurityBlocked(tab?.id, tab?.content?.url)
+                val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(tab?.id, tab?.content?.url)
+                val indicator = resolveSiteSecurityIndicator(tab, isSecurityBlocked, isHttpsOnlyWarning)
+                ActionButtonRes(
+                    drawableResId = indicator.drawableResId,
+                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                    highlighted = highlight,
+                    onClick = object : BrowserToolbarEvent {},
+                    iconTint = indicator.iconTint,
+                )
             }
 
             ToolbarAction.Translate -> ActionButtonRes(
@@ -287,6 +271,7 @@ class TabPreview @JvmOverloads constructor(
         doOnNextLayout {
             val thumbnail = binding.previewThumbnail
             val size = min(thumbnail.height, thumbnail.width)
+            if (size <= 0) return@doOnNextLayout
 
             thumbnailLoader.loadIntoView(
                 thumbnail,
@@ -297,33 +282,20 @@ class TabPreview @JvmOverloads constructor(
                 val prefs = context.components.settings
                 val url = destination.content.url
                 val isHome = url == ABOUT_HOME_URL
-                val topToolbar = prefs.toolbarPosition == ToolbarPosition.TOP
-                val homeSearchEnabled = prefs.enableHomepageSearchBar
 
                 browserToolbarStore.dispatch(
                     BrowserToolbarAction.ToolbarGravityUpdated(prefs.toolbarPosition.toGravity()),
                 )
 
-                when {
-                    isHome && topToolbar && homeSearchEnabled ->
-                        dispatchHomeSearchBarActions(destination)
-                    isHome ->
-                        dispatchHomeActions(destination)
-                    else ->
-                        dispatchWebPageActions(destination)
+                if (isHome) {
+                    dispatchHomeActions(destination)
+                } else {
+                    dispatchWebPageActions(destination)
                 }
 
                 bindToolbar()
             }
         }
-    }
-
-    private suspend fun dispatchHomeSearchBarActions(destination: TabSessionState) {
-        browserToolbarStore.dispatchAll(
-            BrowserDisplayToolbarAction.NavigationActionsUpdated(
-                buildNavigationActions(destination),
-            ),
-        )
     }
 
     private suspend fun dispatchHomeActions(destination: TabSessionState) {
@@ -388,14 +360,7 @@ class TabPreview @JvmOverloads constructor(
              setContent {
                      FirefoxTheme {
                          Column {
-                             if (context.components.settings.enableHomepageSearchBar &&
-                                 context.components.settings.toolbarPosition == ToolbarPosition.TOP
-                             ) {
-                                 BrowserSimpleToolbar(
-                                     store = browserToolbarStore,
-                                     appStore = context.components.appStore,
-                                 )
-                             } else if (context.components.settings.toolbarPosition == ToolbarPosition.TOP) {
+                             if (context.components.settings.toolbarPosition == ToolbarPosition.TOP) {
                                  BrowserToolbar(
                                      store = browserToolbarStore,
                                  )

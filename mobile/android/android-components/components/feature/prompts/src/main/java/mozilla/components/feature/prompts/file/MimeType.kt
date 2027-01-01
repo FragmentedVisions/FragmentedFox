@@ -59,8 +59,9 @@ internal sealed class MimeType(
             val intent = Intent(ACTION_IMAGE_CAPTURE).withDeviceSupport(context) ?: return null
 
             val photoFile = try {
+                val uploadsDir = java.io.File(context.cacheDir, "uploads").apply { mkdirs() }
                 val filename = SimpleDateFormat("yyyy-MM-ddHH.mm.ss", US).format(Date())
-                java.io.File.createTempFile(filename, ".jpg", context.cacheDir)
+                java.io.File.createTempFile(filename, ".jpg", uploadsDir)
             } catch (e: IOException) {
                 return null
             }

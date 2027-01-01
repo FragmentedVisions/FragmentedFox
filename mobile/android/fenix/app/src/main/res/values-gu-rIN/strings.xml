@@ -128,7 +128,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">શોધો</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">ગૂગલ પ્લે પર રેટ કરો</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -157,7 +156,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">ભાષા</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">માહિતી સંગ્રહ</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB દ્વારા રિમોટ ડિબગીંગ</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -316,7 +315,7 @@
   -->
   <string name="tab_crash_title_2">માફ કરશો. %1$s તે પૃષ્ઠને લોડ કરી શકતા નથી.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Mozilla પર ક્રેશ રિપોર્ટ મોકલો</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">ટૅબ બંધ કરો</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -658,11 +657,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">નકલ કરો</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">પેસ્ટ કરો અને જાઓ</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">પેસ્ટ કરો</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL ક્લિપબોર્ડ પર નકલ કરી દેવામાં આવ્યુ છે</string>
   <!-- Title text for the Add To Homescreen dialog -->

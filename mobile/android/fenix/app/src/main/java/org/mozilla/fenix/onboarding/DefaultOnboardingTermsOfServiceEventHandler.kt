@@ -7,7 +7,6 @@ package org.mozilla.fenix.onboarding
 import mozilla.components.support.ktx.kotlin.ifNullOrEmpty
 import org.mozilla.fenix.onboarding.view.OnboardingTermsOfServiceEventHandler
 import org.mozilla.fenix.settings.SupportUtils
-import org.mozilla.fenix.termsofuse.TOU_VERSION
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -16,7 +15,6 @@ import org.mozilla.fenix.utils.Settings
 class DefaultOnboardingTermsOfServiceEventHandler(
     private val telemetryRecorder: OnboardingTelemetryRecorder,
     private val openLink: (String) -> Unit,
-    private val showManagePrivacyPreferencesDialog: () -> Unit,
     private val settings: Settings,
     private val startGlean: () -> Unit,
 ) : OnboardingTermsOfServiceEventHandler {
@@ -25,7 +23,7 @@ class DefaultOnboardingTermsOfServiceEventHandler(
         telemetryRecorder.onTermsOfServiceLinkClick()
         openLink(
             url.trim().ifNullOrEmpty {
-                SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.TERMS_OF_SERVICE)
+                SupportUtils.FRAGMENTEDFOX_LICENSE_URL
             },
         )
     }
@@ -34,20 +32,15 @@ class DefaultOnboardingTermsOfServiceEventHandler(
         telemetryRecorder.onTermsOfServicePrivacyNoticeLinkClick()
         openLink(
             url.trim().ifNullOrEmpty {
-                SupportUtils.getMozillaPageUrl(SupportUtils.MozillaPage.PRIVACY_NOTICE)
+                SupportUtils.FRAGMENTEDFOX_ABOUT_URL
             },
         )
-    }
-
-    override fun onManagePrivacyPreferencesLinkClicked() {
-        telemetryRecorder.onTermsOfServiceManagePrivacyPreferencesLinkClick()
-        showManagePrivacyPreferencesDialog()
     }
 
     override fun onAcceptTermsButtonClicked(nowMillis: Long) {
         telemetryRecorder.onTermsOfServiceManagerAcceptTermsButtonClick()
         settings.hasAcceptedTermsOfService = true
-        settings.termsOfUseAcceptedVersion = TOU_VERSION
+        settings.termsOfUseAcceptedVersion = 5
         settings.termsOfUseAcceptedTimeInMillis = nowMillis
         startGlean()
     }

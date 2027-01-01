@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.addons
 
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -29,9 +30,11 @@ import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.android.content.appName
 import mozilla.components.support.ktx.android.content.appVersionName
 import org.mozilla.fenix.BuildConfig
+import org.mozilla.fenix.R
 import org.mozilla.fenix.databinding.FragmentInstalledAddOnDetailsBinding
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.navigateSafe
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 import org.mozilla.fenix.ext.showToolbar
 import mozilla.components.feature.addons.R as addonsR
@@ -103,11 +106,13 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
         ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     ) {
-        lifecycleScope.launch(ioDispatcher) {
+        val addonManager = provideAddonManager()
+        val scope = viewLifecycleOwnerLiveData.value?.lifecycleScope ?: lifecycleScope
+        scope.launch(ioDispatcher) {
             // Only needed in case we are not able to find the add-on.
             var breadcrumb: Breadcrumb? = null
             try {
-                val latestAddon = provideAddonManager().getAddonByID(addon.id)
+                val latestAddon = addonManager.getAddonByID(addon.id)
                 runIfFragmentIsAttached {
                     if (latestAddon == null) {
                         breadcrumb = Breadcrumb(
@@ -116,13 +121,12 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                         throw AddonManagerException(Exception("Addon ${addon.id} not found"))
                     } else {
                         withContext(mainDispatcher) {
+                            val currentBinding = _binding ?: return@withContext
                             addon = latestAddon
                             bindUI()
+                            currentBinding.addOnProgressBar.isVisible = false
+                            currentBinding.addonContainer.isVisible = true
                         }
-                    }
-                    withContext(mainDispatcher) {
-                        binding.addOnProgressBar.isVisible = false
-                        binding.addonContainer.isVisible = true
                     }
                 }
             } catch (e: AddonManagerException) {
@@ -131,7 +135,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                     crashReporter?.recordCrashBreadcrumb(it)
                 }
                 crashReporter?.submitCaughtException(e)
-                lifecycleScope.launch(mainDispatcher) {
+                withContext(mainDispatcher) {
                     logger.error("Unable to bind addon", e)
                     showUnableToQueryAddonsMessage()
                 }
@@ -142,8 +146,9 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
     @VisibleForTesting
     internal fun showUnableToQueryAddonsMessage() {
         runIfFragmentIsAttached {
+            val currentBinding = _binding ?: return@runIfFragmentIsAttached
             showSnackBar(
-                binding.root,
+                currentBinding.root,
                 getString(addonsR.string.mozac_feature_addons_failed_to_load_extensions),
             )
             findNavController().popBackStack()
@@ -160,17 +165,18 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
         bindRemoveButton()
         bindReportButton()
         context?.let {
+            val currentBinding = _binding ?: return@let
             val messageBarWarningView =
-                binding.root.findViewById<View>(addonsR.id.add_on_messagebar_warning)
+                currentBinding.root.findViewById<View>(addonsR.id.add_on_messagebar_warning)
             val messageBarErrorView =
-                binding.root.findViewById<View>(addonsR.id.add_on_messagebar_error)
+                currentBinding.root.findViewById<View>(addonsR.id.add_on_messagebar_error)
 
             AddonsManagerAdapter.bindMessageBars(
                 it,
                 messageBarWarningView,
                 messageBarErrorView,
                 onLearnMoreLinkClicked = { link ->
-                    binding.root.openLearnMoreLink(link, addon)
+                    _binding?.root?.openLearnMoreLink(link, addon)
                 },
                 addon,
                 addon.translateName(it),
@@ -191,6 +197,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
     internal fun bindEnableSwitch() {
         val switch = provideEnableSwitch()
         val privateBrowsingSwitch = providePrivateBrowsingSwitch()
+        switch.setOnCheckedChangeListener(null)
         switch.isChecked = addon.isEnabled()
         // When the ad-on is blocklisted or not correctly signed, we do not want to enable the toggle switch
         // because users shouldn't be able to re-enable an add-on in this state.
@@ -202,7 +209,11 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
             switch.isEnabled = false
             return
         }
+        var isReverting = false
         switch.setOnCheckedChangeListener { v, isChecked ->
+            if (isReverting) {
+                return@setOnCheckedChangeListener
+            }
             val addonManager = v.context.components.addonManager
             switch.isClickable = false
             disableButtons()
@@ -216,7 +227,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                             privateBrowsingSwitch.isVisible = it.isEnabled()
                             privateBrowsingSwitch.isChecked =
                                 it.incognito != Addon.Incognito.NOT_ALLOWED && it.isAllowedInPrivateBrowsing()
-                            binding.settings.isVisible = shouldSettingsBeVisible()
+                            _binding?.settings?.isVisible = shouldSettingsBeVisible()
                             enableButtons()
                         }
                     },
@@ -224,10 +235,13 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                         runIfFragmentIsAttached {
                             switch.isClickable = true
                             enableButtons()
+                            isReverting = true
                             switch.isChecked = addon.isEnabled()
+                            isReverting = false
+                            val currentBinding = _binding ?: return@runIfFragmentIsAttached
                             context?.let { ctx ->
                                 showSnackBar(
-                                    binding.root,
+                                    currentBinding.root,
                                     getString(
                                         addonsR.string.mozac_feature_addons_failed_to_enable,
                                         addon.translateName(ctx),
@@ -238,7 +252,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                     },
                 )
             } else {
-                binding.settings.isVisible = false
+                _binding?.settings?.isVisible = false
                 addonManager.disableAddon(
                     addon,
                     onSuccess = {
@@ -252,11 +266,14 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                     onError = {
                         runIfFragmentIsAttached {
                             switch.isClickable = true
+                            isReverting = true
                             switch.isChecked = addon.isEnabled()
+                            isReverting = false
                             enableButtons()
+                            val currentBinding = _binding ?: return@runIfFragmentIsAttached
                             context?.let { ctx ->
                                 showSnackBar(
-                                    binding.root,
+                                    currentBinding.root,
                                     getString(
                                         addonsR.string.mozac_feature_addons_failed_to_disable,
                                         addon.translateName(ctx),
@@ -295,6 +312,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
     @VisibleForTesting
     internal fun bindAllowInPrivateBrowsingSwitch() {
         val switch = providePrivateBrowsingSwitch()
+        switch.setOnCheckedChangeListener(null)
         switch.isVisible = addon.isEnabled()
 
         if (addon.incognito == Addon.Incognito.NOT_ALLOWED) {
@@ -302,13 +320,17 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
             switch.isEnabled = false
             switch.text = requireContext().getString(
                 addonsR.string.mozac_feature_addons_not_allowed_in_private_browsing,
-                )
+            )
             return
         }
 
         switch.isChecked = addon.isAllowedInPrivateBrowsing()
 
+        var isReverting = false
         switch.setOnCheckedChangeListener { v, isChecked ->
+            if (isReverting) {
+                return@setOnCheckedChangeListener
+            }
             val addonManager = v.context.components.addonManager
             switch.isClickable = false
             disableButtons()
@@ -324,7 +346,9 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                 },
                 onError = {
                     runIfFragmentIsAttached {
+                        isReverting = true
                         switch.isChecked = addon.isAllowedInPrivateBrowsing()
+                        isReverting = false
                         switch.isClickable = true
                         enableButtons()
                     }
@@ -338,13 +362,14 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
             val shouldCreatePrivateSession = v.context.components.appStore.state.mode.isPrivate
 
             v.context.components.useCases.tabsUseCases.selectOrAddTab(
-                url = "${BuildConfig.AMO_BASE_URL}/android/feedback/addon/${addon.id}/",
+                url = "${BuildConfig.AMO_BASE_URL}/android/feedback/addon/${Uri.encode(addon.id)}/",
                 private = shouldCreatePrivateSession,
                 ignoreFragment = true,
             )
 
             // Send user to the newly open tab.
-            v.findNavController().navigate(
+            v.findNavController().navigateSafe(
+                R.id.installedAddonDetailsFragment,
                 InstalledAddonDetailsFragmentDirections.actionGlobalBrowser(null),
             )
         }
@@ -375,7 +400,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                             webExtensionId = addon.id,
                         )
                 }
-                this.findNavController().navigate(directions)
+                this.findNavController().navigateSafe(R.id.installedAddonDetailsFragment, directions)
             }
         }
     }
@@ -386,7 +411,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                 InstalledAddonDetailsFragmentDirections.actionInstalledAddonFragmentToAddonDetailsFragment(
                     addon,
                 )
-            binding.root.findNavController().navigate(directions)
+            binding.root.findNavController().navigateSafe(R.id.installedAddonDetailsFragment, directions)
         }
     }
 
@@ -396,27 +421,30 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
                 InstalledAddonDetailsFragmentDirections.actionInstalledAddonFragmentToAddonPermissionsDetailsFragment(
                     addon,
                 )
-            binding.root.findNavController().navigate(directions)
+            binding.root.findNavController().navigateSafe(R.id.installedAddonDetailsFragment, directions)
         }
     }
 
     private fun bindRemoveButton() {
         binding.removeAddOn.setOnClickListener {
-            setAllInteractiveViewsClickable(binding, false)
+            val currentBinding = _binding ?: return@setOnClickListener
+            setAllInteractiveViewsClickable(currentBinding, false)
             requireContext().components.addonManager.uninstallAddon(
                 addon,
                 onSuccess = {
                     runIfFragmentIsAttached {
-                        setAllInteractiveViewsClickable(binding, true)
-                        binding.root.findNavController().popBackStack()
+                        val safeBinding = _binding ?: return@runIfFragmentIsAttached
+                        setAllInteractiveViewsClickable(safeBinding, true)
+                        safeBinding.root.findNavController().popBackStack()
                     }
                 },
                 onError = { _, _ ->
                     runIfFragmentIsAttached {
-                        setAllInteractiveViewsClickable(binding, true)
+                        val safeBinding = _binding ?: return@runIfFragmentIsAttached
+                        setAllInteractiveViewsClickable(safeBinding, true)
                         context?.let { ctx ->
                             showSnackBar(
-                                binding.root,
+                                safeBinding.root,
                                 getString(
                                     addonsR.string.mozac_feature_addons_failed_to_uninstall,
                                     addon.translateName(ctx),
@@ -434,6 +462,7 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
         clickable: Boolean,
     ) {
         binding.enableSwitch.isClickable = clickable
+        binding.allowInPrivateBrowsingSwitch.isClickable = clickable
         binding.settings.isClickable = clickable
         binding.details.isClickable = clickable
         binding.permissions.isClickable = clickable
@@ -442,13 +471,13 @@ class InstalledAddonDetailsFragment : Fragment(), SystemInsetsPaddedFragment {
     }
 
     private fun enableButtons() {
-        binding.removeAddOn.isEnabled = true
-        binding.reportAddOn.isEnabled = true
+        _binding?.removeAddOn?.isEnabled = true
+        _binding?.reportAddOn?.isEnabled = true
     }
 
     private fun disableButtons() {
-        binding.removeAddOn.isEnabled = false
-        binding.reportAddOn.isEnabled = false
+        _binding?.removeAddOn?.isEnabled = false
+        _binding?.reportAddOn?.isEnabled = false
     }
 
     private fun shouldSettingsBeVisible() = !addon.installedState?.optionsPageUrl.isNullOrEmpty()

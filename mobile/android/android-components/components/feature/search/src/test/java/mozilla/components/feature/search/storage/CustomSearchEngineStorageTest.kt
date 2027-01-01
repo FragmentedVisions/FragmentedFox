@@ -10,6 +10,7 @@ import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Ignore
 import org.junit.Test
@@ -101,5 +102,32 @@ class CustomSearchEngineStorageTest {
 
         storage.removeSearchEngine(searchEngine.id)
         assertTrue(storage.loadSearchEngineList().isEmpty())
+    }
+
+    @Test
+    fun `loadSearchEngineList skips a file that cannot be read`() = runTest {
+        val storage = CustomSearchEngineStorage(testContext, coroutineContext)
+        storage.getSearchFile("broken").baseFile.writeText("not a search engine")
+
+        assertTrue(storage.loadSearchEngineList().isEmpty())
+    }
+
+    @Test
+    fun `loadSearchEngine uses a placeholder icon when the saved icon is missing`() = runTest {
+        val storage = CustomSearchEngineStorage(testContext, coroutineContext)
+        storage.getSearchFile("noicon").baseFile.writeText(
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+                <ShortName>No icon</ShortName>
+                <Image>data:image/png;base64,%%%</Image>
+                <Url type="text/html" template="https://www.example.com/search?q={searchTerms}"/>
+            </OpenSearchDescription>
+            """.trimIndent(),
+        )
+
+        val searchEngine = storage.loadSearchEngine("noicon")
+        assertEquals("No icon", searchEngine.name)
+        assertNotNull(searchEngine.icon)
     }
 }

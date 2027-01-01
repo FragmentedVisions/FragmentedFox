@@ -3,9 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 package mozilla.components.feature.prompts.dialog
 
-import android.app.DatePickerDialog
 import android.app.Dialog
-import android.app.TimePickerDialog
 import android.content.DialogInterface
 import android.content.DialogInterface.BUTTON_NEGATIVE
 import android.content.DialogInterface.BUTTON_NEUTRAL
@@ -14,12 +12,11 @@ import android.icu.util.TimeZone
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.View
-import android.widget.DatePicker
-import android.widget.TimePicker
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.CompositeDateValidator
 import com.google.android.material.datepicker.DateValidatorPointBackward
 import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -52,10 +49,6 @@ private const val KEY_STEP_VALUE = "KEY_STEP_VALUE"
  */
 internal class TimePickerDialogFragment :
     PromptDialogFragment(),
-    DatePicker.OnDateChangedListener,
-    TimePicker.OnTimeChangedListener,
-    TimePickerDialog.OnTimeSetListener,
-    DatePickerDialog.OnDateSetListener,
     DialogInterface.OnClickListener,
     MonthAndYearPicker.OnDateSetListener,
     TimePrecisionPicker.OnTimeSetListener {
@@ -81,16 +74,20 @@ internal class TimePickerDialogFragment :
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         return when (selectionType) {
             SELECTION_TYPE_DATE, SELECTION_TYPE_DATE_AND_TIME -> {
-                createMaterialDatePickerDialog(isDateTimePicker = selectionType == SELECTION_TYPE_DATE_AND_TIME)
+                if (savedInstanceState == null) {
+                    createMaterialDatePickerDialog(isDateTimePicker = selectionType == SELECTION_TYPE_DATE_AND_TIME)
+                }
                 Dialog(requireContext())
             }
 
             SELECTION_TYPE_TIME -> {
-                val step = stepSize?.toFloat()
+                val step = stepSize?.toFloatOrNull()
                 if (shouldShowSecondsPicker(step) && step != null) {
                     createTimeStepPickerDialog(step)
                 } else {
-                    createMaterialTimePickerDialog(selectedDate.time)
+                    if (savedInstanceState == null) {
+                        createMaterialTimePickerDialog(selectedDate.time)
+                    }
                     Dialog(requireContext())
                 }
             }
@@ -108,6 +105,11 @@ internal class TimePickerDialogFragment :
             // and the DialogFragment does that call during onStart().
             alertDialog.withCenterAlignedButtons()
         }
+    }
+
+    override fun onCancel(dialog: DialogInterface) {
+        super.onCancel(dialog)
+        feature?.onCancel(sessionId, promptRequestUID)
     }
 
     private fun createMaterialTimePickerDialog(dateSelection: Long? = null) {
@@ -138,23 +140,28 @@ internal class TimePickerDialogFragment :
             selectedDate = finalCalendar.time
 
             feature?.onConfirm(sessionId, promptRequestUID, selectedDate)
-            dismiss()
+            dismissAllowingStateLoss()
         }
         timePicker.addOnNegativeButtonClickListener {
             feature?.onCancel(sessionId, promptRequestUID)
-            dismiss()
+            dismissAllowingStateLoss()
         }
         timePicker.addOnCancelListener {
             feature?.onCancel(sessionId, promptRequestUID)
-            dismiss()
+            dismissAllowingStateLoss()
         }
         timePicker.show(parentFragmentManager, timePicker.toString())
     }
 
     private fun createMaterialDatePickerDialog(isDateTimePicker: Boolean = false) {
+        val validators = buildList<CalendarConstraints.DateValidator> {
+            minimumDate?.let { add(DateValidatorPointForward.from(it.time)) }
+            maximumDate?.let { add(DateValidatorPointBackward.before(it.time)) }
+        }
         val constraintsBuilder = CalendarConstraints.Builder().apply {
-            minimumDate?.let { setValidator(DateValidatorPointForward.from(it.time)) }
-            maximumDate?.let { setValidator(DateValidatorPointBackward.before(it.time)) }
+            if (validators.isNotEmpty()) {
+                setValidator(CompositeDateValidator.allOf(validators))
+            }
         }
         val initialUtcTime = initialDate.time + TimeZone.getDefault().getOffset(initialDate.time)
 
@@ -178,9 +185,15 @@ internal class TimePickerDialogFragment :
         }
         datePicker.addOnNegativeButtonClickListener {
             feature?.onCancel(sessionId, promptRequestUID)
+            if (isAdded) {
+                dismissAllowingStateLoss()
+            }
         }
         datePicker.addOnCancelListener {
             feature?.onCancel(sessionId, promptRequestUID)
+            if (isAdded) {
+                dismissAllowingStateLoss()
+            }
         }
         datePicker.addOnDismissListener {
             // Only dismiss parent if we're not showing time picker
@@ -238,26 +251,10 @@ internal class TimePickerDialogFragment :
         }
     }
 
-    override fun onTimeChanged(picker: TimePicker?, hourOfDay: Int, minute: Int) {
-        val calendar = selectedDate.toCalendar()
-        calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
-        calendar.set(Calendar.MINUTE, minute)
-        selectedDate = calendar.time
-    }
-
-    override fun onTimeSet(view: TimePicker?, hourOfDay: Int, minute: Int) {
-        onTimeChanged(view, hourOfDay, minute)
-        onClick(null, BUTTON_POSITIVE)
-    }
-
-    override fun onDateChanged(view: DatePicker?, year: Int, monthOfYear: Int, dayOfMonth: Int) {
-        val calendar = Calendar.getInstance()
-        calendar.set(year, monthOfYear, dayOfMonth)
-        selectedDate = calendar.time
-    }
-
     override fun onDateSet(picker: MonthAndYearPicker, month: Int, year: Int) {
-        onDateChanged(null, year, month, 0)
+        val calendar = Calendar.getInstance()
+        calendar.set(year, month, 1)
+        selectedDate = calendar.time
     }
 
     override fun onTimeSet(
@@ -273,11 +270,6 @@ internal class TimePickerDialogFragment :
         calendar.second = second
         calendar.millisecond = millisecond
         selectedDate = calendar.time
-    }
-
-    override fun onDateSet(view: DatePicker?, year: Int, month: Int, dayOfMonth: Int) {
-        onDateChanged(view, year, month, dayOfMonth)
-        onClick(null, BUTTON_POSITIVE)
     }
 
     companion object {

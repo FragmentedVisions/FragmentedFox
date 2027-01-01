@@ -5,9 +5,7 @@
 package org.mozilla.fenix.home.sessioncontrol
 
 import android.app.Activity
-import androidx.annotation.VisibleForTesting
 import androidx.navigation.NavController
-import androidx.navigation.NavDirections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
@@ -18,7 +16,6 @@ import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.tab.collections.ext.invoke
 import mozilla.components.feature.tabs.TabsUseCases
-import mozilla.components.service.nimbus.messaging.Message
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Collections
 import org.mozilla.fenix.GleanMetrics.HomeBookmarks
@@ -27,21 +24,15 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.collections.SaveCollectionStep
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.TabCollectionStorage
-import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.home.HomeFragment
 import org.mozilla.fenix.home.HomeFragmentDirections
-import org.mozilla.fenix.messaging.MessageController
-import org.mozilla.fenix.onboarding.WallpaperOnboardingDialogFragment.Companion.THUMBNAILS_SELECTION_COUNT
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.wallpapers.Wallpaper
-import org.mozilla.fenix.wallpapers.WallpaperState
 import java.lang.ref.WeakReference
 import mozilla.components.feature.tab.collections.Tab as ComponentTab
 
@@ -97,34 +88,9 @@ interface SessionControlController {
     fun handleCreateCollection()
 
     /**
-     * @see [MessageCardInteractor.onMessageClicked]
-     */
-    fun handleMessageClicked(message: Message)
-
-    /**
-     * @see [MessageCardInteractor.onMessageClosedClicked]
-     */
-    fun handleMessageClosed(message: Message)
-
-    /**
-     * @see [WallpaperInteractor.showWallpapersOnboardingDialog]
-     */
-    fun handleShowWallpapersOnboardingDialog(state: WallpaperState): Boolean
-
-    /**
      * @see [SessionControlInteractor.reportSessionMetrics]
      */
     fun handleReportSessionMetrics(state: AppState)
-
-    /**
-     * @see [SetupChecklistInteractor.onChecklistItemClicked]
-     */
-    fun onChecklistItemClicked(item: ChecklistItem)
-
-    /**
-     * @see [SetupChecklistInteractor.onRemoveChecklistButtonClicked]
-     */
-    fun onRemoveChecklistButtonClicked()
 
     /**
      * Registers a [SessionControlControllerCallback] to handle callbacks that are implemented in the UI layer.
@@ -163,7 +129,6 @@ class DefaultSessionControlController(
     private val activityRef: WeakReference<Activity>,
     private val settings: Settings,
     private val engine: Engine,
-    private val messageController: MessageController,
     private val store: BrowserStore,
     private val tabCollectionStorage: TabCollectionStorage,
     private val addTabUseCase: TabsUseCases.AddNewTabUseCase,
@@ -175,8 +140,6 @@ class DefaultSessionControlController(
     private val navControllerRef: WeakReference<NavController>,
     private val viewLifecycleScope: CoroutineScope,
     private val shareUseCases: ShareUseCases,
-    private val showAddSearchWidgetPrompt: () -> Unit,
-    private val requestSetDefaultBrowserPrompt: () -> Unit,
 ) : SessionControlController {
 
     private var callback: SessionControlControllerCallback? = null
@@ -280,26 +243,6 @@ class DefaultSessionControlController(
         )
         Collections.renameButton.record(NoExtras())
     }
-
-    override fun handleShowWallpapersOnboardingDialog(state: WallpaperState): Boolean {
-        return if (appStore.state.mode.isPrivate) {
-            false
-        } else {
-            state.availableWallpapers.filter { wallpaper ->
-                wallpaper.thumbnailFileState == Wallpaper.ImageFileState.Downloaded
-            }.size.let { downloadedCount ->
-                // We only display the dialog if enough thumbnails have been downloaded for it.
-                downloadedCount >= THUMBNAILS_SELECTION_COUNT
-            }.also { showOnboarding ->
-                if (showOnboarding) {
-                    navController.nav(
-                        R.id.homeFragment,
-                        HomeFragmentDirections.actionGlobalWallpaperOnboardingDialog(),
-                    )
-                }
-            }
-        }
-    }
     override fun handleToggleCollectionExpanded(collection: TabCollection, expand: Boolean) {
         appStore.dispatch(AppAction.CollectionExpanded(collection, expand))
     }
@@ -355,14 +298,6 @@ class DefaultSessionControlController(
         )
     }
 
-    override fun handleMessageClicked(message: Message) {
-        messageController.onMessagePressed(message)
-    }
-
-    override fun handleMessageClosed(message: Message) {
-        messageController.onMessageDismissed(message)
-    }
-
     override fun handleReportSessionMetrics(state: AppState) {
         if (state.recentTabs.isEmpty()) {
             RecentTabs.sectionVisible.set(false)
@@ -371,40 +306,5 @@ class DefaultSessionControlController(
         }
 
         HomeBookmarks.bookmarksCount.set(state.bookmarks.size.toLong())
-    }
-
-    override fun onChecklistItemClicked(item: ChecklistItem) {
-        if (item is ChecklistItem.Task) {
-            // The navigation actions are required to be called on the main thread.
-            navigationActionFor(item)
-        }
-
-        appStore.dispatch(AppAction.SetupChecklistAction.ChecklistItemClicked(item))
-    }
-
-    @VisibleForTesting
-    internal fun navigationActionFor(item: ChecklistItem.Task) = when (item.type) {
-        ChecklistItem.Task.Type.SET_AS_DEFAULT -> requestSetDefaultBrowserPrompt()
-
-        ChecklistItem.Task.Type.SIGN_IN ->
-            navigateTo(HomeFragmentDirections.actionGlobalTurnOnSync(FenixFxAEntryPoint.NewUserOnboarding))
-
-        ChecklistItem.Task.Type.SELECT_THEME ->
-            navigateTo(HomeFragmentDirections.actionGlobalCustomizationFragment())
-
-        ChecklistItem.Task.Type.CHANGE_TOOLBAR_PLACEMENT ->
-            navigateTo(HomeFragmentDirections.actionGlobalCustomizationFragment())
-
-        ChecklistItem.Task.Type.INSTALL_SEARCH_WIDGET -> showAddSearchWidgetPrompt()
-
-        ChecklistItem.Task.Type.EXPLORE_EXTENSION ->
-            navigateTo(HomeFragmentDirections.actionGlobalAddonsManagementFragment())
-    }
-
-    private fun navigateTo(directions: NavDirections) =
-        navController.nav(R.id.homeFragment, directions)
-
-    override fun onRemoveChecklistButtonClicked() {
-        appStore.dispatch(AppAction.SetupChecklistAction.Closed)
     }
 }

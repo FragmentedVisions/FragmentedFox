@@ -19,6 +19,7 @@ class DiskIconLoader(
     }
 
     override fun load(context: Context, request: IconRequest, resource: IconRequest.Resource): IconLoader.Result {
+        if (request.isPrivate) return IconLoader.Result.NoResult
         return cache.getIconData(context, resource)?.let { data ->
             IconLoader.Result.BytesResult(data, Icon.Source.DISK)
         } ?: IconLoader.Result.NoResult

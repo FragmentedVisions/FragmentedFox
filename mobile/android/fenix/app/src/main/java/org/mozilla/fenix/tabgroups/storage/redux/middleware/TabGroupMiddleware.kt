@@ -6,12 +6,14 @@ package org.mozilla.fenix.tabgroups.storage.redux.middleware
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
+import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.tabgroups.storage.repository.TabGroupRepository
 
 /**
@@ -22,8 +24,9 @@ import org.mozilla.fenix.tabgroups.storage.repository.TabGroupRepository
  */
 class TabGroupMiddleware(
     private val tabGroupRepository: TabGroupRepository,
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : Middleware<BrowserState, BrowserAction> {
+    private val logger = Logger("TabGroupMiddleware")
 
     override fun invoke(
         store: Store<BrowserState, BrowserAction>,
@@ -41,24 +44,22 @@ class TabGroupMiddleware(
     internal fun processAction(action: TabListAction) {
         when (action) {
             TabListAction.RemoveAllNormalTabsAction -> {
-                scope.launch {
-                    tabGroupRepository.closeAllTabGroups()
-                }
+                launchSafe { tabGroupRepository.closeAllTabGroups() }
             }
             is TabListAction.RemoveAllTabsAction -> {
-                scope.launch {
-                    tabGroupRepository.closeAllTabGroups()
+                launchSafe {
+                    if (action.recoverable) {
+                        tabGroupRepository.closeAllTabGroups()
+                    } else {
+                        tabGroupRepository.deleteAllTabGroupData()
+                    }
                 }
             }
             is TabListAction.RemoveTabAction -> {
-                scope.launch {
-                    tabGroupRepository.deleteTabGroupAssignmentById(tabId = action.tabId)
-                }
+                launchSafe { tabGroupRepository.deleteTabGroupAssignmentById(tabId = action.tabId) }
             }
             is TabListAction.RemoveTabsAction -> {
-                scope.launch {
-                    tabGroupRepository.deleteTabGroupAssignmentsById(tabIds = action.tabIds)
-                }
+                launchSafe { tabGroupRepository.deleteTabGroupAssignmentsById(tabIds = action.tabIds) }
             }
 
             is TabListAction.AddMultipleTabsAction,
@@ -68,6 +69,16 @@ class TabGroupMiddleware(
             is TabListAction.SelectTabAction,
             is TabListAction.RemoveAllPrivateTabsAction, // Tab groups are not supported in Private browsing
                 -> {} // no-op
+        }
+    }
+
+    private fun launchSafe(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } catch (e: Exception) {
+                logger.error("Tab group storage operation failed", e)
+            }
         }
     }
 }

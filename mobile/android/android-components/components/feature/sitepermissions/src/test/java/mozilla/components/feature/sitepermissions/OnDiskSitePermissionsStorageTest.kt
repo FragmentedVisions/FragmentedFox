@@ -16,21 +16,11 @@ import mozilla.components.concept.engine.permission.SitePermissions.AutoplayStat
 import mozilla.components.concept.engine.permission.SitePermissions.Status.ALLOWED
 import mozilla.components.concept.engine.permission.SitePermissions.Status.BLOCKED
 import mozilla.components.concept.engine.permission.SitePermissions.Status.NO_DECISION
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.AUTOPLAY_AUDIBLE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.AUTOPLAY_INAUDIBLE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.BLUETOOTH
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.CAMERA
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.LOCAL_STORAGE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.LOCATION
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.MICROPHONE
-import mozilla.components.concept.engine.permission.SitePermissionsStorage.Permission.NOTIFICATION
 import mozilla.components.feature.sitepermissions.db.SitePermissionsDao
 import mozilla.components.feature.sitepermissions.db.SitePermissionsDatabase
 import mozilla.components.feature.sitepermissions.db.SitePermissionsEntity
 import mozilla.components.support.test.any
 import mozilla.components.support.test.mock
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -139,25 +129,6 @@ class OnDiskSitePermissionsStorageTest {
         }
 
     @Test
-    fun `find all sitePermissions grouped by permission`() = runTest {
-        doReturn(dummySitePermissionEntitiesList())
-            .`when`(mockDAO).getSitePermissions()
-
-        val map = storage.findAllSitePermissionsGroupedByPermission()
-
-        verify(mockDAO).getSitePermissions()
-
-        assertEquals(2, map[LOCAL_STORAGE]?.size)
-        assertFalse(LOCATION in map)
-        assertFalse(NOTIFICATION in map)
-        assertFalse(CAMERA in map)
-        assertFalse(AUTOPLAY_AUDIBLE in map)
-        assertFalse(AUTOPLAY_INAUDIBLE in map)
-        assertEquals(2, map[BLUETOOTH]?.size)
-        assertEquals(2, map[MICROPHONE]?.size)
-    }
-
-    @Test
     fun `remove a SitePermissions`() = runTest {
         val sitePermissions = createNewSitePermission()
 
@@ -205,43 +176,6 @@ class OnDiskSitePermissionsStorageTest {
             camera = NO_DECISION,
             bluetooth = ALLOWED,
             savedAt = 0,
-        )
-    }
-
-    private fun dummySitePermissionEntitiesList(): List<SitePermissionsEntity> {
-        return listOf(
-            SitePermissionsEntity(
-                origin = "mozilla.dev",
-                localStorage = ALLOWED,
-                crossOriginStorageAccess = ALLOWED,
-                location = BLOCKED,
-                notification = NO_DECISION,
-                microphone = ALLOWED,
-                camera = BLOCKED,
-                bluetooth = ALLOWED,
-                autoplayAudible = AutoplayStatus.BLOCKED,
-                autoplayInaudible = AutoplayStatus.BLOCKED,
-                mediaKeySystemAccess = NO_DECISION,
-                localDeviceAccess = NO_DECISION,
-                localNetworkAccess = NO_DECISION,
-                savedAt = 0,
-            ),
-            SitePermissionsEntity(
-                origin = "mozilla.dev",
-                localStorage = ALLOWED,
-                crossOriginStorageAccess = ALLOWED,
-                location = BLOCKED,
-                notification = NO_DECISION,
-                microphone = ALLOWED,
-                camera = BLOCKED,
-                bluetooth = ALLOWED,
-                autoplayAudible = AutoplayStatus.BLOCKED,
-                autoplayInaudible = AutoplayStatus.BLOCKED,
-                mediaKeySystemAccess = NO_DECISION,
-                localDeviceAccess = NO_DECISION,
-                localNetworkAccess = NO_DECISION,
-                savedAt = 0,
-            ),
         )
     }
 

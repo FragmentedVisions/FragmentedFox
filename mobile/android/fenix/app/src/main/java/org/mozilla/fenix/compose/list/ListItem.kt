@@ -192,6 +192,7 @@ fun FaviconListItem(
     iconButtonModifier: Modifier = Modifier,
     iconDescription: String? = null,
     onIconClick: (() -> Unit)? = null,
+    isPrivate: Boolean = false,
 ) {
     ListItem(
         label = label,
@@ -212,6 +213,7 @@ fun FaviconListItem(
                 Favicon(
                     url = url,
                     size = ICON_SIZE,
+                    isPrivate = isPrivate,
                     shape = faviconShape,
                 )
             }

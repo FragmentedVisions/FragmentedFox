@@ -28,12 +28,12 @@ interface RecentlyClosedController {
     /**
      * [TabState] to get the state of the tab.
      */
-    fun handleOpen(tab: TabState)
+    fun handleOpen(tab: TabState, mode: BrowsingMode)
 
     /**
      * [TabState] to get the state of the tabs.
      */
-    fun handleOpen(tabs: Set<TabState>)
+    fun handleOpen(tabs: Set<TabState>, mode: BrowsingMode)
     fun handleDelete(tab: TabState)
     fun handleDelete(tabs: Set<TabState>)
     fun handleShare(tabs: Set<TabState>)
@@ -54,20 +54,20 @@ class DefaultRecentlyClosedController(
     private val tabsUseCases: TabsUseCases,
     private val shareUseCases: ShareUseCases,
     private val lifecycleScope: CoroutineScope,
-    private val openToBrowser: (url: String) -> Unit,
+    private val openToBrowser: (url: String, mode: BrowsingMode) -> Unit,
 ) : RecentlyClosedController {
-    override fun handleOpen(tab: TabState) {
-        openToBrowser(tab.url)
+    override fun handleOpen(tab: TabState, mode: BrowsingMode) {
+        openToBrowser(tab.url, mode)
     }
 
-    override fun handleOpen(tabs: Set<TabState>) {
-        if (appStore.state.mode == BrowsingMode.Normal) {
+    override fun handleOpen(tabs: Set<TabState>, mode: BrowsingMode) {
+        if (mode == BrowsingMode.Normal) {
             RecentlyClosedTabs.menuOpenInNormalTab.record(NoExtras())
-        } else if (appStore.state.mode == BrowsingMode.Private) {
+        } else {
             RecentlyClosedTabs.menuOpenInPrivateTab.record(NoExtras())
         }
         recentlyClosedStore.dispatch(RecentlyClosedFragmentAction.DeselectAll)
-        tabs.forEach { handleOpen(it) }
+        tabs.forEach { handleOpen(it, mode) }
     }
 
     override fun handleSelect(tab: TabState) {
@@ -143,7 +143,7 @@ class DefaultRecentlyClosedController(
                 browserStore.dispatch(RecentlyClosedAction.RemoveClosedTabAction(item))
                 navController.openToBrowser()
             } else {
-                handleOpen(item)
+                handleOpen(item, BrowsingMode.Private)
             }
         }
     }

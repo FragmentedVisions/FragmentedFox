@@ -37,13 +37,13 @@ abstract class AbstractAutofillService : AutofillService() {
         // seems to get destroyed before we invoke a method on the callback. So we need a scope that
         // lives longer than the service.
         @OptIn(DelicateCoroutinesApi::class)
-        GlobalScope.launch(Dispatchers.IO) {
+        val job = GlobalScope.launch(Dispatchers.IO) {
             // You may be wondering why we translate the AssistStructure into a RawStructure and then
             // create a FillResponseBuilder that outputs the FillResponse. This is purely for testing.
             // Neither AssistStructure nor FillResponse can be created by us and they do not let us
             // inspect their data. So we create these intermediate objects that we can create and
             // inspect in unit tests.
-            val structure = request.fillContexts.last().structure.toRawStructure()
+            val structure = request.fillContexts.lastOrNull()?.structure?.toRawStructure()
             val responseBuilder = fillHandler.handle(
                 structure,
                 maxSuggestionCount = request.getMaxSuggestionCount(),
@@ -54,6 +54,9 @@ abstract class AbstractAutofillService : AutofillService() {
                 request.getInlinePresentationSpec(),
             )
             callback.onSuccess(response)
+        }
+        cancellationSignal.setOnCancelListener {
+            job.cancel()
         }
     }
 
@@ -68,14 +71,14 @@ abstract class AbstractAutofillService : AutofillService() {
 
 internal fun FillRequest.getInlinePresentationSpec(): InlinePresentationSpec? {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        return inlineSuggestionsRequest?.inlinePresentationSpecs?.last()
+        return inlineSuggestionsRequest?.inlinePresentationSpecs?.lastOrNull()
     } else {
         return null
     }
 }
 
 internal fun FillRequest.getMaxSuggestionCount() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-    (inlineSuggestionsRequest?.maxSuggestionCount ?: 1) - 1 // space for search chip
+    ((inlineSuggestionsRequest?.maxSuggestionCount ?: 1) - 1).coerceAtLeast(0) // space for search chip
 } else {
     MAX_LOGINS
 }

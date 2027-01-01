@@ -59,11 +59,15 @@ class RadioSearchEngineListPreference @JvmOverloads constructor(
         )
     }
 
-    private fun subscribeToSearchEngineUpdates(store: BrowserStore, view: View) = view.toScope().launch {
-        store.flow()
-            .map { state -> state.search }
-            .distinctUntilChanged()
-            .collect { state -> refreshSearchEngineViews(view, state) }
+    private fun subscribeToSearchEngineUpdates(store: BrowserStore, view: View) {
+        (view.getTag(R.id.search_engine_group) as? kotlinx.coroutines.Job)?.cancel()
+        val job = view.toScope().launch {
+            store.flow()
+                .map { state -> state.search }
+                .distinctUntilChanged()
+                .collect { state -> refreshSearchEngineViews(view, state) }
+        }
+        view.setTag(R.id.search_engine_group, job)
     }
 
     private fun refreshSearchEngineViews(view: View, state: SearchState) {
@@ -205,11 +209,9 @@ class RadioSearchEngineListPreference @JvmOverloads constructor(
             return
         }
 
-        val engine = requireNotNull(
-            context.components.core.store.state.search.searchEngines.find { searchEngine ->
-                searchEngine.id == searchEngineId
-            },
-        )
+        val engine = context.components.core.store.state.search.searchEngines.find { searchEngine ->
+            searchEngine.id == searchEngineId
+        } ?: return
 
         if (isForPrivateBrowsing) {
             context.components.useCases.searchUseCases.selectPrivateSearchEngine(engine)

@@ -17,24 +17,6 @@ class TopSiteTest {
         url = SupportUtils.GOOGLE_URL,
         createdAt = 0,
     )
-    val providedSite1 = TopSite.Provided(
-        id = 3,
-        title = "Mozilla",
-        url = "https://mozilla.com",
-        clickUrl = "https://mozilla.com/click",
-        imageUrl = "https://test.com/image2.jpg",
-        impressionUrl = "https://example.com",
-        createdAt = 3,
-    )
-    val providedSite2 = TopSite.Provided(
-        id = 3,
-        title = "Firefox",
-        url = "https://firefox.com",
-        clickUrl = "https://firefox.com/click",
-        imageUrl = "https://test.com/image2.jpg",
-        impressionUrl = "https://example.com",
-        createdAt = 3,
-    )
     val pinnedSite1 = TopSite.Pinned(
         id = 1L,
         title = "DuckDuckGo",
@@ -58,8 +40,6 @@ class TopSiteTest {
     fun `GIVEN the default Google top site is the first item WHEN the list of top sites is sorted THEN the order doesn't change`() {
         val topSites = listOf(
             defaultGoogleTopSite,
-            providedSite1,
-            providedSite2,
             pinnedSite1,
             pinnedSite2,
             frecentSite,
@@ -71,8 +51,6 @@ class TopSiteTest {
     @Test
     fun `GIVEN the default Google top site is after the provided top sites WHEN the list of top sites is sorted THEN the default Google top site should be first`() {
         val topSites = listOf(
-            providedSite1,
-            providedSite2,
             defaultGoogleTopSite,
             pinnedSite1,
             pinnedSite2,
@@ -80,8 +58,6 @@ class TopSiteTest {
         )
         val expected = listOf(
             defaultGoogleTopSite,
-            providedSite1,
-            providedSite2,
             pinnedSite1,
             pinnedSite2,
             frecentSite,
@@ -93,8 +69,6 @@ class TopSiteTest {
     @Test
     fun `GIVEN the default Google top site is the last item WHEN the list of top sites is sorted THEN the default Google top site should be first`() {
         val topSites = listOf(
-            providedSite1,
-            providedSite2,
             pinnedSite1,
             pinnedSite2,
             frecentSite,
@@ -102,8 +76,6 @@ class TopSiteTest {
         )
         val expected = listOf(
             defaultGoogleTopSite,
-            providedSite1,
-            providedSite2,
             pinnedSite1,
             pinnedSite2,
             frecentSite,

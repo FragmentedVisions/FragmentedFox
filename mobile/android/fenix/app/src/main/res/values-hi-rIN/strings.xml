@@ -192,7 +192,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">खोजें</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">Google Play पर रेट करें</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -229,7 +228,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">भाषा</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">डेटा संग्रहण</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB द्वारा रिमोट डीबगिंग</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -268,7 +267,6 @@
   -->
   <string name="customize_toggle_recently_visited">हाल ही में देखे गए</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">वॉलपेपर</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">अब सिंक करें</string>
   <!-- Preference category for sync -->
@@ -328,9 +326,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">अधिक जानें</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">अध्ययन</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">Mozilla को संस्थापित करने और अध्ययन चलाने की अनुमति देता है</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">दोबारा कनेक्ट करने के लिए साइन इन करें</string>
   <!-- Preference for removing FxA account -->
@@ -427,8 +423,6 @@
   <string name="close_tabs_after_one_week">एक हफ्ते के बाद</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">एक महीने बाद</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">खुले टैब को स्वतः बंद करें</string>
   <!--
     Opening screen
 
@@ -454,11 +448,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">हटाएँ</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">सक्रिय</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">अधिक जानें</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">टैब जोड़ें</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -483,8 +474,6 @@
   <string name="close_tab_title">टैब बंद करें %s</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">टैब मेन्यू खोलें</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">संग्रहण में टैब सहेजें</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">संग्रहण को मिटाएं</string>
   <!-- Text for the menu button to rename a collection -->
@@ -536,7 +525,7 @@
   -->
   <string name="tab_crash_title_2">माफ़ कीजिए। %1$s उस पृष्ठ को लोड नहीं कर सकता हैं।</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">Mozilla को क्रैश रिपोर्ट भेजें</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">टैब बंद करें</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -732,8 +721,6 @@
     Text shown in the notification that pops up to remind the user that a private browsing session is active.
   -->
   <string name="notification_pbm_delete_text_2">निजी टैब बंद करें</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">विपणन</string>
   <!--
     Snackbar
 
@@ -949,11 +936,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">कॉपी करें</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">चिपकाएँ और जाएँ</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">चिपकाएँ</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL क्लिपबोर्ड पर कॉपी की गई</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -1081,8 +1063,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">इसके द्वारा जाँचा गया: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">हटाएं</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">आवाज़ द्वारा खोज</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1125,12 +1105,6 @@
   <string name="inactive_tabs_title">निष्क्रिय टैब</string>
   <!-- Content description for closing all inactive tabs -->
   <string name="inactive_tabs_delete_all">सभी निष्क्रिय टैब बंद करें</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">एक महीने के बाद स्वत: बंद करें?</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">स्वत: बंद सक्षम हैं</string>
   <!-- Content description radio buttons with a link to more information -->

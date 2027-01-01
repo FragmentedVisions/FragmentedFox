@@ -26,6 +26,7 @@ import mozilla.components.feature.pwa.feature.WebAppSiteControlsFeature
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.arch.lifecycle.addObservers
 import mozilla.components.support.ktx.kotlin.isContentUrl
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.BaseBrowserFragment
 import org.mozilla.fenix.browser.ContextMenuSnackbarDelegate
@@ -59,8 +60,17 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
         val activity = requireActivity()
         val components = activity.components
 
-        val manifest = args.webAppManifestUrl?.ifEmpty { null }?.let { url ->
-            requireComponents.core.webAppManifestStorage.getManifestCache(url)
+        val customTabSession = (tab as? CustomTabSessionState)
+        val isPwaTab = customTabSession?.config?.externalAppType == ExternalAppType.PROGRESSIVE_WEB_APP
+        val isPwaTabOrTwaTab = isPwaTab ||
+            customTabSession?.config?.externalAppType == ExternalAppType.TRUSTED_WEB_ACTIVITY
+
+        val manifest = if (isPwaTab) {
+            args.webAppManifestUrl?.ifEmpty { null }?.let { url ->
+                requireComponents.core.webAppManifestStorage.getManifestCache(url)
+            } ?: tab.content.webAppManifest
+        } else {
+            null
         }
 
         val browserStore = requireComponents.core.store
@@ -68,7 +78,7 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
             val settings = requireComponents.settings
             browserScreenStore.updateCustomTabsColors(
                 context = requireContext(),
-                customTab = (tab as? CustomTabSessionState),
+                customTab = customTabSession,
                 deviceUIMode = requireContext().resources.configuration.uiMode,
                 shouldFollowDeviceTheme = settings.shouldFollowDeviceTheme,
                 shouldUseLightTheme = settings.shouldUseLightTheme,
@@ -85,14 +95,22 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
         }
 
         windowFeature.set(
-            feature = CustomTabWindowFeature(activity, components.core.store, customTabSessionId),
+            feature = CustomTabWindowFeature(
+                activity = activity,
+                store = components.core.store,
+                sessionId = customTabSessionId,
+                customizeIntent = { intent, state ->
+                    if (state.content.private) {
+                        intent.putExtra(HomeActivity.PRIVATE_BROWSING_MODE, true)
+                    }
+                    if (isSandboxCustomTab) {
+                        intent.putExtra(EXTRA_IS_SANDBOX_CUSTOM_TAB, true)
+                    }
+                },
+            ),
             owner = this,
             view = view,
         )
-
-        val customTabSession = (tab as? CustomTabSessionState)
-        val isPwaTabOrTwaTab = customTabSession?.config?.externalAppType == ExternalAppType.PROGRESSIVE_WEB_APP ||
-            customTabSession?.config?.externalAppType == ExternalAppType.TRUSTED_WEB_ACTIVITY
 
         // Only set hideToolbarFeature if isPwaTabOrTwaTab
         if (isPwaTabOrTwaTab) {
@@ -115,8 +133,8 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
             )
         }
 
-        if (manifest != null) {
-            activity.lifecycle.addObservers(
+        if (isPwaTab && manifest != null) {
+            viewLifecycleOwner.lifecycle.addObservers(
                 WebAppActivityFeature(
                     activity,
                     components.core.icons,
@@ -135,8 +153,6 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
                     customTabSessionId,
                     manifest,
                 ),
-            )
-            viewLifecycleOwner.lifecycle.addObserver(
                 WebAppSiteControlsFeature(
                     activity.applicationContext,
                     requireComponents.core.store,
@@ -152,67 +168,7 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), SystemInsetsPaddedFrag
                     notificationsDelegate = requireComponents.notificationsDelegate,
                 ),
             )
-        } else {
-            viewLifecycleOwner.lifecycle.addObserver(
-                PoweredByNotification(
-                    activity.applicationContext,
-                    requireComponents.core.store,
-                    customTabSessionId,
-                    requireComponents.notificationsDelegate,
-                ),
-            )
         }
-    }
-
-    override fun navToQuickSettingsSheet(tab: SessionState, sitePermissions: SitePermissions?) {
-        requireComponents.useCases.trackingProtectionUseCases.containsException(tab.id) { contains ->
-            lifecycleScope.launch {
-                val cookieBannersStorage = requireComponents.core.cookieBannersStorage
-                val cookieBannerUIMode = cookieBannersStorage.getCookieBannerUIMode(
-                    tab = tab,
-                    isFeatureEnabledInPrivateMode = requireComponents.settings.shouldUseCookieBannerPrivateMode,
-                    publicSuffixList = requireComponents.publicSuffixList,
-                )
-                withContext(Dispatchers.Main) {
-                    runIfFragmentIsAttached {
-                        val directions = if (requireComponents.settings.enableUnifiedTrustPanel) {
-                            ExternalAppBrowserFragmentDirections.actionGlobalTrustPanelFragment(
-                                sessionId = tab.id,
-                                url = tab.content.url,
-                                title = tab.content.title,
-                                isLocalPdf = tab.content.url.isContentUrl(),
-                                isSecured = tab.content.securityInfo.isSecure,
-                                sitePermissions = sitePermissions,
-                                certificate = tab.content.securityInfo.certificate,
-                                permissionHighlights = tab.content.permissionHighlights,
-                                isTrackingProtectionEnabled = tab.trackingProtection.enabled && !contains,
-                                cookieBannerUIMode = cookieBannerUIMode,
-                            )
-                        } else {
-                            ExternalAppBrowserFragmentDirections
-                                .actionGlobalQuickSettingsSheetDialogFragment(
-                                    sessionId = tab.id,
-                                    url = tab.content.url,
-                                    title = tab.content.title,
-                                    isLocalPdf = tab.content.url.isContentUrl(),
-                                    isSecured = tab.content.securityInfo.isSecure,
-                                    sitePermissions = sitePermissions,
-                                    gravity = getAppropriateLayoutGravity(),
-                                    certificateName = tab.content.securityInfo.issuer,
-                                    permissionHighlights = tab.content.permissionHighlights,
-                                    isTrackingProtectionEnabled = tab.trackingProtection.enabled && !contains,
-                                    cookieBannerUIMode = cookieBannerUIMode,
-                                )
-                        }
-                        nav(R.id.externalAppBrowserFragment, directions)
-                    }
-                }
-            }
-        }
-    }
-
-    override fun onBackPressed(): Boolean {
-        return super.onBackPressed()
     }
 
     override fun getContextMenuCandidates(

@@ -61,7 +61,7 @@ class TabHistoryView(
         binding.tabHistoryRecyclerView.layoutManager = layoutManager
     }
 
-    fun updateState(historyState: HistoryState) {
+    fun updateState(historyState: HistoryState, isPrivate: Boolean = false) {
         currentIndex = historyState.currentIndex
         val items = historyState.items.mapIndexed { index, historyItem ->
             TabHistoryItem(
@@ -69,6 +69,7 @@ class TabHistoryView(
                 url = historyItem.uri,
                 index = index,
                 isSelected = index == currentIndex,
+                isPrivate = isPrivate,
             )
         }
         adapter.submitList(items)

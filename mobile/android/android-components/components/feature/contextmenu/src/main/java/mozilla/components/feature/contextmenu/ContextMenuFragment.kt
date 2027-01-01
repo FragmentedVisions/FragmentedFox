@@ -107,7 +107,7 @@ class ContextMenuFragment : DialogFragment() {
     internal fun onItemSelected(position: Int) {
         feature?.onMenuItemSelected(sessionId, itemIds[position])
 
-        dismiss()
+        dismissAllowingStateLoss()
     }
 
     override fun onCancel(dialog: DialogInterface) {

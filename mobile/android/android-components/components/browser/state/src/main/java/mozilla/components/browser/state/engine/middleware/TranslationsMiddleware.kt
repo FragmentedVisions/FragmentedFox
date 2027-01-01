@@ -10,7 +10,7 @@ import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.InitAction
 import mozilla.components.browser.state.action.LocaleAction
 import mozilla.components.browser.state.action.TranslationsAction
-import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.SessionState
@@ -134,9 +134,7 @@ class TranslationsMiddleware(
                         }
                         if (tabId != null) {
                             scope.launch {
-                                store.state.selectedTab?.let {
-                                    requestPageSettings(store, it.id)
-                                }
+                                requestPageSettings(store, tabId)
                             }
                         } else {
                             logger.warn(
@@ -523,14 +521,14 @@ class TranslationsMiddleware(
         val alwaysOfferPopup: Boolean = engine.getTranslationsOfferPopup()
 
         // Page language settings
-        val pageLanguage = store.state.findTab(tabId)
+        val pageLanguage = store.state.findTabOrCustomTab(tabId)
             ?.translationsState?.translationEngineState?.detectedLanguages?.documentLangTag
         val setting = pageLanguage?.let { getLanguageSetting(it) }
         val alwaysTranslateLanguage = setting?.toBoolean(LanguageSetting.ALWAYS)
         val neverTranslateLanguage = setting?.toBoolean(LanguageSetting.NEVER)
 
         // Never translate site
-        val engineSession = store.state.findTab(tabId)
+        val engineSession = store.state.findTabOrCustomTab(tabId)
             ?.engineState?.engineSession
         val neverTranslateSite = engineSession?.let { getNeverTranslateSiteSetting(it) }
 
@@ -735,7 +733,7 @@ class TranslationsMiddleware(
                             fromLanguage = fromLanguage,
                             toLanguage = toLanguage,
                             size = null,
-                            error = TranslationError.CouldNotDetermineDownloadSizeError(null),
+                            error = TranslationError.CouldNotDetermineDownloadSizeError(error),
                         ),
                     ),
                 )
@@ -804,7 +802,7 @@ class TranslationsMiddleware(
     ) {
         logger.info("Preparing to update the translations language preference.")
 
-        val pageLanguage = store.state.findTab(tabId)
+        val pageLanguage = store.state.findTabOrCustomTab(tabId)
             ?.translationsState?.translationEngineState?.detectedLanguages?.documentLangTag
         val convertedSetting = settingType.toLanguageSetting(setting)
 
@@ -899,11 +897,17 @@ class TranslationsMiddleware(
         tabId: String,
         setting: Boolean,
     ) {
-        val engineSession = store.state.findTab(tabId)
+        val engineSession = store.state.findTabOrCustomTab(tabId)
             ?.engineState?.engineSession
 
         if (engineSession == null) {
             logger.error("Did not receive an engine session to set the never translate site preference.")
+            store.dispatch(
+                TranslationsAction.OperationRequestedAction(
+                    tabId = tabId,
+                    operation = TranslationOperation.FETCH_PAGE_SETTINGS,
+                ),
+            )
         } else {
             engineSession.setNeverTranslateSiteSetting(
                 setting = setting,
@@ -946,7 +950,7 @@ class TranslationsMiddleware(
         store: Store<BrowserState, BrowserAction>,
         tabId: String,
     ): Language? {
-        val pageLang = store.state.findTab(tabId)
+        val pageLang = store.state.findTabOrCustomTab(tabId)
             ?.translationsState?.translationEngineState?.detectedLanguages?.documentLangTag ?: return null
         val supportedLanguages = store.state.translationEngine.supportedLanguages ?: return null
         return supportedLanguages.findLanguage(pageLang)
@@ -965,7 +969,7 @@ class TranslationsMiddleware(
         store: Store<BrowserState, BrowserAction>,
         tabId: String,
     ): Language? {
-        val userPreferredLang = store.state.findTab(tabId)
+        val userPreferredLang = store.state.findTabOrCustomTab(tabId)
             ?.translationsState?.translationEngineState?.detectedLanguages?.userPreferredLangTag ?: return null
         val supportedLanguages = store.state.translationEngine.supportedLanguages ?: return null
         return supportedLanguages.findLanguage(userPreferredLang)
@@ -997,7 +1001,7 @@ class TranslationsMiddleware(
                     ModelState.NOT_DOWNLOADED
                 }
                 val newModelState = LanguageModel.determineNewLanguageModelState(
-                    appLanguage = store.state.locale?.language.toString(),
+                    appLanguage = store.state.locale?.language,
                     currentLanguageModels = store.state.translationEngine.languageModels,
                     options = options,
                     newStatus = processState,
@@ -1035,7 +1039,7 @@ class TranslationsMiddleware(
                     ModelState.ERROR_DELETION
                 }
                 val errorModelState = LanguageModel.determineNewLanguageModelState(
-                    appLanguage = store.state.locale?.language.toString(),
+                    appLanguage = store.state.locale?.language,
                     currentLanguageModels = store.state.translationEngine.languageModels,
                     options = options,
                     newStatus = errorState,

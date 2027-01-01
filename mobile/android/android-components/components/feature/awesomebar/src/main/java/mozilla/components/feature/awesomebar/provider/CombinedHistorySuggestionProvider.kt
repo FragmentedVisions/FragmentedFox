@@ -62,6 +62,7 @@ class CombinedHistorySuggestionProvider(
     @get:VisibleForTesting val showEditSuggestion: Boolean = true,
     private val suggestionsHeader: String? = null,
     @get:VisibleForTesting val resultsUriFilter: ((Uri) -> Boolean)? = null,
+    private val isPrivate: Boolean = false,
 ) : AwesomeBar.SuggestionProvider {
     override val id: String = UUID.randomUUID().toString()
 
@@ -145,7 +146,7 @@ class CombinedHistorySuggestionProvider(
     private suspend fun getMetadataSuggestions(query: String) = historyMetadataStorage
         .queryHistoryMetadata(query, maxNumberOfSuggestions)
         .filter { it.totalViewTime > 0 }
-        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion)
+        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion, isPrivate)
 
     /**
      * Get up to [maxNumberOfSuggestions] history metadata suggestions matching [query] and [filter].
@@ -159,7 +160,7 @@ class CombinedHistorySuggestionProvider(
             it.totalViewTime > 0 && filter(it.key.url.toUri())
         }
         .take(maxNumberOfSuggestions)
-        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion)
+        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion, isPrivate)
 
     /**
      * Get up to [maxNumberOfSuggestions] history suggestions matching [query].
@@ -170,7 +171,7 @@ class CombinedHistorySuggestionProvider(
         .getSuggestions(query, maxNumberOfSuggestions)
         .sortedByDescending { it.score }
         .distinctBy { it.id }
-        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion)
+        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion, isPrivate)
 
     /**
      * Get up to [maxNumberOfSuggestions] history metadata suggestions matching [query] and [filter].
@@ -180,11 +181,11 @@ class CombinedHistorySuggestionProvider(
      */
     private suspend fun getFilteredHistorySuggestions(query: String, filter: (Uri) -> Boolean) = historyStorage
         .getSuggestions(query, maxNumberOfSuggestions * COMBINED_HISTORY_RESULTS_TO_FILTER_SCALE_FACTOR)
-        .distinctBy { it.id }
         .sortedByDescending { it.score }
+        .distinctBy { it.id }
         .filter {
             filter(it.url.toUri())
         }
         .take(maxNumberOfSuggestions)
-        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion)
+        .into(this@CombinedHistorySuggestionProvider, icons, loadUrlUseCase, showEditSuggestion, isPrivate)
 }

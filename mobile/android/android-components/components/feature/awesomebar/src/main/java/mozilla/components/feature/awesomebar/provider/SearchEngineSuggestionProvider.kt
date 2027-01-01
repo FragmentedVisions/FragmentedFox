@@ -56,7 +56,6 @@ class SearchEngineSuggestionProvider(
                 provider = this@SearchEngineSuggestionProvider,
                 id = it.id,
                 icon = searchIcon,
-                flags = setOf(AwesomeBar.Suggestion.Flag.BOOKMARK),
                 title = titleFormatter(it.name),
                 description = description,
                 onSuggestionClicked = { selectShortcutEngine(it) },

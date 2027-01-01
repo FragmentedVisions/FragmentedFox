@@ -5,7 +5,6 @@
 package mozilla.components.browser.engine.gecko.cookiebanners
 
 import androidx.annotation.VisibleForTesting
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.engine.gecko.await
@@ -25,7 +24,6 @@ class GeckoCookieBannersStorage(
 ) : CookieBannersStorage {
 
     private val geckoStorage: StorageController = runtime.storageController
-    private val mainScope = CoroutineScope(Dispatchers.Main)
 
     override suspend fun addException(
         uri: String,
@@ -40,10 +38,6 @@ class GeckoCookieBannersStorage(
 
     override suspend fun saveSiteDomain(siteDomain: String) {
         reportSiteDomainsRepository.saveSiteDomain(siteDomain)
-    }
-
-    override suspend fun addPersistentExceptionInPrivateMode(uri: String) {
-        setPersistentPrivateGeckoException(uri, DISABLED)
     }
 
     override suspend fun findExceptionFor(
@@ -85,24 +79,13 @@ class GeckoCookieBannersStorage(
     }
 
     @VisibleForTesting
-    internal fun setPersistentPrivateGeckoException(
-        uri: String,
-        mode: CookieBannerHandlingMode,
-    ) {
-        geckoStorage.setCookieBannerModeAndPersistInPrivateBrowsingForDomain(
-            uri,
-            mode.mode,
-        )
-    }
-
-    @VisibleForTesting
     @Suppress("TooGenericExceptionCaught")
     internal suspend fun queryExceptionInGecko(
         uri: String,
         privateBrowsing: Boolean,
     ): CookieBannerHandlingMode? {
         return try {
-            withContext(mainScope.coroutineContext) {
+            withContext(Dispatchers.Main) {
                 geckoStorage.getCookieBannerModeForDomain(uri, privateBrowsing).await()
                     ?.toCookieBannerHandlingMode() ?: throw IllegalArgumentException(
                     "An error happened trying to find cookie banners mode for the " +
@@ -123,6 +106,6 @@ class GeckoCookieBannersStorage(
 }
 
 @VisibleForTesting
-internal fun Int.toCookieBannerHandlingMode(): CookieBannerHandlingMode {
-    return CookieBannerHandlingMode.entries.first { it.mode == this }
+internal fun Int.toCookieBannerHandlingMode(): CookieBannerHandlingMode? {
+    return CookieBannerHandlingMode.entries.firstOrNull { it.mode == this }
 }

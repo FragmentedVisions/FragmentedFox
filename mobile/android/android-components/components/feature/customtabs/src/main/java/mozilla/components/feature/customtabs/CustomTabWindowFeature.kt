@@ -6,6 +6,7 @@ package mozilla.components.feature.customtabs
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.browser.customtabs.CustomTabColorSchemeParams
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.state.CustomTabConfig
+import mozilla.components.browser.state.state.CustomTabSessionState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.window.WindowRequest
 import mozilla.components.lib.state.ext.flowScoped
@@ -35,6 +37,7 @@ class CustomTabWindowFeature(
     private val store: BrowserStore,
     private val sessionId: String,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val customizeIntent: (Intent, CustomTabSessionState) -> Unit = { _, _ -> },
 ) : LifecycleAwareFeature {
 
     private var scope: CoroutineScope? = null
@@ -75,6 +78,7 @@ class CustomTabWindowFeature(
      * Starts observing the configured session to listen for window requests.
      */
     override fun start() {
+        scope?.cancel()
         scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.mapNotNull { state -> state.findCustomTab(sessionId) }
                 .distinctUntilChangedBy {
@@ -84,6 +88,7 @@ class CustomTabWindowFeature(
                     val windowRequest = state.content.windowRequest
                     if (windowRequest?.type == WindowRequest.Type.OPEN) {
                         val intent = configToIntent(state.config)
+                        customizeIntent(intent.intent, state)
                         val uri = windowRequest.url.toUri()
                         // This could only fail if the above intent is for our application
                         // and we are not registered to handle its schemes.
@@ -105,5 +110,6 @@ class CustomTabWindowFeature(
      */
     override fun stop() {
         scope?.cancel()
+        scope = null
     }
 }

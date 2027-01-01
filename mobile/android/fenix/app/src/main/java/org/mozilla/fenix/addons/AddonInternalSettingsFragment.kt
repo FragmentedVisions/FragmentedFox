@@ -118,7 +118,11 @@ class AddonInternalSettingsFragment : AddonPopupBaseFragment(), SystemInsetsPadd
 
     @VisibleForTesting
     internal suspend fun navigateToInstalledAddonDetailsFor(webExtensionId: String) {
-        val addon = provideAddonManager().getAddonByID(webExtensionId)
+        val addon = try {
+            provideAddonManager().getAddonByID(webExtensionId)
+        } catch (_: mozilla.components.feature.addons.AddonManagerException) {
+            null
+        }
         if (addon != null) {
             provideNavController().navigate(
                 NavGraphDirections.actionGlobalToInstalledAddonDetailsFragment(addon),

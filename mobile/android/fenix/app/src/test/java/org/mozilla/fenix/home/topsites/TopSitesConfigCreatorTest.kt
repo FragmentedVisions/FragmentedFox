@@ -6,21 +6,11 @@ package org.mozilla.fenix.home.topsites
 
 import io.mockk.every
 import io.mockk.mockk
-import mozilla.components.browser.state.search.SearchEngine
-import mozilla.components.browser.state.state.BrowserState
-import mozilla.components.browser.state.state.SearchState
-import mozilla.components.browser.state.store.BrowserStore
-import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.feature.top.sites.TopSitesConfig
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.AMAZON_SPONSORED_TITLE
-import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.EBAY_SPONSORED_TITLE
-import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.TOP_SITES_PROVIDER_LIMIT
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.nimbus.HomepageHideFrecentTopSites
 import org.mozilla.fenix.utils.Settings
@@ -31,10 +21,6 @@ import kotlin.test.assertNotNull
  */
 class TopSitesConfigCreatorTest {
     private lateinit var settings: Settings
-
-    private val browserStore = BrowserStore(
-        initialState = BrowserState(search = SearchState(regionSearchEngines = listOf())),
-    )
 
     @Before
     fun setUp() {
@@ -50,7 +36,7 @@ class TopSitesConfigCreatorTest {
             ),
         )
 
-        val topSitesConfig = getTopSitesConfig(settings = settings, store = browserStore).invoke()
+        val topSitesConfig = getTopSitesConfig(settings = settings).invoke()
 
         assertNotNull(topSitesConfig.frecencyConfig)
     }
@@ -61,7 +47,7 @@ class TopSitesConfigCreatorTest {
             HomepageHideFrecentTopSites(enabled = true),
         )
 
-        val topSitesConfig = getTopSitesConfig(settings = settings, store = browserStore).invoke()
+        val topSitesConfig = getTopSitesConfig(settings = settings).invoke()
 
         assertNull(topSitesConfig.frecencyConfig)
     }
@@ -71,62 +57,8 @@ class TopSitesConfigCreatorTest {
         val topSitesMaxLimit = 15
         every { settings.topSitesMaxLimit } returns topSitesMaxLimit
 
-        val topSitesConfig = getTopSitesConfig(settings = settings, store = browserStore).invoke()
+        val topSitesConfig = getTopSitesConfig(settings = settings).invoke()
 
         assertEquals(topSitesMaxLimit, topSitesConfig.totalSites)
-    }
-
-    @Test
-    fun `GIVEN the selected search engine is set to eBay THEN providerFilter filters the eBay provided top sites`() {
-        val searchEngine: SearchEngine = mockk()
-        val browserStore = BrowserStore(
-            initialState = BrowserState(
-                search = SearchState(
-                    regionSearchEngines = listOf(searchEngine),
-                ),
-            ),
-        )
-
-        every { searchEngine.name } returns EBAY_SPONSORED_TITLE
-
-        val eBayTopSite = TopSite.Provided(1L, EBAY_SPONSORED_TITLE, "eBay.com", "", "", "", 0L)
-        val amazonTopSite =
-            TopSite.Provided(2L, AMAZON_SPONSORED_TITLE, "Amazon.com", "", "", "", 0L)
-        val firefoxTopSite = TopSite.Provided(3L, "Firefox", "mozilla.org", "", "", "", 0L)
-        val providedTopSites = listOf(eBayTopSite, amazonTopSite, firefoxTopSite)
-
-        val topSitesConfig = getTopSitesConfig(settings = settings, store = browserStore).invoke()
-
-        val filteredProvidedSites = providedTopSites.filter {
-            topSitesConfig.providerConfig?.providerFilter?.invoke(it) != false
-        }
-        assertTrue(filteredProvidedSites.containsAll(listOf(amazonTopSite, firefoxTopSite)))
-        assertFalse(filteredProvidedSites.contains(eBayTopSite))
-    }
-
-    @Test
-    fun `WHEN suppressSponsoredTopSitesEnabled is true THEN providerConfig limit is 0`() {
-        every { settings.suppressSponsoredTopSitesEnabled } returns true
-
-        val topSitesConfig = getTopSitesConfig(
-            settings = settings,
-            store = browserStore,
-        ).invoke()
-
-        assertNotNull(topSitesConfig.providerConfig)
-        assertEquals(0, topSitesConfig.providerConfig?.limit)
-    }
-
-    @Test
-    fun `WHEN suppressSponsoredTopSitesEnabled is false THEN providerConfig limit is TOP_SITES_PROVIDER_LIMIT`() {
-        every { settings.suppressSponsoredTopSitesEnabled } returns false
-
-        val topSitesConfig = getTopSitesConfig(
-            settings = settings,
-            store = browserStore,
-        ).invoke()
-
-        assertNotNull(topSitesConfig.providerConfig)
-        assertEquals(TOP_SITES_PROVIDER_LIMIT, topSitesConfig.providerConfig?.limit)
     }
 }

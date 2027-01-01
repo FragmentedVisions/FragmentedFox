@@ -150,7 +150,6 @@
   <!-- Preference for settings related to Search -->
   <string name="preferences_search">தேடல்</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">கூகுள் கடையில் மதிப்பிடுக</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -187,7 +186,7 @@
   <!-- Preference for language -->
   <string name="preferences_language">மொழி</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">தரவுச் சேகரிப்பு</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB மூலமாகத் தொலைநிலை வழுநீக்கல்</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -368,8 +367,6 @@
   <string name="close_tab_title">%s கீற்றை மூடு</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">கீற்றுப் பட்டியைத் திற</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">கீற்றுகளைத் திரட்டில் சேமி</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">திரட்டை நீக்கு</string>
   <!-- Text for the menu button to rename a collection -->
@@ -415,7 +412,7 @@
   -->
   <string name="tab_crash_title_2">மன்னிக்கவும். %1$s பக்கத்தை ஏற்ற முடியாது.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">செயலிழப்பு அறிக்கையை மொசில்லாவுக்கு அனுப்பு</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">கீற்றை மூடு</string>
   <!-- Restore tab button text on the tab crash page -->
@@ -795,11 +792,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">நகலெடு</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">ஒட்டிச் செல்</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">ஒட்டு</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL ஒட்டுப்பலகையில் நகலெடுத்தது</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -897,8 +889,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">சரிபார்த்தது: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">நீக்கு</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">குரல் தேடல்</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->

@@ -61,8 +61,6 @@ class IntentReceiverActivityTest {
         every { intentProcessors.customTabIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.privateCustomTabIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.externalAppIntentProcessors } returns emptyList()
-        every { intentProcessors.fennecPageShortcutIntentProcessor } returns mockIntentProcessor()
-        every { intentProcessors.externalDeepLinkIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.webNotificationsIntentProcessor } returns mockIntentProcessor()
         every { intentProcessors.passwordManagerIntentProcessor } returns mockIntentProcessor()
 
@@ -86,28 +84,6 @@ class IntentReceiverActivityTest {
         assertEquals(HomeActivity::class.java.name, actualIntent.component?.className)
         assertEquals(true, actualIntent.flags == FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
     }
-
-    @Test
-    fun `GIVEN a deeplink intent WHEN processing the intent THEN add the className HomeActivity`() =
-        runTest {
-            val uri = "${BuildConfig.DEEP_LINK_SCHEME}://settings_wallpapers".toUri()
-            val intent = Intent("", uri)
-            assertNull(Events.openedLink.testGetValue())
-
-            coEvery { intentProcessors.intentProcessor.process(any()) } returns false
-            coEvery { intentProcessors.externalDeepLinkIntentProcessor.process(any()) } returns true
-
-            val activity =
-                Robolectric.buildActivity(IntentReceiverActivity::class.java, intent).get()
-            attachMocks(activity)
-            activity.processIntent(intent)
-
-            val shadow = shadowOf(activity)
-            val actualIntent = shadow.peekNextStartedActivity()
-
-            assertNotNull(Events.openedLink.testGetValue())
-            assertEquals(HomeActivity::class.java.name, actualIntent.component?.className)
-        }
 
     @Test
     fun `process intent with action OPEN_PRIVATE_TAB`() = runTest {

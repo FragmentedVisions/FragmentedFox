@@ -46,8 +46,15 @@ internal suspend fun applyRegistrableDomainSpan(
 
     val host = uri.host ?: return spannable
 
-    val hostStart = cleanURL.indexOf(host)
-    if (hostStart == -1) return spannable
+    val schemeSep = cleanURL.indexOf("://")
+    if (schemeSep == -1) return spannable
+    val authorityStart = schemeSep + 3
+    val authorityEnd = cleanURL.indexOfAny(charArrayOf('/', '?', '#'), startIndex = authorityStart)
+        .let { if (it == -1) cleanURL.length else it }
+    val userInfoEnd = cleanURL.lastIndexOf('@', startIndex = (authorityEnd - 1).coerceAtLeast(authorityStart))
+        .let { if (it >= authorityStart) it + 1 else authorityStart }
+    val hostStart = cleanURL.indexOf(host, startIndex = userInfoEnd, ignoreCase = true)
+    if (hostStart == -1 || hostStart + host.length > authorityEnd) return spannable
 
     val domainIndexRange = host.getRegistrableDomainIndexRangeInHost(publicSuffixList)
     return spannable.apply {

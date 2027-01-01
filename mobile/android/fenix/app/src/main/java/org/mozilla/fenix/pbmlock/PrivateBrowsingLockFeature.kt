@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.privateTabs
+import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.lib.state.ext.flowScoped
@@ -65,6 +66,11 @@ interface PrivateBrowsingLockStorage {
      * so this method should be invoked each time the feature becomes active.
      */
     fun startObservingSharedPrefs()
+
+    /**
+     * Stops observing shared preferences for changes in the feature flag.
+     */
+    fun stopObservingSharedPrefs()
 }
 
 /**
@@ -94,6 +100,10 @@ class DefaultPrivateBrowsingLockStorage(
     override fun startObservingSharedPrefs() {
         preferences.registerOnSharedPreferenceChangeListener(onFeatureStateChanged)
     }
+
+    override fun stopObservingSharedPrefs() {
+        preferences.unregisterOnSharedPreferenceChangeListener(onFeatureStateChanged)
+    }
 }
 
 /**
@@ -116,7 +126,7 @@ class PrivateBrowsingLockFeature(
 
         // Use our app state during feature init which can happen after Activity recreation.
         val isLocked =
-            browserStore.state.privateTabs.isNotEmpty() && appStore.state.isPrivateScreenLocked
+            browserStore.state.hasPrivateTabs() && appStore.state.isPrivateScreenLocked
 
         updateFeatureState(
             isFeatureEnabled = isFeatureEnabled,
@@ -133,7 +143,7 @@ class PrivateBrowsingLockFeature(
             updateFeatureState(
                 isFeatureEnabled = isFeatureEnabled,
                 isLocked = appStore.state.mode == BrowsingMode.Normal &&
-                        browserStore.state.privateTabs.isNotEmpty(),
+                        browserStore.state.hasPrivateTabs(),
             )
         }
     }
@@ -161,11 +171,7 @@ class PrivateBrowsingLockFeature(
     }
 
     private fun deactivate() {
-        browserStoreScope?.cancel()
-        browserStoreScope = null
-
-        appStoreScope?.cancel()
-        appStoreScope = null
+        cancelScopes()
 
         appStore.dispatch(
             PrivateBrowsingLockAction.UpdatePrivateBrowsingLock(
@@ -174,12 +180,21 @@ class PrivateBrowsingLockFeature(
         )
     }
 
+    private fun cancelScopes() {
+        browserStoreScope?.cancel()
+        browserStoreScope = null
+
+        appStoreScope?.cancel()
+        appStoreScope = null
+    }
+
     private fun observePrivateTabsClosure() {
+        browserStoreScope?.cancel()
         browserStoreScope = browserStore.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow
-                .map { it.privateTabs.size }
+                .map { it.hasPrivateTabs() }
                 .distinctUntilChanged()
-                .filter { it == 0 }
+                .filter { !it }
                 .collect {
                     // When all private tabs are closed, we don't need to lock the private mode.
                     appStore.dispatch(
@@ -201,6 +216,7 @@ class PrivateBrowsingLockFeature(
     // custom tab activity is closing, the app state has already been reset.
     // Hence, we observe the app store to record the request locally.
     private fun observeOpenInFirefoxRequest() {
+        appStoreScope?.cancel()
         appStoreScope = appStore.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.map { it.openInFirefoxRequested }
                 .distinctUntilChanged()
@@ -222,11 +238,14 @@ class PrivateBrowsingLockFeature(
     override fun onStop(owner: LifecycleOwner) {
         super.onStop(owner)
 
+        val skipLockForOpenInFirefox = openInFirefoxRequested
+        openInFirefoxRequested = false
+
         if (!isFeatureEnabled) return
 
         // Lock when the activity hits onStop unless it's a config-change restart or comes from
         // a custom tab.
-        if (owner is Activity && !owner.isChangingConfigurations && !openInFirefoxRequested) {
+        if (owner is Activity && !owner.isChangingConfigurations && !skipLockForOpenInFirefox) {
             maybeLockPrivateModeOnStop()
         }
     }
@@ -236,9 +255,15 @@ class PrivateBrowsingLockFeature(
         storage.startObservingSharedPrefs()
     }
 
+    override fun onDestroy(owner: LifecycleOwner) {
+        super.onDestroy(owner)
+        cancelScopes()
+        storage.stopObservingSharedPrefs()
+    }
+
     private fun maybeLockPrivateModeOnStop() {
         // When the app gets inactive with opened tabs, we lock the private mode.
-        if (browserStore.state.privateTabs.isNotEmpty()) {
+        if (browserStore.state.hasPrivateTabs()) {
             appStore.dispatch(
                 PrivateBrowsingLockAction.UpdatePrivateBrowsingLock(
                     isLocked = true,
@@ -246,6 +271,9 @@ class PrivateBrowsingLockFeature(
             )
         }
     }
+
+    private fun BrowserState.hasPrivateTabs(): Boolean =
+        privateTabs.isNotEmpty() || customTabs.any { it.content.private }
 }
 
 /**
@@ -279,17 +307,15 @@ class PrivateBrowsingLockUseCases(appStore: AppStore) {
 /**
  * Observes the app state and triggers a callback when the user enters a locked private browsing session.
  *
- * @param lockNormalMode If true, the callback will also be triggered in normal mode.
  * @param onPrivateModeLocked A callback invoked when private browsing mode is locked.
  */
 fun Fragment.observePrivateModeLock(
-    lockNormalMode: Boolean = false,
     onPrivateModeLocked: () -> Unit,
 ) {
     viewLifecycleOwner.run {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                observePrivateModeLock(requireComponents.appStore.flow(), lockNormalMode, onPrivateModeLocked)
+                observePrivateModeLock(requireComponents.appStore.flow(), onPrivateModeLocked)
             }
         }
     }
@@ -298,14 +324,12 @@ fun Fragment.observePrivateModeLock(
 @VisibleForTesting
 internal suspend fun observePrivateModeLock(
     flow: Flow<AppState>,
-    lockNormalMode: Boolean = false,
     onPrivateModeLocked: () -> Unit,
 ) {
     flow
-        .filter { state ->
-            state.isPrivateScreenLocked && (state.mode == BrowsingMode.Private || lockNormalMode)
-        }
+        .map { state -> state.isPrivateScreenLocked && state.mode == BrowsingMode.Private }
         .distinctUntilChanged()
+        .filter { it }
         .collect {
             onPrivateModeLocked()
         }

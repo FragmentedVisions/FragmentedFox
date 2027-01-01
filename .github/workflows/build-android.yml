@@ -1,0 +1,283 @@
+name: Build FragmentedFox (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      shrink:
+        description: "on shrinks code and resources (smaller app), off skips it (faster, use if shrinking fails)"
+        type: choice
+        options:
+          - "on"
+          - "off"
+        default: "on"
+      engine_pgo:
+        description: "Experimental. off builds the engine as before. pgo uses Mozilla's Android speed profile. pgo-lto also adds link-time optimization like Mozilla (slower build, more memory)"
+        type: choice
+        options:
+          - "off"
+          - "pgo"
+          - "pgo-lto"
+        default: "off"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: write
+    env:
+      # Java4Shell (CVE-2026-114938): the JDK's AVX-512 Base64 decoder is unsafe. Turn it off for every JVM in the build.
+      JAVA_TOOL_OPTIONS: "-XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics"
+      ENGINE_PGO: ${{ inputs.engine_pgo }}
+      # Mozilla does not build Android on ESR, so the profile comes from the last Android release of the same major version.
+      PGO_PROFILE_TAG: FIREFOX-ANDROID_153_0_4_RELEASE
+      CCACHE_KEY: ${{ inputs.engine_pgo == 'off' && 'ccache-android' || format('ccache-{0}-android', inputs.engine_pgo) }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Add swap
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Check for broken references
+        run: |
+          sudo apt-get install -y python3-yaml
+          python3 -I .github/scripts/check-fork.py
+
+      - name: Download PGO profile
+        if: inputs.engine_pgo != 'off'
+        run: |
+          REV=$(git ls-remote https://github.com/mozilla-firefox/firefox "refs/tags/$PGO_PROFILE_TAG" "refs/tags/$PGO_PROFILE_TAG^{}" | tail -1 | cut -f1)
+          echo "Profile tag $PGO_PROFILE_TAG is git commit $REV"
+          REVS="$REV"
+          HG=$(curl -fsSL "https://hg.mozilla.org/releases/mozilla-release/json-rev/$PGO_PROFILE_TAG" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["node"])' || true)
+          if [ -n "$HG" ]; then echo "and Mercurial revision $HG"; REVS="$REVS $HG"; fi
+          mkdir -p "$RUNNER_TEMP/pgo"
+          for R in $REVS; do
+            URL="https://firefox-ci-tc.services.mozilla.com/api/index/v1/task/gecko.v2.mozilla-release.shippable.revision.$R.mobile.android-aarch64-profile/artifacts/public/build/profdata.tar.xz"
+            echo "Trying $URL"
+            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/pgo/profdata.tar.xz" "$URL"; then break; fi
+            rm -f "$RUNNER_TEMP/pgo/profdata.tar.xz"
+          done
+          if [ ! -f "$RUNNER_TEMP/pgo/profdata.tar.xz" ]; then
+            echo "No Android aarch64 PGO profile found for $PGO_PROFILE_TAG. Run with engine_pgo off."
+            exit 1
+          fi
+          tar -xJf "$RUNNER_TEMP/pgo/profdata.tar.xz" -C "$RUNNER_TEMP/pgo"
+          ls -l "$RUNNER_TEMP/pgo"
+          test -s "$RUNNER_TEMP/pgo/merged.profdata"
+          test -s "$RUNNER_TEMP/pgo/en-US.log"
+          echo "PGO_DIR=$RUNNER_TEMP/pgo" >> "$GITHUB_ENV"
+
+      - name: Install ccache
+        run: sudo apt-get install -y ccache
+
+      - name: Restore compile cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ccache
+          key: ${{ env.CCACHE_KEY }}-${{ github.run_id }}
+          restore-keys: ${{ env.CCACHE_KEY }}-
+
+      - name: Configure ccache
+        run: |
+          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=4G" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPRESS=1" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+      - name: Write mozconfig
+        run: |
+          cat > mozconfig <<'EOF'
+          ac_add_options --enable-project=mobile/android
+          ac_add_options --enable-android-subproject=fenix
+          ac_add_options --target=aarch64
+          ac_add_options --enable-optimize
+          ac_add_options --disable-debug
+          ac_add_options --disable-tests
+          ac_add_options --disable-debug-symbols
+          ac_add_options --disable-webrtc
+          ac_add_options --disable-jxl
+          ac_add_options --disable-crashreporter
+          ac_add_options --disable-webdriver
+          ac_add_options --with-ccache
+          mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-android
+          EOF
+          if [ "$ENGINE_PGO" != "off" ]; then
+            echo "ac_add_options --enable-profile-use=cross" >> mozconfig
+            echo "ac_add_options --with-pgo-profile-path=$PGO_DIR/merged.profdata" >> mozconfig
+            echo "ac_add_options --with-pgo-jarlog=$PGO_DIR/en-US.log" >> mozconfig
+          fi
+          if [ "$ENGINE_PGO" = "pgo-lto" ]; then
+            echo "ac_add_options --enable-lto=cross" >> mozconfig
+          fi
+          cat mozconfig
+
+      - name: Bootstrap
+        run: ./mach --no-interactive bootstrap --application-choice=mobile_android
+
+      - name: Use Mozilla's Rust version for PGO
+        if: inputs.engine_pgo != 'off'
+        run: |
+          RUST_VERSION=$(python3 -I .github/scripts/android-rust-version.py)
+          echo "Mozilla builds Android with Rust $RUST_VERSION"
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android
+          echo "RUSTUP_TOOLCHAIN=$RUST_VERSION" >> "$GITHUB_ENV"
+          RUSTUP_TOOLCHAIN="$RUST_VERSION" rustc -vV
+          ~/.mozbuild/clang/bin/clang --version || true
+          ~/.mozbuild/clang/bin/llvm-profdata show --summary "$PGO_DIR/merged.profdata" | head -20 || true
+
+      - name: Set up signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fragmentedfox.p12"
+            echo "FRAGMENTEDFOX_KEYSTORE=$RUNNER_TEMP/fragmentedfox.p12" >> "$GITHUB_ENV"
+            echo "FRAGMENTEDFOX_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "FRAGMENTEDFOX_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "Signing with the FragmentedFox release key."
+          else
+            echo "No signing key configured, the APK will use a temporary debug key."
+          fi
+
+      - name: Build GeckoView
+        run: |
+          set -o pipefail
+          ./mach build 2>&1 | tee "$RUNNER_TEMP/engine-build.txt"
+
+      - name: PGO profile match
+        if: inputs.engine_pgo != 'off'
+        run: |
+          echo "Warnings about functions whose profile no longer matches the source:"
+          grep -c "hash mismatch" "$RUNNER_TEMP/engine-build.txt" || true
+          echo "Files with out of date profile data:"
+          grep -c "profile data may be out of date" "$RUNNER_TEMP/engine-build.txt" || true
+          grep "profile data may be out of date" "$RUNNER_TEMP/engine-build.txt" | head -20 || true
+
+      - name: Build the app
+        env:
+          SHRINK: ${{ inputs.shrink }}
+        run: |
+          FLAGS=""
+          if [ "$SHRINK" = "off" ]; then FLAGS="-PdisableOptimization"; fi
+          (while true; do sleep 60; echo "--- memory $(date +%H:%M:%S)"; free -m | sed -n 1,3p; ps -eo rss,comm --sort=-rss | head -4; done) &
+          SAMPLER=$!
+          trap 'kill $SAMPLER 2>/dev/null || true' EXIT
+          ./mach gradle fenix:assembleRelease -x :fenix:lintVitalRelease --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx3g $FLAGS
+
+      - name: List APKs
+        run: find obj-android/gradle/build/mobile/android/fenix/app/outputs/apk -name '*.apk' -exec ls -l {} \;
+
+      - name: Show APK signature
+        run: |
+          APKSIGNER=$(ls ~/.mozbuild/android-sdk-linux/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/fenix-arm64-v8a-release.apk || true
+
+      - name: Upload APK (Stable-Main artifact)
+        if: github.ref_name == 'Stable-Main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fragmentedfox-android
+          path: obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/fenix-arm64-v8a-release.apk
+          if-no-files-found: error
+
+      - name: Update NonStable pre-release APK
+        if: github.ref_name != 'Stable-Main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SRC=obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/fenix-arm64-v8a-release.apk
+          OUT="$RUNNER_TEMP/FragmentedFox-nonstable-arm64-v8a.apk"
+          cp "$SRC" "$OUT"
+          TAG="nonstable-latest"
+          TITLE="NonStable--test (build $GITHUB_RUN_NUMBER)"
+          SECTION=$(python3 .github/scripts/extract-release-notes.py CHANGELOG.md Unreleased || true)
+          {
+            echo "Rolling test APK from \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA:0:10}\` (run $GITHUB_RUN_ID)."
+            echo ""
+            if [ -n "$SECTION" ]; then
+              echo "## What's new"
+              echo ""
+              echo "$SECTION"
+              echo ""
+            fi
+            echo "Full release history: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md"
+          } > "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$OUT" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$OUT" --prerelease --target "$GITHUB_REF_NAME" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
+          fi
+
+      - name: Compile cache statistics
+        if: always()
+        run: ccache -s
+
+      - name: Save compile cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ccache
+          key: ${{ env.CCACHE_KEY }}-${{ github.run_id }}
+
+      - name: Size report
+        if: always()
+        run: |
+          for apk in $(find obj-android/gradle/build/mobile/android/fenix/app/outputs/apk -name '*.apk' 2>/dev/null); do
+            echo "== $apk"
+            ls -l "$apk"
+            unzip -l "$apk" | sort -k1 -n -r | head -40
+          done
+
+      - name: Size analysis
+        if: always()
+        continue-on-error: true
+        run: |
+          APK=obj-android/gradle/build/mobile/android/fenix/app/outputs/apk/release/fenix-arm64-v8a-release.apk
+          if [ -f "$APK" ]; then
+            python3 .github/scripts/size-analysis.py "$APK" > size-analysis.txt 2>&1 || true
+            head -150 size-analysis.txt
+          else
+            echo "No APK found, skipping."
+          fi
+
+      - name: Upload size analysis
+        if: always() && github.ref_name == 'Stable-Main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: size-analysis
+          path: size-analysis.txt
+          if-no-files-found: ignore
+
+      - name: Upload build logs
+        if: always() && github.ref_name == 'Stable-Main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-logs
+          path: obj-android/.mozbuild/logs/build/*
+          if-no-files-found: ignore
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          df -h
+          free -h
+          sudo dmesg | tail -30 || true

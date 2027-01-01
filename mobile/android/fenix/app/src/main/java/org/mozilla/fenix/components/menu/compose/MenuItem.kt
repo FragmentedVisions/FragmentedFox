@@ -325,7 +325,6 @@ internal fun MenuBadgeItem(
             .thenConditional(
                 Modifier.semantics { disabled() },
             ) { !enabled }
-            .semantics { disabled() }
             .clip(shape = MaterialTheme.shapes.extraSmall)
             .background(
                 color = MaterialTheme.colorScheme.surfaceBright,

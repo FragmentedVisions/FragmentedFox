@@ -47,6 +47,7 @@ internal fun BasicTabListItem(
     onClick: () -> Unit,
     showCloseButton: Boolean = false,
     onCloseButtonClick: (() -> Unit)? = null,
+    isPrivate: Boolean = false,
 ) {
     FaviconListItem(
         label = title,
@@ -56,6 +57,7 @@ internal fun BasicTabListItem(
         description = url,
         faviconPainter = faviconPainter,
         onClick = onClick,
+        isPrivate = isPrivate,
         iconPainter = if (showCloseButton) {
             painterResource(iconsR.drawable.mozac_ic_cross_24)
         } else {

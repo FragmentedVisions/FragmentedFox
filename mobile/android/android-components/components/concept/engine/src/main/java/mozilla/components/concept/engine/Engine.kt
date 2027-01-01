@@ -9,7 +9,6 @@ import android.os.Parcelable
 import android.util.AttributeSet
 import android.util.JsonReader
 import androidx.annotation.MainThread
-import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.concept.base.profiler.Profiler
 import mozilla.components.concept.engine.activity.ActivityDelegate
 import mozilla.components.concept.engine.activity.OrientationDelegate
@@ -18,16 +17,12 @@ import mozilla.components.concept.engine.autofill.AddressStructureRuntime
 import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionEvent
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionExceptionStorage
-import mozilla.components.concept.engine.ipprotection.IPProtectionDelegate
-import mozilla.components.concept.engine.ipprotection.IPProtectionHandler
 import mozilla.components.concept.engine.preferences.BrowserPreferencesRuntime
 import mozilla.components.concept.engine.serviceworker.ServiceWorkerDelegate
 import mozilla.components.concept.engine.translate.TranslationsRuntime
 import mozilla.components.concept.engine.utils.EngineVersion
 import mozilla.components.concept.engine.webextension.WebExtensionRuntime
 import mozilla.components.concept.engine.webnotifications.WebNotificationDelegate
-import mozilla.components.concept.engine.webpush.WebPushDelegate
-import mozilla.components.concept.engine.webpush.WebPushHandler
 import org.json.JSONObject
 
 /**
@@ -239,32 +234,6 @@ interface Engine :
     ): Unit = throw UnsupportedOperationException("Web notification support is not available in this engine")
 
     /**
-     * Registers a [WebPushDelegate] to be notified of engine events related to web extensions.
-     *
-     * @return A [WebPushHandler] to notify the engine with messages and subscriptions when are delivered.
-     */
-    fun registerWebPushDelegate(
-        webPushDelegate: WebPushDelegate,
-    ): WebPushHandler = throw UnsupportedOperationException("Web Push support is not available in this engine")
-
-    /**
-     * Registers an [IPProtectionDelegate] to be notified of IP protection state changes.
-     *
-     * @return An [IPProtectionHandler] to control the IP protection proxy and manage auth tokens.
-     */
-    @ExperimentalAndroidComponentsApi
-    fun registerIPProtectionDelegate(
-        delegate: IPProtectionDelegate,
-    ): IPProtectionHandler = throw UnsupportedOperationException("IP Protection is not available in this engine")
-
-    /**
-     * Un-registers the attached [IPProtectionDelegate] if one was added with [registerIPProtectionDelegate].
-     */
-    @ExperimentalAndroidComponentsApi
-    fun unregisterIPProtectionDelegate(): Unit =
-        throw UnsupportedOperationException("IP Protection is not available in this engine")
-
-    /**
      * Registers an [ActivityDelegate] to be notified on activity events that are needed by the engine.
      */
     fun registerActivityDelegate(
@@ -361,21 +330,6 @@ interface Engine :
     ): Unit = onError(
         UnsupportedOperationException(
             "getTrackingProtectionEventsByDateRange is not supported by this engine.",
-        ),
-    )
-
-    /**
-     * Get the total count of all content blocking events ever recorded.
-     *
-     * @param onSuccess callback invoked with the total count.
-     * @param onError callback invoked if fetching failed.
-     */
-    fun sumAllTrackingProtectionEvents(
-        onSuccess: (Int) -> Unit,
-        onError: (Throwable) -> Unit = { },
-    ): Unit = onError(
-        UnsupportedOperationException(
-            "sumAllTrackingProtectionEvents is not supported by this engine.",
         ),
     )
 

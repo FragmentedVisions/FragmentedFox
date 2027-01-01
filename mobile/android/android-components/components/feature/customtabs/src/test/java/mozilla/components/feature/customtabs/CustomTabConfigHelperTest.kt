@@ -72,21 +72,6 @@ class CustomTabConfigHelperTest {
     }
 
     @Test
-    fun isTrustedWebActivityIntent() {
-        val customTabsIntent = CustomTabsIntent.Builder().build().intent
-        val trustedWebActivityIntent = Intent(customTabsIntent)
-            .putExtra(TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, true)
-        assertTrue(isTrustedWebActivityIntent(trustedWebActivityIntent))
-        assertFalse(isTrustedWebActivityIntent(customTabsIntent))
-        assertFalse(isTrustedWebActivityIntent(mock<Intent>()))
-        assertFalse(
-            isTrustedWebActivityIntent(
-                Intent().putExtra(TrustedWebUtils.EXTRA_LAUNCH_AS_TRUSTED_WEB_ACTIVITY, true),
-            ),
-        )
-    }
-
-    @Test
     fun createFromIntentNoColorScheme() {
         val customTabsIntent = CustomTabsIntent.Builder().build()
 
@@ -398,50 +383,6 @@ class CustomTabConfigHelperTest {
     }
 
     @Test
-    fun `GIVEN a custom tab has custom menu items it wants to show WHEN creating the menu builder THEN include the custom menu items to be shown`() {
-        val defaultItems = listOf(
-            BrowserMenuCheckbox("item1") {},
-            BrowserMenuDivider(),
-            BrowserMenuSwitch("item3") {},
-        )
-        val defaultExtras = mapOf("default" to "extras")
-        val customMenuItems = listOf(
-            CustomTabMenuItem("customItem1", mock()),
-            CustomTabMenuItem("customItem2", mock()),
-        )
-        val defaultMenuBuilder = BrowserMenuBuilder(defaultItems, defaultExtras)
-        val customTab = CustomTabSessionState(
-            id = "customTabId",
-            config = CustomTabConfig(
-                menuItems = customMenuItems,
-            ),
-            content = ContentState("http://test.com"),
-        )
-        val browserStore = BrowserStore(
-            initialState = BrowserState(
-                tabs = listOf(
-                    mock<TabSessionState>(),
-                ),
-                customTabs = listOf(customTab, mock()),
-            ),
-        )
-
-        val customTabMenu = defaultMenuBuilder.addCustomMenuItems(
-            context = testContext,
-            browserStore = browserStore,
-            customTabSessionId = customTab.id,
-            customTabMenuInsertIndex = 1,
-        )
-
-        assertEquals(5, customTabMenu.items.size)
-        assertEquals(defaultItems[0], customTabMenu.items[0])
-        assertIs<SimpleBrowserMenuItem>(customTabMenu.items[1])
-        assertIs<SimpleBrowserMenuItem>(customTabMenu.items[2])
-        assertEquals(defaultItems[1], customTabMenu.items[3])
-        assertEquals(defaultItems[2], customTabMenu.items[4])
-    }
-
-    @Test
     fun `WHEN COLOR_SCHEME_SYSTEM THEN toNightMode returns MODE_NIGHT_FOLLOW_SYSTEM`() {
         assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, CustomTabsIntent.COLOR_SCHEME_SYSTEM.toNightMode())
     }
@@ -674,48 +615,6 @@ class CustomTabConfigHelperTest {
         )
 
         val result = colorSchemeParams.withDefault(defaultColorSchemeParams)
-
-        assertEquals(expected, result)
-    }
-
-    @Test
-    fun `WHEN ColorSchemeParams has some properties and app is in private mode THEN getToolbarBackgroundColor returns null`() {
-        val colorSchemeParams = ColorSchemeParams(
-            toolbarColor = Color.BLACK,
-            navigationBarDividerColor = Color.YELLOW,
-        )
-        val expected = null
-
-        val result = colorSchemeParams.getToolbarBackgroundColor(false)
-
-        assertEquals(expected, result)
-    }
-
-    @Test
-    fun `WHEN ColorSchemeParams has some properties and app is in normal mode THEN getToolbarBackgroundColor returns toolbarColor`() {
-        val toolbarColor = Color.BLACK
-        val colorSchemeParams = ColorSchemeParams(
-            toolbarColor = toolbarColor,
-            navigationBarDividerColor = Color.YELLOW,
-        )
-
-        val result = colorSchemeParams.getToolbarBackgroundColor(true)
-
-        assertEquals(toolbarColor, result)
-    }
-
-    @Test
-    fun `WHEN ColorSchemeParams has some properties THEN getToolbarContrastColorDisabled returns the correct color`() {
-        val colorSchemeParams = ColorSchemeParams(
-            toolbarColor = Color.BLACK,
-            navigationBarDividerColor = Color.YELLOW,
-        )
-        val expected = LIGHT_GRAY_HEX.toColorInt()
-
-        val result = colorSchemeParams.getToolbarContrastColorDisabled(
-            true,
-            fallbackColor = Color.WHITE,
-        )
 
         assertEquals(expected, result)
     }

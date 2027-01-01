@@ -13,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.ext.getUrl
-import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.concept.engine.webextension.InstallationMethod
 import mozilla.components.concept.storage.BookmarksStorage
 import mozilla.components.feature.addons.Addon
@@ -39,12 +38,8 @@ import org.mozilla.fenix.components.bookmarks.BookmarksUseCase
 import org.mozilla.fenix.components.menu.store.BookmarkState
 import org.mozilla.fenix.components.menu.store.MenuAction
 import org.mozilla.fenix.components.menu.store.MenuState
-import org.mozilla.fenix.components.menu.store.SummarizationMenuState
 import org.mozilla.fenix.components.metrics.MetricsUtils
-import org.mozilla.fenix.summarization.eligibility.SummarizationEligibilityChecker
-import org.mozilla.fenix.summarization.onboarding.SummarizationFeatureDiscoveryConfiguration
-import org.mozilla.fenix.summarization.onboarding.SummarizeDiscoveryEvent
-import org.mozilla.fenix.tabstray.ext.isNormalTab
+import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -55,9 +50,6 @@ import org.mozilla.fenix.utils.Settings
  * @param addonManager An instance of the [AddonManager] used to provide access to [Addon]s.
  * @param settings An instance of [Settings] to read and write to the [SharedPreferences]
  * properties.
- * @param summarizeMenuSettings An instance of [SummarizationFeatureDiscoveryConfiguration] to manage the feature's
- * settings in the menu.
- * @param summarizationEligibilityChecker Callback to check whether a page is eligibile for summarization.
  * @param bookmarksStorage An instance of the [BookmarksStorage] used
  * to query matching bookmarks.
  * @param pinnedSiteStorage An instance of the [PinnedSiteStorage] used
@@ -87,8 +79,6 @@ class MenuDialogMiddleware(
     private val appStore: AppStore,
     private val addonManager: AddonManager,
     private val settings: Settings,
-    private val summarizeMenuSettings: SummarizationFeatureDiscoveryConfiguration,
-    private val summarizationEligibilityChecker: SummarizationEligibilityChecker,
     private val bookmarksStorage: BookmarksStorage,
     private val pinnedSiteStorage: PinnedSiteStorage,
     private val appLinksUseCases: AppLinksUseCases,
@@ -103,10 +93,11 @@ class MenuDialogMiddleware(
     private val onDismiss: suspend () -> Unit,
     private val onSendPendingIntentWithUrl: (intent: PendingIntent, url: String?) -> Unit,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val scope: CoroutineScope = CoroutineScope(mainDispatcher + SupervisorJob()),
+    private val homeDashboardStorage: HomeDashboardStorage? = null,
 ) : Middleware<MenuState, MenuAction> {
 
     private val logger = Logger("MenuDialogMiddleware")
-    private val scope = CoroutineScope(mainDispatcher + SupervisorJob())
 
     override fun invoke(
         store: Store<MenuState, MenuAction>,
@@ -130,8 +121,6 @@ class MenuDialogMiddleware(
             is MenuAction.CustomMenuItemAction -> customMenuItemAction(action.intent, action.url)
             is MenuAction.CustomizeReaderView -> customizeReaderView()
             is MenuAction.OnCFRShown -> onCFRShown()
-            is MenuAction.OnSummarizationMenuExposed -> cacheMenuExposure(store)
-            is MenuAction.OnMoreMenuClicked -> cacheMoreMenuClick(store)
             is MenuAction.MoveToNonPrivateTab -> migratePrivateTab(store)
             is MenuAction.RequestDesktopSite,
             is MenuAction.RequestMobileSite,
@@ -152,42 +141,12 @@ class MenuDialogMiddleware(
         setupBookmarkState(store)
         setupPinnedState(store)
         setupExtensionState(store)
-        setupPageSummarizationState(store)
     }
-
-    private suspend fun setupPageSummarizationState(store: Store<MenuState, MenuAction>) {
-        val isNormalTab = store.state.browserMenuState?.selectedTab?.isNormalTab() ?: false
-        val isLoading = store.state.browserMenuState?.isLoading ?: false
-
-        val summarizationState = SummarizationMenuState.Default.copy(
-            visible = summarizeMenuSettings.showMenuItem,
-            highlighted = summarizeMenuSettings.shouldHighlightMenuItem && isNormalTab,
-            overflowMenuHighlighted = summarizeMenuSettings.shouldHighlightOverflowMenuItem && isNormalTab,
-            showNewFeatureBadge = true,
-            enabled = summarizeMenuSettings.showMenuItem &&
-                    isNormalTab &&
-                    !isLoading &&
-                    store.state.browserMenuState?.selectedTab.checkSummarizationEligibility(),
-        )
-        store.dispatch(
-            MenuAction.InitializeSummarizationMenuState(summarizationState),
-        )
-        if (isNormalTab) {
-            // the user must have interacted with the toolbar to open the menu
-            // so we want to cache that interaction for normal tabs.
-            summarizeMenuSettings.cacheDiscoveryEvent(SummarizeDiscoveryEvent.ToolbarOverflowInteraction)
-        }
-    }
-
-    private suspend fun TabSessionState?.checkSummarizationEligibility(): Boolean =
-        this@checkSummarizationEligibility?.engineState?.engineSession?.let { session ->
-            summarizationEligibilityChecker.checkLanguage(session).getOrDefault(false)
-        } ?: false
 
     private suspend fun setupBookmarkState(
         store: Store<MenuState, MenuAction>,
     ) {
-        val url = store.state.browserMenuState?.selectedTab?.content?.url ?: return
+        val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return
         val bookmark = bookmarksStorage
             .getBookmarksWithUrl(url)
             .getOrDefault(listOf())
@@ -206,9 +165,13 @@ class MenuDialogMiddleware(
     private suspend fun setupPinnedState(
         store: Store<MenuState, MenuAction>,
     ) {
-        val url = store.state.browserMenuState?.selectedTab?.content?.url ?: return
-        pinnedSiteStorage.getPinnedSites()
-            .firstOrNull { it.url == url } ?: return
+        val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return
+        val isPinned = if (homeDashboardStorage != null) {
+            homeDashboardStorage.isPinned(url)
+        } else {
+            pinnedSiteStorage.getPinnedSites().any { it.url == url }
+        }
+        if (!isPinned) return
 
         store.dispatch(
             MenuAction.UpdatePinnedState(
@@ -283,26 +246,41 @@ class MenuDialogMiddleware(
             return@launch
         }
 
+        val selectedTab = browserMenuState.selectedTab
+        val url = selectedTab.getUrl() ?: return@launch
+
+        if (homeDashboardStorage != null) {
+            homeDashboardStorage.pinApp(
+                title = selectedTab.content.title,
+                url = url,
+            )
+            appStore.dispatch(
+                AppAction.ShortcutAction.ShortcutAdded,
+            )
+            onDismiss()
+            return@launch
+        }
+
         val numPinnedSites = pinnedSiteStorage.getPinnedSites()
             .filter { it is TopSite.Default || it is TopSite.Pinned }.size
 
         if (numPinnedSites >= topSitesMaxLimit) {
-            materialAlertDialogBuilder.apply {
-                setTitle(R.string.shortcut_max_limit_title)
-                setMessage(R.string.shortcut_max_limit_content)
-                setPositiveButton(R.string.top_sites_max_limit_confirmation_button) { dialog, _ ->
-                    dialog.dismiss()
-                }
-                create().withCenterAlignedButtons()
-            }.show()
+            runCatching {
+                materialAlertDialogBuilder.apply {
+                    setTitle(R.string.shortcut_max_limit_title)
+                    setMessage(R.string.shortcut_max_limit_content)
+                    setPositiveButton(R.string.top_sites_max_limit_confirmation_button) { dialog, _ ->
+                        dialog.dismiss()
+                    }
+                }.create().withCenterAlignedButtons().show()
+            }.onFailure {
+                logger.warn("Unable to show max shortcuts dialog", it)
+            }
 
             onDismiss()
 
             return@launch
         }
-
-        val selectedTab = browserMenuState.selectedTab
-        val url = selectedTab.getUrl() ?: return@launch
 
         addPinnedSiteUseCase(
             title = selectedTab.content.title,
@@ -327,6 +305,13 @@ class MenuDialogMiddleware(
 
         val selectedTab = browserMenuState.selectedTab
         val url = selectedTab.getUrl() ?: return@launch
+
+        if (homeDashboardStorage != null) {
+            homeDashboardStorage.unpinAppByUrl(url)
+            onDismiss()
+            return@launch
+        }
+
         val topSite = pinnedSiteStorage.getPinnedSites()
             .firstOrNull { it.url == url } ?: return@launch
 
@@ -342,7 +327,7 @@ class MenuDialogMiddleware(
     private fun openInApp(
         store: Store<MenuState, MenuAction>,
     ) = scope.launch {
-        val url = store.state.browserMenuState?.selectedTab?.content?.url ?: return@launch
+        val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return@launch
         val redirect = appLinksUseCases.appLinkRedirect.invoke(url)
 
         if (!redirect.hasExternalApp()) {
@@ -432,22 +417,10 @@ class MenuDialogMiddleware(
         settings.lastCfrShownTimeInMillis = System.currentTimeMillis()
     }
 
-    private fun cacheMenuExposure(store: Store<MenuState, MenuAction>) = scope.launch {
-        if (store.state.summarizationMenuState.enabled) {
-            summarizeMenuSettings.cacheDiscoveryEvent(SummarizeDiscoveryEvent.MenuItemExposure)
-        }
-    }
-
     private fun migratePrivateTab(store: Store<MenuState, MenuAction>) = scope.launch {
         val tabId = store.state.browserMenuState?.selectedTab?.id ?: return@launch
         migratePrivateTabUseCase(tabId)
         onDismiss()
-    }
-
-    private fun cacheMoreMenuClick(store: Store<MenuState, MenuAction>) = scope.launch {
-        if (store.state.summarizationMenuState.overflowMenuHighlighted) {
-            summarizeMenuSettings.cacheDiscoveryEvent(SummarizeDiscoveryEvent.MenuOverflowInteraction)
-        }
     }
 
     companion object {

@@ -21,7 +21,6 @@ import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.selectedTab
-import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.thumbnails.BrowserThumbnails
@@ -62,9 +61,6 @@ import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.engine.prompt.ShareData
 import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
 import mozilla.components.concept.storage.BookmarksStorage
-import mozilla.components.feature.ipprotection.store.IPProtectionAction
-import mozilla.components.feature.ipprotection.store.IPProtectionStore
-import mozilla.components.feature.ipprotection.store.state.Authorized
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.session.TrackingProtectionUseCases
 import mozilla.components.lib.publicsuffixlist.PublicSuffixList
@@ -83,7 +79,6 @@ import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.ReaderMode
 import org.mozilla.fenix.GleanMetrics.Translations
-import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.BrowserFragmentDirections
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
@@ -126,7 +121,7 @@ import org.mozilla.fenix.components.toolbar.TabCounterInteractions.CloseCurrentT
 import org.mozilla.fenix.components.toolbar.TabCounterInteractions.TabCounterClicked
 import org.mozilla.fenix.components.toolbar.TabCounterInteractions.TabCounterLongClicked
 import org.mozilla.fenix.components.usecases.ShareUseCases
-import org.mozilla.fenix.ext.canGoBackInHistoryOrToStories
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.navigateSafe
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -135,8 +130,6 @@ import org.mozilla.fenix.settings.quicksettings.protections.cookiebanners.getCoo
 import org.mozilla.fenix.tabstray.ext.isActiveDownload
 import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.utils.Stories.hasUrlOfAHomeScreenStory
-import org.mozilla.fenix.utils.Stories.hasUrlOfAStoriesScreenStory
 import mozilla.components.browser.toolbar.R as toolbarR
 import mozilla.components.lib.state.Action as MVIAction
 import mozilla.components.ui.icons.R as iconsR
@@ -191,7 +184,6 @@ internal sealed class PageEndActionsInteractions(override val source: Source) : 
  * @param appStore [AppStore] allowing to integrate with other features of the applications.
  * @param browserScreenStore [BrowserScreenStore] used for integration with other browser screen functionalities.
  * @param browserStore [BrowserStore] to sync from.
- * @param ipProtectionStore [IPProtectionStore] to observe IP protection proxy status.
  * @param permissionsStorage [SitePermissionsStorage] to find currently selected tab site permissions.
  * @param cookieBannersStorage [CookieBannersStorage] to get the current status of cookie banner ui mode.
  * @param bookmarksStorage [BookmarksStorage] to read and write bookmark data related to the current site.
@@ -219,7 +211,6 @@ class BrowserToolbarMiddleware(
     private val appStore: AppStore,
     private val browserScreenStore: BrowserScreenStore,
     private val browserStore: BrowserStore,
-    private val ipProtectionStore: IPProtectionStore,
     private val permissionsStorage: SitePermissionsStorage,
     private val cookieBannersStorage: CookieBannersStorage,
     private val bookmarksStorage: BookmarksStorage,
@@ -240,6 +231,8 @@ class BrowserToolbarMiddleware(
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Middleware<BrowserToolbarState, BrowserToolbarAction> {
+    private var originUpdateJob: Job? = null
+
     @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount", "CognitiveComplexMethod")
     override fun invoke(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
@@ -276,7 +269,6 @@ class BrowserToolbarMiddleware(
                 observePageTrackingProtectionUpdates(store)
                 observePageSecurityUpdates(store)
                 observePermissionHighlightsUpdates(store)
-                observeIPProtectionUpdates(store)
             }
 
             is StartPageActions.SiteInfoClicked -> {
@@ -334,6 +326,7 @@ class BrowserToolbarMiddleware(
                                 sessionToDelete = selectedTab.id,
                             ),
                         )
+                        return@let
                     }
 
                     val privateDownloads = browserStore.state.downloads.filter {
@@ -438,34 +431,7 @@ class BrowserToolbarMiddleware(
             }
             is NavigateBackClicked -> {
                 browserStore.state.selectedTab?.let {
-                    when {
-                        settings.enableHomepageAsNewTab -> browserStore.dispatch(EngineAction.GoBackAction(it.id))
-                        it.hasUrlOfAHomeScreenStory() -> {
-                            // First attempting to go back to the existing home fragment
-                            // to preserve its scroll position.
-                            val popToExistingHomeFragment =
-                                navController.popBackStack(R.id.homeFragment, false)
-                            if (!popToExistingHomeFragment) {
-                                navController.nav(
-                                    id = R.id.browserFragment,
-                                    directions = NavGraphDirections.actionGlobalHome(),
-                                )
-                            }
-                        }
-                        it.hasUrlOfAStoriesScreenStory() -> {
-                            // First attempting to go back to the existing stories fragment
-                            // to preserve its scroll position.
-                            val popToExistingStoriesFragment =
-                                navController.popBackStack(R.id.storiesFragment, false)
-                            if (!popToExistingStoriesFragment) {
-                                navController.nav(
-                                    id = R.id.browserFragment,
-                                    directions = BrowserFragmentDirections.actionBrowserFragmentToStoriesFragment(),
-                                )
-                            }
-                        }
-                        else -> browserStore.dispatch(EngineAction.GoBackAction(it.id))
-                    }
+                    browserStore.dispatch(EngineAction.GoBackAction(it.id))
                 }
                 next(action)
             }
@@ -567,7 +533,6 @@ class BrowserToolbarMiddleware(
                             R.id.browserFragment,
                             BrowserFragmentDirections.actionGlobalBookmarkEditFragment(
                                 guidToEdit = guid,
-                                requiresSnackbarPaddingForToolbar = true,
                             ),
                         )
                     }
@@ -880,11 +845,9 @@ class BrowserToolbarMiddleware(
                 private = browsingMode.isPrivate,
             )
         } else {
-            val focusOnAddressBar = !settings.enableHomepageSearchBar
-
             browsingModeManager.mode = browsingMode
             navController.navigate(
-                BrowserFragmentDirections.actionGlobalHome(focusOnAddressBar = focusOnAddressBar),
+                BrowserFragmentDirections.actionGlobalHome(focusOnAddressBar = true),
             )
         }
     }
@@ -945,50 +908,52 @@ class BrowserToolbarMiddleware(
         }
     }
 
-    private fun observeIPProtectionUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
-        ipProtectionStore.observeWhileActive {
-            distinctUntilChangedBy { it.proxyStatus }
-                .collect {
-                    updateStartPageActions(store)
-                }
-        }
-    }
-
     private fun updateCurrentPageOrigin(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
-    ) = scope.launch {
-        val url = browserStore.state.selectedTab?.content?.url?.let {
-            it.applyRegistrableDomainSpan(publicSuffixList)
-        }
-        val searchTerms = browserStore.state.selectedTab?.content?.searchTerms ?: ""
-
-        val displayUrl = url?.let { originalUrl ->
-            if (originalUrl.toString() == ABOUT_HOME_URL) {
-                // Default to showing the toolbar hint when the URL is ABOUT_HOME.
-                ""
-            } else if (searchTerms.isNotBlank()) {
-                searchTerms
-            } else {
-                URLStringUtils.toDisplayUrl(originalUrl)
+    ) {
+        originUpdateJob?.cancel()
+        originUpdateJob = scope.launch {
+            val url = browserStore.state.selectedTab?.content?.url?.let {
+                it.applyRegistrableDomainSpan(publicSuffixList)
             }
-        }
+            val searchTerms = browserStore.state.selectedTab?.content?.searchTerms ?: ""
 
-        store.dispatch(
-            BrowserDisplayToolbarAction.PageOriginUpdated(
-                PageOrigin(
-                    hint = R.string.search_hint,
-                    title = null,
-                    url = displayUrl,
-                    contextualMenuOptions = ContextualMenuOption.entries,
-                    onClick = OriginClicked,
+            val displayUrl = url?.let { originalUrl ->
+                if (originalUrl.toString() == ABOUT_HOME_URL) {
+                    // Default to showing the toolbar hint when the URL is ABOUT_HOME.
+                    ""
+                } else if (searchTerms.isNotBlank()) {
+                    searchTerms
+                } else {
+                    URLStringUtils.toDisplayUrl(originalUrl)
+                }
+            }
+
+            store.dispatch(
+                BrowserDisplayToolbarAction.PageOriginUpdated(
+                    PageOrigin(
+                        hint = R.string.search_hint,
+                        title = null,
+                        url = displayUrl,
+                        contextualMenuOptions = ContextualMenuOption.entries,
+                        onClick = OriginClicked,
+                    ),
                 ),
-            ),
-        )
+            )
+        }
     }
 
     private fun observePageSecurityUpdates(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         browserStore.observeWhileActive {
-            distinctUntilChangedBy { it.selectedTab?.content?.securityInfo }
+            distinctUntilChangedBy {
+                Triple(it.selectedTab?.id, it.selectedTab?.content?.securityInfo, it.selectedTab?.content?.url)
+            }
+                .collect {
+                    updateStartPageActions(store)
+                }
+        }
+        browserStore.observeWhileActive {
+            uiContext.components.core.requestInterceptor.stateVersion
                 .collect {
                     updateStartPageActions(store)
                 }
@@ -1036,10 +1001,7 @@ class BrowserToolbarMiddleware(
     private fun observePageNavigationStatus(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         browserStore.observeWhileActive {
             distinctUntilChangedBy {
-                arrayOf(
-                    it.selectedTab?.content?.canGoBack,
-                    it.selectedTab?.content?.canGoForward,
-                )
+                it.selectedTab?.content?.canGoBack to it.selectedTab?.content?.canGoForward
             }.collect {
                 updateStartBrowserActions(store)
                 if (ShortcutType.fromValue(settings.toolbarSimpleShortcutKey) == ShortcutType.BACK) {
@@ -1150,7 +1112,7 @@ class BrowserToolbarMiddleware(
         ToolbarAction.Back -> ActionButtonRes(
             drawableResId = iconsR.drawable.mozac_ic_back_24,
             contentDescription = R.string.browser_menu_back,
-            state = if (browserStore.state.canGoBackInHistoryOrToStories()) {
+            state = if (browserStore.state.selectedTab?.content?.canGoBack == true) {
                 ActionButton.State.DEFAULT
             } else {
                 ActionButton.State.DISABLED
@@ -1256,41 +1218,21 @@ class BrowserToolbarMiddleware(
                         ?.ignoredOnTrackingProtection == true
                     )
             val selectedTab = browserStore.state.selectedTab
-            if (selectedTab?.content?.url?.isContentUrl() == true) {
-                ActionButtonRes(
-                    drawableResId = iconsR.drawable.mozac_ic_page_portrait_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = StartPageActions.SiteInfoClicked,
-                )
-            } else if (selectedTab?.content?.securityInfo == null ||
-                selectedTab.content.securityInfo == SecurityInfo.Unknown
-            ) {
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_globe_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = object : BrowserToolbarEvent {},
-                )
-            } else if (
-                selectedTab.content.securityInfo.isSecure &&
-                selectedTab.trackingProtection.enabled &&
-                !selectedTab.trackingProtection.ignoredOnTrackingProtection
-            ) {
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = StartPageActions.SiteInfoClicked,
-                )
-            } else {
-                buildSiteInfoAction(
-                    drawableResId = iconsR.drawable.mozac_ic_shield_slash_24,
-                    contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                    highlighted = highlight,
-                    onClick = StartPageActions.SiteInfoClicked,
-                )
-            }
+            val interceptor = uiContext.components.core.requestInterceptor
+            val isSecurityBlocked = interceptor.isSecurityBlocked(selectedTab?.id, selectedTab?.content?.url)
+            val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(selectedTab?.id, selectedTab?.content?.url)
+            val indicator = resolveSiteSecurityIndicator(selectedTab, isSecurityBlocked, isHttpsOnlyWarning)
+            buildSiteInfoAction(
+                drawableResId = indicator.drawableResId,
+                contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                highlighted = highlight,
+                iconTint = indicator.iconTint,
+                onClick = if (indicator.isClickable) {
+                    StartPageActions.SiteInfoClicked
+                } else {
+                    object : BrowserToolbarEvent {}
+                },
+            )
         }
 
         ToolbarAction.Bookmark -> {
@@ -1327,28 +1269,16 @@ class BrowserToolbarMiddleware(
         drawableResId: Int,
         contentDescription: Int,
         highlighted: Boolean = false,
+        iconTint: ActionButton.IconTint = ActionButton.IconTint.DEFAULT,
         onClick: BrowserToolbarInteraction,
     ): Action {
-        return if (ipProtectionStore.state.proxyStatus == Authorized.Active) {
-            Action.AnimatedPillActionRes(
-                iconResId = drawableResId,
-                overlayResId = iconsR.drawable.mozac_ic_globe_24,
-                textResId = R.string.ip_protection_toolbar_pill_label,
-                contentDescriptionResId = R.string.ip_protection_toolbar_pill_description,
-                animated = !ipProtectionStore.state.proxyActiveShown,
-                highlighted = highlighted,
-                onClick = onClick,
-            ).also {
-                ipProtectionStore.dispatch(IPProtectionAction.ProxyActiveShown)
-            }
-        } else {
-            ActionButtonRes(
-                drawableResId = drawableResId,
-                contentDescription = contentDescription,
-                highlighted = highlighted,
-                onClick = onClick,
-            )
-        }
+        return ActionButtonRes(
+            drawableResId = drawableResId,
+            contentDescription = contentDescription,
+            highlighted = highlighted,
+            onClick = onClick,
+            iconTint = iconTint,
+        )
     }
 
     private fun Source.toMetricSource() = when (this) {

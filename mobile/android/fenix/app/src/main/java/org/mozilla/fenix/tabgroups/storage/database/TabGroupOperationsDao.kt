@@ -83,4 +83,16 @@ internal interface TabGroupOperationsDao : StoredTabGroupDao, TabGroupAssignment
         touchGroupsForTabs(tabIds = tabIds, currentTime = currentTime)
         deleteAllAssignmentsById(tabIds = tabIds)
     }
+
+    @Transaction
+    suspend fun deleteTabGroupWithAssignments(tabGroupId: String) {
+        deleteTabGroupAssignmentsByTabGroupId(tabGroupId = tabGroupId)
+        deleteTabGroupById(id = tabGroupId)
+    }
+
+    @Transaction
+    suspend fun deleteTabGroupsWithAssignments(tabGroupIds: List<String>) {
+        deleteTabGroupAssignmentsByTabGroupIds(tabGroupIds = tabGroupIds)
+        deleteTabGroupsById(ids = tabGroupIds)
+    }
 }

@@ -12,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +30,12 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceGroup
+import androidx.preference.PreferenceGroupAdapter
+import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
+import androidx.preference.TwoStatePreference
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineScope
@@ -41,8 +48,6 @@ import mozilla.components.concept.sync.AuthType
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.concept.sync.Profile
 import mozilla.components.feature.addons.ui.AddonFilePicker
-import mozilla.components.feature.ipprotection.store.IPProtectionStore
-import mozilla.components.feature.ipprotection.store.state.isEligible
 import mozilla.components.service.fxrelay.eligibility.Eligible
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.view.showKeyboard
@@ -60,7 +65,6 @@ import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.SettingsSearch
 import org.mozilla.fenix.GleanMetrics.TrackingProtection
 import org.mozilla.fenix.GleanMetrics.Translations
-import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
@@ -71,7 +75,6 @@ import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.ext.navigateToNotificationsSettings
-import org.mozilla.fenix.ext.openInNewTab
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.ext.showToolbarWithIconButton
@@ -80,6 +83,8 @@ import org.mozilla.fenix.home.maybeRequestDefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.perf.ProfilerViewModel
 import org.mozilla.fenix.perf.ProfilerViewModelFactory
+import org.mozilla.fenix.settings.account.AccountAuthErrorPreference
+import org.mozilla.fenix.settings.account.AccountPreference
 import org.mozilla.fenix.settings.account.AccountUiView
 import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
 import org.mozilla.fenix.snackbar.SnackbarBinding
@@ -160,8 +165,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 getString(R.string.pref_key_show_search_suggestions),
                 getString(R.string.pref_key_remote_debugging),
                 getString(R.string.pref_key_telemetry),
-                getString(R.string.pref_key_marketing_telemetry),
-                getString(R.string.pref_key_learn_about_marketing_telemetry),
                 getString(R.string.pref_key_tracking_protection),
                 getString(R.string.pref_key_search_bookmarks),
                 getString(R.string.pref_key_search_browsing_history),
@@ -195,20 +198,99 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             components.core.store.state.translationEngine.isEngineSupported == true
 
         findPreference<Preference>(
-            getPreferenceKey(R.string.pref_key_page_summaries),
-        )?.isVisible = components.settings.shakeToSummarizeFeatureFlagEnabled
-
-        findPreference<Preference>(
             getPreferenceKey(R.string.pref_key_ai_controls),
         )?.isVisible = requireComponents.settings.aiControlsFeatureFlagEnabled
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.preferences, rootKey)
+        attachChevrons(preferenceScreen, getPreferenceKey(R.string.pref_key_sign_in))
+    }
+
+    @SuppressLint("RestrictedApi")
+    override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> =
+        SettingsCardPreferenceAdapter(preferenceScreen, setOf(getPreferenceKey(R.string.pref_key_sign_in)))
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        val prefView = super.onCreateView(inflater, container, savedInstanceState)
+        val root = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+        }
+        val chipsBar = inflater.inflate(R.layout.settings_category_chips_bar, root, false)
+        val chipTargets = listOf(
+            R.id.chip_browsing to R.string.pref_key_browsing_category,
+            R.id.chip_appearance to R.string.pref_key_appearance_category,
+            R.id.chip_passwords to R.string.pref_key_passwords_autofill_category,
+            R.id.chip_privacy to R.string.pref_key_privacy_security_category,
+            R.id.chip_extensions to R.string.pref_key_extensions_app_category,
+            R.id.chip_about to R.string.pref_key_about_category,
+        )
+        chipTargets.forEach { (chipId, keyRes) ->
+            chipsBar.findViewById<View>(chipId)?.setOnClickListener {
+                scrollToCategory(getPreferenceKey(keyRes))
+            }
+        }
+        root.addView(chipsBar)
+        root.addView(
+            prefView,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+        )
+        return root
+    }
+
+    private fun attachChevrons(group: PreferenceGroup, signInKey: String) {
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            if (pref is PreferenceGroup) {
+                attachChevrons(pref, signInKey)
+            } else if (
+                pref !is TwoStatePreference &&
+                pref !is DefaultBrowserPreference &&
+                pref !is AccountPreference &&
+                pref !is AccountAuthErrorPreference &&
+                pref.key != signInKey &&
+                pref.widgetLayoutResource == 0
+            ) {
+                pref.widgetLayoutResource = R.layout.preference_chevron_widget
+            }
+        }
+    }
+
+    @SuppressLint("RestrictedApi")
+    private fun scrollToCategory(key: String) {
+        val recyclerView = listView ?: return
+        val adapter = recyclerView.adapter as? PreferenceGroupAdapter ?: return
+        val pref = findPreference<Preference>(key) ?: return
+        val position = adapter.getPreferenceAdapterPosition(pref)
+        if (position >= 0) {
+            (recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(position, 0)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        setDivider(null)
+        setDividerHeight(0)
+        listView?.apply {
+            val bottomPadding = (BOTTOM_PADDING_DP * resources.displayMetrics.density).toInt()
+            clipToPadding = false
+            setPadding(paddingLeft, paddingTop, paddingRight, bottomPadding)
+            addItemDecoration(
+                SettingsCardDividerDecoration(
+                    requireContext(),
+                    setOf(getPreferenceKey(R.string.pref_key_sign_in)),
+                ),
+            )
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -238,12 +320,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     override fun onResume() {
         super.onResume()
 
-        // Use nimbus to set the title, and a trivial addition
-        val nimbusValidation = FxNimbus.features.nimbusValidation.value()
-
-        val title = nimbusValidation.settingsTitle
-        val suffix = nimbusValidation.settingsPunctuation
-        val toolbarTitle = "$title$suffix"
+        val toolbarTitle = getString(R.string.settings_title)
 
         val showSearch = !args.searchInProgress
 
@@ -412,10 +489,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 SettingsFragmentDirections.actionSettingsFragmentToTranslationsSettingsFragment()
             }
 
-            resources.getString(R.string.pref_key_page_summaries) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToPageSummariesSettingsFragment()
-            }
-
             resources.getString(R.string.pref_key_ai_controls) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToAiControlsFragment()
             }
@@ -427,13 +500,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
 
             resources.getString(R.string.pref_key_https_only_settings) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToHttpsOnlyFragment()
-            }
-
-            resources.getString(R.string.pref_key_ip_protection_settings) -> {
-                Vpn.settingsPageTapped.record(Vpn.SettingsPageTappedExtra(entrypoint = "Settings"))
-                SettingsFragmentDirections.actionSettingsFragmentToIpProtectionFragment(
-                    entrypoint = FenixFxAEntryPoint.IPProtectionSettings,
-                )
             }
 
             resources.getString(R.string.pref_key_tracking_protection_settings) -> {
@@ -460,10 +526,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             resources.getString(R.string.pref_key_notifications) -> {
                 context?.navigateToNotificationsSettings {}
                 null
-            }
-
-            resources.getString(R.string.pref_key_data_choices) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToDataChoicesFragment()
             }
 
             // Advanced preferences
@@ -521,14 +583,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 null
             }
 
-            resources.getString(R.string.pref_key_link_sharing) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToLinkSharingFragment()
-            }
-
-            resources.getString(R.string.pref_key_remote_improvements) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToRemoteImprovementsFragment()
-            }
-
             resources.getString(R.string.pref_key_open_links_in_apps) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToOpenLinksInAppsFragment()
             }
@@ -537,21 +591,11 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 SettingsFragmentDirections.actionSettingsFragmentToOpenDownloadsSettingsFragment()
             }
 
-            resources.getString(R.string.pref_key_firefox_labs) -> {
-                SettingsMetrics.firefoxLabs.record()
-                SettingsFragmentDirections.actionSettingsFragmentToFirefoxLabsFragment()
-            }
-
             resources.getString(R.string.pref_key_sync_debug) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToSyncDebugFragment()
             }
 
             // About preferences
-            resources.getString(R.string.pref_key_rate) -> {
-                components.playStoreReviewPromptController.tryLaunchPlayStoreReview(requireActivity(), ::openInNewTab)
-                null
-            }
-
             resources.getString(R.string.pref_key_about) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToAboutFragment()
             }
@@ -559,11 +603,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             // Only displayed when secret settings are enabled
             resources.getString(R.string.pref_key_debug_settings) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToSecretSettingsFragment()
-            }
-
-            // Only displayed when secret settings are enabled
-            resources.getString(R.string.pref_key_nimbus_experiments) -> {
-                SettingsFragmentDirections.actionSettingsFragmentToNimbusExperimentsFragment()
             }
 
             // Only displayed when secret settings are enabled
@@ -615,30 +654,22 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
 
         with(settings) {
             findPreference<Preference>(
-                getPreferenceKey(R.string.pref_key_nimbus_experiments),
-            )?.isVisible = showSecretDebugMenuThisSession
-            findPreference<Preference>(
                 getPreferenceKey(R.string.pref_key_debug_settings),
             )?.isVisible = showSecretDebugMenuThisSession
             findPreference<Preference>(
                 getPreferenceKey(R.string.pref_key_sync_debug),
             )?.isVisible = showSecretDebugMenuThisSession
-            findPreference<Preference>(
-                getPreferenceKey(R.string.pref_key_firefox_labs),
-            )?.isVisible = enableFirefoxLabs
             preferenceStartProfiler?.isVisible = showSecretDebugMenuThisSession &&
                 (components.core.engine.profiler?.isProfilerActive() != null)
         }
         setupCookieBannerPreference(settings)
         setupInstallAddonFromFilePreference(settings)
-        setLinkSharingPreference()
         setupAmoCollectionOverridePreference(
             settings,
             FeatureFlags.customExtensionCollectionFeature,
         )
         setupGeckoLogsPreference(settings)
         setupHttpsOnlyPreferences(settings)
-        setupIPProtectionPreferences(components.ipProtection.store)
         setupNotificationPreference(
             NotificationManagerCompat.from(requireContext()).areNotificationsEnabled(),
         )
@@ -847,13 +878,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     }
 
     @VisibleForTesting
-    internal fun setLinkSharingPreference() {
-        with(requirePreference<Preference>(R.string.pref_key_link_sharing)) {
-            isVisible = FxNimbus.features.sentFromFirefox.value().enabled
-        }
-    }
-
-    @VisibleForTesting
     internal fun setupHttpsOnlyPreferences(settings: Settings) {
         val httpsOnlyPreference =
             requirePreference<Preference>(R.string.pref_key_https_only_settings)
@@ -865,16 +889,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                     getString(R.string.preferences_https_only_on_private)
                 else -> null
             }
-    }
-
-    @VisibleForTesting
-    internal fun setupIPProtectionPreferences(ipProtectionStore: IPProtectionStore) {
-        findPreference<IPProtectionPreference>(
-            getPreferenceKey(R.string.pref_key_ip_protection_settings),
-        )?.apply {
-            isVisible = ipProtectionStore.state.isEligible
-            showBetaBadge = FxNimbus.features.ipProtection.value().showBetaBadge
-        }
     }
 
     private fun updateProfilerUI(profilerStatus: Boolean) {
@@ -891,6 +905,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     }
 
     companion object {
+        private const val BOTTOM_PADDING_DP = 16
         private const val SCROLL_INDICATOR_DELAY = 10L
         private const val FXA_SYNC_OVERRIDE_EXIT_DELAY = 2000L
         private const val AMO_COLLECTION_OVERRIDE_EXIT_DELAY = 3000L

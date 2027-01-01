@@ -19,6 +19,7 @@ import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.search.SearchEngine
+import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.state.availableSearchEngines
 import mozilla.components.browser.state.state.searchEngines
 import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
@@ -26,14 +27,12 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.feature.top.sites.TopSitesUseCases
-import mozilla.components.service.mars.MozAdsUseCases
 import mozilla.components.support.ktx.android.content.getColorFromAttr
 import mozilla.components.support.ktx.android.view.showKeyboard
 import mozilla.components.support.ktx.kotlin.isUrl
 import mozilla.components.support.ktx.kotlin.toNormalizedUrl
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 import mozilla.telemetry.glean.private.NoExtras
-import org.mozilla.fenix.GleanMetrics.Pings
 import org.mozilla.fenix.GleanMetrics.ShortcutsLibrary
 import org.mozilla.fenix.GleanMetrics.TopSites
 import org.mozilla.fenix.R
@@ -44,7 +43,6 @@ import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.home.HomeFragmentDirections
-import org.mozilla.fenix.home.mars.MARSUseCases
 import org.mozilla.fenix.home.topsites.ShortcutsFragmentDirections
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
 import org.mozilla.fenix.settings.SupportUtils
@@ -76,21 +74,6 @@ interface TopSiteController {
      * @see [TopSiteInteractor.onSelectTopSite]
      */
     fun handleSelectTopSite(topSite: TopSite, position: Int)
-
-    /**
-     * @see [TopSiteInteractor.onTopSiteImpression]
-     */
-    fun handleTopSiteImpression(topSite: TopSite.Provided, position: Int)
-
-    /**
-     * @see [TopSiteInteractor.onSettingsClicked]
-     */
-    fun handleTopSiteSettingsClicked()
-
-    /**
-     * @see [TopSiteInteractor.onSponsorPrivacyClicked]
-     */
-    fun handleSponsorPrivacyClicked()
 
     /**
      * @see [TopSiteInteractor.onTopSiteLongClicked]
@@ -126,8 +109,6 @@ class DefaultTopSiteController(
     private val selectTabUseCase: TabsUseCases.SelectTabUseCase,
     private val fenixBrowserUseCases: FenixBrowserUseCases,
     private val topSitesUseCases: TopSitesUseCases,
-    private val marsUseCases: MARSUseCases,
-    private val mozAdsUseCases: MozAdsUseCases,
     private val viewLifecycleScope: CoroutineScope,
 ) : TopSiteController {
 
@@ -138,11 +119,7 @@ class DefaultTopSiteController(
         get() = requireNotNull(navControllerRef.get())
 
     override fun handleOpenInPrivateTabClicked(topSite: TopSite) {
-        if (topSite is TopSite.Provided) {
-            TopSites.openContileInPrivateTab.record(NoExtras())
-        } else {
-            TopSites.openInPrivateTab.record(NoExtras())
-        }
+        TopSites.openInPrivateTab.record(NoExtras())
 
         activity.components.appStore.dispatch(
             AppAction.BrowsingModeManagerModeChanged(BrowsingMode.Private),
@@ -244,9 +221,7 @@ class DefaultTopSiteController(
         }
 
         viewLifecycleScope.launch {
-            with(activity.components.useCases.topSitesUseCase) {
-                removeTopSites(topSite)
-            }
+            topSitesUseCases.removeTopSites(topSite)
         }
     }
 
@@ -255,17 +230,6 @@ class DefaultTopSiteController(
             is TopSite.Default -> TopSites.openDefault.record(NoExtras())
             is TopSite.Frecent -> TopSites.openFrecency.record(NoExtras())
             is TopSite.Pinned -> TopSites.openPinned.record(NoExtras())
-            is TopSite.Provided -> {
-                if (settings.enableMozillaAdsClient) {
-                    sendMozAdsClickInteraction(clickUrl = topSite.clickUrl)
-                } else {
-                    sendMarsTopSiteCallback(topSite.clickUrl)
-                }
-
-                TopSites.openContileTopSite.record(NoExtras()).also {
-                    recordTopSitesClickTelemetry(topSite, position)
-                }
-            }
         }
 
         when (topSite.url) {
@@ -288,14 +252,14 @@ class DefaultTopSiteController(
 
         if (settings.enableHomepageAsNewTab) {
             fenixBrowserUseCases.loadUrlOrSearch(
-                searchTermOrURL = appendSearchAttributionToUrlIfNeeded(topSite.url),
+                searchTermOrURL = topSite.url,
                 newTab = false,
                 private = false,
             )
         } else {
             val existingTabForUrl = when (topSite) {
                 is TopSite.Frecent, is TopSite.Pinned -> {
-                    store.state.tabs.firstOrNull { topSite.url == it.content.url }
+                    store.state.normalTabs.firstOrNull { topSite.url == it.content.url }
                 }
 
                 else -> null
@@ -305,7 +269,7 @@ class DefaultTopSiteController(
                 TopSites.openInNewTab.record(NoExtras())
 
                 addTabUseCase.invoke(
-                    url = appendSearchAttributionToUrlIfNeeded(topSite.url),
+                    url = topSite.url,
                     selectTab = true,
                     startLoading = true,
                 )
@@ -319,80 +283,6 @@ class DefaultTopSiteController(
         } else {
             navController.navigate(R.id.browserFragment)
         }
-    }
-
-    @VisibleForTesting
-    internal fun recordTopSitesClickTelemetry(topSite: TopSite.Provided, position: Int) {
-        TopSites.contileClick.record(
-            TopSites.ContileClickExtra(
-                position = position + 1,
-                source = "newtab",
-            ),
-        )
-
-        topSite.id?.let { TopSites.contileTileId.set(it) }
-        topSite.title?.let { TopSites.contileAdvertiser.set(it.lowercase()) }
-
-        Pings.topsitesImpression.submit()
-    }
-
-    override fun handleTopSiteImpression(topSite: TopSite.Provided, position: Int) {
-        if (settings.enableMozillaAdsClient) {
-            sendMozAdsImpressionInteraction(impressionUrl = topSite.impressionUrl)
-        } else {
-            sendMarsTopSiteCallback(topSite.impressionUrl)
-        }
-
-        TopSites.contileImpression.record(
-            TopSites.ContileImpressionExtra(
-                position = position + 1,
-                source = "newtab",
-            ),
-        )
-
-        topSite.id?.let { TopSites.contileTileId.set(it) }
-        topSite.title?.let { TopSites.contileAdvertiser.set(it.lowercase()) }
-
-        Pings.topsitesImpression.submit()
-    }
-
-    private fun sendMarsTopSiteCallback(url: String) {
-        viewLifecycleScope.launch {
-            marsUseCases.recordInteraction(url)
-        }
-    }
-
-    private fun sendMozAdsClickInteraction(clickUrl: String) {
-        viewLifecycleScope.launch {
-            mozAdsUseCases.recordClickInteraction(clickUrl = clickUrl)
-        }
-    }
-
-    private fun sendMozAdsImpressionInteraction(impressionUrl: String) {
-        viewLifecycleScope.launch {
-            mozAdsUseCases.recordImpressionInteraction(impressionUrl = impressionUrl)
-        }
-    }
-
-    override fun handleTopSiteSettingsClicked() {
-        TopSites.contileSettings.record(NoExtras())
-        navController.navigate(R.id.homeSettingsFragment)
-    }
-
-    override fun handleSponsorPrivacyClicked() {
-        TopSites.contileSponsorsAndPrivacy.record(NoExtras())
-
-        if (navController.currentDestination?.id == R.id.shortcutsFragment) {
-            navController.navigate(ShortcutsFragmentDirections.actionShortcutsFragmentToBrowserFragment())
-        } else {
-            navController.navigate(R.id.browserFragment)
-        }
-
-        fenixBrowserUseCases.loadUrlOrSearch(
-            searchTermOrURL = SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.SPONSOR_PRIVACY),
-            newTab = true,
-            private = false,
-        )
     }
 
     override fun handleTopSiteLongClicked(topSite: TopSite) {
@@ -417,23 +307,6 @@ class DefaultTopSiteController(
                 url = url,
             )
         }
-    }
-
-    /**
-     * Append a search attribution query to any provided search engine URL based on the
-     * user's current region.
-     */
-    private fun appendSearchAttributionToUrlIfNeeded(url: String): String {
-        if (url == SupportUtils.GOOGLE_URL) {
-            store.state.search.region?.let { region ->
-                return when (region.current) {
-                    "US" -> SupportUtils.GOOGLE_US_URL
-                    else -> SupportUtils.GOOGLE_XX_URL
-                }
-            }
-        }
-
-        return url
     }
 
     @VisibleForTesting

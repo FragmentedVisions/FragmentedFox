@@ -32,7 +32,7 @@ class ThumbnailStorageTest {
     @After
     fun cleanUp() {
         sharedDiskCache.clear(testContext)
-        privateDiskCache.clear(testContext)
+        privateMemoryCache.evictAll()
     }
 
     @Test
@@ -93,7 +93,7 @@ class ThumbnailStorageTest {
     @Test
     fun `WHEN private save request THEN placed in private cache`() = runTest(testDispatcher) {
         val request = ImageLoadRequest("test-tab1", 100, true)
-        val bitmap: Bitmap = mock()
+        val bitmap: Bitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
         val thumbnailStorage = spy(ThumbnailStorage(testContext, testDispatcher))
         var thumbnail = thumbnailStorage.loadThumbnail(request).await()
 
@@ -135,14 +135,14 @@ class ThumbnailStorageTest {
     }
 
     @Test
-    fun `WHEN storage is initialized THEN private cache is cleared`() {
+    fun `WHEN storage is initialized THEN private cache is cleared`() = runTest(testDispatcher) {
         val request = ImageLoadRequest("test-tab1", 100, true)
-        val bitmap: Bitmap = mock()
 
-        privateDiskCache.putThumbnailBitmap(testContext, ImageSaveRequest(request.id, request.isPrivate), bitmap)
-        assertNotNull(privateDiskCache.getThumbnailData(testContext, request))
+        privateMemoryCache.put(request.id, byteArrayOf(1, 2, 3))
+        assertNotNull(privateMemoryCache.get(request.id))
         ThumbnailStorage(testContext, testDispatcher)
+        testDispatcher.scheduler.advanceUntilIdle()
 
-        assertNull(privateDiskCache.getThumbnailData(testContext, request))
+        assertNull(privateMemoryCache.get(request.id))
     }
 }

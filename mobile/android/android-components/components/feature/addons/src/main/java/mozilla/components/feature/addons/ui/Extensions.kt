@@ -27,11 +27,14 @@ import java.util.TimeZone
 import mozilla.components.ui.icons.R as iconsR
 
 /**
- * Used to parse [Addon.createdAt] and [Addon.updatedAt].
+ * Creates a thread-local-safe parser for [Addon.createdAt] and [Addon.updatedAt].
  */
-private val dateParser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply {
-    timeZone = TimeZone.getTimeZone("GMT")
-}
+private fun parseAddonDate(value: String): Date =
+    runCatching {
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT).apply {
+            timeZone = TimeZone.getTimeZone("GMT")
+        }.parse(value)
+    }.getOrNull() ?: Date(0)
 
 /**
  * A shortcut to get the localized name of an add-on.
@@ -69,15 +72,13 @@ fun Addon.translateDescription(context: Context): String = translatableDescripti
 /**
  * The date the add-on was created, as a JVM date object.
  */
-val Addon.createdAtDate: Date get() =
-    // This method never returns null and will throw a ParseException if parsing fails
-    dateParser.parse(createdAt)!!
+val Addon.createdAtDate: Date get() = parseAddonDate(createdAt)
 
 /**
  * The date of the last time the add-on was updated by its developer(s),
  * as a JVM date object.
  */
-val Addon.updatedAtDate: Date get() = dateParser.parse(updatedAt)!!
+val Addon.updatedAtDate: Date get() = parseAddonDate(updatedAt)
 
 /**
  * Try to find the default language on the map otherwise defaults to [Addon.DEFAULT_LOCALE].
@@ -141,6 +142,7 @@ private fun AddonUpdater.UpdateAttempt.getDialogMessage(context: Context): Strin
 fun ImageView.setIcon(addon: Addon) {
     val icon = addon.provideIcon()
     if (icon != null) {
+        clearColorFilter()
         setImageDrawable(icon.toDrawable(resources))
     } else {
         setDefaultAddonIcon()

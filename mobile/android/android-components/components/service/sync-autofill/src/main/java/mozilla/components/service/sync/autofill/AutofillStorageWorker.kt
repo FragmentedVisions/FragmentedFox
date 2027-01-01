@@ -28,7 +28,7 @@ internal class AutofillStorageWorker(context: Context, params: WorkerParameters)
     }
 
     override fun onError(exception: Exception) {
-        GlobalAutofillDependencyProvider.requireAutofillStorage().cancelWrites()
+        GlobalAutofillDependencyProvider.autofillStorage?.value?.cancelWrites()
         logger.error("An exception occurred while running the maintenance task: ${exception.message}")
     }
 

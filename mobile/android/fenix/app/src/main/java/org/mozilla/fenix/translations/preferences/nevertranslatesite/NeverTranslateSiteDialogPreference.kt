@@ -27,7 +27,7 @@ fun NeverTranslateSiteDialogPreference(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onCancel,
         text = {
             Text(
                 text = stringResource(R.string.never_translate_site_dialog_title_preference, websiteUrl),

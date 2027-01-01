@@ -21,9 +21,10 @@ interface ShareCloseInteractor {
 class ShareCloseView(
     val containerView: ViewGroup,
     private val interactor: ShareCloseInteractor,
+    isPrivate: Boolean = false,
 ) {
 
-    val adapter = ShareTabsAdapter()
+    val adapter = ShareTabsAdapter(isPrivate = isPrivate)
 
     init {
         val binding = ShareCloseBinding.inflate(

@@ -102,6 +102,8 @@ class TabsCleanupFeature(
 
         if (isPrivate) {
             tabsUseCases.removePrivateTabs()
+            context.components.core.webNotificationFeature?.cancelPrivateNotifications()
+            context.components.core.requestInterceptor.clearPrivateBlockedHosts()
         } else {
             tabsUseCases.removeNormalTabs()
         }

@@ -53,7 +53,11 @@ class RecentlyClosedTabsStorage(
                 crashReporting.submitCaughtException(RecentlyClosedTabsStorageException(exception))
                 // If the database is "corrupted" then we clean the database and also the file storage
                 // to allow for a fresh set of recently closed tabs later.
-                removeAllTabs()
+                try {
+                    removeAllTabs()
+                } catch (e: Exception) {
+                    logger.error("Failed to clear corrupted recently closed tabs", e)
+                }
                 // Inform all observers of this data that recent tabs are cleared
                 // to prevent users from trying to restore nonexistent recently closed tabs.
                 emit(emptyList())

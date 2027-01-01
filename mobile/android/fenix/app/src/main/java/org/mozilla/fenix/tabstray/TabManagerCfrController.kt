@@ -61,7 +61,7 @@ class TabManagerCfrController(
             val currentTabPosition = getTabPositionFromId(normalTabs, currentTabId)
             val newTabPosition = getTabPositionFromId(normalTabs, tab.id)
 
-            if (abs(currentTabPosition - newTabPosition) == 1) {
+            if (currentTabPosition >= 0 && newTabPosition >= 0 && abs(currentTabPosition - newTabPosition) == 1) {
                 settings.shouldShowTabSwipeCFR = true
             }
         }

@@ -16,7 +16,6 @@ import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.settings.trustpanel.TrustPanelFragmentDirections
@@ -72,13 +71,6 @@ class TrustPanelNavigationMiddleware(
                     viewCertificate(store.state.websiteInfoState.qwac?.encoded, store.state.sessionState)
                 }
 
-                is TrustPanelAction.Navigate.IPProtectionSettings -> navController.nav(
-                    R.id.trustPanelFragment,
-                    TrustPanelFragmentDirections.actionTrustPanelFragmentToIpProtectionFragment(
-                        entrypoint = FenixFxAEntryPoint.IPProtectionTrustPanel,
-                    ),
-                )
-
                 else -> Unit
             }
         }
@@ -94,7 +86,7 @@ class TrustPanelNavigationMiddleware(
             "about:certificate?cert=${Uri.encode(base64)}",
             parentId = sessionState?.id,
             contextId = sessionState?.contextId,
-            private = appStore.state.mode.isPrivate,
+            private = sessionState?.content?.private ?: appStore.state.mode.isPrivate,
         )
     }
 }

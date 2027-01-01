@@ -17,6 +17,7 @@ import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
+import org.mozilla.fenix.ext.components
 
 /**
  * A binding for observing [AppState.openInFirefoxRequested] in the [AppStore] and opening the tab in the browser.
@@ -53,6 +54,12 @@ class OpenInFirefoxBinding(
                             // we switch to the actual browser.
                             sessionFeature.get()?.release()
 
+                            val isPrivateTab =
+                                activity.components.core.store.state.customTabs
+                                    .firstOrNull { it.id == customTabSessionId }
+                                    ?.content?.private
+                                    ?: appStore.state.mode.isPrivate
+
                             // Turn this Session into a regular tab and then select it
                             customTabsUseCases.migrate(customTabSessionId, select = true)
 
@@ -60,10 +67,9 @@ class OpenInFirefoxBinding(
                             activity.startActivity(
                                 openInFenixIntent.apply {
                                     // We never want to launch the browser in the same task as the external app
-                                    // activity. So we force a new task here. IntentReceiverActivity will do the
-                                    // right thing and take care of routing to an already existing browser and avoid
-                                    // cloning a new one.
+                                    // activity. So we force a new task here.
                                     flags = flags or Intent.FLAG_ACTIVITY_NEW_TASK
+                                    putExtra(HomeActivity.PRIVATE_BROWSING_MODE, isPrivateTab)
                                 },
                             )
 

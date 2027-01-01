@@ -456,6 +456,8 @@ object WebExtensionSupport {
      * should handle this case to make sure we don't have any unloadable tabs
      * around.
      */
+    private var closeUnsupportedTabsScope: CoroutineScope? = null
+
     private fun closeUnsupportedTabs(
         store: BrowserStore,
         extensions: List<WebExtension>,
@@ -466,6 +468,7 @@ object WebExtensionSupport {
         // We only need to do this a single time, once tabs are restored. We need to observe the
         // store (instead of querying it directly), as tabs can be restored asynchronously on
         // startup and might not be ready yet.
+        closeUnsupportedTabsScope?.cancel()
         var scope: CoroutineScope? = null
         scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
             flow.map { state -> state.tabs.filter { it.restored }.size }
@@ -478,10 +481,14 @@ object WebExtensionSupport {
                                 closeTab(tab.id, false, store, onCloseTabOverride)
                             }
                         }
+                        if (closeUnsupportedTabsScope === scope) {
+                            closeUnsupportedTabsScope = null
+                        }
                         scope?.cancel()
                     }
                 }
         }
+        closeUnsupportedTabsScope = scope
     }
 
     /**

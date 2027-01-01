@@ -5,7 +5,6 @@
 package org.mozilla.fenix.utils
 
 import android.accessibilityservice.AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
@@ -16,14 +15,12 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.core.content.edit
 import androidx.lifecycle.LifecycleOwner
-import androidx.preference.PreferenceManager
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.Engine.HttpsOnlyMode
 import mozilla.components.concept.engine.EngineSession.CookieBannerHandlingMode
 import mozilla.components.feature.sitepermissions.SitePermissionsRules
 import mozilla.components.feature.sitepermissions.SitePermissionsRules.Action
 import mozilla.components.feature.sitepermissions.SitePermissionsRules.AutoplayAction
-import mozilla.components.lib.crash.store.CrashReportOption
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.android.content.PreferencesHolder
 import mozilla.components.support.ktx.android.content.booleanPreference
@@ -37,26 +34,21 @@ import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.utils.Browsers
 import mozilla.components.support.utils.ext.PackageManagerCompatHelper
 import mozilla.components.support.utils.ext.packageManagerCompatHelper
-import org.mozilla.experiments.nimbus.NimbusEventStore
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.FeatureFlags
-import org.mozilla.fenix.GleanMetrics.TopSites
 import org.mozilla.fenix.R
 import org.mozilla.fenix.autofill.address.RegionAddressFeatureGate
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.settings.counterPreference
 import org.mozilla.fenix.components.settings.featureFlagBooleanPreference
-import org.mozilla.fenix.components.settings.lazyFeatureFlagBooleanPreference
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.debugsettings.addresses.EmptyAddressesDebugRegionRepository
 import org.mozilla.fenix.debugsettings.addresses.SharedPrefsAddressesDebugRegionRepository
 import org.mozilla.fenix.ext.TALL_SCREEN_HEIGHT_DP
 import org.mozilla.fenix.ext.WIDE_SCREEN_WIDTH_DP
-import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.ext.pixelSizeFor
-import org.mozilla.fenix.home.pocket.ContentRecommendationsFeatureHelper
 import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.TOP_SITES_MAX_COUNT
 import org.mozilla.fenix.nimbus.CookieBannersSection
 import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
@@ -68,16 +60,10 @@ import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataOnQuitType
 import org.mozilla.fenix.settings.registerOnSharedPreferenceChangeListener
 import org.mozilla.fenix.settings.sitepermissions.AUTOPLAY_BLOCK_ALL
-import org.mozilla.fenix.settings.sitepermissions.AUTOPLAY_BLOCK_AUDIBLE
 import org.mozilla.fenix.tabstray.DefaultTabManagementFeatureHelper
-import org.mozilla.fenix.termsofuse.TOU_VERSION
-import org.mozilla.fenix.utils.Settings.Companion.LONGFOX_PEEK_ANIMATION_MAX_SHOWS
-import org.mozilla.fenix.wallpapers.Wallpaper
 import java.security.InvalidParameterException
-import java.util.concurrent.TimeUnit.MILLISECONDS
 
 private const val AUTOPLAY_USER_SETTING = "AUTOPLAY_USER_SETTING"
-private const val MAX_ANIMATION_FOREGROUND = 5
 
 /**
  * A simple wrapper for SharedPreferences that makes reading preference a little bit easier.
@@ -103,17 +89,10 @@ class Settings(
         private const val ALLOWED_INT = 2
         private const val INACTIVE_TAB_MINIMUM_TO_SHOW_AUTO_CLOSE_DIALOG = 20
 
-        const val LONGFOX_PEEK_ANIMATION_MAX_SHOWS = 5
-        const val LONGFOX_PEEK_ANIMATION_LAUNCH_INTERVAL = 3
-
-        const val THIRTY_SECONDS_MS = 30 * 1000L
         const val FOUR_HOURS_MS = 60 * 60 * 4 * 1000L
         const val ONE_MINUTE_MS = 60 * 1000L
-        const val ONE_HOUR_MS = 60 * ONE_MINUTE_MS
         const val ONE_DAY_MS = 60 * 60 * 24 * 1000L
-        const val TWO_DAYS_MS = 2 * ONE_DAY_MS
         const val THREE_DAYS_MS = 3 * ONE_DAY_MS
-        const val FIVE_DAYS_MS = 5 * ONE_DAY_MS
         const val ONE_WEEK_MS = 60 * 60 * 24 * 7 * 1000L
         const val ONE_MONTH_MS = (60 * 60 * 24 * 365 * 1000L) / 12
 
@@ -173,13 +152,11 @@ class Settings(
          * Bug 1946867 - Currently "hardcoded" to the DoH TRR URI of Cloudflare
          */
         private const val CLOUDFLARE_URI = "https://mozilla.cloudflare-dns.com/dns-query"
+
+        private const val QUAD9_URI = "https://dns.quad9.net/dns-query"
     }
 
     private val logger = Logger("Settings")
-
-    @VisibleForTesting
-    internal val isCrashReportEnabledInBuild: Boolean =
-        BuildConfig.CRASH_REPORTING && Config.channel.isReleased
 
     override val preferences: SharedPreferences =
         appContext.getSharedPreferences(FENIX_PREFERENCES, MODE_PRIVATE)
@@ -201,21 +178,11 @@ class Settings(
     )
 
     /**
-     * Indicates if the stories homescreen section should be shown.
-     */
-    @Suppress("DEPRECATION")
-    var showPocketRecommendationsFeature by lazyFeatureFlagBooleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_pocket_homescreen_recommendations),
-        featureFlag = ContentRecommendationsFeatureHelper.isContentRecommendationsFeatureEnabled(appContext),
-        defaultValue = { homescreenSections[HomeScreenSection.POCKET] == true },
-    )
-
-    /**
      * Indicates what simple toolbar shortcut key is currently selected.
      */
     var toolbarSimpleShortcutKey: String by stringPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_toolbar_simple_shortcut),
-        default = { ShortcutType.NEW_TAB.value },
+        default = { ShortcutType.NONE.value },
         persistDefaultIfNotExists = true,
     )
 
@@ -226,16 +193,6 @@ class Settings(
         key = appContext.getPreferenceKey(R.string.pref_key_toolbar_expanded_shortcut),
         default = { ShortcutType.BOOKMARK.value },
         persistDefaultIfNotExists = true,
-    )
-
-    /**
-     * Indicates if the Pocket recommendations homescreen section should also show sponsored stories.
-     */
-    @Suppress("DEPRECATION")
-    val showPocketSponsoredStories by lazyFeatureFlagBooleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_pocket_sponsored_stories),
-        defaultValue = { homescreenSections[HomeScreenSection.POCKET_SPONSORED_STORIES] == true },
-        featureFlag = ContentRecommendationsFeatureHelper.isPocketSponsoredStoriesFeatureEnabled(appContext),
     )
 
     /**
@@ -257,12 +214,6 @@ class Settings(
      */
     val collections: Boolean
         get() = FxNimbus.features.homescreen.value().sectionsEnabled[HomeScreenSection.COLLECTIONS] == true
-
-    /**
-     * Indicates whether or not the Firefox Japan Guide default site should be shown.
-     */
-    val showFirefoxJpGuideDefaultSite: Boolean
-        get() = FxNimbus.features.firefoxJpGuideDefaultSite.value().enabled
 
     /**
      * Indicates whether or not top sites should be shown on the home screen.
@@ -292,24 +243,6 @@ class Settings(
         get() = FxNimbus.features.homescreen.value().sectionsEnabled
 
     /**
-     * Indicates if the recent tabs homepage section settings should be visible
-     */
-    val showHomepageRecentTabsSectionToggle: Boolean
-        get() = !enableHomepageSearchBar
-
-    /**
-     * Indicates if the bookmarks homepage section settings should be visible
-     */
-    val showHomepageBookmarksSectionToggle: Boolean
-        get() = !enableHomepageSearchBar
-
-    /**
-     * Indicates if the recently visited homepage section settings should be visible
-     */
-    val showHomepageRecentlyVisitedSectionToggle: Boolean
-        get() = !enableHomepageSearchBar
-
-    /**
      * Indicates whether or not the homepage should use edge to edge background
      */
     val enableHomepageEdgeToEdgeBackgroundFeature: Boolean
@@ -318,53 +251,6 @@ class Settings(
     var numberOfAppLaunches by intPreference(
         appContext.getPreferenceKey(R.string.pref_key_times_app_opened),
         default = 0,
-    )
-
-    /**
-     * In bug 1979885 we switched from manually tracking displaying review prompt
-     * to recording it as an event in Nimbus which let's us check if later
-     * with a JEXL expression.
-     *
-     * If a previously tracked value exists then this migrates it to an event.
-     */
-    fun migrateLastReviewPromptTimePrefIfNeeded(nimbusEventStore: NimbusEventStore) {
-        val oldKey = "pref_key_last_review_prompt_shown_time"
-
-        if (!preferences.contains(oldKey)) return
-
-        val lastReviewPromptTimeInMillis = try {
-            preferences.getLong(oldKey, 0L)
-        } catch (e: ClassCastException) {
-            logger.warn("Unexpected pref type when trying to migrate last review prompt time", e)
-            0
-        }
-
-        preferences.edit { remove(oldKey) }
-
-        if (lastReviewPromptTimeInMillis != 0L) {
-            val millisAgo = timeNowInMillis() - lastReviewPromptTimeInMillis
-            nimbusEventStore.recordPastEvent(
-                eventId = "review_prompt_shown",
-                timeAgo = millisAgo,
-                timeUnit = MILLISECONDS,
-            )
-        }
-    }
-
-    /**
-     * Indicates if review prompt feature should use the new trigger criteria.
-     */
-    var newReviewPromptTriggerCriteriaEnabled by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_custom_review_prompt_enabled),
-        default = { FxNimbus.features.customReviewPrompt.value().enabled },
-    )
-
-    /**
-     * Indicates if the custom review prompt UI should be enabled.
-     */
-    var customReviewPromptUiEnabled by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_custom_review_prompt_ui_enabled),
-        default = { FxNimbus.features.customReviewPromptUi.value().enabled },
     )
 
     var lastCfrShownTimeInMillis by longPreference(
@@ -388,162 +274,6 @@ class Settings(
     var forceEnableZoom by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_accessibility_force_enable_zoom),
         default = false,
-    )
-
-    var adjustCampaignId by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_adjust_campaign),
-        default = "",
-    )
-
-    var adjustNetwork by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_adjust_network),
-        default = "",
-    )
-
-    var adjustAdGroup by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_adjust_adgroup),
-        default = "",
-    )
-
-    var adjustCreative by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_adjust_creative),
-        default = "",
-    )
-
-    var nimbusExperimentsFetched by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_nimbus_experiments_fetched),
-        default = false,
-    )
-
-    var utmParamsKnown by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_utm_params_known),
-        default = false,
-    )
-
-    var utmSource by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_utm_source),
-        default = "",
-    )
-
-    var utmMedium by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_utm_medium),
-        default = "",
-    )
-
-    var utmCampaign by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_utm_campaign),
-        default = "",
-    )
-
-    var utmTerm by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_utm_term),
-        default = "",
-    )
-
-    var utmContent by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_utm_content),
-        default = "",
-    )
-
-    var isUserMetaAttributed by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_is_user_meta_attributed),
-        default = false,
-    )
-
-    var isUserTikTokAttributed by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_is_user_tiktok_attributed),
-        default = false,
-    )
-
-    var isUserRedditAttributed by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_is_user_reddit_attributed),
-        default = false,
-    )
-
-    var isUserXTwitterAttributed by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_is_user_x_twitter_attributed),
-        default = false,
-    )
-
-    var rtamoAddonDownloadUrl by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_rtamo_addon_download_url),
-        default = "",
-    )
-
-    var rtamoAddonImageUrl by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_rtamo_addon_image_url),
-        default = "",
-    )
-
-    var rtamoAddonName by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_rtamo_addon_name),
-        default = "",
-    )
-
-    var contileContextId by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_contile_context_id),
-        default = { TopSites.contextId.generateAndSet().toString() },
-        persistDefaultIfNotExists = true,
-    )
-
-    var currentWallpaperName by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper),
-        default = if (enableHomepageEdgeToEdgeBackgroundFeature) {
-            Wallpaper.EdgeToEdge.name
-        } else {
-            Wallpaper.Default.name
-        },
-    )
-
-    /**
-     * A cache of the text color to use on text overlaying the current wallpaper.
-     * The value will be `0` if the color is unavailable.
-     */
-    var currentWallpaperTextColor by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper_text_color),
-        default = 0,
-    )
-
-    /**
-     * A cache of the background color to use on cards overlaying the current wallpaper when the user's
-     * theme is set to Light.
-     */
-    var currentWallpaperCardColorLight by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper_card_color_light),
-        default = 0,
-    )
-
-    /**
-     * A cache of the background color to use on cards overlaying the current wallpaper when the user's
-     * theme is set to Dark.
-     */
-    var currentWallpaperCardColorDark by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_current_wallpaper_card_color_dark),
-        default = 0,
-    )
-
-    /**
-     * Indicates if the current legacy wallpaper should be migrated.
-     */
-    var shouldMigrateLegacyWallpaper by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_should_migrate_wallpaper),
-        default = true,
-    )
-
-    /**
-     * Indicates if the current legacy wallpaper card colors should be migrated.
-     */
-    var shouldMigrateLegacyWallpaperCardColors by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_should_migrate_wallpaper_card_colors),
-        default = true,
-    )
-
-    /**
-     * Indicates if the wallpaper onboarding dialog should be shown.
-     */
-    var showWallpaperOnboarding by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_wallpapers_onboarding),
-        default = true,
     )
 
     var openLinksInAPrivateTab by booleanPreference(
@@ -598,18 +328,6 @@ class Settings(
         default = false,
     )
 
-    val isCrashReportingEnabled: Boolean
-        get() = isCrashReportEnabledInBuild &&
-            preferences.getBoolean(
-                appContext.getPreferenceKey(R.string.pref_key_crash_reporter),
-                true,
-            )
-
-    var crashReportChoice by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_reporting_choice),
-        default = CrashReportOption.Ask.toString(),
-    )
-
     val isRemoteDebuggingEnabled by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_remote_debugging),
         default = false,
@@ -617,16 +335,11 @@ class Settings(
 
     var isTelemetryEnabled by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_telemetry),
-        default = true,
-    )
-
-    var isMarketingTelemetryEnabled by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_marketing_telemetry),
         default = false,
     )
 
-    var hasMadeMarketingTelemetrySelection by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_marketing_telemetry_selection_made),
+    var hasSeenDefaultExtensionsPrompt by booleanPreference(
+        appContext.getPreferenceKey(R.string.pref_key_default_extensions_prompt_seen),
         default = false,
     )
 
@@ -654,86 +367,12 @@ class Settings(
         },
     )
 
-    var isTermsOfUsePublishedDebugDateEnabled by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_terms_latest_date),
-        default = false,
-        persistDefaultIfNotExists = true,
-    )
-
-    var privacyNoticeBannerLastDisplayedTimeInMillis by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_privacy_notice_banner_last_displayed_time),
-        default = 0,
-    )
-
     /**
      * The version of the Terms of Use that the user has accepted.
      */
     var termsOfUseAcceptedVersion by intPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_terms_accepted_version),
-        default = { if (hasAcceptedTermsOfService) TOU_VERSION else 0 },
-    )
-
-    /**
-     * Returns true if the terms of use feature flag is enabled
-     */
-    var isTermsOfUsePromptEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_enabled),
-        default = { FxNimbus.features.termsOfUsePrompt.value().enabled },
-    )
-
-    /**
-     * Returns true if the nimbus flag for showing the terms of use drag handle is true.
-     */
-    var shouldShowTermsOfUsePromptDragHandle by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_drag_handle_enabled),
-        default = { FxNimbus.features.termsOfUsePrompt.value().enableDragToDismiss },
-    )
-
-    /**
-     * The ID of the content option for the Terms of Use prompt.
-     */
-    var termsOfUsePromptContentOptionId by stringPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_content_option),
-        default = { FxNimbus.features.termsOfUsePrompt.value().contentOption.name },
-    )
-
-    /**
-     * The maximum number of times the Terms of Use prompt should be displayed.
-     *
-     * Use a function to ensure the most up-to-date Nimbus value is retrieved.
-     */
-    fun getTermsOfUseMaxDisplayCount() = FxNimbus.features.termsOfUsePrompt.value().maxDisplayCount
-
-    /**
-     * The total number of times the Terms of Use prompt has been displayed.
-     */
-    var termsOfUsePromptDisplayedCount by intPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_displayed_count),
-        default = 0,
-    )
-
-    /**
-     * Timestamp in milliseconds when the terms of use prompt was last shown to the user.
-     * A value of 0L indicates that the prompt has never been shown.
-     */
-    var lastTermsOfUsePromptTimeInMillis: Long by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_terms_last_prompt_time),
-        default = 0L,
-    )
-
-    /**
-     * Users who have not accepted ToS will see a popup asking them to accept.
-     * They can select "Not now" to postpone accepting.
-     */
-    var hasPostponedAcceptingTermsOfUse by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_terms_postponed),
-        default = false,
-    )
-
-    var isDebugTermsOfServiceTriggerTimeEnabled by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_debug_terms_trigger_time),
-        default = false,
-        persistDefaultIfNotExists = true,
+        default = { if (hasAcceptedTermsOfService) 5 else 0 },
     )
 
     /**
@@ -751,25 +390,6 @@ class Settings(
     var isExperimentationEnabled by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_experimentation_v2),
         default = isTelemetryEnabled,
-    )
-
-    /**
-     * This lets us know if the user has disabled experimentation manually so that we know
-     * if we should re-enable experimentation if the user disables and re-enables telemetry.
-     */
-    var hasUserDisabledExperimentation by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_user_disabled_experimentation),
-        default = false,
-    )
-
-    /**
-     * Controls whether the user is opted into rollouts (remote improvements).
-     * Rollouts are completely decoupled from telemetry and experiments, so users
-     * can receive feature updates regardless of their telemetry or experiment settings.
-     */
-    var isRolloutsEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_rollouts),
-        default = { appContext.components.nimbus.sdk.rolloutParticipation },
     )
 
     /**
@@ -871,11 +491,6 @@ class Settings(
         default = false,
     )
 
-    var nimbusUsePreview by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_nimbus_use_preview),
-        default = false,
-    )
-
     var isFirstNimbusRun: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_is_first_run),
         default = true,
@@ -884,11 +499,6 @@ class Settings(
     var isFirstSplashScreenShown: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_is_first_splash_screen_shown),
         default = false,
-    )
-
-    var nimbusLastFetchTime: Long by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_nimbus_last_fetch),
-        default = 0L,
     )
 
     /**
@@ -951,7 +561,7 @@ class Settings(
      */
     var isLnaBlockingEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_blocking_enabled),
-        default = { FxNimbus.features.lnaBlocking.value().blocking || Config.channel.isNightlyOrDebug },
+        default = true,
     )
 
     /**
@@ -959,7 +569,7 @@ class Settings(
      */
     var isLnaTrackerBlockingEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_tracker_blocking_enabled),
-        default = { FxNimbus.features.lnaBlocking.value().blockTrackers },
+        default = true,
     )
 
     /**
@@ -971,7 +581,7 @@ class Settings(
      */
     var isLnaFeatureEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_feature_enabled),
-        default = { FxNimbus.features.lnaBlocking.value().enabled || Config.channel.isNightlyOrDebug },
+        default = true,
     )
 
     /**
@@ -979,7 +589,7 @@ class Settings(
      */
     var isIsolatedProcessEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_isolated_process),
-        default = { FxNimbus.features.isolatedContentProcesses.value().enabled },
+        default = false,
     )
 
     /**
@@ -987,7 +597,7 @@ class Settings(
      */
     var isAppZygoteEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_app_zygote_process),
-        default = { FxNimbus.features.isolatedContentProcesses.value().appZygotePreloading },
+        default = false,
     )
 
     /**
@@ -1023,6 +633,22 @@ class Settings(
     )
 
     /**
+     * Indicates if only the selected tab and the most recently used other tab stay active.
+     */
+    var limitBackgroundTabs by booleanPreference(
+        appContext.getPreferenceKey(R.string.pref_key_limit_background_tabs),
+        default = true,
+    )
+
+    /**
+     * Indicates if tabs that are playing media stay active when [limitBackgroundTabs] is on.
+     */
+    var keepMediaTabsActive by booleanPreference(
+        appContext.getPreferenceKey(R.string.pref_key_keep_media_tabs_active),
+        default = false,
+    )
+
+    /**
      * Indicates if the user has completed successfully first translation.
      */
     var showFirstTimeTranslation: Boolean by booleanPreference(
@@ -1036,15 +662,6 @@ class Settings(
     var offerTranslation: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_translations_offer),
         default = true,
-    )
-
-    /**
-     * Indicates if the user denies to ever see again the Remote Settings crash
-     * pull UI.
-     */
-    var crashPullNeverShowAgain: Boolean by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_pull_never_show_again),
-        default = false,
     )
 
     @VisibleForTesting
@@ -1096,16 +713,6 @@ class Settings(
             appContext.getString(R.string.close_tabs_manually_summary)
         }
     }
-
-    var whatsappLinkSharingEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_link_sharing),
-        default = { FxNimbus.features.sentFromFirefox.value().enabled },
-    )
-
-    var linkSharingSettingsSnackbarShown by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_link_sharing_settings_snackbar),
-        default = false,
-    )
 
     /**
      * Get the display string for the current open links in apps setting
@@ -1167,7 +774,7 @@ class Settings(
 
     var shouldUseHttpsOnly by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_https_only),
-        default = false,
+        default = true,
     )
 
     var shouldUseHttpsOnlyInAllTabs by booleanPreference(
@@ -1243,18 +850,32 @@ class Settings(
 
     val useStandardTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_standard_option),
-        true,
+        default = false,
     )
 
     val useStrictTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_default),
-        false,
+        default = true,
     )
 
     val useCustomTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_custom_option),
         false,
     )
+
+    val fingerprintingProtectionEnabled: Boolean
+        get() = when {
+            !shouldUseTrackingProtection -> false
+            useCustomTrackingProtection -> blockSuspectedFingerprinters
+            else -> useStrictTrackingProtection
+        }
+
+    val fingerprintingProtectionPrivateBrowsingEnabled: Boolean
+        get() = when {
+            !shouldUseTrackingProtection -> false
+            useCustomTrackingProtection -> blockSuspectedFingerprintersPrivateBrowsing
+            else -> true
+        }
 
     var strictAllowListBaselineTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_allow_list_baseline),
@@ -1276,28 +897,6 @@ class Settings(
         false,
     )
 
-    @VisibleForTesting(otherwise = PRIVATE)
-    fun setStrictETP() {
-        preferences.edit {
-            putBoolean(
-                appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_default),
-                true,
-            )
-        }
-        preferences.edit {
-            putBoolean(
-                appContext.getPreferenceKey(R.string.pref_key_tracking_protection_standard_option),
-                false,
-            )
-        }
-        appContext.components.let {
-            val policy = it.core.trackingProtectionPolicyFactory
-                .createTrackingProtectionPolicy()
-            it.useCases.settingsUseCases.updateTrackingProtection.invoke(policy)
-            it.useCases.sessionUseCases.reload.invoke()
-        }
-    }
-
     val blockCookiesInCustomTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_custom_cookies),
         true,
@@ -1306,14 +905,6 @@ class Settings(
     var remoteSettingsServer by stringPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_remote_settings_server),
         default = appContext.getString(R.string.remote_settings_server_prod),
-    )
-
-    /**
-     * Indicates if the cookie banners CRF should be shown.
-     */
-    var shouldShowCookieBannersCFR by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_should_show_cookie_banners_action_popup),
-        default = { shouldShowCookieBannerUI },
     )
 
     var shouldShowTabSwipeCFR by booleanPreference(
@@ -1597,18 +1188,6 @@ class Settings(
     fun shouldDeleteAnyDataOnQuit() =
         DeleteBrowsingDataOnQuitType.entries.any { getDeleteDataOnQuit(it) }
 
-    val passwordsEncryptionKeyGenerated by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_encryption_key_generated),
-        false,
-    )
-
-    fun recordPasswordsEncryptionKeyGenerated() = preferences.edit {
-        putBoolean(
-            appContext.getPreferenceKey(R.string.pref_key_encryption_key_generated),
-            true,
-        )
-    }
-
     @VisibleForTesting(otherwise = PRIVATE)
     internal val loginsSecureWarningSyncCount = counterPreference(
         appContext.getPreferenceKey(R.string.pref_key_logins_secure_warning_sync),
@@ -1679,7 +1258,7 @@ class Settings(
 
     val shouldShowPwaCfr: Boolean
         get() {
-            if (!canShowCfr || !inAppMessagesEnabled || continuousOnboardingFeatureEnabled) return false
+            if (!canShowCfr || !inAppMessagesEnabled) return false
             // We only want to show this on the 3rd time a user visits a site
             if (userNeedsToVisitInstallableSites) return false
 
@@ -1776,7 +1355,7 @@ class Settings(
      * either [AUTOPLAY_ALLOW_ALL] or [AUTOPLAY_BLOCK_ALL]. Because of this, we are forced to save
      * the user selected setting as well.
      */
-    fun getAutoplayUserSetting() = preferences.getInt(AUTOPLAY_USER_SETTING, AUTOPLAY_BLOCK_AUDIBLE)
+    fun getAutoplayUserSetting() = preferences.getInt(AUTOPLAY_USER_SETTING, AUTOPLAY_BLOCK_ALL)
 
     private fun getSitePermissionsPhoneFeatureAutoplayAction(
         feature: PhoneFeature,
@@ -1805,7 +1384,7 @@ class Settings(
             ),
             autoplayInaudible = getSitePermissionsPhoneFeatureAutoplayAction(
                 feature = PhoneFeature.AUTOPLAY_INAUDIBLE,
-                default = AutoplayAction.ALLOWED,
+                default = AutoplayAction.BLOCKED,
             ),
             persistentStorage = getSitePermissionsPhoneFeatureAction(PhoneFeature.PERSISTENT_STORAGE),
             crossOriginStorageAccess = getSitePermissionsPhoneFeatureAction(PhoneFeature.CROSS_ORIGIN_STORAGE_ACCESS),
@@ -1951,11 +1530,6 @@ class Settings(
         default = "",
     )
 
-    var overridePushServer by stringPreference(
-        appContext.getPreferenceKey(R.string.pref_key_override_push_server),
-        default = "",
-    )
-
     var overrideAmoUser by stringPreference(
         appContext.getPreferenceKey(R.string.pref_key_override_amo_user),
         default = "",
@@ -2054,31 +1628,6 @@ class Settings(
     var isPullToRefreshEnabledInBrowser by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_website_pull_to_refresh),
         default = true,
-    )
-
-    var isSearchOptimizationEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_feature),
-        default = { FxNimbus.features.searchOptimizationOption.value().enabled },
-    )
-
-    var shouldShowSearchOptimizationCards by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_cards),
-        default = { isSearchOptimizationEnabled },
-    )
-
-    var shouldShowSearchOptimizationStockCard by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_stocks),
-        default = { FxNimbus.features.searchOptimizationOption.value().showStocksCard },
-    )
-
-    var shouldShowSearchOptimizationFlightCard by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_flights),
-        default = { FxNimbus.features.searchOptimizationOption.value().showFlightsCard },
-    )
-
-    var shouldShowSearchOptimizationSportCard by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_sports),
-        default = { FxNimbus.features.searchOptimizationOption.value().showSportsCard },
     )
 
     var isTabStripEnabled by booleanPreference(
@@ -2182,14 +1731,6 @@ class Settings(
     )
 
     /**
-     * Indicates if the Contile functionality should be visible.
-     */
-    var showContileFeature by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_contile),
-        default = true,
-    )
-
-    /**
      * Blocklist used to filter items from the home screen that have previously been removed.
      */
     var homescreenBlocklist by stringSetPreference(
@@ -2235,54 +1776,6 @@ class Settings(
      */
     var onboardingFeatureEnabled = FeatureFlags.onboardingFeatureEnabled
 
-    /**
-     * The completion timestamp of the initial onboarding flow.
-     */
-    var onboardingCompletedTimestamp: Long by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_onboarding_completed_timestamp),
-        default = -1L,
-    )
-
-    /**
-     * Indicates if the continuous onboarding feature is enabled.
-     */
-    var continuousOnboardingFeatureEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_enabled),
-        default = { FxNimbus.features.continuousOnboarding.value().enabled },
-    )
-
-    /**
-     * The completion timestamp of the second day of continuous onboarding.
-     */
-    var secondDayOnboardingCompletedTimestamp by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_day_two_completed_timestamp),
-        default = -1L,
-    )
-
-    /**
-     * The completion timestamp of the third day of continuous onboarding.
-     */
-    var thirdDayOnboardingCompletedTimestamp by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_day_three_completed_timestamp),
-        default = -1L,
-    )
-
-    /**
-     * The completion timestamp of the seventh day of continuous onboarding.
-     */
-    var seventhDayOnboardingCompletedTimestamp by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_day_seven_completed_timestamp),
-        default = -1L,
-    )
-
-    /**
-     * Indicates if the marketing onboarding card should be shown to the user.
-     */
-    var shouldShowMarketingOnboarding by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_should_show_marketing_onboarding),
-        default = true,
-    )
-
     var shouldUseMinimalBottomToolbarWhenEnteringText by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_use_minimal_bottom_toolbar_while_entering_text),
         default = { FxNimbus.features.minimalAddressbar.value().atBottomWhileEnteringText },
@@ -2293,7 +1786,7 @@ class Settings(
      */
     var useRemoteSearchConfiguration by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_use_remote_search_configuration),
-        default = { FxNimbus.features.remoteSearchConfiguration.value().enabled },
+        default = true,
     )
 
     /**
@@ -2341,70 +1834,6 @@ class Settings(
         }
     }
 
-    var setAsDefaultGrowthSent by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_set_as_default),
-        default = false,
-    )
-
-    var firstWeekSeriesGrowthSent by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_first_week_series_sent),
-        default = false,
-    )
-
-    var firstWeekPostInstallLastThreeDaysActivitySent by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_first_week_post_install_last_three_days_activity_sent),
-        default = false,
-    )
-
-    var firstWeekPostInstallRecurrentActivitySent by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_first_week_post_install_recurrent_activity_sent),
-        default = false,
-    )
-
-    var firstWeekPostInstallEverydayActivityAndSetToDefaultSent by booleanPreference(
-        key = appContext.getPreferenceKey(
-            R.string.pref_key_first_week_post_install_everyday_activity_and_set_to_default_sent,
-        ),
-        default = false,
-    )
-
-    var firstWeekPostInstallIsBrowserSetToDefaultDuringFirstFourDays by booleanPreference(
-        key = appContext.getPreferenceKey(
-            R.string.pref_key_first_week_post_install_is_browser_set_to_default_during_first_four_days,
-        ),
-        default = false,
-    )
-
-    var firstWeekDaysOfUseGrowthData by stringSetPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_first_week_days_of_use),
-        default = setOf(),
-    )
-
-    var adClickGrowthSent by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_ad_click_sent),
-        default = false,
-    )
-
-    var firstDayUsageTimeGrowthData by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_usage_time),
-        default = -1,
-    )
-
-    var usageTimeGrowthSent by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_usage_time_sent),
-        default = false,
-    )
-
-    var resumeGrowthLastSent by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_resume_last_sent),
-        default = 0,
-    )
-
-    var uriLoadGrowthLastSent by longPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_uri_load_last_sent),
-        default = 0,
-    )
-
     /**
      * Indicates if the extensions status should be shown in the menu opened for custom tabs.
      */
@@ -2419,30 +1848,6 @@ class Settings(
     var enableHomepageAsNewTab by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_as_new_tab),
         default = { FxNimbus.features.homepageAsNewTab.value().enabled },
-    )
-
-    /**
-     * Indicates if the Homepage Search Bar is enabled.
-     */
-    var enableHomepageSearchBar by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_searchbar2),
-        default = false,
-    )
-
-    /**
-     * Indicates if the Mozilla Ads Client is enabled.
-     */
-    var enableMozillaAdsClient by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_mozilla_ads_client),
-        default = { FxNimbus.features.mozillaAdsClient.value().enabled },
-    )
-
-    /**
-     * Indicates if Firefox Labs is enabled.
-     */
-    var enableFirefoxLabs by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_firefox_labs),
-        default = FeatureFlags.FIREFOX_LABS,
     )
 
     /**
@@ -2462,132 +1867,11 @@ class Settings(
     )
 
     /**
-     * Indicates if Merino Client is enabled.
-     */
-    var enableMerinoClient by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_merino_client),
-        default = { FxNimbus.features.merinoClient.value().enabled },
-    )
-
-    /**
-     * Indicates if the Merino Manifest is enabled.
-     */
-    var enableMerinoManifest by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_merino_manifest),
-        default = { FxNimbus.features.merinoManifest.value().enabled },
-    )
-
-    /**
      * Indicates if the Unified Trust Panel is enabled.
      */
     var enableUnifiedTrustPanel by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_unified_trust_panel),
         default = true,
-    )
-
-    /**
-     * Indicates if Homepage Sports Widget is enabled.
-     */
-    var enableHomepageSportsWidget by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_sports_widget),
-        default = { FxNimbus.features.homepageSportsWidget.value().enabled },
-    )
-
-    /**
-     * Nimbus override: when true, treat the user as being within one week of the World Cup
-     * kickoff regardless of the device date. The natural date-based check still applies when
-     * false (the default).
-     */
-    val forceOneWeekToWorldCup: Boolean
-        get() = FxNimbus.features.homepageSportsWidget.value().forceOneWeekToWorldCup
-
-    /**
-     * Nimbus-controlled minimum interval, in seconds, between Sports Widget fetches.
-     * Backed by the `fetch-throttle-seconds` variable (default 60s). Read at construction
-     * time of [org.mozilla.fenix.home.sports.SportsWidgetMiddleware]; Nimbus updates take
-     * effect on the next app launch.
-     */
-    val sportsWidgetFetchThrottleSeconds: Int
-        get() = FxNimbus.features.homepageSportsWidget.value().fetchThrottleSeconds
-
-    /**
-     * Debug-only: when true, the Homepage Sports Widget calls the GCP-hosted mock World
-     * Cup server instead of production Merino. Combined with [mockWorldCupServerSession],
-     * the device hits the mock's `<session-id>/api/v1/wcs/...` routes so QA can simulate
-     * any tournament state ahead of kickoff.
-     */
-    var useMockWorldCupServer by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_use_mock_world_cup_server),
-        default = false,
-    )
-
-    /**
-     * Debug-only: session prefix issued by the mock server's UI (e.g. `jolly-narwhal-39`).
-     * Required when [useMockWorldCupServer] is true.
-     */
-    var mockWorldCupServerSession by stringPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_mock_world_cup_server_session),
-        default = "",
-    )
-
-    /**
-     * Indicates if the Homepage Sports Widget should be visible on the homepage.
-     * This is the user-controlled visibility toggle, independent of the
-     * [enableHomepageSportsWidget] feature flag.
-     */
-    var showHomepageSportsWidget by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_show_homepage_sports_widget),
-        default = true,
-    )
-
-    /**
-     * Indicates if the Homepage Countdown Widget should be visible on the homepage.
-     * This is independent of the [enableHomepageSportsWidget] feature flag and [showHomepageSportsWidget] setting.
-     */
-    var showHomepageCountdownWidget by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_show_homepage_countdown_widget),
-        default = true,
-    )
-
-    /**
-     * The set of ISO codes of the user's selected countries to follow for the sports widget.
-     */
-    var sportsSelectedCountries by stringSetPreference(
-        appContext.getPreferenceKey(R.string.pref_key_sports_selected_countries),
-        default = setOf(),
-    )
-
-    /**
-     * Whether the user has dismissed the sports widget "Follow your team" card via the
-     * "Skip" action. When true, the "Follow your team" card is not shown again.
-     */
-    var hasSkippedSportsFollowTeam by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_sports_has_skipped_follow_team),
-        default = false,
-    )
-
-    /**
-     * Adjust Activated User sent
-     */
-    var growthUserActivatedSent by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_user_activated_sent),
-        default = false,
-    )
-
-    /**
-     * Font List Telemetry Ping Sent
-     */
-    var numFontListSent by intPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_num_font_list_sent),
-        default = 0,
-    )
-
-    /**
-     * Indicates how many days in the first week user searched in the app.
-     */
-    var growthEarlySearchUsed by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_growth_early_search),
-        default = false,
     )
 
     /**
@@ -2601,50 +1885,11 @@ class Settings(
     )
 
     /**
-     * Indicates if Firefox Suggest is enabled.
-     */
-    @Suppress("DEPRECATION")
-    var enableFxSuggest by lazyFeatureFlagBooleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_fxsuggest),
-        defaultValue = { FxNimbus.features.fxSuggest.value().enabled },
-        featureFlag = FeatureFlags.FX_SUGGEST,
-    )
-
-    /**
-     * Indicates if boosting AMP/wiki suggestions is enabled.
-     */
-    val boostAmpWikiSuggestions: Boolean
-        get() = FxNimbus.features.fxSuggest.value().boostAmpWiki
-
-    /**
      * Indicates first time engaging with signup
      */
     var isFirstTimeEngagingWithSignup: Boolean by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_first_time_engage_with_signup),
         default = true,
-    )
-
-    /**
-     * Indicates if the user has chosen to show sponsored search suggestions in the awesomebar.
-     * The default value is computed lazily, and based on whether Firefox Suggest is enabled.
-     */
-    @Suppress("DEPRECATION")
-    var showSponsoredSuggestions by lazyFeatureFlagBooleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_show_sponsored_suggestions),
-        defaultValue = { enableFxSuggest },
-        featureFlag = FeatureFlags.FX_SUGGEST,
-    )
-
-    /**
-     * Indicates if the user has chosen to show search suggestions for web content in the
-     * awesomebar. The default value is computed lazily, and based on whether Firefox Suggest
-     * is enabled.
-     */
-    @Suppress("DEPRECATION")
-    var showNonSponsoredSuggestions by lazyFeatureFlagBooleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_show_nonsponsored_suggestions),
-        defaultValue = { enableFxSuggest },
-        featureFlag = FeatureFlags.FX_SUGGEST,
     )
 
     /**
@@ -2706,23 +1951,6 @@ class Settings(
             return appContext.pixelSizeFor(dimen)
         }
 
-    /**
-     * Indicates if the microsurvey feature is enabled.
-     */
-    var microsurveyFeatureEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_microsurvey_feature_enabled),
-        default = { FxNimbus.features.microsurveys.value().enabled },
-    )
-
-    /**
-     * Nimbus controlled feature flag that Indicates if the Shake to Summarize feature should be
-     * enabled
-     */
-    var shakeToSummarizeFeatureFlagEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_shake_to_summarize),
-        default = { FxNimbus.features.shakeToSummarize.value().enabled },
-    )
-
     var aiControlsFeatureFlagEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_ai_controls),
         default = true,
@@ -2734,87 +1962,6 @@ class Settings(
     var importBookmarksFeatureFlagEnabled by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_import_bookmarks),
         default = { FxNimbus.features.importBookmarks.value().enabled },
-    )
-
-    /**
-     * Persists IPProtection state set through Secret Settings.
-     *
-     * `true` makes the IPProtection UI elements visible across the app, while `false` hides them.
-     */
-    var isIPProtectionEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_ip_protection),
-        default = false,
-    )
-
-    /**
-     * Indicates if the user has already toggled the VPN on.
-     */
-    var hasAlreadyUsedVpn by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_has_used_ip_protection),
-        default = false,
-    )
-
-    /**
-     * Indicates if the IPProtection onboarding bottom sheet has been already shown to the user.
-     *
-     * `true` makes the IPProtection bottom sheet appear, while `false` ensures the user does not see
-     * the bottom sheet again. This is only shown to the user once and
-     * if they dismiss it in anyway (e.g. tap on "Not now" or "Get started") then they will never see it again.
-     */
-    var hasShownIPProtectionPrompt by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_has_shown_ip_protection_prompt),
-        default = false,
-    )
-
-    /**
-     * Indicates if the IPProtection feature is available for the user.
-     *
-     * The flag is backed by a Nimbus `ip-protection` feature, with an option to override it through secret settings.
-     */
-    val isIPProtectionAvailable: Boolean
-        get() = FxNimbus.features.ipProtection.value().enabled || isIPProtectionEnabled
-
-    /**
-     * Tracks how many times the summarize menu item has been shown.
-     * Used to control highlight/badge visibility for feature discovery.
-     */
-    val shakeToSummarizeMenuItemExposureCount = counterPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_summarize_highlight_menu_item_exposure_count),
-        maxCount = 2,
-    )
-
-    /**
-     * Tracks how many times the user has interacted with the more menu item.
-     * Used to control highlight/badge visibility for feature discovery.
-     */
-    val shakeToSummarizeMoreMenuItemInteractionCount = counterPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_summarize_highlight_more_item_interaction_count),
-        maxCount = 1,
-    )
-
-    /**
-     * Tracks how many times the user has interacted with the toolbar menu entry point.
-     * Used to control highlight/badge visibility for feature discovery.
-     */
-    val shakeToSummarizeToolbarInteractionCount = counterPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_summarize_highlight_toolbar_interaction_count),
-        maxCount = 1,
-    )
-
-    /**
-     * Tracks if the user has been shown the shake to summarize toolbar CFR
-     */
-    var shakeToSummarizeToolbarCfrShown by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_summarize_toolbar_cfr_shown),
-        default = false,
-    )
-
-    /**
-     * Indicates if a microsurvey should be shown to the user.
-     */
-    var shouldShowMicrosurveyPrompt by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_should_show_microsurvey_prompt),
-        default = false,
     )
 
     /**
@@ -2895,42 +2042,6 @@ class Settings(
         coldStartsBetweenSetAsDefaultPrompts = 0
     }
 
-    /**
-     * A timestamp indicating the end of a deferral period, initiated when users deny submitted a crash,
-     * during which we avoid showing the unsubmitted crash dialog.
-     */
-    var crashReportDeferredUntil by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_reporting_deferred_until),
-        default = 0,
-    )
-
-    /**
-     * A timestamp (in milliseconds) representing the earliest cutoff date for fetching crashes
-     * from the database. Crashes that occurred before this timestamp are ignored, ensuring the
-     * unsubmitted crash dialog is not displayed for older crashes.
-     */
-    var crashReportCutoffDate by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_reporting_cutoff_date),
-        default = 0,
-    )
-
-    /**
-     * Indicates whether or not we should use the new crash reporter flow.
-     */
-    var useNewCrashReporterFlow by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_use_new_crash_reporter),
-        default = Config.channel.isNightlyOrDebug || Config.channel.isBeta,
-    )
-
-    /**
-     * Do not show crash pull dialog before this date.
-     * cf browser.crashReports.dontShowBefore on desktop
-     */
-    var crashPullDontShowBefore by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_crash_pull_dont_show_before),
-        default = 0,
-    )
-
     var bookmarkListSortOrder by stringPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_bookmark_list_sort_order),
         default = "",
@@ -2971,7 +2082,7 @@ class Settings(
      */
     private var trrMode by intPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_doh_settings_mode),
-        default = DOH_SETTINGS_DEFAULT,
+        default = DOH_SETTINGS_INCREASED,
     )
 
     /**
@@ -2980,16 +2091,15 @@ class Settings(
      */
     var dohProviderUrl by stringPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_doh_provider_uri),
-        default = "",
+        default = QUAD9_URI,
     )
 
     /**
      * Stores the URI of the default DoH provider.
-     * Bug 1946867 - Currently "hardcoded" to "https://mozilla.cloudflare-dns.com/dns-query"
      */
     val dohDefaultProviderUrl by stringPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_doh_default_provider_uri),
-        default = CLOUDFLARE_URI,
+        default = QUAD9_URI,
     )
 
     /**
@@ -3026,70 +2136,11 @@ class Settings(
     }
 
     /**
-     * Indicates if the user has completed the setup step for choosing the toolbar location
-     */
-    var hasCompletedSetupStepToolbar by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_toolbar),
-        default = false,
-    )
-
-    /**
-     * Indicates if the user has completed the setup step for choosing the theme
-     */
-    var hasCompletedSetupStepTheme by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_theme),
-        default = false,
-    )
-
-    /**
-     * Indicates if the user has completed the setup step for exploring extensions
-     */
-    var hasCompletedSetupStepExtensions by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_extensions),
-        default = false,
-    )
-
-    /**
-     * Indicates if the user has completed the setup step for installing the search widget.
-     */
-    var hasCompletedSetupStepInstallSearchWidget by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_step_install_search_widget),
-        default = false,
-    )
-
-    /**
      * Indicates if this is the default browser.
      */
     var isDefaultBrowser by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_default_browser),
         default = false,
-    )
-
-    /**
-     * Indicates if the sponsored tiles are suppressed.
-     */
-    var suppressSponsoredTopSitesEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_suppress_sponsored_tiles),
-        default = { FxNimbus.features.suppressSponsoredTopSites.value().enabled },
-    )
-
-    /**
-     * Indicates whether or not to show the checklist feature.
-     */
-    var showSetupChecklist by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_setup_checklist_complete),
-        default = {
-            FxNimbus.features.setupChecklist.value().enabled &&
-                    canShowAddSearchWidgetPrompt(AppWidgetManager.getInstance(appContext))
-        },
-    )
-
-    /**
-     * Distribution ID that represents if the app was installed via a distribution deal
-     */
-    var distributionId by stringPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_distribution_id),
-        default = "",
     )
 
     /**
@@ -3099,58 +2150,6 @@ class Settings(
         key = appContext.getPreferenceKey(R.string.pref_key_tab_manager_opening_animation),
         default = { DefaultTabManagementFeatureHelper.openingAnimationEnabled },
     )
-
-    /**
-     * Whether the private mode and stories entry point experiment is enabled.
-     */
-    var privateModeAndStoriesEntryPointEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_private_mode_and_stories_entry_point),
-        default = { FxNimbus.features.privateModeAndStoriesEntryPoint.value().enabled },
-    )
-
-    /**
-     * The number of times the app has been brought to the foreground since the news button
-     * animation was last shown.
-     */
-    var newsButtonForegroundCount by intPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_news_button_foreground_count),
-        default = 0,
-    )
-
-    /**
-     * The timestamp in milliseconds when the news button animation was last shown.
-     */
-    var newsButtonAnimationLastShownMillis by longPreference(
-        appContext.getPreferenceKey(R.string.pref_key_news_button_animation_last_shown),
-        default = 0L,
-    )
-
-    /**
-     * Increments [newsButtonForegroundCount] up to a maximum of 5.
-     */
-    fun incrementNewsButtonForegroundCount() {
-        if (newsButtonForegroundCount < MAX_ANIMATION_FOREGROUND) {
-            newsButtonForegroundCount++
-        }
-    }
-
-    /**
-     * Returns whether the news button animation should be shown. The animation is shown every
-     * 5 foreground visits and at most once per week.
-     */
-    fun shouldShowNewsButtonAnimation(): Boolean {
-        return (newsButtonForegroundCount % MAX_ANIMATION_FOREGROUND == 0) &&
-            (System.currentTimeMillis() - newsButtonAnimationLastShownMillis >= ONE_WEEK_MS)
-    }
-
-    /**
-     * Records that the news button animation has been shown by updating the last shown timestamp
-     * and resetting [newsButtonForegroundCount].
-     */
-    fun recordNewsButtonAnimationShown() {
-        newsButtonAnimationLastShownMillis = System.currentTimeMillis()
-        newsButtonForegroundCount = 0
-    }
 
     /**
      * Whether the Tab Groups feature is enabled.
@@ -3184,21 +2183,6 @@ class Settings(
         default = { FxNimbus.features.nativeShareSheet.value().enabled },
     )
 
-    var googleLensIntegrationEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_google_lens_integration),
-        default = { FxNimbus.features.googleLensIntegration.value().enabled },
-    )
-
-    /**
-     * User preference (local only) controlling whether the Google Lens integration is active
-     * when [googleLensIntegrationEnabled] is on. When false, the standard QR scanner is used
-     * and the "Open with Google Lens" image context menu entry is hidden.
-     */
-    var googleLensIntegrationUserEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_google_lens_integration_user_enabled),
-        default = true,
-    )
-
     /**
      * Whether the voice search entry point is shown in the display-mode browser toolbar.
      */
@@ -3207,61 +2191,8 @@ class Settings(
         default = { FxNimbus.features.voiceSearchInDisplayMode.value().enabled },
     )
 
-    /**
-     * Whether Longfox is enabled.
-     */
-    var longfoxEnabled by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_longfox),
-        default = { FxNimbus.features.longfox.value().enabled },
-    )
-
-    /**
-     * Number of times the app has been foregrounded (cold start or returned from background).
-     * Used to gate the longfox peek animation.
-     */
-    var appLaunchCount by intPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_app_launch_count),
-        default = 0,
-    )
-
-    /**
-     * Number of times the longfox peek animation has been shown on the homepage.
-     * Capped at [LONGFOX_PEEK_ANIMATION_MAX_SHOWS]; once reached the animation is no longer shown.
-     */
-    var longfoxPeekAnimationShownCount by intPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_longfox_peek_animation_shown_count),
-        default = 0,
-    )
-
-    /**
-     * Returns true when the longfox peek animation should be armed for the current
-     * app foreground: feature enabled, not yet reached the show cap, and on every Nth launch.
-     */
-    fun shouldShowLongfoxPeekAnimationThisTime(): Boolean =
-        longfoxEnabled &&
-            longfoxPeekAnimationShownCount < LONGFOX_PEEK_ANIMATION_MAX_SHOWS &&
-            appLaunchCount > 0 &&
-            appLaunchCount % LONGFOX_PEEK_ANIMATION_LAUNCH_INTERVAL == 0
-
-    /**
-     * Indicates whether the app should automatically clean up downloaded files.
-     */
-    fun shouldCleanUpDownloadsAutomatically(): Boolean {
-        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(appContext)
-        val cleanupPreferenceKey = appContext.getString(R.string.pref_key_downloads_clean_up_files_automatically)
-        return sharedPreferences.getBoolean(cleanupPreferenceKey, false)
-    }
-
     var downloadsDefaultLocation by stringPreference(
         appContext.getPreferenceKey(R.string.pref_key_downloads_default_location),
         default = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).path,
-    )
-
-    /**
-     * Whether WebCompat Reporter enhancements is enabled.Í
-     */
-    var webCompatReporterEnhancementsEnabled by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_webcompat_reporter_enhancements),
-        default = { FxNimbus.features.webcompatReporterEnhancements.value().enabled },
     )
 }

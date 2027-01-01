@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -27,6 +28,7 @@ import androidx.navigation.findNavController
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import org.mozilla.fenix.GleanMetrics.CustomizationSettings
 import org.mozilla.fenix.R
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.iconpicker.AppIcon
 import org.mozilla.fenix.iconpicker.AppIconRepository
 import org.mozilla.fenix.iconpicker.DefaultAppIconRepository
@@ -62,7 +64,8 @@ class AppIconPreference @JvmOverloads constructor(
             appIcon = appIconRepository.selectedAppIcon,
             onClick = {
                 CustomizationSettings.appIconSelectionTapped.record()
-                view.findNavController().navigate(
+                view.findNavController().nav(
+                    R.id.customizationFragment,
                     CustomizationFragmentDirections.actionCustomizationFragmentAppIconSelectionFragment(),
                 )
             },
@@ -75,7 +78,10 @@ private fun SelectAppIcon(
     appIcon: AppIcon,
     onClick: (AppIcon) -> Unit,
 ) {
-    Surface {
+    Surface(
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

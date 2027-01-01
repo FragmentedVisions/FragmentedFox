@@ -82,7 +82,7 @@ fun TranslationSettings(
                 SwitchListItem(
                     label = item.textLabel,
                     checked = item.isChecked,
-                    enabled = state.translationsEnabled,
+                    enabled = state.translationsEnabled && item.isEnabled,
                     maxLabelLines = Int.MAX_VALUE,
                     showSwitchAfter = true,
                 ) { checked ->

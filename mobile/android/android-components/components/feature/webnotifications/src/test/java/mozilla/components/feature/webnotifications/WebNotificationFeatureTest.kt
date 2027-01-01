@@ -219,7 +219,6 @@ class WebNotificationFeatureTest {
         verify(notificationsDelegate).requestNotificationPermission(
             any(),
             onPermissionRejectedCaptor.capture(),
-            anyBoolean(),
         )
         onPermissionRejectedCaptor.value()
 

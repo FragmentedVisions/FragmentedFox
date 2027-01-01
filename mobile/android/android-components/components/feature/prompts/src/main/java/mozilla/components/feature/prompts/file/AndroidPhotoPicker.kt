@@ -42,9 +42,9 @@ class AndroidPhotoPicker(
         ): ActivityResultLauncher<PickVisualMediaRequest> {
             return getFragment.invoke()
                 .registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-                    uri?.let {
-                        getPromptsFeature.invoke()?.onAndroidPhotoPickerResult(arrayOf(uri))
-                    }
+                    getPromptsFeature.invoke()?.onAndroidPhotoPickerResult(
+                        if (uri != null) arrayOf(uri) else emptyArray(),
+                    )
                 }
         }
 

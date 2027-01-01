@@ -8,16 +8,19 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.annotation.VisibleForTesting
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.CancellableOperation
@@ -64,7 +67,7 @@ class AddonManager(
     internal val pendingAddonActions = newSetFromMap(ConcurrentHashMap<CompletableDeferred<Unit>, Boolean>())
 
     @VisibleForTesting
-    internal val iconLoadingScope = CoroutineScope(Dispatchers.IO)
+    internal val iconLoadingScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     // Acts as an in-memory cache for the fetched addon's icons.
     @VisibleForTesting
@@ -92,9 +95,11 @@ class AddonManager(
             // Make sure extension support is initialized, i.e. the state of all installed extensions is known.
             WebExtensionSupport.awaitInitialization()
 
-            // Make sure all pending actions are completed.
+            // Make sure all pending actions are completed, without hanging forever if one stalls.
             if (waitForPendingActions) {
-                pendingAddonActions.awaitAll()
+                withTimeoutOrNull(PENDING_ACTIONS_TIMEOUT_MS) {
+                    pendingAddonActions.awaitAll()
+                }
             }
 
             val readTimeoutInSeconds = if (installedExtensions.any { !it.value.isBuiltIn() }) {
@@ -120,6 +125,8 @@ class AddonManager(
                     addonsProvider.getFeaturedAddons(allowCache, readTimeoutInSeconds, language = userLanguage)
                         .filter { addon -> !installedExtensions.containsKey(addon.id) }
                         .map { addon -> addon.filterTranslations(locales) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (throwable: Throwable) {
                 // Do not throw when we fail to fetch the featured add-ons since there can be installed add-ons.
                 logger.warn("Failed to get the featured add-ons", throwable)
@@ -135,6 +142,8 @@ class AddonManager(
                 }
 
             return@withContext featuredAddons + installedAddons
+        } catch (e: CancellationException) {
+            throw e
         } catch (throwable: Throwable) {
             throw AddonManagerException(throwable)
         }
@@ -154,14 +163,18 @@ class AddonManager(
             WebExtensionSupport.awaitInitialization()
 
             // If there was a way to wait for a specific add-on, we would, but for now just await
-            // all pending add-on actions.
-            pendingAddonActions.awaitAll()
+            // all pending add-on actions, without hanging forever if one stalls.
+            withTimeoutOrNull(PENDING_ACTIONS_TIMEOUT_MS) {
+                pendingAddonActions.awaitAll()
+            }
 
             val addon = installedExtensions[addonId]?.let { extension ->
                 val installedState = toInstalledState(extension)
                 Addon.newFromWebExtension(extension, installedState)
             }
             return@withContext addon
+        } catch (e: CancellationException) {
+            throw e
         } catch (throwable: Throwable) {
             throw AddonManagerException(throwable)
         }
@@ -221,6 +234,7 @@ class AddonManager(
         runtime.uninstallWebExtension(
             extension,
             onSuccess = {
+                iconsCache.remove(addon.id)
                 addonUpdater.unregisterForFutureUpdates(addon.id)
                 completePendingAddonAction(pendingAction)
                 onSuccess()
@@ -459,6 +473,7 @@ class AddonManager(
             val status = if (updatedExtension == null) {
                 Status.NoUpdateAvailable
             } else {
+                iconsCache.remove(id)
                 WebExtensionSupport.markExtensionAsUpdated(store, updatedExtension)
                 Status.SuccessfullyUpdated
             }
@@ -509,10 +524,12 @@ class AddonManager(
         // and load the icon in background.
         return runBlocking(getIconDispatcher()) {
             try {
-                val icon = withTimeoutOrNull(ADDON_ICON_RETRIEVE_TIMEOUT) {
+                val icon = withTimeout(ADDON_ICON_RETRIEVE_TIMEOUT) {
                     extension.loadIcon(ADDON_ICON_SIZE)
                 }
-                logger.info("Icon for extension ${extension.id} loaded successfully")
+                if (icon != null) {
+                    logger.info("Icon for extension ${extension.id} loaded successfully")
+                }
                 icon
             } catch (e: TimeoutCancellationException) {
                 // If the icon is too big, we delegate the task to be done in background.
@@ -527,25 +544,34 @@ class AddonManager(
     }
 
     @VisibleForTesting
+    @Suppress("TooGenericExceptionCaught")
     internal fun tryLoadIconInBackground(extension: WebExtension) {
         logger.info("Trying to load icon for extension ${extension.id} in background")
         iconLoadingScope.launch {
-            withContext(getIconDispatcher()) {
-                extension.loadIcon(ADDON_ICON_SIZE)
-            }?.also {
-                logger.info("Icon for extension ${extension.id} loaded in background successfully")
-                iconsCache[extension.id] = it
+            try {
+                withContext(getIconDispatcher()) {
+                    extension.loadIcon(ADDON_ICON_SIZE)
+                }?.also {
+                    logger.info("Icon for extension ${extension.id} loaded in background successfully")
+                    iconsCache[extension.id] = it
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.warn("Failed to load icon for extension ${extension.id} in background", e)
             }
         }
     }
 
-    @VisibleForTesting
-    internal fun getIconDispatcher(): CoroutineDispatcher {
+    private val iconDispatcher: CoroutineDispatcher by lazy {
         val iconThread = HandlerThread("IconThread").also {
             it.start()
         }
-        return Handler(iconThread.looper).asCoroutineDispatcher("WebExtensionIconDispatcher")
+        Handler(iconThread.looper).asCoroutineDispatcher("WebExtensionIconDispatcher")
     }
+
+    @VisibleForTesting
+    internal fun getIconDispatcher(): CoroutineDispatcher = iconDispatcher
 
     private fun onAddonInstalled(
         ext: WebExtension,
@@ -565,6 +591,7 @@ class AddonManager(
         const val ADDON_ICON_SIZE = 48
 
         private const val ADDON_ICON_RETRIEVE_TIMEOUT = 1000L
+        private const val PENDING_ACTIONS_TIMEOUT_MS = 5000L
     }
 }
 

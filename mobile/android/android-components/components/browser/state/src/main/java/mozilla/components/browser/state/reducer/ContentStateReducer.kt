@@ -11,6 +11,7 @@ import mozilla.components.browser.state.ext.containsPermission
 import mozilla.components.browser.state.ext.mergePermissions
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.ContentState
+import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.content.HistoryState
 import mozilla.components.browser.state.state.content.PermissionHighlightsState
@@ -62,6 +63,11 @@ internal object ContentStateReducer {
                         ""
                     } else {
                         it.searchTerms
+                    },
+                    securityInfo = if (!it.url.isSameOriginAs(action.url)) {
+                        SecurityInfo.Unknown
+                    } else {
+                        it.securityInfo
                     },
                 )
             }

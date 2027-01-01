@@ -25,7 +25,7 @@ class FindInPageFeature(
 ) : LifecycleAwareFeature, UserInteractionHandler {
     @VisibleForTesting internal var presenter = FindInPagePresenter(store, view)
 
-    @VisibleForTesting internal var interactor = FindInPageInteractor(this, view, engineView)
+    @VisibleForTesting internal var interactor = FindInPageInteractor(this, view, engineView, store)
 
     private var session: SessionState? = null
 

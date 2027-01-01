@@ -26,6 +26,7 @@ class SearchSuggestionClient {
     private val logger = Logger("SearchSuggestionClient")
 
     val store: BrowserStore?
+    private val private: Boolean
     var searchEngine: SearchEngine? = null
         private set
 
@@ -33,10 +34,12 @@ class SearchSuggestionClient {
         store: BrowserStore?,
         searchEngine: SearchEngine?,
         fetcher: SearchSuggestionFetcher,
+        private: Boolean = false,
     ) {
         this.store = store
         this.searchEngine = searchEngine
         this.fetcher = fetcher
+        this.private = private
     }
 
     constructor(searchEngine: SearchEngine, fetcher: SearchSuggestionFetcher) :
@@ -45,7 +48,8 @@ class SearchSuggestionClient {
     constructor(
         store: BrowserStore,
         fetcher: SearchSuggestionFetcher,
-    ) : this(store, null, fetcher)
+        private: Boolean = false,
+    ) : this(store, null, fetcher, private)
 
     /**
      * Exception types for errors caught while getting a list of suggestions
@@ -60,13 +64,12 @@ class SearchSuggestionClient {
         val searchEngine = searchEngine ?: run {
             requireNotNull(store)
 
-            val searchEngine = store.state.search.selectedOrDefaultSearchEngine
-            if (searchEngine == null) {
+            val resolved = store.state.search.selectedOrDefaultSearchEngine(private = private)
+            if (resolved == null) {
                 logger.warn("No default search engine for fetching suggestions")
                 return emptyList()
             } else {
-                this.searchEngine = searchEngine
-                searchEngine
+                resolved
             }
         }
 

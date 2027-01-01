@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,14 +57,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
+import mozilla.components.browser.state.ext.getUrl
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.concept.engine.translate.TranslationSupport
 import mozilla.components.concept.engine.translate.findLanguage
 import mozilla.components.feature.addons.Addon
-import mozilla.components.feature.ipprotection.store.IPProtectionAction
-import mozilla.components.feature.ipprotection.store.state.isEligible
 import mozilla.components.service.fxa.manager.AccountState.NotAuthenticated
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.util.dpToPx
@@ -72,10 +71,8 @@ import mozilla.components.support.utils.ext.isLandscape
 import mozilla.components.support.utils.ext.top
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Events
-import org.mozilla.fenix.GleanMetrics.Vpn
 import org.mozilla.fenix.R
 import org.mozilla.fenix.automotive.isAndroidAutomotiveAvailable
-import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.appstate.SupportedMenuNotifications
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.components.menu.compose.Addons
@@ -88,33 +85,25 @@ import org.mozilla.fenix.components.menu.compose.MenuHandleState
 import org.mozilla.fenix.components.menu.compose.MoreSettingsSubmenu
 import org.mozilla.fenix.components.menu.middleware.MenuDialogMiddleware
 import org.mozilla.fenix.components.menu.middleware.MenuNavigationMiddleware
-import org.mozilla.fenix.components.menu.middleware.MenuTelemetryMiddleware
 import org.mozilla.fenix.components.menu.store.BrowserMenuState
 import org.mozilla.fenix.components.menu.store.ExtensionMenuState
-import org.mozilla.fenix.components.menu.store.IPProtectionMenuState
-import org.mozilla.fenix.components.menu.store.IPProtectionMenuStatus
 import org.mozilla.fenix.components.menu.store.MenuAction
 import org.mozilla.fenix.components.menu.store.MenuState
 import org.mozilla.fenix.components.menu.store.MenuStore
-import org.mozilla.fenix.components.menu.store.SummarizationMenuState
 import org.mozilla.fenix.components.menu.store.TranslationInfo
 import org.mozilla.fenix.components.menu.store.WebExtensionMenuItem
-import org.mozilla.fenix.ext.canGoBackInHistoryOrToStories
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.openSetDefaultBrowserOption
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.pixelSizeFor
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
-import org.mozilla.fenix.ipprotection.ui.IPProtectionSnackbarBinding
 import org.mozilla.fenix.nimbus.FxNimbus
-import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.settings.deletebrowsingdata.DefaultDeleteBrowsingDataController
 import org.mozilla.fenix.settings.deletebrowsingdata.DefaultDeleteBrowsingDataController.DataStorage
 import org.mozilla.fenix.settings.deletebrowsingdata.DefaultDeleteBrowsingDataController.DeleteDataUseCases
 import org.mozilla.fenix.settings.deletebrowsingdata.DefaultDeleteBrowsingDataController.Stores
 import org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataController
-import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.translations.TranslationsEnabledSettings
 import org.mozilla.fenix.utils.DELAY_MS_MAIN_MENU
@@ -126,9 +115,6 @@ import org.mozilla.fenix.utils.enterMenu
 import org.mozilla.fenix.utils.enterSubmenu
 import org.mozilla.fenix.utils.exitMenu
 import org.mozilla.fenix.utils.exitSubmenu
-import org.mozilla.fenix.webcompat.DefaultWebCompatReporterMoreInfoSender
-import org.mozilla.fenix.webcompat.middleware.DefaultWebCompatReporterRetrievalService
-import org.mozilla.fenix.webcompat.middleware.WebCompatInfoDeserializer
 import com.google.android.material.R as materialR
 
 private const val EXPANDED_OFFSET = 56
@@ -148,11 +134,8 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
 
     private val args by navArgs<MenuDialogFragmentArgs>()
     private val webExtensionsMenuBinding = ViewBoundFeatureWrapper<WebExtensionsMenuBinding>()
-    private val ipProtectionMenuBinding = ViewBoundFeatureWrapper<IPProtectionMenuBinding>()
-    private val ipProtectionSnackbarBinding = ViewBoundFeatureWrapper<IPProtectionSnackbarBinding>()
     private val snackbarHostState = SnackbarHostState()
     private var bottomSheetBehavior: BottomSheetBehavior<View>? = null
-    private var isPrivate: Boolean = false
 
     private val deleteBrowsingDataController: DeleteBrowsingDataController by lazy {
         DefaultDeleteBrowsingDataController(
@@ -165,6 +148,10 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
             dataStorage = DataStorage(
                 history = requireComponents.core.historyStorage,
                 permissions = requireComponents.core.permissionStorage,
+                tabGroupRepository = requireComponents.core.tabGroupRepository,
+                icons = requireComponents.core.icons,
+                recentlyClosedTabsStorage = requireComponents.core.recentlyClosedTabsStorage.value,
+                sessionStorage = requireComponents.core.sessionStorage,
             ),
             stores = Stores(
                 appStore = requireComponents.appStore,
@@ -173,6 +160,12 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
             engine = requireComponents.core.engine,
             settings = requireComponents.settings,
         )
+    }
+
+    private fun dismissMenu() {
+        if (isAdded) {
+            dismissAllowingStateLoss()
+        }
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -184,7 +177,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                 event: KeyEvent,
             ): Boolean {
                 if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_MENU) {
-                    dismiss()
+                    dismissMenu()
                     return true
                 }
                 return super.onKeyDown(keyCode, event)
@@ -194,9 +187,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                 val safeActivity = activity ?: return@setOnShowListener
                 val appStore = safeActivity.components.appStore
 
-                isPrivate = appStore.state.mode.isPrivate
-
-                if (isPrivate && args.accesspoint == MenuAccessPoint.Home) {
+                if (appStore.state.mode.isPrivate && args.accesspoint == MenuAccessPoint.Home) {
                     window?.setBackgroundDrawable(
                         Color.BLACK.toDrawable().mutate().apply {
                             alpha = PRIVATE_HOME_MENU_BACKGROUND_ALPHA
@@ -274,20 +265,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                 val appLinksUseCases = components.useCases.appLinksUseCases
                 val webAppUseCases = components.useCases.webAppUseCases
 
-                val webCompatReporterMoreInfoSender =
-                    DefaultWebCompatReporterMoreInfoSender(
-                        webCompatReporterRetrievalService =
-                            DefaultWebCompatReporterRetrievalService(
-                                browserStore = requireComponents.core.store,
-                                webCompatInfoDeserializer = WebCompatInfoDeserializer(
-                                    json = Json {
-                                        ignoreUnknownKeys = true
-                                        useAlternativeNames = false
-                                    },
-                                ),
-                            ),
-                    )
-
                 val coroutineScope = rememberCoroutineScope()
                 val scrollState = rememberScrollState()
 
@@ -320,8 +297,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 appStore = appStore,
                                 addonManager = components.addonManager,
                                 settings = settings,
-                                summarizeMenuSettings = components.core.summarizeFeatureSettings,
-                                summarizationEligibilityChecker = components.core.summarizationEligibilityChecker,
                                 bookmarksStorage = components.core.bookmarksStorage,
                                 pinnedSiteStorage = components.core.pinnedSiteStorage,
                                 appLinksUseCases = appLinksUseCases,
@@ -332,10 +307,12 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 migratePrivateTabUseCase = components.useCases.tabsUseCases.migratePrivateTabUseCase,
                                 materialAlertDialogBuilder = MaterialAlertDialogBuilder(context),
                                 topSitesMaxLimit = components.settings.topSitesMaxLimit,
+                                homeDashboardStorage = components.core.homeDashboardStorage,
                                 onDeleteAndQuit = {
                                     activity?.let { activity ->
+                                        val controller = deleteBrowsingDataController
                                         activity.lifecycleScope.launch {
-                                            deleteBrowsingDataController.clearBrowsingDataOnQuit {
+                                            controller.clearBrowsingDataOnQuit {
                                                 activity.finishAndRemoveTask()
                                             }
                                         }
@@ -343,11 +320,12 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 },
                                 onDismiss = {
                                     withContext(Dispatchers.Main) {
-                                        this@MenuDialogFragment.dismiss()
+                                        this@MenuDialogFragment.dismissMenu()
                                     }
                                 },
                                 onSendPendingIntentWithUrl = ::sendPendingIntentWithUrl,
                                 mainDispatcher = Dispatchers.Main,
+                                scope = coroutineScope,
                             ),
                             MenuNavigationMiddleware(
                                 browserStore = browserStore,
@@ -359,18 +337,23 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 settings = settings,
                                 onDismiss = {
                                     withContext(Dispatchers.Main) {
-                                        this@MenuDialogFragment.dismiss()
+                                        this@MenuDialogFragment.dismissMenu()
                                     }
                                 },
                                 scope = coroutineScope,
                                 customTab = customTab,
-                                webCompatReporterMoreInfoSender = webCompatReporterMoreInfoSender,
-                            ),
-                            MenuTelemetryMiddleware(
-                                accessPoint = args.accesspoint,
                             ),
                         ),
                     )
+                }
+
+                val isPrivateMode by remember {
+                    appStore.stateFlow.map { state -> state.mode.isPrivate }
+                }.collectAsState(initial = appStore.state.mode.isPrivate)
+                val isPrivate = if (args.accesspoint == MenuAccessPoint.External) {
+                    customTab?.content?.private == true
+                } else {
+                    selectedTab?.content?.private ?: isPrivateMode
                 }
 
                 val descCustom = stringResource(R.string.browser_custom_tab_menu_handlebar_content_description)
@@ -388,14 +371,18 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                     store.stateFlow.map { state -> state.isMoreMenuExpanded }
                 }.collectAsState(initial = false)
 
-                val isTranslationsEnabled = TranslationsEnabledSettings.dataStore(requireContext())
+                val menuContext = requireContext()
+                val translationsEnabledSettings = remember(menuContext) {
+                    TranslationsEnabledSettings.dataStore(menuContext)
+                }
+                val isTranslationsEnabled = translationsEnabledSettings
                     .isEnabled.collectAsState(true)
 
                 MenuDialogBottomSheet(
                     modifier = Modifier
                         .padding(top = 16.dp, bottom = 16.dp)
                         .width(32.dp),
-                    onRequestDismiss = ::dismiss,
+                    onRequestDismiss = ::dismissMenu,
                     menuHandleState = MenuHandleState(
                         contentDescription = handlebarContentDescription,
                         useDarkBackground = !settings.shouldUseBottomToolbar &&
@@ -436,9 +423,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                             FxNimbus.features.translations.value().mainFlowBrowserMenuEnabled &&
                             isTranslationsEnabled.value
                     val isPdf = selectedTab?.content?.isPdf ?: false
-                    val isWebCompatEnabled by remember {
-                        store.stateFlow.map { it.isWebCompatEnabled }
-                    }.collectAsState(initial = store.state.isWebCompatEnabled)
                     val supportedLanguages = components.core.store.state.translationEngine.supportedLanguages
                     val translateLanguageCode = selectedTab?.translationsState?.translationEngineState
                         ?.requestedTranslationPair?.toLanguage
@@ -447,28 +431,22 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                         store.stateFlow.map { state -> state.isDesktopMode }
                     }.collectAsState(initial = false)
 
-                    webExtensionsMenuBinding.set(
-                        feature = WebExtensionsMenuBinding(
-                            browserStore = browserStore,
-                            customTabId = args.customTabSessionId,
-                            menuStore = store,
-                            iconSize = 24.dpToPx(requireContext().resources.displayMetrics),
-                            onDismiss = { this@MenuDialogFragment.dismiss() },
-                        ),
-                        owner = this@MenuDialogFragment,
-                        view = this,
-                    )
-
-                    ipProtectionMenuBinding.set(
-                        feature = IPProtectionMenuBinding(
-                            ipProtectionStore = components.ipProtection.store,
-                            onIPProtectionStatusUpdate = {
-                                store.dispatch(MenuAction.UpdateIPProtectionMenuState(it))
-                            },
-                        ),
-                        owner = this@MenuDialogFragment,
-                        view = this,
-                    )
+                    DisposableEffect(browserStore, args.customTabSessionId, store) {
+                        webExtensionsMenuBinding.set(
+                            feature = WebExtensionsMenuBinding(
+                                browserStore = browserStore,
+                                customTabId = args.customTabSessionId,
+                                menuStore = store,
+                                iconSize = 24.dpToPx(resources.displayMetrics),
+                                onDismiss = { this@MenuDialogFragment.dismissMenu() },
+                            ),
+                            owner = viewLifecycleOwner,
+                            view = this@apply,
+                        )
+                        onDispose {
+                            webExtensionsMenuBinding.clear()
+                        }
+                    }
 
                     val recommendedAddons by remember {
                         store.stateFlow
@@ -555,14 +533,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                         },
                     )
 
-                    val summarizationMenuState by remember {
-                        store.stateFlow.map { state -> state.summarizationMenuState }
-                    }.collectAsState(initial = SummarizationMenuState.Default)
-
-                    val ipProtectionMenuState by remember {
-                        store.stateFlow.map { state -> state.ipProtectionMenuState }
-                    }.collectAsState(initial = store.state.ipProtectionMenuState)
-
                     val contentState: Route by remember { mutableStateOf(initRoute) }
 
                     var shouldShowMenuBanner by
@@ -638,10 +608,8 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                         .map { state -> state.selectedTab?.content?.loading == true }
                                 }.collectAsState(initial = false)
 
-                                val appLinksRedirect = if (selectedTab?.content?.url != null) {
-                                    appLinksUseCases.appLinkRedirect(selectedTab.content.url)
-                                } else {
-                                    null
+                                val appLinksRedirect = selectedTab?.getUrl()?.let { url ->
+                                    appLinksUseCases.appLinkRedirect(url)
                                 }
 
                                 val isDownloadHighlighted by remember {
@@ -677,18 +645,15 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                     isPdf = isPdf,
                                     isPrivate = isPrivate,
                                     isReaderViewActive = isReaderViewActive,
-                                    isMoreMenuHighlighted = isOpenInAppMenuHighlighted ||
-                                            summarizationMenuState.overflowMenuHighlighted,
-                                    canGoBack = browserStore.state.canGoBackInHistoryOrToStories(),
-                                    canGoForward = selectedTab?.content?.canGoForward ?: true,
+                                    isMoreMenuHighlighted = isOpenInAppMenuHighlighted,
+                                    canGoBack = browserStore.state.selectedTab?.content?.canGoBack == true,
+                                    canGoForward = selectedTab?.content?.canGoForward ?: false,
                                     extensionsMenuItemDescription = extensionsMenuItemDescription,
                                     scrollState = scrollState,
                                     showBanner = shouldShowMenuBanner && !defaultBrowser,
                                     isDownloadHighlighted = isDownloadHighlighted,
                                     webExtensionMenuCount = webExtensionsCount,
                                     isAllWebExtensionsDisabled = isAllWebExtensionsDisabled,
-                                    showIPProtection = components.ipProtection.store.state.isEligible,
-                                    ipProtectionMenuState = ipProtectionMenuState,
                                     onMozillaAccountButtonClick = {
                                         store.dispatch(
                                             MenuAction.Navigate.MozillaAccount(
@@ -699,9 +664,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                     },
                                     onSettingsButtonClick = {
                                         store.dispatch(MenuAction.Navigate.Settings)
-                                    },
-                                    onWallpaperButtonClick = {
-                                        store.dispatch(MenuAction.Navigate.Wallpaper)
                                     },
                                     onBookmarkPageMenuClick = {
                                         store.dispatch(MenuAction.AddBookmark)
@@ -776,17 +738,9 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                             store.dispatch(MenuAction.Navigate.Share)
                                         }
                                     },
-                                    onIPProtectionClick = {
-                                        handleIPProtectionClick(ipProtectionMenuState, components, store)
-                                    },
-                                    onIPProtectionNavigate = {
-                                        Vpn.settingsPageTapped.record(Vpn.SettingsPageTappedExtra(entrypoint = "Menu"))
-                                        store.dispatch(MenuAction.Navigate.IPProtectionSettings)
-                                    },
                                     moreSettingsSubmenu = {
                                         MoreSettingsSubmenu(
                                             isReaderViewActive = isReaderViewActive,
-                                            isWebCompatEnabled = isWebCompatEnabled,
                                             isPinned = isPinned,
                                             isPrivate = isPrivate,
                                             isInstallable = webAppUseCases.isInstallable(),
@@ -796,20 +750,8 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                             externalAppName = appLinksRedirect?.appName ?: "",
                                             isOpenInAppMenuHighlighted = isOpenInAppMenuHighlighted,
                                             translationInfo = translationInfo,
-                                            showShortcuts = settings.showTopSitesFeature,
+                                            showShortcuts = !isPrivate,
                                             isAndroidAutomotiveAvailable = context.isAndroidAutomotiveAvailable(),
-                                            summarizationMenuState = summarizationMenuState,
-                                            onWebCompatReporterClick = {
-                                                store.dispatch(MenuAction.Navigate.WebCompatReporter)
-                                            },
-                                            onSummarizePageMenuExposed = {
-                                                store.dispatch(
-                                                    MenuAction.OnSummarizationMenuExposed,
-                                                )
-                                            },
-                                            onSummarizePageClick = {
-                                                store.dispatch(MenuAction.Navigate.Summarizer)
-                                            },
                                             onShortcutsMenuClick = {
                                                 if (!isPinned) {
                                                     store.dispatch(MenuAction.AddShortcut)
@@ -830,11 +772,11 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                             },
                                             onSaveAsPDFMenuClick = {
                                                 saveToPdfUseCase()
-                                                dismiss()
+                                                dismissMenu()
                                             },
                                             onPrintMenuClick = {
                                                 printContentUseCase()
-                                                dismiss()
+                                                dismissMenu()
                                             },
                                             onOpenInAppMenuClick = {
                                                 store.dispatch(MenuAction.OpenInApp)
@@ -901,8 +843,8 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 handlebarContentDescription = descCustom
 
                                 CustomTabMenu(
-                                    canGoBack = customTab?.content?.canGoBack ?: true,
-                                    canGoForward = customTab?.content?.canGoForward ?: true,
+                                    canGoBack = customTab?.content?.canGoBack ?: false,
+                                    canGoForward = customTab?.content?.canGoForward ?: false,
                                     isBottomToolbar = settings.shouldUseBottomToolbar,
                                     isSiteLoading = isSiteLoading,
                                     scrollState = scrollState,
@@ -979,54 +921,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        ipProtectionSnackbarBinding.set(
-            feature = IPProtectionSnackbarBinding(
-                appStore = requireComponents.appStore,
-                snackbarDelegate = FenixSnackbarDelegate(
-                    snackbarHostState = snackbarHostState,
-                    scope = viewLifecycleOwner.lifecycleScope,
-                    context = requireContext(),
-                ),
-            ),
-            owner = this,
-            view = view,
-        )
-    }
-
-    private fun handleIPProtectionClick(
-        ipProtectionMenuState: IPProtectionMenuState,
-        components: Components,
-        store: MenuStore,
-    ) {
-        when (ipProtectionMenuState.status) {
-            IPProtectionMenuStatus.Disabled -> {
-                Vpn.menuTurnedOn.record()
-                components.ipProtection.store.dispatch(IPProtectionAction.Toggle)
-            }
-
-            IPProtectionMenuStatus.Enabled -> {
-                Vpn.menuTurnedOff.record()
-                components.ipProtection.store.dispatch(IPProtectionAction.Toggle)
-            }
-
-            IPProtectionMenuStatus.AuthRequired -> {
-                // If authorization is required, the user clicked the "Try it" button.
-                Vpn.menuTryItTapped.record(NoExtras())
-                store.dispatch(MenuAction.Navigate.IPProtectionSettings)
-            }
-
-            IPProtectionMenuStatus.Activating,
-            IPProtectionMenuStatus.DataLimitReached,
-            IPProtectionMenuStatus.ConnectionError,
-                -> {
-                components.ipProtection.store.dispatch(IPProtectionAction.Toggle)
-            }
-        }
-    }
-
     private fun getExtensionsMenuItemDescription(
         isExtensionsProcessDisabled: Boolean,
         isAllWebExtensionsDisabled: Boolean,
@@ -1060,12 +954,7 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
     }
 
     private fun openToBrowser(params: BrowserNavigationParams) = runIfFragmentIsAttached {
-        val url = params.url ?: params.sumoTopic?.let {
-            SupportUtils.getSumoURLForTopic(
-                context = requireContext(),
-                topic = it,
-            )
-        }
+        val url = params.url
 
         url?.let {
             findNavController().openToBrowser()

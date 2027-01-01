@@ -16,14 +16,6 @@ const val EXTRA_SESSION_ID = "activeSessionId"
  * @return The session ID previously added with [putSessionId],
  * or null if no ID was found.
  */
-fun Intent.getSessionId(): String? = getStringExtra(EXTRA_SESSION_ID)
-
-/**
- * Retrieves [mozilla.components.browser.session.Session] ID from the intent.
- *
- * @return The session ID previously added with [putSessionId],
- * or null if no ID was found.
- */
 fun SafeIntent.getSessionId(): String? = getStringExtra(EXTRA_SESSION_ID)
 
 /**

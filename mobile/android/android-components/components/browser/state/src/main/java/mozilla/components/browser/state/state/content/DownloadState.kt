@@ -65,10 +65,10 @@ data class DownloadState(
             }
 
     val progress: Float?
-        get() = if (contentLength == null || contentLength == 0L) {
+        get() = if (contentLength == null || contentLength <= 0L) {
             null
         } else {
-            currentBytesCopied.toFloat() / contentLength.toFloat()
+            (currentBytesCopied.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
         }
 
     /**

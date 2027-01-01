@@ -24,8 +24,6 @@ import mozilla.components.browser.engine.gecko.ext.getEtpLevel
 import mozilla.components.browser.engine.gecko.ext.getStrictSocialTrackingProtection
 import mozilla.components.browser.engine.gecko.ext.toTrackingProtectionEvent
 import mozilla.components.browser.engine.gecko.integration.LocaleSettingUpdater
-import mozilla.components.browser.engine.gecko.ipprotection.GeckoIPProtectionDelegate
-import mozilla.components.browser.engine.gecko.ipprotection.GeckoIPProtectionHandler
 import mozilla.components.browser.engine.gecko.mediaquery.from
 import mozilla.components.browser.engine.gecko.mediaquery.toGeckoValue
 import mozilla.components.browser.engine.gecko.preferences.DefaultGeckoPreferenceAccessor
@@ -42,8 +40,6 @@ import mozilla.components.browser.engine.gecko.util.SpeculativeSessionFactory
 import mozilla.components.browser.engine.gecko.webextension.GeckoWebExtension
 import mozilla.components.browser.engine.gecko.webextension.GeckoWebExtensionException
 import mozilla.components.browser.engine.gecko.webnotifications.GeckoWebNotificationDelegate
-import mozilla.components.browser.engine.gecko.webpush.GeckoWebPushDelegate
-import mozilla.components.browser.engine.gecko.webpush.GeckoWebPushHandler
 import mozilla.components.concept.engine.CancellableOperation
 import mozilla.components.concept.engine.DownloadDelegate
 import mozilla.components.concept.engine.Engine
@@ -63,8 +59,6 @@ import mozilla.components.concept.engine.content.blocking.TrackingProtectionEven
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionExceptionStorage
 import mozilla.components.concept.engine.fission.WebContentIsolationStrategy
 import mozilla.components.concept.engine.history.HistoryTrackingDelegate
-import mozilla.components.concept.engine.ipprotection.IPProtectionDelegate
-import mozilla.components.concept.engine.ipprotection.IPProtectionHandler
 import mozilla.components.concept.engine.mediaquery.PreferredColorScheme
 import mozilla.components.concept.engine.preferences.Branch
 import mozilla.components.concept.engine.preferences.BrowserPrefObserverDelegate
@@ -88,8 +82,6 @@ import mozilla.components.concept.engine.webextension.WebExtensionDelegate
 import mozilla.components.concept.engine.webextension.WebExtensionInstallException
 import mozilla.components.concept.engine.webextension.WebExtensionRuntime
 import mozilla.components.concept.engine.webnotifications.WebNotificationDelegate
-import mozilla.components.concept.engine.webpush.WebPushDelegate
-import mozilla.components.concept.engine.webpush.WebPushHandler
 import mozilla.components.support.ktx.kotlin.isResourceUrl
 import mozilla.components.support.utils.ThreadUtils
 import org.json.JSONObject
@@ -141,14 +133,20 @@ class GeckoEngine(
         }
 
         override fun onToggleActionPopup(extension: WebExtension, action: Action): EngineSession? {
-            return webExtensionDelegate?.onToggleActionPopup(
+            val delegate = webExtensionDelegate ?: return null
+            val session = GeckoEngineSession(
+                runtime = runtime,
+                defaultSettings = defaultSettings,
+            )
+            val result = delegate.onToggleActionPopup(
                 extension,
-                GeckoEngineSession(
-                    runtime = runtime,
-                    defaultSettings = defaultSettings,
-                ),
+                session,
                 action,
             )
+            if (result !== session) {
+                session.close()
+            }
+            return result
         }
     }
     private val webExtensionTabHandler = object : TabHandler {
@@ -160,11 +158,6 @@ class GeckoEngine(
             webExtensionDelegate?.onOpenOptionsPage(extension)
         }
     }
-
-    private var webPushHandler: WebPushHandler? = null
-
-    @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
-    private var ipProtectionHandler: IPProtectionHandler? = null
 
     init {
         runtime.delegate = GeckoRuntime.Delegate {
@@ -234,22 +227,6 @@ class GeckoEngine(
                     it.toTrackingProtectionEvent()
                 } ?: emptyList()
                 onSuccess(events)
-                GeckoResult<Void>()
-            },
-            { throwable ->
-                onError(throwable)
-                GeckoResult<Void>()
-            },
-        )
-    }
-
-    override fun sumAllTrackingProtectionEvents(
-        onSuccess: (Int) -> Unit,
-        onError: (Throwable) -> Unit,
-    ) {
-        runtime.contentBlockingController.sumAllTrackingDbEvents().then(
-            { sum ->
-                onSuccess(sum ?: 0)
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -378,8 +355,12 @@ class GeckoEngine(
 
         val geckoResult = runtime.webExtensionController.ensureBuiltIn(url, id).apply {
             then(
-                {
-                    onExtensionInstalled(it!!, onSuccess)
+                { ext ->
+                    if (ext == null) {
+                        onError(IllegalStateException("Gecko extension was not returned after ensureBuiltIn for $id"))
+                    } else {
+                        onExtensionInstalled(ext, onSuccess)
+                    }
                     GeckoResult<Void>()
                 },
                 { throwable ->
@@ -407,8 +388,12 @@ class GeckoEngine(
             installationMethod?.toGeckoInstallationMethod(),
         ).apply {
             then(
-                {
-                    onExtensionInstalled(it!!, onSuccess)
+                { ext ->
+                    if (ext == null) {
+                        onError(IllegalStateException("Gecko extension was not returned after install from $url"))
+                    } else {
+                        onExtensionInstalled(ext, onSuccess)
+                    }
                     GeckoResult<Void>()
                 },
                 { throwable ->
@@ -685,12 +670,16 @@ class GeckoEngine(
         onError: (Throwable) -> Unit,
     ) {
         runtime.webExtensionController.enable((extension as GeckoWebExtension).nativeExtension, source.id).then(
-            {
-                val enabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(enabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(IllegalStateException("Gecko extension was not returned after enable for ${extension.id}"))
+                } else {
+                    val enabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(enabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -726,12 +715,20 @@ class GeckoEngine(
             origins.toTypedArray(),
             dataCollectionPermissions.toTypedArray(),
         ).then(
-            {
-                val enabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(enabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(
+                        IllegalStateException(
+                            "Gecko extension was not returned after addOptionalPermissions for $extensionId",
+                        ),
+                    )
+                } else {
+                    val enabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(enabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -767,12 +764,20 @@ class GeckoEngine(
             origins.toTypedArray(),
             dataCollectionPermissions.toTypedArray(),
         ).then(
-            {
-                val enabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(enabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(
+                        IllegalStateException(
+                            "Gecko extension was not returned after removeOptionalPermissions for $extensionId",
+                        ),
+                    )
+                } else {
+                    val enabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(enabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -792,12 +797,16 @@ class GeckoEngine(
         onError: (Throwable) -> Unit,
     ) {
         runtime.webExtensionController.disable((extension as GeckoWebExtension).nativeExtension, source.id).then(
-            {
-                val disabledExtension = GeckoWebExtension(
-                    nativeExtension = it!!,
-                    runtime = runtime,
-                )
-                onSuccess(disabledExtension)
+            { ext ->
+                if (ext == null) {
+                    onError(IllegalStateException("Gecko extension was not returned after disable for ${extension.id}"))
+                } else {
+                    val disabledExtension = GeckoWebExtension(
+                        nativeExtension = ext,
+                        runtime = runtime,
+                    )
+                    onSuccess(disabledExtension)
+                }
                 GeckoResult<Void>()
             },
             { throwable ->
@@ -866,39 +875,6 @@ class GeckoEngine(
         webNotificationDelegate: WebNotificationDelegate,
     ) {
         runtime.webNotificationDelegate = GeckoWebNotificationDelegate(webNotificationDelegate)
-    }
-
-    /**
-     * See [Engine.registerWebPushDelegate].
-     */
-    override fun registerWebPushDelegate(
-        webPushDelegate: WebPushDelegate,
-    ): WebPushHandler {
-        runtime.webPushController.setDelegate(GeckoWebPushDelegate(webPushDelegate))
-
-        if (webPushHandler == null) {
-            webPushHandler = GeckoWebPushHandler(runtime)
-        }
-
-        return requireNotNull(webPushHandler)
-    }
-
-    @OptIn(ExperimentalGeckoViewApi::class)
-    @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
-    override fun registerIPProtectionDelegate(delegate: IPProtectionDelegate): IPProtectionHandler {
-        runtime.ipProtectionController.setDelegate(GeckoIPProtectionDelegate(delegate))
-
-        if (ipProtectionHandler == null) {
-            ipProtectionHandler = GeckoIPProtectionHandler(runtime)
-        }
-
-        return requireNotNull(ipProtectionHandler)
-    }
-
-    @OptIn(ExperimentalGeckoViewApi::class)
-    @kotlin.OptIn(ExperimentalAndroidComponentsApi::class)
-    override fun unregisterIPProtectionDelegate() {
-        runtime.ipProtectionController.setDelegate(null)
     }
 
     /**
@@ -1492,7 +1468,7 @@ class GeckoEngine(
             }
 
         override var safeBrowsingPolicy: Array<SafeBrowsingPolicy> =
-            arrayOf(SafeBrowsingPolicy.RECOMMENDED)
+            arrayOf(SafeBrowsingPolicy.NONE)
             set(value) {
                 val policy = value.sumOf { it.id }
                 runtime.settings.contentBlocking.setSafeBrowsing(policy)
@@ -1914,11 +1890,11 @@ class GeckoEngine(
             set(value) { runtime.settings.setCookieBehaviorOptInPartitioningPBM(value) }
 
         override var certificateTransparencyMode: Int?
-            get() = runtime.settings.certificateTransparencyMode.or(2)
+            get() = runtime.settings.certificateTransparencyMode
             set(value) { value?.let { runtime.settings.setCertificateTransparencyMode(value) } }
 
         override var postQuantumKeyExchangeEnabled: Boolean?
-            get() = runtime.settings.postQuantumKeyExchangeEnabled.or(false)
+            get() = runtime.settings.postQuantumKeyExchangeEnabled
             set(value) { value?.let { runtime.settings.setPostQuantumKeyExchangeEnabled(value) } }
 
         override var dohAutoselectEnabled: Boolean
@@ -1946,7 +1922,7 @@ class GeckoEngine(
             set(value) { value?.let { runtime.settings.setCrliteChannel(value) } }
 
         override var safeBrowsingV5Enabled: Boolean?
-            get() = runtime.settings.contentBlocking.safeBrowsingV5Enabled.or(false)
+            get() = runtime.settings.contentBlocking.safeBrowsingV5Enabled
             set(value) { value?.let { runtime.settings.contentBlocking.setSafeBrowsingV5Enabled(value) } }
 
         override var safeBrowsingGlobalCacheEnabled: Boolean?
@@ -2016,7 +1992,7 @@ class GeckoEngine(
             this.automaticFontSizeAdjustment = it.automaticFontSizeAdjustment
             this.automaticLanguageAdjustment = it.automaticLanguageAdjustment
             this.trackingProtectionPolicy = it.trackingProtectionPolicy
-            this.safeBrowsingPolicy = arrayOf(SafeBrowsingPolicy.RECOMMENDED)
+            this.safeBrowsingPolicy = arrayOf(SafeBrowsingPolicy.NONE)
             this.remoteDebuggingEnabled = it.remoteDebuggingEnabled
             this.testingModeEnabled = it.testingModeEnabled
             this.userAgentString = it.userAgentString

@@ -18,11 +18,6 @@ enum class FenixFxAEntryPoint(override val entryName: String) : FxAEntryPoint, P
     NewUserOnboarding("newuser-onboarding"),
 
     /**
-     * Manual sign in from the onboarding menu
-     */
-    OnboardingManualSignIn("onboarding-manual-sign-in"),
-
-    /**
      * User used a deep link to get to firefox accounts authentication
      */
     DeepLink("deep-link"),
@@ -81,27 +76,6 @@ enum class FenixFxAEntryPoint(override val entryName: String) : FxAEntryPoint, P
     ExternalView("external-view"),
 
     /**
-     * Authenticating with the user journey started at IP protection onboarding bottom sheet.
-     */
-    IPProtectionOnboarding("vpn_integration_android_onboarding"),
-
-    /**
-     * Authenticating with the user journey started from the IP protection main menu item.
-     */
-    IPProtectionMainMenu("vpn_integration_android_menu"),
-
-    /**
-     * Authenticating with the user journey started from the IP protection settings screen.
-     */
-    IPProtectionSettings("vpn_integration_android_settings"),
-
-    /**
-     * Authenticating with the user journey started from the protection
-     * panel (typically accessible from the toolbar globe/shield.)
-     */
-    IPProtectionTrustPanel("vpn_integration_android_protection_panel"),
-
-    /**
      * When serializing the value after navigating, the result is a nullable value. We have this
      * "unknown" as a default value in the odd chance that we receive an [entryName] is not part of this enum.
      *
@@ -129,8 +103,8 @@ enum class FenixFxAEntryPoint(override val entryName: String) : FxAEntryPoint, P
      */
     companion object CREATOR : Parcelable.Creator<FenixFxAEntryPoint> {
         override fun createFromParcel(parcel: Parcel): FenixFxAEntryPoint {
-            val parcelEntryName = parcel.readString() ?: Unknown
-            return entries.first { it.entryName == parcelEntryName }
+            val parcelEntryName = parcel.readString()
+            return entries.firstOrNull { it.entryName == parcelEntryName } ?: Unknown
         }
 
         override fun newArray(size: Int): Array<FenixFxAEntryPoint?> {

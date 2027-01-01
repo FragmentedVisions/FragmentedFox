@@ -12,11 +12,10 @@
 #define MODULES_RTP_RTCP_INCLUDE_RTP_HEADER_EXTENSION_MAP_H_
 
 #include <array>
+#include <cstdint>
 #include <span>
 
-#include "absl/base/macros.h"
 #include "absl/strings/string_view.h"
-#include "api/rtp_header_extension_id.h"
 #include "api/rtp_parameters.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "rtc_base/checks.h"
@@ -26,8 +25,7 @@ namespace webrtc {
 class RtpHeaderExtensionMap {
  public:
   static constexpr RTPExtensionType kInvalidType = kRtpExtensionNone;
-  static constexpr RtpHeaderExtensionId kInvalidId =
-      RtpHeaderExtensionId::NotSet();
+  static constexpr int kInvalidId = 0;
 
   RtpHeaderExtensionMap();
   explicit RtpHeaderExtensionMap(bool extmap_allow_mixed);
@@ -36,39 +34,19 @@ class RtpHeaderExtensionMap {
   void Reset(std::span<const RtpExtension> extensions);
 
   template <typename Extension>
-  bool Register(RtpHeaderExtensionId id) {
+  bool Register(int id) {
     return Register(id, Extension::kId, Extension::Uri());
   }
-  // Backwards compatibility overloads.
-  // TODO: bugs.webrtc.org/514817938 - Remove when downstream is updated.
-  template <typename Extension>
-  ABSL_DEPRECATE_AND_INLINE()
-  bool Register(int id) {
-    return Register<Extension>(RtpHeaderExtensionId(id));
-  }
-  bool RegisterByType(RtpHeaderExtensionId id, RTPExtensionType type);
-  ABSL_DEPRECATE_AND_INLINE()
-  bool RegisterByType(int id, RTPExtensionType type) {
-    return RegisterByType(RtpHeaderExtensionId(id), type);
-  }
-  bool RegisterByUri(RtpHeaderExtensionId id, absl::string_view uri);
-  ABSL_DEPRECATE_AND_INLINE()
-  bool RegisterByUri(int id, absl::string_view uri) {
-    return RegisterByUri(RtpHeaderExtensionId(id), uri);
-  }
+  bool RegisterByType(int id, RTPExtensionType type);
+  bool RegisterByUri(int id, absl::string_view uri);
 
   bool IsRegistered(RTPExtensionType type) const {
     return GetId(type) != kInvalidId;
   }
   // Return kInvalidType if not found.
-  RTPExtensionType GetType(RtpHeaderExtensionId id) const;
-  // TODO: bugs.webrtc.org/514817938 - Remove when downstream is updated.
-  ABSL_DEPRECATE_AND_INLINE()
-  RTPExtensionType GetType(int id) const {
-    return GetType(RtpHeaderExtensionId(id));
-  }
+  RTPExtensionType GetType(int id) const;
   // Return kInvalidId if not found.
-  RtpHeaderExtensionId GetId(RTPExtensionType type) const {
+  uint8_t GetId(RTPExtensionType type) const {
     RTC_DCHECK_GT(type, kRtpExtensionNone);
     RTC_DCHECK_LT(type, kRtpExtensionNumberOfExtensions);
     return ids_[type];
@@ -85,11 +63,9 @@ class RtpHeaderExtensionMap {
   }
 
  private:
-  bool Register(RtpHeaderExtensionId id,
-                RTPExtensionType type,
-                absl::string_view uri);
+  bool Register(int id, RTPExtensionType type, absl::string_view uri);
 
-  std::array<RtpHeaderExtensionId, kRtpExtensionNumberOfExtensions> ids_;
+  std::array<uint8_t, kRtpExtensionNumberOfExtensions> ids_;
   bool extmap_allow_mixed_;
 };
 

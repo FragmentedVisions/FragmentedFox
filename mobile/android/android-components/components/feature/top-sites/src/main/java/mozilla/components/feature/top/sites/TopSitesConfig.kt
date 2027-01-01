@@ -13,29 +13,10 @@ import mozilla.components.concept.storage.FrecencyThresholdOption
  * @property totalSites A total number of sites that will be displayed.
  * @property frecencyConfig An instance of [TopSitesFrecencyConfig] that specifies which top
  * frecent sites should be included.
- * @property providerConfig An instance of [TopSitesProviderConfig] that specifies whether or
- * not to fetch top sites from the [TopSitesProvider].
  */
 data class TopSitesConfig(
     val totalSites: Int,
     val frecencyConfig: TopSitesFrecencyConfig? = null,
-    val providerConfig: TopSitesProviderConfig? = null,
-)
-
-/**
- * Top sites provider configuration to specify whether or not to fetch top sites from the provider.
- *
- * @property showProviderTopSites Whether or not to display the top sites from the provider.
- * @property limit Maximum number of top sites to take from the provider.
- * @property maxThreshold Only fetch the top sites from the provider if the number of top sites are
- * below the maximum threshold.
- * @property providerFilter Optional function used to filter the top sites from the provider.
- */
-data class TopSitesProviderConfig(
-    val showProviderTopSites: Boolean,
-    val limit: Int = Int.MAX_VALUE,
-    val maxThreshold: Int = Int.MAX_VALUE,
-    val providerFilter: ((TopSite) -> Boolean)? = null,
 )
 
 /**

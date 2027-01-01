@@ -4,11 +4,16 @@
 
 package mozilla.components.feature.importer
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 @Composable
 internal fun FilePicker(
@@ -20,7 +25,15 @@ internal fun FilePicker(
         onFileSelected(uri)
     }
 
+    var launched by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        launcher.launch("text/html")
+        if (!launched) {
+            launched = true
+            try {
+                launcher.launch("text/html")
+            } catch (_: ActivityNotFoundException) {
+                onFileSelected(null)
+            }
+        }
     }
 }

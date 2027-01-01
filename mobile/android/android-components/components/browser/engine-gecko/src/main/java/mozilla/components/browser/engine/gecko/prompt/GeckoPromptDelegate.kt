@@ -185,7 +185,9 @@ internal class GeckoPromptDelegate(private val geckoEngineSession: GeckoEngineSe
         val geckoResult = GeckoResult<PromptResponse>()
 
         val onComplete: (String?) -> Unit = {
-            geckoResult.complete(request.confirm(it))
+            if (!request.isComplete) {
+                geckoResult.complete(request.confirm(it))
+            }
         }
 
         geckoEngineSession.notifyObservers {

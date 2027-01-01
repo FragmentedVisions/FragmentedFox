@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.core.text.BidiFormatter
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.state.createTab
@@ -126,16 +128,18 @@ fun TabStrip(
     onSelectedTabClick: (url: String) -> Unit,
     onTabCounterClick: () -> Unit,
 ) {
-    val isPossiblyPrivateMode by remember { appStore.stateFlow.map { it.mode.isPrivate } }
-        .collectAsState(initial = false)
-    val state by remember {
-        browserStore.stateFlow.map {
-            it.toTabStripState(
+    val initialIsPrivate = remember(appStore) { appStore.state.mode.isPrivate }
+    val state by remember(browserStore, appStore, isSelectDisabled) {
+        combine(
+            browserStore.stateFlow,
+            appStore.stateFlow.map { it.mode.isPrivate }.distinctUntilChanged(),
+        ) { browserState, isPossiblyPrivateMode ->
+            browserState.toTabStripState(
                 isSelectDisabled = isSelectDisabled,
                 isPossiblyPrivateMode = isPossiblyPrivateMode,
                 addTab = onAddTabClick,
                 closeTab = { isPrivate, numberOfTabs ->
-                    it.selectedTabId?.let { selectedTabId ->
+                    browserState.selectedTabId?.let { selectedTabId ->
                         closeTab(
                             numberOfTabs = numberOfTabs,
                             isPrivate = isPrivate,
@@ -148,7 +152,7 @@ fun TabStrip(
                 },
             )
         }
-    }.collectAsState(initial = TabStripState.initial)
+    }.collectAsState(initial = TabStripState.initial.copy(isPrivateMode = initialIsPrivate))
 
     TabStripContent(
         state = state,
@@ -402,6 +406,7 @@ private fun TabItem(
                 TabStripIcon(
                     url = state.url,
                     icon = state.icon,
+                    isPrivate = state.isPrivate,
                 )
 
                 Spacer(modifier = Modifier.size(8.dp))
@@ -464,6 +469,7 @@ private fun TabItem(
 private fun TabStripIcon(
     url: String,
     icon: Bitmap?,
+    isPrivate: Boolean = false,
 ) {
     Box(
         modifier = Modifier
@@ -488,6 +494,7 @@ private fun TabStripIcon(
             Favicon(
                 url = url,
                 size = tabStripIconSize,
+                isPrivate = isPrivate,
             )
         }
     }

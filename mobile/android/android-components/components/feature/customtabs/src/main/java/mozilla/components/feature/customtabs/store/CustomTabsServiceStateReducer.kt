@@ -7,6 +7,9 @@ package mozilla.components.feature.customtabs.store
 internal object CustomTabsServiceStateReducer {
 
     fun reduce(state: CustomTabsServiceState, action: CustomTabsAction): CustomTabsServiceState {
+        if (action is RemoveCustomTabSessionAction) {
+            return state.copy(tabs = state.tabs - action.token)
+        }
         val tabState = state.tabs.getOrElse(action.token) { CustomTabState() }
         val newTabState = reduceTab(tabState, action)
         return state.copy(tabs = state.tabs + Pair(action.token, newTabState))
@@ -23,6 +26,7 @@ internal object CustomTabsServiceStateReducer {
                         action.status,
                     ),
                 )
+            is RemoveCustomTabSessionAction -> state
         }
     }
 }

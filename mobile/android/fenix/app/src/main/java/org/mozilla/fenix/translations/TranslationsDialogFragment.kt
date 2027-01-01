@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
@@ -71,6 +73,7 @@ class TranslationsDialogFragment : BottomSheetDialogFragment() {
 
     private var behavior: BottomSheetBehavior<View>? = null
     private var isTranslationInProgress: Boolean? = null
+    @Volatile
     private var isDataSaverEnabledAndWifiDisabled = false
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
@@ -123,8 +126,10 @@ class TranslationsDialogFragment : BottomSheetDialogFragment() {
 
                 isTranslationInProgress = translationsDialogState.isTranslationInProgress
 
-                if (translationsDialogState.dismissDialogState is DismissDialogState.Dismiss) {
-                    dismissDialog()
+                LaunchedEffect(translationsDialogState.dismissDialogState) {
+                    if (translationsDialogState.dismissDialogState is DismissDialogState.Dismiss) {
+                        dismissDialog()
+                    }
                 }
 
                 var showDownloadLanguageFileDialog by remember {
@@ -188,10 +193,12 @@ class TranslationsDialogFragment : BottomSheetDialogFragment() {
                                 fileSizeFormatter = requireComponents.core.fileSizeFormatter,
                                 onConfirmDownload = {
                                     showDownloadLanguageFileDialog = false
+                                    revertAlwaysTranslateLanguageCheckBox = false
                                 },
                                 onCancel = {
                                     showDownloadLanguageFileDialog = false
                                     if (revertAlwaysTranslateLanguageCheckBox) {
+                                        revertAlwaysTranslateLanguageCheckBox = false
                                         translationsDialogStore.dispatch(
                                             TranslationsDialogAction.UpdatePageSettingsValue(
                                                 TranslationPageSettingsOption.AlwaysTranslateLanguage(),
@@ -320,7 +327,7 @@ class TranslationsDialogFragment : BottomSheetDialogFragment() {
         } else {
             if (isDataSaverEnabledAndWifiDisabled &&
                 !requireComponents.settings.ignoreTranslationsDataSaverWarning &&
-                translationsDialogState?.translationDownloadSize != null
+                translationsDialogState?.translationDownloadSize?.size != null
             ) {
                 onShowDownloadLanguageFileDialog()
             } else {
@@ -402,7 +409,8 @@ class TranslationsDialogFragment : BottomSheetDialogFragment() {
             onBackClicked = onBackClicked,
             onTranslationSettingsClicked = {
                 Translations.action.record(Translations.ActionExtra("global_settings"))
-                findNavController().navigate(
+                findNavController().nav(
+                    R.id.translationsDialogFragment,
                     TranslationsDialogFragmentDirections
                         .actionTranslationsDialogFragmentToTranslationSettingsFragment(),
                 )
@@ -435,6 +443,6 @@ class TranslationsDialogFragment : BottomSheetDialogFragment() {
         if (requireComponents.settings.showFirstTimeTranslation) {
             requireComponents.settings.showFirstTimeTranslation = false
         }
-        dismiss()
+        dismissAllowingStateLoss()
     }
 }

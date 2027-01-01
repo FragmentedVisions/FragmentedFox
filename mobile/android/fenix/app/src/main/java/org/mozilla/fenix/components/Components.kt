@@ -6,17 +6,11 @@ package org.mozilla.fenix.components
 
 import android.app.Application
 import android.content.Context
-import android.net.ConnectivityManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.getSystemService
-import com.google.android.play.core.review.ReviewManagerFactory
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.SupervisorJob
 import mozilla.components.concept.ai.controls.AIFeatureBlock
 import mozilla.components.concept.ai.controls.AIFeatureRegistry
 import mozilla.components.feature.addons.AddonManager
@@ -24,21 +18,14 @@ import mozilla.components.feature.addons.amo.AMOAddonsProvider
 import mozilla.components.feature.addons.migration.DefaultSupportedAddonsChecker
 import mozilla.components.feature.addons.update.DefaultAddonUpdater
 import mozilla.components.feature.autofill.AutofillConfiguration
-import mozilla.components.feature.summarize.PageSummaryFeature
-import mozilla.components.feature.summarize.settings.SummarizationSettings
 import mozilla.components.lib.ai.controls.AIFeatureBlockStorage
 import mozilla.components.lib.ai.controls.dataStore
 import mozilla.components.lib.ai.controls.default
-import mozilla.components.lib.crash.store.CrashAction
-import mozilla.components.lib.crash.store.CrashMiddleware
-import mozilla.components.lib.integrity.googleplay.GooglePlayIntegrityClient
-import mozilla.components.lib.llm.mlpa.MlpaTokenStorage
 import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.service.fxrelay.eligibility.RelayEligibilityStore
 import mozilla.components.service.fxrelay.eligibility.middlewares.ClearLastUsedMiddleware
 import mozilla.components.support.base.android.DefaultProcessInfoProvider
 import mozilla.components.support.base.android.NotificationsDelegate
-import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.base.worker.Frequency
 import mozilla.components.support.remotesettings.DefaultRemoteSettingsSyncScheduler
 import mozilla.components.support.remotesettings.RemoteSettingsServer
@@ -46,8 +33,6 @@ import mozilla.components.support.remotesettings.RemoteSettingsService
 import mozilla.components.support.remotesettings.into
 import mozilla.components.support.utils.BuildManufacturerChecker
 import mozilla.components.support.utils.ClipboardHandler
-import mozilla.components.support.utils.ext.packageManagerCompatHelper
-import mozilla.components.support.utils.ext.packageManagerWrapper
 import org.mozilla.fenix.BuildConfig
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.FeatureFlags
@@ -57,45 +42,15 @@ import org.mozilla.fenix.autofill.AutofillSearchActivity
 import org.mozilla.fenix.autofill.AutofillUnlockActivity
 import org.mozilla.fenix.browser.relay.ErrorMessages
 import org.mozilla.fenix.browser.relay.RelayFeatureIntegration
-import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.SetupChecklistState
-import org.mozilla.fenix.components.appstate.setup.checklist.getSetupChecklistCollection
-import org.mozilla.fenix.components.appstate.sports.SportsWidgetState
 import org.mozilla.fenix.components.bookmarks.lastSavedFolderCache
-import org.mozilla.fenix.components.ipprotection.IPProtection
-import org.mozilla.fenix.components.lens.GoogleLensAIControlFeature
-import org.mozilla.fenix.components.llm.Llm
-import org.mozilla.fenix.components.llm.ext.accessTokenProvider
 import org.mozilla.fenix.components.metrics.MetricsMiddleware
-import org.mozilla.fenix.crashes.CrashReportingAppMiddleware
-import org.mozilla.fenix.crashes.SettingsCrashReportCache
-import org.mozilla.fenix.datastore.pocketStoriesSelectedCategoriesDataStore
-import org.mozilla.fenix.distributions.DefaultDistributionBrowserStoreProvider
-import org.mozilla.fenix.distributions.DefaultDistributionProviderChecker
-import org.mozilla.fenix.distributions.DefaultDistributionSettings
-import org.mozilla.fenix.distributions.DistributionIdManager
 import org.mozilla.fenix.ext.asRecentTabs
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.filterState
 import org.mozilla.fenix.ext.sort
-import org.mozilla.fenix.home.PocketMiddleware
-import org.mozilla.fenix.home.SettingsBackedPocketSettings
 import org.mozilla.fenix.home.blocklist.BlocklistHandler
 import org.mozilla.fenix.home.blocklist.BlocklistMiddleware
-import org.mozilla.fenix.home.middleware.HomeTelemetryMiddleware
-import org.mozilla.fenix.home.setup.store.DefaultSetupChecklistRepository
-import org.mozilla.fenix.home.setup.store.SetupChecklistPreferencesMiddleware
-import org.mozilla.fenix.home.setup.store.SetupChecklistTelemetryMiddleware
-import org.mozilla.fenix.home.sports.SportsWidgetMiddleware
-import org.mozilla.fenix.home.sports.WorldCupMatchesRepository
-import org.mozilla.fenix.home.sports.client.AppServicesWorldCupMatchesClient
-import org.mozilla.fenix.home.sports.client.mockWorldCupBaseHost
-import org.mozilla.fenix.home.sports.hasWorldCupEnded
-import org.mozilla.fenix.ipprotection.IPProtectionManager
-import org.mozilla.fenix.ipprotection.store.DefaultIPProtectionPromptRepository
-import org.mozilla.fenix.messaging.state.MessagingMiddleware
-import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.onboarding.FenixOnboarding
 import org.mozilla.fenix.perf.AppLinkIntentLaunchTypeProvider
 import org.mozilla.fenix.perf.AppStartReasonProvider
@@ -103,19 +58,12 @@ import org.mozilla.fenix.perf.StartupActivityLog
 import org.mozilla.fenix.perf.StartupStateProvider
 import org.mozilla.fenix.perf.StrictModeManager
 import org.mozilla.fenix.perf.lazyMonitored
-import org.mozilla.fenix.reviewprompt.ReviewPromptMiddleware
 import org.mozilla.fenix.search.VoiceSearchAIControlFeature
 import org.mozilla.fenix.settings.ai.AIControlsSearchProvider
-import org.mozilla.fenix.settings.datachoices.DataChoicesSearchProvider
 import org.mozilla.fenix.settings.emailmasks.middleware.DefaultEmailMasksRepository
 import org.mozilla.fenix.settings.emailmasks.middleware.EmailMasksRepository
-import org.mozilla.fenix.settings.labs.FirefoxLabsSettingsSearchProvider
-import org.mozilla.fenix.settings.pagesummaries.PageSummariesSettingsSearchProvider
 import org.mozilla.fenix.settings.settingssearch.DefaultFenixSettingsIndexer
-import org.mozilla.fenix.termsofuse.TermsOfUseManager
-import org.mozilla.fenix.termsofuse.store.DefaultTermsOfUsePromptRepository
 import org.mozilla.fenix.utils.Settings
-import org.mozilla.fenix.utils.getApplicationInstalledTime
 import org.mozilla.fenix.utils.isLargeScreenSize
 import org.mozilla.fenix.wifi.WifiConnectionMonitor
 import java.util.concurrent.TimeUnit
@@ -133,7 +81,6 @@ class Components(private val context: Context) {
     val backgroundServices by lazyMonitored {
         BackgroundServices(
             context,
-            push,
             settings,
             analytics.crashReporter,
             core.lazyHistoryStorage,
@@ -161,10 +108,7 @@ class Components(private val context: Context) {
             historyStorage = lazyMonitored { core.historyStorage },
             lastSavedFolderCache = lazyMonitored { context.components.settings.lastSavedFolderCache },
             syncedTabsCommands = lazyMonitored { backgroundServices.syncedTabsCommands },
-            adsClientProvider = ads.lazyAdsClientProvider,
             appStore = lazyMonitored { appStore },
-            client = lazyMonitored { core.client },
-            strictMode = lazyMonitored { strictMode },
         )
     }
 
@@ -241,7 +185,7 @@ class Components(private val context: Context) {
         AddonManager(core.store, core.engine, addonsProvider, addonUpdater)
     }
 
-    val analytics by lazyMonitored { Analytics(context, settings, nimbus, performance.visualCompletenessQueue) }
+    val analytics by lazyMonitored { Analytics(context, settings) }
 
     val remoteSettingsService = lazyMonitored {
         RemoteSettingsService(
@@ -263,14 +207,12 @@ class Components(private val context: Context) {
     val nimbus: NimbusComponents by lazyMonitored {
         NimbusComponents(
             context = context,
-            engine = lazyMonitored { core.engine },
-            remoteSettingsService = remoteSettingsService.value.remoteSettingsService,
+            remoteSettingsService = null,
         )
     }
     val publicSuffixList by lazyMonitored { PublicSuffixList(context) }
     val clipboardHandler by lazyMonitored { ClipboardHandler(context) }
     val performance by lazyMonitored { PerformanceComponent() }
-    val push by lazyMonitored { Push(context, analytics.crashReporter) }
     val wifiConnectionMonitor by lazyMonitored { WifiConnectionMonitor(context as Application) }
 
     val strictMode by lazyMonitored {
@@ -282,13 +224,6 @@ class Components(private val context: Context) {
     }
     val settings by lazyMonitored { Settings(context) }
     val fenixOnboarding by lazyMonitored { FenixOnboarding(context) }
-
-    val playStoreReviewPromptController by lazyMonitored {
-        PlayStoreReviewPromptController(
-            manager = ReviewManagerFactory.create(context),
-            numberOfAppLaunches = { settings.numberOfAppLaunches },
-        )
-    }
 
     val autofillConfiguration by lazyMonitored {
         AutofillConfiguration(
@@ -330,168 +265,26 @@ class Components(private val context: Context) {
                     emptyList()
                 },
                 recentHistory = emptyList(),
-                setupChecklistState = setupChecklistState(),
-                sportsWidgetState = setupSportsWidgetState(),
             ).run { filterState(blocklistHandler) },
             middlewares = listOf(
                 ProfileMarkerMiddleware(markerName = "AppStore", profiler = core.engine.profiler),
                 LogMiddleware(tag = "AppStore", shouldIncludeDetailedData = { Config.channel.isDebug }),
                 BlocklistMiddleware(blocklistHandler),
-                PocketMiddleware(
-                    lazyMonitored { core.pocketStoriesService },
-                    context.pocketStoriesSelectedCategoriesDataStore,
-                    SettingsBackedPocketSettings(settings),
-                    performance.visualCompletenessQueue,
-                ),
-                MessagingMiddleware(
-                    controller = nimbus.messaging,
-                    settings = settings,
-                ),
                 MetricsMiddleware(
-                    metrics = analytics.metrics,
                     nimbusEventStore = nimbus.events,
                 ),
-                CrashReportingAppMiddleware(
-                    CrashMiddleware(
-                        cache = SettingsCrashReportCache(settings),
-                        crashReporter = analytics.crashReporter,
-                        currentTimeInMillis = { System.currentTimeMillis() },
-                    ),
-                ),
-                HomeTelemetryMiddleware(),
-                SetupChecklistPreferencesMiddleware(DefaultSetupChecklistRepository(context, settings)),
-                SetupChecklistTelemetryMiddleware(),
-                ReviewPromptMiddleware(
-                    continuousOnboardingInProgress = {
-                        val continuousOnboardingCompleted = settings.seventhDayOnboardingCompletedTimestamp != -1L
-                        settings.continuousOnboardingFeatureEnabled && !continuousOnboardingCompleted
-                    },
-                    shouldUseNewTriggerCriteria = { settings.newReviewPromptTriggerCriteriaEnabled },
-                    shouldShowCustomPrompt = { settings.customReviewPromptUiEnabled && settings.isTelemetryEnabled },
-                    disableCustomPrompt = { settings.customReviewPromptUiEnabled = false },
-                    createJexlHelper = nimbus::createJexlHelper,
-                    nimbusEventStore = nimbus.events,
-                ).also {
-                    settings.migrateLastReviewPromptTimePrefIfNeeded(nimbus.events)
-                },
                 AppVisualCompletenessMiddleware(performance.visualCompletenessQueue),
-                SportsWidgetMiddleware(
-                    sportsRepository = WorldCupMatchesRepository(
-                        client = AppServicesWorldCupMatchesClient(
-                            baseHostProvider = {
-                                if (settings.useMockWorldCupServer) {
-                                    mockWorldCupBaseHost(settings.mockWorldCupServerSession)
-                                } else {
-                                    null
-                                }
-                            },
-                        ),
-                    ),
-                    connectivityManager = requireNotNull(context.getSystemService<ConnectivityManager>()) {
-                        "ConnectivityManager unavailable"
-                    },
-                    fetchMinIntervalSeconds = settings.sportsWidgetFetchThrottleSeconds,
-                    bypassThrottle = { settings.useMockWorldCupServer },
-                ),
-            ),
-        ).also {
-            it.dispatch(AppAction.SetupChecklistAction.Init)
-            it.dispatch(AppAction.CrashActionWrapper(CrashAction.Initialize))
-        }
-    }
-
-    private fun setupChecklistState() = if (settings.showSetupChecklist) {
-        val type = FxNimbus.features.setupChecklist.value().setupChecklistType
-        SetupChecklistState(
-            checklistItems = getSetupChecklistCollection(
-                settings = settings,
-                collection = type,
-                tabStripEnabled = settings.isTabStripEnabled,
             ),
         )
-    } else {
-        null
-    }
-
-    private fun setupSportsWidgetState() = SportsWidgetState(
-        countriesSelected = settings.sportsSelectedCountries,
-        hasSkippedFollowTeam = settings.hasSkippedSportsFollowTeam,
-        isVisible = settings.showHomepageSportsWidget,
-        isFeatureEnabled = settings.enableHomepageSportsWidget,
-        isCountdownWidgetVisible = settings.showHomepageCountdownWidget,
-        forceOneWeekToWorldCup = settings.forceOneWeekToWorldCup,
-    )
-
-    val fxSuggest by lazyMonitored { FxSuggest(context, remoteSettingsService.value, analytics.crashReporter) }
-
-    val distributionIdManager by lazyMonitored {
-        DistributionIdManager(
-            packageManager = context.packageManagerWrapper,
-            browserStoreProvider = DefaultDistributionBrowserStoreProvider(core.store),
-            distributionProviderChecker = DefaultDistributionProviderChecker(context),
-            distributionSettings = DefaultDistributionSettings(settings),
-            metricController = analytics.metrics,
-        )
-    }
-
-    val integrityClient by lazyMonitored {
-        GooglePlayIntegrityClient.create(
-            context = context,
-            projectNumberToken = BuildConfig.GPS_INTEGRITY_TOKEN,
-            requestHashProvider = clientUUID,
-        )
-    }
-
-    val termsOfUsePromptRepository by lazyMonitored {
-        DefaultTermsOfUsePromptRepository(settings)
-    }
-
-    val termsOfUseManager by lazyMonitored {
-        TermsOfUseManager(termsOfUsePromptRepository)
     }
 
     val settingsIndexer by lazyMonitored {
         DefaultFenixSettingsIndexer(
             context = context,
-            excludedPreferenceKeys = {
-                if (!settings.enableHomepageSportsWidget || hasWorldCupEnded()) {
-                    setOf(context.getString(R.string.pref_key_show_homepage_sports_widget))
-                } else {
-                    emptySet()
-                }
-            },
             additionalProviders = listOf(
-                DataChoicesSearchProvider,
                 AIControlsSearchProvider,
-                PageSummariesSettingsSearchProvider(
-                    summarizationFeatureConfiguration = core.summarizeFeatureSettings,
-                ),
-                FirefoxLabsSettingsSearchProvider(
-                    isLabsEnabled = { settings.enableFirefoxLabs },
-                ),
             ),
         )
-    }
-
-    val ipProtectionPromptRepository by lazyMonitored {
-        DefaultIPProtectionPromptRepository(
-            settings = settings,
-            installedTimeMillis = {
-                getApplicationInstalledTime(
-                    packageManagerCompatHelper = context.packageManagerCompatHelper,
-                    packageName = context.packageName,
-                    logger = Logger("DefaultIPProtectionPromptRepository"),
-                )
-            },
-        )
-    }
-
-    val ipProtectionManager by lazyMonitored {
-        IPProtectionManager(ipProtectionPromptRepository)
-    }
-
-    val ads by lazyMonitored {
-        Ads(context = context)
     }
 
     val relayEligibilityStore by lazyMonitored {
@@ -512,6 +305,9 @@ class Components(private val context: Context) {
                 maxMasksReached = context.getString(R.string.email_masks_max_free_tier_reached),
                 errorRetrievingMasks = context.getString(R.string.email_masks_error_retrieving_masks),
             ),
+            isSuggestEmailMaskEnabled = {
+                settings.isEmailMaskFeatureEnabled && settings.isEmailMaskSuggestionEnabled
+            },
         )
     }
 
@@ -519,31 +315,14 @@ class Components(private val context: Context) {
         AIFeatureBlockStorage.dataStore(context)
     }
 
-    val summarizationSettings: SummarizationSettings by lazyMonitored {
-        SummarizationSettings.dataStore(context)
-    }
-
-    val summarizationSettingsCache by lazyMonitored {
-        SummarizationSettingsCache(
-            settings = summarizationSettings,
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-        )
-    }
-
     val aiFeatureRegistry by lazyMonitored {
         AIFeatureRegistry.default(scope = MainScope(), context = context).also {
-            if (settings.shakeToSummarizeFeatureFlagEnabled) {
-                it.register(PageSummaryFeature(summarizationSettings))
-            }
             it.register(
                 VoiceSearchAIControlFeature(
                     settings = settings,
                     onUpdateWidget = { VoiceSearchAIControlFeature.updateWidget(context) },
                 ),
             )
-            if (settings.googleLensIntegrationEnabled) {
-                it.register(GoogleLensAIControlFeature(settings = settings))
-            }
         }
     }
 
@@ -552,30 +331,6 @@ class Components(private val context: Context) {
         AIFeatureBlock.default(
             storage = aiFeatureBlockStorage,
             registry = aiFeatureRegistry,
-        )
-    }
-
-    val llm: Llm by lazyMonitored {
-        Llm(
-            client = core.client,
-            storage = MlpaTokenStorage.sharedPrefs(context),
-            fxaTokenProvider = backgroundServices.accountManager.accessTokenProvider,
-            integrityClient = integrityClient,
-            userIdProvider = clientUUID,
-        )
-    }
-
-    val clientUUID by lazyMonitored { ClientUUID.build(context) }
-
-    val ipProtection by lazyMonitored {
-        IPProtection(
-            engine = core.engine,
-            browserStore = core.store,
-            syncStore = backgroundServices.syncStore,
-            lazyFxaAccountManager = lazy { backgroundServices.accountManager },
-            lazyAppStore = lazy { appStore },
-            settings = settings,
-            context = context,
         )
     }
 }

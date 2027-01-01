@@ -55,4 +55,9 @@ open class ExtensionsProcessDisabledPromptObserver(
             scope = null
         }
     }
+
+    override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
+        scope?.cancel()
+        scope = null
+    }
 }

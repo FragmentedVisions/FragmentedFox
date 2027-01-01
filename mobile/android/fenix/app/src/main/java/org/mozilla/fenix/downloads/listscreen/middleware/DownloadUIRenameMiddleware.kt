@@ -33,6 +33,7 @@ class DownloadUIRenameMiddleware(
     private val scope: CoroutineScope,
     private val downloadFileUtils: DownloadFileUtils,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Middleware<DownloadUIState, DownloadUIAction> {
 
     override fun invoke(
@@ -50,7 +51,7 @@ class DownloadUIRenameMiddleware(
                 val proposedExtension = File(action.newName).extension.lowercase()
 
                 if (
-                    proposedExtension.isNotEmpty() && proposedExtension != originalExtension &&
+                    originalExtension.isNotEmpty() && proposedExtension != originalExtension &&
                     store.state.itemToChangeExtension?.fileName == null
                 ) {
                     store.dispatch(DownloadUIAction.ShowChangeFileExtensionDialog(action.item))
@@ -86,16 +87,31 @@ class DownloadUIRenameMiddleware(
             }
 
             val newNameTrimmed = newName.trim()
-            getRenameConflictError(download.directoryPath, currentName, newNameTrimmed)?.let { error ->
-                dispatchAction(uiStore, DownloadUIAction.RenameFileFailed(error))
+            if (
+                newNameTrimmed.isEmpty() ||
+                newNameTrimmed == "." ||
+                newNameTrimmed == ".." ||
+                newNameTrimmed.any { it == '/' || it == '\\' || it.code < 0x20 || it.code == 0x7F }
+            ) {
+                dispatchAction(uiStore, DownloadUIAction.RenameFileFailed(RenameFileError.InvalidFileName))
                 return@launch
             }
 
-            val attemptFileRename = downloadFileUtils.renameFile(
-                directoryPath = download.directoryPath,
-                oldName = download.fileName,
-                newName = newNameTrimmed,
-            )
+            val conflictError = withContext(ioDispatcher) {
+                getRenameConflictError(download.directoryPath, currentName, newNameTrimmed)
+            }
+            if (conflictError != null) {
+                dispatchAction(uiStore, DownloadUIAction.RenameFileFailed(conflictError))
+                return@launch
+            }
+
+            val attemptFileRename = withContext(ioDispatcher) {
+                downloadFileUtils.renameFile(
+                    directoryPath = download.directoryPath,
+                    oldName = download.fileName,
+                    newName = newNameTrimmed,
+                )
+            }
 
             if (!attemptFileRename) {
                 dispatchAction(
@@ -104,7 +120,7 @@ class DownloadUIRenameMiddleware(
                 )
                 return@launch
             } else {
-                uiStore.dispatch(DownloadUIAction.RenameFileDismissed)
+                dispatchAction(uiStore, DownloadUIAction.RenameFileDismissed)
             }
 
             withContext(mainDispatcher) {

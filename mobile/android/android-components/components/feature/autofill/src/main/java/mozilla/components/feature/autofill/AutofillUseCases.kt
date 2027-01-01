@@ -55,6 +55,6 @@ class AutofillUseCases {
      */
     fun disable(context: Context) {
         context.getSystemService(AutofillManager::class.java)
-            .disableAutofillServices()
+            ?.disableAutofillServices()
     }
 }

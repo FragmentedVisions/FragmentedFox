@@ -17,7 +17,7 @@ import org.mozilla.fenix.utils.view.addToRadioGroup
 /**
  * Lets the user choose how open links in apps feature behaves.
  */
-class OpenLinksInAppsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class OpenLinksInAppsFragment : SettingsCardPreferenceFragment() {
     private lateinit var radioAlways: RadioButtonPreference
     private lateinit var radioAskBeforeOpening: RadioButtonPreference
     private lateinit var radioNever: RadioButtonPreference

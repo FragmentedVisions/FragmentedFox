@@ -62,19 +62,6 @@ fun friendlyRootTitle(
     else -> node.title
 }
 
-data class BookmarkNodeWithDepth(val depth: Int, val node: BookmarkNode, val parent: String?)
-
-fun BookmarkNode.flatNodeList(excludeSubtreeRoot: String?, depth: Int = 0): List<BookmarkNodeWithDepth> {
-    if (this.type != BookmarkNodeType.FOLDER || this.guid == excludeSubtreeRoot) {
-        return emptyList()
-    }
-    val newList = listOf(BookmarkNodeWithDepth(depth, this, this.parentGuid))
-    return newList + children
-        ?.filter { it.type == BookmarkNodeType.FOLDER }
-        ?.flatMap { it.flatNodeList(excludeSubtreeRoot = excludeSubtreeRoot, depth = depth + 1) }
-        .orEmpty()
-}
-
 /**
  * Whether the [BookmarkNode] is any of the [BookmarkRoot]s.
  */

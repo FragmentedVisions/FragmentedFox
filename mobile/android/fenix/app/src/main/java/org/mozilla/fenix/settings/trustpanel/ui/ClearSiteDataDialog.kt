@@ -28,7 +28,7 @@ fun ClearSiteDataDialog(
     onCancelClick: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onCancelClick,
         title = {
             Text(
                 text = stringResource(id = R.string.clear_site_data),

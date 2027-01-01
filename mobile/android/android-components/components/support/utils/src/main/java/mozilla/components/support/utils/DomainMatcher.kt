@@ -50,15 +50,13 @@ private fun findUrlMatchingText(url: String, text: String): String? {
         null
     }
 
-    var urlSansProtocol = uri?.host
-    urlSansProtocol += uri?.port?.orEmpty() + uri?.path
-    urlSansProtocol.let {
-        if (it.startsWith(text) || it.noCommonSubdomains().startsWith(text)) {
+    val host = uri?.host.orEmpty()
+    if (host.isNotEmpty()) {
+        val urlSansProtocol = host + uri?.port.orEmpty() + uri?.path.orEmpty()
+        if (urlSansProtocol.startsWith(text) || urlSansProtocol.noCommonSubdomains().startsWith(text)) {
             return url
         }
     }
-
-    val host = uri?.host ?: ""
 
     if (host.startsWith(text)) {
         return url
@@ -93,11 +91,11 @@ private fun matchSegment(query: String, rawUrl: String): String? {
 
 private fun String.noCommonSubdomains(): String {
     // This kind of stripping allows us to match "twitter" to "mobile.twitter.com".
-    val domainsToStrip = listOf("www", "mobile", "m")
+    val domainsToStrip = listOf("www.", "mobile.", "m.")
 
     domainsToStrip.forEach { domain ->
         if (this.startsWith(domain)) {
-            return this.substring(domain.length + 1)
+            return this.substring(domain.length)
         }
     }
     return this

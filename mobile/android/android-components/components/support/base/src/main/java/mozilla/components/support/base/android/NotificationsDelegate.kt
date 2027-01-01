@@ -98,7 +98,6 @@ class NotificationsDelegate(
         notification: Notification,
         onPermissionGranted: OnPermissionGranted = { },
         onPermissionRejected: OnPermissionRejected = { },
-        showPermissionRationale: Boolean = false,
     ) {
         if (hasPostNotificationsPermission()) {
             notificationManagerCompat.notify(notificationTag, notificationId, notification)
@@ -115,7 +114,6 @@ class NotificationsDelegate(
                         onPermissionGranted.invoke()
                     },
                     onPermissionRejected = onPermissionRejected,
-                    showPermissionRationale = showPermissionRationale,
                 )
             } else {
                 // This means we cannot show standard notifications without user changing it from OS Settings
@@ -137,7 +135,6 @@ class NotificationsDelegate(
     fun requestNotificationPermission(
         onPermissionGranted: OnPermissionGranted = { },
         onPermissionRejected: OnPermissionRejected = { },
-        showPermissionRationale: Boolean = false,
     ) {
         // some clients might request notification permission when it is already granted,
         // so we should check first.
@@ -148,36 +145,28 @@ class NotificationsDelegate(
 
         // do not request permission more than twice per session
         if (permissionRequestsCount >= 2) {
+            onPermissionRejected.invoke()
             return
+        }
+
+        val launcher = notificationPermissionHandler.entries.firstOrNull {
+            it.key.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }?.value
+
+        if (launcher == null) {
+            isRequestingPermission = false
+            onPermissionRejected.invoke()
+            return
+        }
+
+        if (isRequestingPermission) {
+            this.onPermissionRejected.invoke()
         }
 
         this.onPermissionGranted = onPermissionGranted
         this.onPermissionRejected = onPermissionRejected
-
-        if (showPermissionRationale) {
-            showPermissionRationale(onPermissionGranted, onPermissionRejected)
-        } else {
-            isRequestingPermission = false
-            notificationPermissionHandler.entries.firstOrNull {
-                it.key.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-            }?.value?.also {
-                isRequestingPermission = true
-                permissionRequestsCount++
-            }?.launch(POST_NOTIFICATIONS)
-        }
-    }
-
-    /**
-     * Handles displaying a notification pre permission prompt.
-     *
-     * @param onPermissionGranted optional callback for handling permission acceptance.
-     * @param onPermissionRejected optional callback for handling permission refusal.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    private fun showPermissionRationale(
-        onPermissionGranted: OnPermissionGranted,
-        onPermissionRejected: OnPermissionRejected,
-    ) {
-        // Content to be decided. Could follow existing NotificationPermissionDialogScreen.
+        isRequestingPermission = true
+        permissionRequestsCount++
+        launcher.launch(POST_NOTIFICATIONS)
     }
 }

@@ -69,6 +69,7 @@ fun ActionContainer(
                             highlighted = action.highlighted,
                             onLongClick = action.onLongClick,
                             onInteraction = { onInteraction(it) },
+                            iconTint = action.iconTint,
                         )
                     }
                 }

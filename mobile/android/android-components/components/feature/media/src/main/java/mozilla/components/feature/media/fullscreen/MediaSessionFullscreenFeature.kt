@@ -21,7 +21,8 @@ import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 
 /**
- * Feature that will auto-rotate the device to the correct orientation for the media aspect ratio.
+ * Feature that will auto-rotate the device to the correct orientation for the media aspect ratio
+ * and keep the screen awake while media is playing in the foreground.
  */
 class MediaSessionFullscreenFeature(
     private val activity: Activity,
@@ -30,28 +31,39 @@ class MediaSessionFullscreenFeature(
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : LifecycleAwareFeature {
 
-    private var scope: CoroutineScope? = null
+    private var orientationScope: CoroutineScope? = null
+    private var wakeLockScope: CoroutineScope? = null
+    private var wasFullscreen: Boolean = false
 
     override fun start() {
-        scope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
-            flow.map {
-                it.tabs + it.customTabs
-            }.map { tab ->
-                tab.firstOrNull { it.mediaSessionState?.fullscreen == true }
-            }.distinctUntilChanged { old, new ->
-                old.hasSameOrientationInformationAs(new)
-            }.collect { state ->
-                // There should only be one fullscreen session.
-                if (state == null) {
+        wasFullscreen = false
+        orientationScope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
+            flow.map { browserState ->
+                browserState.findCustomTabOrSelectedTab(tabId)
+                    ?.takeIf { it.mediaSessionState?.fullscreen == true }
+            }.distinctUntilChanged { oldTab, newTab ->
+                oldTab.hasSameOrientationInformationAs(newTab)
+            }.collect { fullscreenTab ->
+                if (fullscreenTab != null) {
+                    wasFullscreen = true
+                    setOrientationForTabState(fullscreenTab)
+                } else if (wasFullscreen) {
+                    wasFullscreen = false
                     activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
-                    activity.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    return@collect
                 }
+            }
+        }
 
-                if (store.state.findCustomTabOrSelectedTab(tabId)?.id == state.id) {
-                    setOrientationForTabState(state)
+        wakeLockScope = store.flowScoped(dispatcher = mainDispatcher) { flow ->
+            flow.map { browserState ->
+                browserState.findCustomTabOrSelectedTab(tabId)
+                    ?.mediaSessionState?.playbackState == MediaSession.PlaybackState.PLAYING
+            }.distinctUntilChanged().collect { shouldKeepScreenOn ->
+                if (shouldKeepScreenOn) {
+                    activity.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    activity.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
-                setDeviceSleepModeForTabState(state)
             }
         }
     }
@@ -75,27 +87,19 @@ class MediaSessionFullscreenFeature(
         }
     }
 
-    private fun setDeviceSleepModeForTabState(activeTabState: SessionState) {
-        activeTabState.mediaSessionState?.let {
-            when (activeTabState.mediaSessionState?.playbackState) {
-                MediaSession.PlaybackState.PLAYING -> {
-                    activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-
-                else -> {
-                    activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-            }
-        }
-    }
-
     private fun SessionState?.hasSameOrientationInformationAs(other: SessionState?): Boolean =
-        this?.mediaSessionState?.fullscreen == other?.mediaSessionState?.fullscreen &&
+        this?.id == other?.id &&
+            this?.mediaSessionState?.fullscreen == other?.mediaSessionState?.fullscreen &&
             this?.mediaSessionState?.playbackState == other?.mediaSessionState?.playbackState &&
             this?.mediaSessionState?.elementMetadata == other?.mediaSessionState?.elementMetadata &&
             this?.content?.pictureInPictureEnabled == other?.content?.pictureInPictureEnabled
 
     override fun stop() {
-        scope?.cancel()
+        orientationScope?.cancel()
+        orientationScope = null
+        wakeLockScope?.cancel()
+        wakeLockScope = null
+        wasFullscreen = false
+        activity.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 }

@@ -51,20 +51,6 @@ class ShortcutsStoreTest {
     }
 
     @Test
-    fun `WHEN UpdatePopularSites action is dispatched THEN popularSites are updated`() = runTest {
-        val store = ShortcutsStore(initialState = ShortcutsState.INITIAL)
-
-        assertTrue(store.state.popularSites.isEmpty())
-
-        val popularSites = listOf(
-            PopularSite(title = "Mozilla", url = "https://mozilla.org", iconUrl = null),
-        )
-        store.dispatch(ShortcutsAction.UpdatePopularSites(popularSites))
-
-        assertEquals(popularSites, store.state.popularSites)
-    }
-
-    @Test
     fun `WHEN UpdateShowAddShortcut action is dispatched THEN showAddShortcut is updated`() = runTest {
         val store = ShortcutsStore(initialState = ShortcutsState.INITIAL)
 
@@ -76,20 +62,9 @@ class ShortcutsStoreTest {
     }
 
     @Test
-    fun `WHEN ShowAddShortcutBottomSheet action is dispatched THEN dialogState is updated`() = runTest {
-        val store = ShortcutsStore(initialState = ShortcutsState.INITIAL)
-
-        assertEquals(DialogState.Closed, store.state.dialogState)
-
-        store.dispatch(ShortcutsAction.ShowAddShortcutBottomSheet)
-
-        assertEquals(DialogState.AddShortcutBottomSheet, store.state.dialogState)
-    }
-
-    @Test
     fun `WHEN ShowAddShortcutDialog action is dispatched THEN dialogState is updated`() = runTest {
         val store = ShortcutsStore(
-            initialState = ShortcutsState.INITIAL.copy(dialogState = DialogState.AddShortcutBottomSheet),
+            initialState = ShortcutsState.INITIAL.copy(dialogState = DialogState.Closed),
         )
 
         store.dispatch(ShortcutsAction.ShowAddShortcutDialog)

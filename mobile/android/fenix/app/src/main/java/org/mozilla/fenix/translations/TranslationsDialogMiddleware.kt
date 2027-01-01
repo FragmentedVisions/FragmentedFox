@@ -27,10 +27,11 @@ class TranslationsDialogMiddleware(
         next: (TranslationsDialogAction) -> Unit,
         action: TranslationsDialogAction,
     ) {
-        val sessionId = browserStore.state.selectedTab?.id ?: return
+        val sessionId = browserStore.state.selectedTab?.id
 
         when (action) {
             is TranslationsDialogAction.InitTranslationsDialog -> {
+                if (sessionId == null) return
                 // If the languages are missing, we should attempt to fetch the supported languages.
                 // This will also ensure the missing languages dialog error state, if fetching fails.
                 if (browserStore.state.translationEngine.supportedLanguages?.fromLanguages == null ||
@@ -46,6 +47,7 @@ class TranslationsDialogMiddleware(
             }
 
             is TranslationsDialogAction.FetchDownloadFileSizeAction -> {
+                if (sessionId == null) return
                 browserStore.dispatch(
                     TranslationsAction.FetchTranslationDownloadSizeAction(
                         tabId = sessionId,
@@ -56,6 +58,7 @@ class TranslationsDialogMiddleware(
             }
 
             is TranslationsDialogAction.FetchSupportedLanguages -> {
+                if (sessionId == null) return
                 browserStore.dispatch(
                     TranslationsAction.OperationRequestedAction(
                         tabId = sessionId,
@@ -65,6 +68,7 @@ class TranslationsDialogMiddleware(
             }
 
             is TranslationsDialogAction.FetchPageSettings -> {
+                if (sessionId == null) return
                 browserStore.dispatch(
                     TranslationsAction.OperationRequestedAction(
                         tabId = sessionId,
@@ -74,6 +78,7 @@ class TranslationsDialogMiddleware(
             }
 
             is TranslationsDialogAction.TranslateAction -> {
+                if (sessionId == null) return
                 store.state.initialFrom?.code?.let { fromLanguage ->
                     store.state.initialTo?.code?.let { toLanguage ->
                         TranslationsAction.TranslateAction(
@@ -91,6 +96,7 @@ class TranslationsDialogMiddleware(
             }
 
             is TranslationsDialogAction.RestoreTranslation -> {
+                if (sessionId == null) return
                 browserStore.dispatch(TranslationsAction.TranslateRestoreAction(sessionId))
             }
 
@@ -108,29 +114,38 @@ class TranslationsDialogMiddleware(
                         settings.offerTranslation = action.checkValue
                     }
 
-                    is TranslationPageSettingsOption.AlwaysTranslateLanguage -> browserStore.dispatch(
-                        TranslationsAction.UpdatePageSettingAction(
-                            tabId = sessionId,
-                            operation = TranslationPageSettingOperation.UPDATE_ALWAYS_TRANSLATE_LANGUAGE,
-                            setting = action.checkValue,
-                        ),
-                    )
+                    is TranslationPageSettingsOption.AlwaysTranslateLanguage -> {
+                        if (sessionId == null) return
+                        browserStore.dispatch(
+                            TranslationsAction.UpdatePageSettingAction(
+                                tabId = sessionId,
+                                operation = TranslationPageSettingOperation.UPDATE_ALWAYS_TRANSLATE_LANGUAGE,
+                                setting = action.checkValue,
+                            ),
+                        )
+                    }
 
-                    is TranslationPageSettingsOption.NeverTranslateLanguage -> browserStore.dispatch(
-                        TranslationsAction.UpdatePageSettingAction(
-                            tabId = sessionId,
-                            operation = TranslationPageSettingOperation.UPDATE_NEVER_TRANSLATE_LANGUAGE,
-                            setting = action.checkValue,
-                        ),
-                    )
+                    is TranslationPageSettingsOption.NeverTranslateLanguage -> {
+                        if (sessionId == null) return
+                        browserStore.dispatch(
+                            TranslationsAction.UpdatePageSettingAction(
+                                tabId = sessionId,
+                                operation = TranslationPageSettingOperation.UPDATE_NEVER_TRANSLATE_LANGUAGE,
+                                setting = action.checkValue,
+                            ),
+                        )
+                    }
 
-                    is TranslationPageSettingsOption.NeverTranslateSite -> browserStore.dispatch(
-                        TranslationsAction.UpdatePageSettingAction(
-                            tabId = sessionId,
-                            operation = TranslationPageSettingOperation.UPDATE_NEVER_TRANSLATE_SITE,
-                            setting = action.checkValue,
-                        ),
-                    )
+                    is TranslationPageSettingsOption.NeverTranslateSite -> {
+                        if (sessionId == null) return
+                        browserStore.dispatch(
+                            TranslationsAction.UpdatePageSettingAction(
+                                tabId = sessionId,
+                                operation = TranslationPageSettingOperation.UPDATE_NEVER_TRANSLATE_SITE,
+                                setting = action.checkValue,
+                            ),
+                        )
+                    }
                 }
             }
 

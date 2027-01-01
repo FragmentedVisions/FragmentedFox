@@ -8,7 +8,7 @@ import android.os.Bundle
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
+import org.mozilla.fenix.settings.SettingsCardPreferenceFragment
 import mozilla.components.support.ktx.android.view.hideKeyboard
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
@@ -18,7 +18,7 @@ import org.mozilla.fenix.ext.showToolbar
 /**
  * A [Fragment] that allows user to set the default search engine.
  */
-class DefaultSearchEngineFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class DefaultSearchEngineFragment : SettingsCardPreferenceFragment() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.default_search_engine_preferences, rootKey)

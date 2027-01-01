@@ -18,7 +18,6 @@ enum class BrowserDirection(
 ) {
     FromGlobal(0),
     FromHome(R.id.homeFragment),
-    FromWallpaper(R.id.wallpaperSettingsFragment),
     FromSettings(R.id.settingsFragment),
     FromBookmarks(R.id.bookmarkFragment),
     FromHistory(R.id.historyFragment),
@@ -34,14 +33,10 @@ enum class BrowserDirection(
     FromSearchEngineFragment(R.id.searchEngineFragment),
     FromSaveSearchEngineFragment(R.id.saveSearchEngineFragment),
     FromAddonDetailsFragment(R.id.addonDetailsFragment),
-    FromStudiesFragment(R.id.studiesFragment),
     FromAddonPermissionsDetailsFragment(R.id.addonPermissionsDetailFragment),
     FromTabManager(R.id.tabManagementFragment),
-    FromRecentlyClosed(R.id.recentlyClosedFragment),
     FromAddonsManagementFragment(R.id.addonsManagementFragment),
     FromTranslationsDialogFragment(R.id.translationsDialogFragment),
     FromDownloadLanguagesPreferenceFragment(R.id.downloadLanguagesPreferenceFragment),
     FromMenuDialogFragment(R.id.menuDialogFragment),
-    FromWebCompatReporterFragment(R.id.webCompatReporterFragment),
-    FromGleanDebugToolsFragment(R.id.gleanDebugToolsFragment),
 }

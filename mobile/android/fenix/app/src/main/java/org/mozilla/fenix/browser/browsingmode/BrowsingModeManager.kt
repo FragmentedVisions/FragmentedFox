@@ -54,11 +54,14 @@ class DefaultBrowsingModeManager(
     intent: Intent?,
     private val settings: Settings,
     private val onModeChange: (BrowsingMode) -> Unit,
+    private val persistMode: Boolean = true,
 ) : BrowsingModeManager {
     override var mode: BrowsingMode = BrowsingMode.Normal
         set(value) {
             field = value
-            settings.lastKnownMode = value
+            if (persistMode) {
+                settings.lastKnownMode = value
+            }
             onModeChange(value)
         }
 

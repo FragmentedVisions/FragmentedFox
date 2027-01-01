@@ -83,7 +83,24 @@ fun Uri.sameSchemeAndHostAs(other: Uri) = scheme == other.scheme && host == othe
  *
  * https://html.spec.whatwg.org/multipage/origin.html#same-origin
  */
-fun Uri.sameOriginAs(other: Uri) = sameSchemeAndHostAs(other) && port == other.port
+fun Uri.sameOriginAs(other: Uri): Boolean {
+    val thisScheme = scheme?.lowercase() ?: return false
+    val otherScheme = other.scheme?.lowercase() ?: return false
+    val thisHost = host?.lowercase() ?: return false
+    val otherHost = other.host?.lowercase() ?: return false
+    return thisScheme == otherScheme &&
+        thisHost == otherHost &&
+        normalizedPort(thisScheme, port) == normalizedPort(otherScheme, other.port)
+}
+
+private fun normalizedPort(scheme: String, port: Int): Int {
+    if (port != -1) return port
+    return when (scheme) {
+        "http" -> 80
+        "https" -> 443
+        else -> -1
+    }
+}
 
 /**
  * Indicate if the [this] uri is under the application private directory.
@@ -107,6 +124,11 @@ fun Uri.isUnderPrivateAppDirectory(context: Context): Boolean {
             } catch (e: IOException) {
                 true
             }
+        }
+        ContentResolver.SCHEME_CONTENT -> {
+            val uriAuthority = authority ?: return false
+            val provider = context.packageManager.resolveContentProvider(uriAuthority, 0)
+            provider?.packageName == context.packageName
         }
         else -> false
     }
@@ -169,18 +191,17 @@ internal fun copyFile(temporalFile: File, inStream: InputStream): Long {
 
 @VisibleForTesting
 internal fun Uri.getFileNameForContentUris(contentResolver: ContentResolver): String {
+    val fileExtension = getFileExtension(contentResolver)
     var fileName = ""
     contentResolver.query(this, null, null, null, null)?.use { cursor ->
         val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        val fileExtension = getFileExtension(contentResolver)
-        fileName = if (nameIndex == -1) {
+        fileName = if (nameIndex == -1 || !cursor.moveToFirst()) {
             generateFileName(fileExtension)
         } else {
-            cursor.moveToFirst()
-            cursor.getString(nameIndex) ?: generateFileName(fileExtension)
+            cursor.getString(nameIndex)?.takeIf { it.isNotBlank() } ?: generateFileName(fileExtension)
         }
     }
-    return fileName.sanitizeFileName()
+    return fileName.sanitizeFileName().ifBlank { generateFileName(fileExtension) }
 }
 
 /**

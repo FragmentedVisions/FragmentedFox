@@ -56,8 +56,7 @@ class HttpsOnlyFragment : Fragment(), SystemInsetsPaddedFragment {
             }
         }
 
-        // Since the http-only modes are in a RadioGroup we only need one listener to know of all their changes.
-        binding.httpsOnlyAllTabs.setOnCheckedChangeListener { _, _ ->
+        binding.httpsOnlyModes.setOnCheckedChangeListener { _, _ ->
             updateEngineHttpsOnlyMode()
         }
 
@@ -72,6 +71,9 @@ class HttpsOnlyFragment : Fragment(), SystemInsetsPaddedFragment {
             }
         } else {
             binding.httpsOnlyModes.children.forEach { it.isEnabled = true }
+            val privateOnly = requireContext().components.settings.shouldUseHttpsOnlyInPrivateTabsOnly
+            binding.httpsOnlyPrivateTabs.isChecked = privateOnly
+            binding.httpsOnlyAllTabs.isChecked = !privateOnly
         }
     }
 
@@ -95,21 +97,19 @@ class HttpsOnlyFragment : Fragment(), SystemInsetsPaddedFragment {
     private fun setActionToUrlClick(
         spannableStringBuilder: SpannableStringBuilder,
     ) {
-        val link = spannableStringBuilder.getSpans<URLSpan>()[0]
+        val link = spannableStringBuilder.getSpans<URLSpan>().firstOrNull() ?: return
         val linkStart = spannableStringBuilder.getSpanStart(link)
         val linkEnd = spannableStringBuilder.getSpanEnd(link)
         val linkFlags = spannableStringBuilder.getSpanFlags(link)
         val linkClickListener: ClickableSpan = object : ClickableSpan() {
             override fun onClick(view: View) {
-                view.setOnClickListener {
-                    findNavController().openToBrowser()
-                    requireComponents.useCases.fenixBrowserUseCases.loadUrlOrSearch(
-                        searchTermOrURL = SupportUtils.getGenericSumoURLForTopic(
-                            SupportUtils.SumoTopic.HTTPS_ONLY_MODE,
-                        ),
-                        newTab = true,
-                    )
-                }
+                findNavController().openToBrowser()
+                requireComponents.useCases.fenixBrowserUseCases.loadUrlOrSearch(
+                    searchTermOrURL = SupportUtils.getGenericSumoURLForTopic(
+                        SupportUtils.SumoTopic.HTTPS_ONLY_MODE,
+                    ),
+                    newTab = true,
+                )
             }
         }
         spannableStringBuilder.setSpan(linkClickListener, linkStart, linkEnd, linkFlags)

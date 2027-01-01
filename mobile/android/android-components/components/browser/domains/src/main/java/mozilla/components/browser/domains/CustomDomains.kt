@@ -23,7 +23,7 @@ object CustomDomains {
      * @return list of custom domains
      */
     fun load(context: Context): List<String> =
-        preferences(context).getString(KEY_DOMAINS, "")!!
+        preferences(context).getString(KEY_DOMAINS, "").orEmpty()
             .split(SEPARATOR)
             .filter { !it.isEmpty() }
 

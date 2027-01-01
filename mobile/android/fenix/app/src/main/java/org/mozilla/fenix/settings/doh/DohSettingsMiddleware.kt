@@ -7,6 +7,8 @@ package org.mozilla.fenix.settings.doh
 import androidx.navigation.NavController
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
+import java.net.URI
+import java.util.Locale
 
 internal class DohSettingsMiddleware(
     private val getNavController: () -> NavController,
@@ -51,7 +53,9 @@ internal class DohSettingsMiddleware(
             }
 
             is DohSettingsRootAction.DohOptionSelected -> {
-                getSettingsProvider().setProtectionLevel(action.protectionLevel, action.provider)
+                if (action.provider !is Provider.Custom || action.provider.url.isNotBlank()) {
+                    getSettingsProvider().setProtectionLevel(action.protectionLevel, action.provider)
+                }
             }
 
             is DohSettingsRootAction.DohCustomProviderDialogAction.AddCustomClicked -> {
@@ -137,20 +141,21 @@ internal class DohSettingsMiddleware(
         store: Store<DohSettingsState, DohSettingsAction>,
         action: ExceptionsAction.SaveClicked,
     ) {
-        val url = DohUrlValidator.dropScheme(action.url)
-        val currExceptions = getSettingsProvider().getExceptions()
-
-        // If the url is already in the list, just exit AddExceptionScreen
-        if (currExceptions.contains(url)) {
-            store.dispatch(
-                BackClicked,
-            )
-            return
-        }
+        val dropped = DohUrlValidator.dropScheme(action.url)
 
         try {
-            DohUrlValidator.validate("https://$url")
-            val updatedExceptions = currExceptions + url
+            val validated = DohUrlValidator.validate("https://$dropped")
+            val host = URI.create(validated).host?.lowercase(Locale.ROOT)
+                ?: throw UrlValidationException.InvalidUrlException
+            val currExceptions = getSettingsProvider().getExceptions()
+
+            // If the domain is already in the list, just exit AddExceptionScreen
+            if (currExceptions.contains(host)) {
+                store.dispatch(BackClicked)
+                return
+            }
+
+            val updatedExceptions = currExceptions + host
             getSettingsProvider().setExceptions(updatedExceptions)
             store.dispatch(
                 ExceptionsAction.ExceptionsUpdated(updatedExceptions),
@@ -158,7 +163,9 @@ internal class DohSettingsMiddleware(
             store.dispatch(
                 BackClicked,
             )
-        } catch (e: UrlValidationException.InvalidUrlException) {
+        } catch (e: UrlValidationException) {
+            store.dispatch(ExceptionsAction.InvalidUrlDetected)
+        } catch (e: IllegalArgumentException) {
             store.dispatch(ExceptionsAction.InvalidUrlDetected)
         }
     }

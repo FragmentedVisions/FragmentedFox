@@ -97,11 +97,6 @@ sealed class SnackbarState {
     data object ShareToAppFailed : SnackbarState()
 
     /**
-     * Display a snackbar after sharing to whatsapp for the first time
-     */
-    data object ShareToWhatsApp : SnackbarState()
-
-    /**
      * Display a snackbar when sharing tabs was successful.
      *
      * @property destination List of device IDs with which tabs were shared.
@@ -129,19 +124,9 @@ sealed class SnackbarState {
     data object CopyLinkToClipboard : SnackbarState()
 
     /**
-     * Display a snackbar when a crash report is sent
-     */
-    data object ReportSent : SnackbarState()
-
-    /**
      * Display a snackbar when an URL has been copied to the clipboard.
      */
     data object URLCopiedToClipboard : SnackbarState()
-
-    /**
-     * Display a snackbar when the WebCompat report has been successfully submitted.
-     */
-    data object WebCompatReportSent : SnackbarState()
 
     /**
      * Display a snackbar when the current tab has been closed.
@@ -179,19 +164,4 @@ sealed class SnackbarState {
      * @property downloadState The state object containing information about the failed download.
      */
     data class CannotOpenFileError(val downloadState: DownloadState) : SnackbarState()
-
-    /**
-     * Display a snackbar when there is a connection error.
-     *
-     * @property title The title to display in the snackbar.
-     */
-    data class IPProtectionConnectionError(val title: String) : SnackbarState()
-
-    /**
-     * Display a snackbar when the IP protection monthly data limit has been reached, offering an
-     * action to navigate to the VPN settings screen.
-     *
-     * @property title The title to display in the snackbar.
-     */
-    data class IPProtectionDataLimitReached(val title: String) : SnackbarState()
 }

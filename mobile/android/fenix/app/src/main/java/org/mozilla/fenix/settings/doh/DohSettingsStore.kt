@@ -25,6 +25,8 @@ internal class DohSettingsStore(
     middleware = middleware,
 ) {
     init {
-        dispatch(Init)
+        if (initialState.allProtectionLevels.isEmpty()) {
+            dispatch(Init)
+        }
     }
 }

@@ -6,9 +6,13 @@ package mozilla.components.feature.prompts.ext
 
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.engine.prompt.PromptRequest.Alert
+import mozilla.components.concept.engine.prompt.PromptRequest.Authentication
 import mozilla.components.concept.engine.prompt.PromptRequest.Confirm
+import mozilla.components.concept.engine.prompt.PromptRequest.IdentityCredential
 import mozilla.components.concept.engine.prompt.PromptRequest.Popup
+import mozilla.components.concept.engine.prompt.PromptRequest.Redirect
 import mozilla.components.concept.engine.prompt.PromptRequest.TextPrompt
+import mozilla.components.concept.engine.prompt.PromptRequest.WebAuthnRelatedOriginPrompt
 import kotlin.reflect.KClass
 
 /**
@@ -20,6 +24,12 @@ internal val PROMPTS_TO_EXIT_FULLSCREEN_FOR = listOf<KClass<out PromptRequest>>(
     TextPrompt::class,
     Confirm::class,
     Popup::class,
+    Authentication::class,
+    Redirect::class,
+    WebAuthnRelatedOriginPrompt::class,
+    IdentityCredential.SelectProvider::class,
+    IdentityCredential.SelectAccount::class,
+    IdentityCredential.PrivacyPolicy::class,
 )
 
 /**

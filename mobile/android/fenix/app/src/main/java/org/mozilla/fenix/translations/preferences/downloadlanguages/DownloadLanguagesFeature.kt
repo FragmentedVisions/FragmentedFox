@@ -27,6 +27,7 @@ class DownloadLanguagesFeature(
     private val onDataSaverAndWifiChanged: (Boolean) -> Unit,
 ) : LifecycleAwareFeature {
 
+    @Volatile
     @VisibleForTesting
     internal var connectivityManager: ConnectivityManager? = null
 
@@ -67,7 +68,7 @@ class DownloadLanguagesFeature(
 
     override fun stop() {
         connectivityManager = null
-        wifiConnectionMonitor.stop()
         removeWifiConnectedListener()
+        wifiConnectionMonitor.stop()
     }
 }

@@ -24,7 +24,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doNothing
-import org.mockito.Mockito.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
@@ -173,7 +172,6 @@ class NotificationsDelegateTest {
         doNothing().`when`(notificationsDelegate).requestNotificationPermission(
             any(),
             any(),
-            eq(false),
         )
 
         notificationsDelegate.bindToActivity(activity)
@@ -185,7 +183,6 @@ class NotificationsDelegateTest {
         verify(notificationsDelegate).requestNotificationPermission(
             any<OnPermissionGranted>(),
             any<OnPermissionRejected>(),
-            eq(false),
         )
     }
 

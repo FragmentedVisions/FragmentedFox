@@ -31,7 +31,6 @@
 #include "api/make_ref_counted.h"
 #include "api/peer_connection_interface.h"
 #include "api/rtc_error.h"
-#include "api/rtp_header_extension_id.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -465,8 +464,8 @@ RTCError JsepTransportController::RollbackTransports() {
 RTCError JsepTransportController::RollbackTransports_n() {
   bundles_.Rollback();
   if (!transports_.RollbackTransports()) {
-    return RTC_LOG_ERROR(RTCError(RTCErrorType::INTERNAL_ERROR)
-                         << "Failed to roll back transport state.");
+    return LOG_ERROR(RTCError(RTCErrorType::INTERNAL_ERROR)
+                     << "Failed to roll back transport state.");
   }
   return RTCError::OK();
 }
@@ -702,7 +701,7 @@ RTCError JsepTransportController::ApplyDescription_n(
     return error;
   }
 
-  std::map<const ContentGroup*, std::vector<RtpHeaderExtensionId>>
+  std::map<const ContentGroup*, std::vector<int>>
       merged_encrypted_extension_ids_by_bundle;
   if (!bundles_.bundle_groups().empty()) {
     merged_encrypted_extension_ids_by_bundle =
@@ -750,10 +749,9 @@ RTCError JsepTransportController::ApplyDescription_n(
 
     JsepTransport* transport = GetJsepTransportForMid(content_info.mid());
     if (!transport) {
-      return RTC_LOG_ERROR(
-          RTCError(RTCErrorType::INVALID_PARAMETER)
-          << "Could not find transport for m= section with mid='"
-          << content_info.mid() << "'");
+      return LOG_ERROR(RTCError(RTCErrorType::INVALID_PARAMETER)
+                       << "Could not find transport for m= section with mid='"
+                       << content_info.mid() << "'");
     }
 
     if (established_bundle_group &&
@@ -767,7 +765,7 @@ RTCError JsepTransportController::ApplyDescription_n(
       return error;
     }
 
-    std::vector<RtpHeaderExtensionId> extension_ids;
+    std::vector<int> extension_ids;
     if (established_bundle_group) {
       // If bundled: Check that this is BUNDLE-tagged (first in the group).
       RTC_DCHECK(content_info.mid() ==
@@ -784,8 +782,6 @@ RTCError JsepTransportController::ApplyDescription_n(
 
     JsepTransportDescription jsep_description = CreateJsepTransportDescription(
         content_info, transport_info, extension_ids);
-    jsep_description.transport_desc.cryptex =
-        content_info.media_description()->cryptex();
     if (local) {
       error =
           transport->SetLocalJsepTransportDescription(jsep_description, type);
@@ -795,7 +791,7 @@ RTCError JsepTransportController::ApplyDescription_n(
     }
 
     if (!error.ok()) {
-      return RTC_LOG_ERROR(
+      return LOG_ERROR(
           RTCError(RTCErrorType::INVALID_PARAMETER)
           << "Failed to apply the description for m= section with mid='"
           << content_info.mid() << "': " << error.message());
@@ -1010,11 +1006,6 @@ RTCError JsepTransportController::ValidateAndMaybeUpdateBundleGroups(
     if (bundled_content->rejected) {
       for (const auto& content_name : bundle_group->content_names()) {
         auto other_content = description->GetContentByName(content_name);
-        if (!other_content) {
-          return RTCError(RTCErrorType::INVALID_PARAMETER,
-                          "A BUNDLE group contains a MID='" + content_name +
-                              "' matching no m= section.");
-        }
         if (!other_content->rejected) {
           return RTCError(RTCErrorType::INVALID_PARAMETER,
                           "The m= section with mid='" + content_name +
@@ -1087,7 +1078,7 @@ JsepTransportDescription
 JsepTransportController::CreateJsepTransportDescription(
     const ContentInfo& content_info,
     const TransportInfo& transport_info,
-    const std::vector<RtpHeaderExtensionId>& encrypted_extension_ids) {
+    const std::vector<int>& encrypted_extension_ids) {
   TRACE_EVENT0("webrtc",
                "JsepTransportController::CreateJsepTransportDescription");
   const MediaContentDescription* content_desc =
@@ -1101,17 +1092,16 @@ JsepTransportController::CreateJsepTransportDescription(
                                   transport_info.description);
 }
 
-std::vector<RtpHeaderExtensionId>
-JsepTransportController::GetEncryptedHeaderExtensionIds(
+std::vector<int> JsepTransportController::GetEncryptedHeaderExtensionIds(
     const ContentInfo& content_info) {
   const MediaContentDescription* content_desc =
       content_info.media_description();
 
   if (!config_.crypto_options.srtp.enable_encrypted_rtp_header_extensions) {
-    return std::vector<RtpHeaderExtensionId>();
+    return std::vector<int>();
   }
 
-  std::vector<RtpHeaderExtensionId> encrypted_header_extension_ids;
+  std::vector<int> encrypted_header_extension_ids;
   for (const auto& extension : content_desc->rtp_header_extensions()) {
     if (!extension.encrypt) {
       continue;
@@ -1123,12 +1113,12 @@ JsepTransportController::GetEncryptedHeaderExtensionIds(
   return encrypted_header_extension_ids;
 }
 
-std::map<const ContentGroup*, std::vector<RtpHeaderExtensionId>>
+std::map<const ContentGroup*, std::vector<int>>
 JsepTransportController::MergeEncryptedHeaderExtensionIdsForBundles(
     const SessionDescription* description) {
   RTC_DCHECK(description);
   RTC_DCHECK(!bundles_.bundle_groups().empty());
-  std::map<const ContentGroup*, std::vector<RtpHeaderExtensionId>>
+  std::map<const ContentGroup*, std::vector<int>>
       merged_encrypted_extension_ids_by_bundle;
   // Union the encrypted header IDs in the group when bundle is enabled.
   for (const ContentInfo& content_info : description->contents()) {
@@ -1136,12 +1126,12 @@ JsepTransportController::MergeEncryptedHeaderExtensionIdsForBundles(
     if (!group)
       continue;
     // Get or create list of IDs for the BUNDLE group.
-    std::vector<RtpHeaderExtensionId>& merged_ids =
+    std::vector<int>& merged_ids =
         merged_encrypted_extension_ids_by_bundle[group];
     // Add IDs not already in the list.
-    std::vector<RtpHeaderExtensionId> extension_ids =
+    std::vector<int> extension_ids =
         GetEncryptedHeaderExtensionIds(content_info);
-    for (RtpHeaderExtensionId id : extension_ids) {
+    for (int id : extension_ids) {
       if (!absl::c_linear_search(merged_ids, id)) {
         merged_ids.push_back(id);
       }
@@ -1204,14 +1194,12 @@ RTCError JsepTransportController::MaybeCreateJsepTransport(
       make_ref_counted<DtlsTransport>(rtp_dtls_transport_ptr);
 
   std::unique_ptr<JsepTransport> jsep_transport =
-      std::make_unique<JsepTransport>(
-          certificate_, std::move(rtp_transport), std::move(dtls_transport),
-          std::move(sctp_transport),
-          [&]() {
-            RTC_DCHECK_RUN_ON(network_thread_);
-            UpdateAggregateStates_n();
-          },
-          config_.crypto_options.srtp.cryptex_policy);
+      std::make_unique<JsepTransport>(certificate_, std::move(rtp_transport),
+                                      std::move(dtls_transport),
+                                      std::move(sctp_transport), [&]() {
+                                        RTC_DCHECK_RUN_ON(network_thread_);
+                                        UpdateAggregateStates_n();
+                                      });
 
   // Object hierarchy for objects injected into JsepTransport:
   //

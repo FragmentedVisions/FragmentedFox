@@ -92,6 +92,7 @@ class AddonsManagerAdapter(
         when (holder) {
             is AddonViewHolder -> {
                 // Prevent the previous icon from showing while scrolling.
+                holder.iconView.clearColorFilter()
                 holder.iconView.setImageBitmap(null)
             }
 
@@ -290,19 +291,31 @@ class AddonsManagerAdapter(
         appVersion: String = holder.itemView.context.appVersionName,
     ) {
         val context = holder.itemView.context
-        addon.rating?.let {
+        val rating = addon.rating
+        if (rating != null) {
             val reviewCount = context.getString(R.string.mozac_feature_addons_user_rating_count_2)
             val ratingContentDescription =
                 String.format(
                     context.getString(R.string.mozac_feature_addons_rating_content_description_2),
-                    it.average,
+                    rating.average,
                 )
+            holder.ratingView.visibility = View.VISIBLE
+            holder.ratingAccessibleView.visibility = View.VISIBLE
+            holder.reviewCountView.visibility = View.VISIBLE
             holder.ratingView.contentDescription = ratingContentDescription
             // Android RatingBar is not very accessibility-friendly, we will use non visible TextView
             // for contentDescription for the TalkBack feature
             holder.ratingAccessibleView.text = ratingContentDescription
-            holder.ratingView.rating = it.average
-            holder.reviewCountView.text = String.format(reviewCount, getFormattedAmount(it.reviews))
+            holder.ratingView.rating = rating.average
+            holder.reviewCountView.text = String.format(reviewCount, getFormattedAmount(rating.reviews))
+        } else {
+            holder.ratingView.visibility = View.GONE
+            holder.ratingAccessibleView.visibility = View.GONE
+            holder.reviewCountView.visibility = View.GONE
+            holder.ratingView.contentDescription = null
+            holder.ratingAccessibleView.text = null
+            holder.ratingView.rating = 0f
+            holder.reviewCountView.text = null
         }
 
         val addonName = addon.displayName(context)
@@ -311,6 +324,7 @@ class AddonsManagerAdapter(
 
         if (addon.translatableSummary.isNotEmpty()) {
             holder.summaryView.text = addon.translateSummary(context)
+            holder.summaryView.visibility = View.VISIBLE
         } else {
             holder.summaryView.visibility = View.GONE
         }
@@ -388,11 +402,11 @@ class AddonsManagerAdapter(
         }
 
         // Add recommended section and addons if available
-        if (recommendedAddons.isNotEmpty()) {
+        val filteredRecommendedAddons = recommendedAddons.filter {
+            it.id !in excludedAddonIDs
+        }
+        if (filteredRecommendedAddons.isNotEmpty()) {
             itemsWithSections.add(Section(R.string.mozac_feature_addons_recommended_section, true))
-            val filteredRecommendedAddons = recommendedAddons.filter {
-                it.id !in excludedAddonIDs
-            }
             itemsWithSections.addAll(filteredRecommendedAddons)
         }
 
@@ -473,7 +487,7 @@ class AddonsManagerAdapter(
 
         internal fun maybeSetSectionsDividerStyle(divider: View) {
             dividerColor?.let {
-                divider.setBackgroundColor(it)
+                divider.setBackgroundColor(ContextCompat.getColor(divider.context, it))
             }
             dividerHeight?.let {
                 divider.layoutParams.height = divider.context.resources.getDimensionPixelOffset(it)
@@ -499,7 +513,7 @@ class AddonsManagerAdapter(
      */
     fun updateAddons(addons: List<Addon>) {
         addonsMap = addons.associateBy({ it.id }, { it }).toMutableMap()
-        submitList(createListWithSections(addons))
+        submitList(createListWithSections(addons, excludedAddonIDs))
     }
 
     @Suppress("UndocumentedPublicClass")
@@ -600,6 +614,8 @@ class AddonsManagerAdapter(
                 oldItem is Addon && newItem is Addon -> oldItem.id == newItem.id
                 oldItem is Section && newItem is Section -> oldItem.title == newItem.title
                 oldItem is NotYetSupportedSection && newItem is NotYetSupportedSection -> oldItem.title == newItem.title
+                oldItem is HeaderSection && newItem is HeaderSection -> true
+                oldItem is FooterSection && newItem is FooterSection -> true
                 else -> false
             }
         }

@@ -37,8 +37,6 @@ class FirstSessionMetricsService(private val context: Context) : MetricsService 
     }
 
     override fun stop() = Unit
-    override fun track(event: Event) = Unit
-    override fun shouldTrack(event: Event): Boolean = false
 
     /**
      * Checks whether or not the installation ping was already
@@ -84,7 +82,6 @@ class FirstSessionMetricsService(private val context: Context) : MetricsService 
                     packageName = context.application.packageName,
                 ),
             )
-            FirstSession.distributionId.set(context.components.distributionIdManager.getDistributionId())
 
             Pings.firstSession.submit()
             markAsTriggered()

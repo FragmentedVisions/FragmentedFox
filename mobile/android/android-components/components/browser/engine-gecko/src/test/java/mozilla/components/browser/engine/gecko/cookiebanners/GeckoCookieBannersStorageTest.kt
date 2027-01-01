@@ -125,19 +125,6 @@ class GeckoCookieBannersStorageTest {
         }
 
     @Test
-    fun `GIVEN a cookie banner mode WHEN adding a persistent exception in private mode THEN add a persistent exception for the given uri in private browsing mode`() =
-        runTest {
-            val uri = "https://www.mozilla.org"
-
-            doNothing().`when`(geckoStorage)
-                .setPersistentPrivateGeckoException(uri = uri, mode = DISABLED)
-
-            geckoStorage.addPersistentExceptionInPrivateMode(uri = uri)
-
-            verify(geckoStorage).setPersistentPrivateGeckoException(uri, DISABLED)
-        }
-
-    @Test
     fun `GIVEN site domain url WHEN checking if site domain is reported THEN the report site domain repository gets called`() =
         runTest {
             val reportSiteDomainUrl = "mozilla.org"

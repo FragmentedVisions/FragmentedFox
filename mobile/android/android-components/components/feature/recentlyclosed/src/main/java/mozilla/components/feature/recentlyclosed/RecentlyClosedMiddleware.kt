@@ -6,11 +6,15 @@ package mozilla.components.feature.recentlyclosed
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.InitAction
 import mozilla.components.browser.state.action.RecentlyClosedAction
+import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.UndoAction
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.TabSessionState
@@ -18,6 +22,7 @@ import mozilla.components.browser.state.state.recover.RecoverableTab
 import mozilla.components.browser.state.state.recover.TabState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
+import mozilla.components.support.base.log.logger.Logger
 
 /**
  * [Middleware] implementation for handling [RecentlyClosedAction]s and syncing the closed tabs in
@@ -26,8 +31,11 @@ import mozilla.components.lib.state.Store
 class RecentlyClosedMiddleware(
     private val storage: Lazy<Storage>,
     private val maxSavedTabs: Int,
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : Middleware<BrowserState, BrowserAction> {
+    private val logger = Logger("RecentlyClosedMiddleware")
+    private val storageMutex = Mutex()
+    private var clearedUndoTag: String? = null
 
     override fun invoke(
         store: Store<BrowserState, BrowserAction>,
@@ -37,31 +45,52 @@ class RecentlyClosedMiddleware(
         when (action) {
             is UndoAction.ClearRecoverableTabs -> {
                 if (action.tag == store.state.undoHistory.tag) {
-                    // If the user has removed tabs and not invoked "undo" then let's save all non
-                    // private tabs.
-                    store.dispatch(
-                        RecentlyClosedAction.AddClosedTabsAction(
-                            store.state.undoHistory.tabs.filter { tab -> !tab.state.private },
-                        ),
-                    )
+                    if (action.tag == clearedUndoTag) {
+                        clearedUndoTag = null
+                    } else {
+                        // If the user has removed tabs and not invoked "undo" then let's save all non
+                        // private tabs.
+                        val nonPrivateTabs = store.state.undoHistory.tabs.filter { tab -> !tab.state.private }
+                        if (nonPrivateTabs.isNotEmpty()) {
+                            store.dispatch(
+                                RecentlyClosedAction.AddClosedTabsAction(nonPrivateTabs),
+                            )
+                        }
+                    }
                 }
             }
             is UndoAction.AddRecoverableTabs -> {
                 if (store.state.undoHistory.tabs.isNotEmpty()) {
-                    // If new tabs get added to the undo history and there were some previously
-                    // then add them to the list of closed tabs now since they will never go through
-                    // the clear call above.
-                    store.dispatch(
-                        RecentlyClosedAction.AddClosedTabsAction(
-                            store.state.undoHistory.tabs.filter { tab -> !tab.state.private },
-                        ),
-                    )
+                    if (store.state.undoHistory.tag == clearedUndoTag) {
+                        clearedUndoTag = null
+                    } else {
+                        // If new tabs get added to the undo history and there were some previously
+                        // then add them to the list of closed tabs now since they will never go through
+                        // the clear call above.
+                        val nonPrivateTabs = store.state.undoHistory.tabs.filter { tab -> !tab.state.private }
+                        if (nonPrivateTabs.isNotEmpty()) {
+                            store.dispatch(
+                                RecentlyClosedAction.AddClosedTabsAction(nonPrivateTabs),
+                            )
+                        }
+                    }
+                }
+            }
+            is TabListAction.RemoveAllTabsAction -> {
+                if (!action.recoverable && store.state.undoHistory.tag.isNotEmpty()) {
+                    clearedUndoTag = store.state.undoHistory.tag
                 }
             }
             is RecentlyClosedAction.AddClosedTabsAction -> {
-                addTabsToStorage(action.tabs)
+                val nonPrivateTabs = action.tabs.filter { !it.state.private }
+                if (nonPrivateTabs.isNotEmpty()) {
+                    addTabsToStorage(nonPrivateTabs)
+                }
             }
             is RecentlyClosedAction.RemoveAllClosedTabAction -> {
+                if (store.state.undoHistory.tag.isNotEmpty()) {
+                    clearedUndoTag = store.state.undoHistory.tag
+                }
                 removeAllTabs()
             }
             is RecentlyClosedAction.RemoveClosedTabAction -> {
@@ -97,20 +126,38 @@ class RecentlyClosedMiddleware(
     private fun addTabsToStorage(
         tabList: List<RecoverableTab>,
     ) = scope.launch {
-        storage.value.addTabsToCollectionWithMax(
-            tabList,
-            maxSavedTabs,
-        )
+        storageMutex.withLock {
+            try {
+                storage.value.addTabsToCollectionWithMax(
+                    tabList,
+                    maxSavedTabs,
+                )
+            } catch (e: Exception) {
+                logger.error("Failed to save recently closed tabs", e)
+            }
+        }
     }
 
     private fun removeTab(
         action: RecentlyClosedAction.RemoveClosedTabAction,
     ) = scope.launch {
-        storage.value.removeTab(action.tab)
+        storageMutex.withLock {
+            try {
+                storage.value.removeTab(action.tab)
+            } catch (e: Exception) {
+                logger.error("Failed to remove recently closed tab", e)
+            }
+        }
     }
 
     private fun removeAllTabs() = scope.launch {
-        storage.value.removeAllTabs()
+        storageMutex.withLock {
+            try {
+                storage.value.removeAllTabs()
+            } catch (e: Exception) {
+                logger.error("Failed to remove all recently closed tabs", e)
+            }
+        }
     }
 
     /**

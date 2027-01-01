@@ -14,7 +14,7 @@ import android.media.AudioManager
 internal class AudioFocusControllerV26(
     private val audioManager: AudioManager,
     listener: AudioManager.OnAudioFocusChangeListener,
-) : AudioFocusController {
+) {
     private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
         .setAudioAttributes(
             AudioAttributes.Builder()
@@ -27,11 +27,11 @@ internal class AudioFocusControllerV26(
         .setOnAudioFocusChangeListener(listener)
         .build()
 
-    override fun request(): Int {
+    fun request(): Int {
         return audioManager.requestAudioFocus(request)
     }
 
-    override fun abandon() {
+    fun abandon() {
         audioManager.abandonAudioFocusRequest(request)
     }
 }

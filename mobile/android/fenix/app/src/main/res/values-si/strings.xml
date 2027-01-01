@@ -224,8 +224,6 @@
   <string name="browser_menu_sign_back_in_to_sync">සමමුහූර්තයට පිවිසෙන්න</string>
   <!-- Browser menu caption label for the "Sign back in to sync" browser menu item described in `browser_menu_sign_back_in_to_sync` when there is an error in syncing -->
   <string name="browser_menu_syncing_paused_caption">සමමුහූර්ත විරාමයකි</string>
-  <!-- Browser menu label that creates a private tab -->
-  <string name="browser_menu_new_private_tab">නව පෞද්. පටිත්ත</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">මුරපද</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
@@ -291,20 +289,10 @@
 
     Content description (not visible, for screen readers etc.): Close button for the home onboarding dialog
   -->
-  <string name="onboarding_home_content_description_close_button">වසන්න</string>
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_title">බිඳවැටුම් වාර්තා ස්වයංක්‍රීයව යවන්න</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">තව දැනගන්න</string>
-  <string name="onboarding_preferences_dialog_usage_data_learn_more_2">තව දැනගන්න</string>
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
-  <string name="onboarding_preferences_dialog_positive_button">අහවරයි</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
-  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් වෙත පිළිගනිමු</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_two. -->
-  <string name="onboarding_term_of_service_line_two_link_text">රහස්‍යතා දැන්වීම</string>
-  <!-- Used as text for the link in onboarding_term_of_service_line_three. -->
-  <string name="onboarding_term_of_service_line_three_link_text">කළමනාකරණය</string>
   <!-- ==== Project "Nova" onboarding strings ==== -->
 
   <!-- ==== End of Project "Nova" onboarding strings ==== -->
@@ -347,12 +335,7 @@
   <string name="preferences_search_engines_suggestions">සෙවුම් යන්ත්‍ර වලින් යෝජනා</string>
   <!-- Preference Category for settings related to Search address bar -->
   <string name="preferences_settings_address_bar">ලිපින තීරුවේ අභිප්‍රේත</string>
-  <!-- Preference Category for settings to Firefox Suggest -->
-  <string name="preference_search_address_bar_fx_suggest" tools:ignore="BrandUsage">ලිපින තීරුව - ෆයර්ෆොක්ස් යෝජනා</string>
-  <!-- Preference link to Learn more about Firefox Suggest -->
-  <string name="preference_search_learn_about_fx_suggest" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් යෝජනා ගැන තව දැනගන්න</string>
   <!-- Preference link to rating Fenix on the Play Store -->
-  <string name="preferences_rate">ගූගල් ප්ලේ හි අගයන්න</string>
   <!--
     Preference linking to about page for Fenix
     %1$s is the name of the app (for example "Firefox").
@@ -408,10 +391,6 @@
   <string name="reduce_cookie_banner_details_panel_description_off_for_site_1">අක්‍රිය කරන්න සහ %1$s දත්තකඩ මකා මෙම අඩවිය නැවත පූරණය කරනු ඇත. මෙය ඔබව නික්මවීමට හෝ බඩු කරත්ත හිස් කිරීමට ඉඩ ඇත.</string>
   <!-- Long text for a detail explanation indicating what will happen if cookie banner handling is on for a site, this is shown as part of the cookie banner panel in the toolbar. %1$s is the name of the app (for example "Firefox"). -->
   <string name="reduce_cookie_banner_details_panel_description_on_for_site_3">සක්‍රිය කළහොත් %1$s මෙම අඩවියේ දත්තකඩ පතාක ස්වයංක්‍රීයව ඉවතලීමට උත්සාහ කරයි.</string>
-  <!-- Title for the cookie banner re-engagement CFR, the placeholder is replaced with app name. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="cookie_banner_cfr_title">%1$s ඔබ වෙනුවෙන් දත්තකඩ ඉවතලිණි</string>
-  <!-- Message for the cookie banner re-engagement CFR -->
-  <string name="cookie_banner_cfr_message">බාධා අවමයි, මෙම අඩවියේ ඔබව ලුහුබඳින දත්තකඩ අවමයි.</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
   <string name="preferences_https_only_summary">ඉහළ ආරක්‍ෂාවක් සඳහා HTTPS සංකේතන කෙටුම්පත භාවිතයෙන් අඩවි වෙත ස්වයංක්‍රීයව සම්බන්ධ වීමට තැත් කරයි.</string>
   <!-- Summary of https only preference if https only is set to off -->
@@ -459,7 +438,7 @@
   <!-- Preference for translations -->
   <string name="preferences_translations">පරිවර්තන</string>
   <!-- Preference for data collection -->
-  <string name="preferences_data_collection">දත්ත රැස් කිරීම</string>
+  
   <!-- Preference for developers -->
   <string name="preferences_remote_debugging">USB හරහා දුරස්ථ නිදොස්කරණය</string>
   <!-- Preference title for switch preference to show search suggestions -->
@@ -480,20 +459,6 @@
   <string name="preferences_account_settings">ගිණුමේ සැකසුම්</string>
   <!-- Preference for enabling url autocomplete -->
   <string name="preferences_enable_autocomplete_urls">ඒ.ස.නි. ස්වයං පිරවීම</string>
-  <!-- Preference title for switch preference to show sponsored Firefox Suggest search suggestions -->
-  <string name="preferences_show_sponsored_suggestions">අනුග්‍රහකයින්ගෙන් යෝජනා</string>
-  <!--
-    Summary for preference to show sponsored Firefox Suggest search suggestions.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_sponsored_suggestions_summary">ඉඳහිට අනුග්‍රහක යෝජනා හරහා %1$s සඳහා සහාය වන්න</string>
-  <!--
-    Preference title for switch preference to show Firefox Suggest search suggestions for web content.
-    %1$s is the name of the app (for example "Firefox").
-  -->
-  <string name="preferences_show_nonsponsored_suggestions">%1$s වෙතින් යෝජනා</string>
-  <!-- Summary for preference to show Firefox Suggest search suggestions for web content -->
-  <string name="preferences_show_nonsponsored_suggestions_summary">ඔබගේ සෙවීමට අදාළ යෝජනා අන්තර්ජාලයෙන් ලබා ගන්න</string>
   <!-- Preference for open links in third party apps -->
   <string name="preferences_open_links_in_apps">යෙදුම්වල සබැඳි අරින්න</string>
   <!-- Preference for open links in third party apps always open in apps option -->
@@ -548,49 +513,23 @@
   -->
   <string name="customize_toggle_recently_visited">මෑතදී ගොඩවැදුණු</string>
   <!-- Title for the customize home screen section with sponsored Pocket stories. -->
-  <string name="customize_toggle_pocket_sponsored">අනුග්‍රහය ලද කතා</string>
   <!-- Title for the opening wallpaper settings screen -->
-  <string name="customize_wallpapers">බිතුපත්</string>
-  <!-- Title for the customize home screen section with sponsored shortcuts. -->
-  <string name="customize_toggle_contile">අනුග්‍රහය ලද කෙටිමං</string>
   <!--
     Wallpapers
 
     Content description for various wallpapers. %1$s is the name of the wallpaper.
   -->
-  <string name="wallpapers_item_name_content_description">බිතුපත් අථකය: %1$s</string>
   <!-- Snackbar message for when wallpaper couldn't be downloaded -->
-  <string name="wallpaper_download_error_snackbar_message">බිතුපත බාගැනීමට නොහැකි විය</string>
   <!-- Snackbar label for action to retry downloading the wallpaper -->
-  <string name="wallpaper_download_error_snackbar_action">නැවත</string>
   <!-- Snackbar message for when wallpaper couldn't be selected because of the disk error -->
-  <string name="wallpaper_select_error_snackbar_message">බිතුපත වෙනස් කළ නොහැකි විය</string>
   <!-- Text displayed that links to website containing documentation about the "Limited Edition" wallpapers. -->
-  <string name="wallpaper_learn_more">තව දැනගන්න</string>
   <!-- Text for classic wallpapers title. %s is the name of the app (for example "Firefox"). -->
-  <string name="wallpaper_classic_title">පරණ %s</string>
   <!-- Text for artist series wallpapers title. "Artist series" represents a collection of artist collaborated wallpapers. -->
-  <string name="wallpaper_artist_series_title">කලාකරුවන්ගේ සරණිය</string>
   <!-- Description text for the artist series wallpapers with learn more link. %s is a learn more link using wallpaper_learn_more as text. "Independent voices" is the name of the wallpaper collection -->
-  <string name="wallpaper_artist_series_description_with_learn_more">ස්වාධීන හඬ එකතුව. %s</string>
   <!-- Description text for the artist series wallpapers. "Independent voices" is the name of the wallpaper collection -->
-  <string name="wallpaper_artist_series_description">ස්වාධීන හඬ එකතුව.</string>
   <!-- Wallpaper onboarding dialog header text. -->
-  <string name="wallpapers_onboarding_dialog_title_text">වර්ණ කැලතීමක් බලන්න</string>
   <!-- Wallpaper onboarding dialog body text. -->
-  <string name="wallpapers_onboarding_dialog_body_text">ඔබට කතා කරන බිතුපතක් තෝරන්න.</string>
   <!-- Wallpaper onboarding dialog learn more button text. The button navigates to the wallpaper settings screen. -->
-  <string name="wallpapers_onboarding_dialog_explore_more_button_text">තවත් බිතුපත් ගවේශනය</string>
-  <!--
-    Add-ons general availability nimbus message
-
-    Title of the Nimbus message for extension general availability
-  -->
-  <string name="addon_ga_message_title_2" tools:ignore="UnusedResources">දැන් නව දිගු තිබේ</string>
-  <!-- Body of the Nimbus message for add-ons general availability. 'Firefox' intentionally hardcoded here -->
-  <string name="addon_ga_message_body" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් අභිරුචිකරණයට උපකාරී වන නව දිගු 100 කට වඩා බලන්න.</string>
-  <!-- Button text of the Nimbus message for extensions general availability. -->
-  <string name="addon_ga_message_button_2" tools:ignore="UnusedResources">දිගු ගවේශනය</string>
   <!--
     Extension process crash dialog to user
 
@@ -682,9 +621,7 @@
   <!-- Text displayed when there are no exceptions, with learn more link that brings users to a tracking protection SUMO page -->
   <string name="exceptions_empty_message_learn_more_link">තව දැනගන්න</string>
   <!-- Title for studies preferences -->
-  <string name="preference_experiments_2">අධ්‍යන</string>
   <!-- Summary for studies preferences -->
-  <string name="preference_experiments_summary_2" tools:ignore="BrandUsage">මොස්ල්ලා සඳහා අධ්‍යන ස්ථාපනයට හා ධාවනයට ඉඩ දෙන්න</string>
   <!-- Preference for reconnecting to FxA sync -->
   <string name="preferences_sync_sign_in_to_reconnect">යළි සබැඳීමට පිවිසෙන්න</string>
   <!-- Preference for removing FxA account -->
@@ -807,8 +744,6 @@
   <string name="close_tabs_after_one_week">සතියකට පසු</string>
   <!-- Option for auto closing tabs that will auto close tabs after one month -->
   <string name="close_tabs_after_one_month">මාසයකට පසු</string>
-  <!-- Title of preference that allows a user to specify the auto-close settings for open tabs -->
-  <string name="preference_auto_close_tabs" tools:ignore="UnusedResources">විවෘත පටිති ස්වයං වැසීම</string>
   <!--
     Opening screen
 
@@ -848,11 +783,8 @@
 
     Title of the remove studies button
   -->
-  <string name="studies_remove">ඉවත් කරන්න</string>
   <!-- Title of the active section on the studies list -->
-  <string name="studies_active">සක්‍රිය</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
-  <string name="studies_learn_more">තව දැනගන්න</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">පටිත්තක් යොදන්න</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -877,8 +809,6 @@
   <string name="close_tab_title">%s පටිත්ත වසන්න</string>
   <!-- Content description (not visible, for screen readers etc.): Opens the open tabs menu when pressed -->
   <string name="open_tabs_menu">පටිති වට්ටෝරුව අරින්න</string>
-  <!-- Open tabs menu item to save tabs to collection -->
-  <string name="tabs_menu_save_to_collection1">එකතුව වෙත පටිති සුරකින්න</string>
   <!-- Text for the menu button to delete a collection -->
   <string name="collection_delete">එකතුව මකන්න</string>
   <!-- Text for the menu button to rename a collection -->
@@ -930,41 +860,23 @@
   -->
   <string name="download_multi_select_title">%1$d ක් තෝරා ඇත</string>
   <!--
-    WebCompat Reporter
-
-    The title of the Web Compat Reporter feature. This is displayed in the top app bar.
-  -->
-  <string name="webcompat_reporter_screen_title">කැඩුණු අඩවි වාර්තා</string>
-  <!-- The text field label of the URL text field. This is displayed above the user-inputted URL. -->
-  <string name="webcompat_reporter_label_url">ඒ.ස.නි.</string>
-  <!-- The error message of the URL text field when an invalid URL has been entered. -->
-  <string name="webcompat_reporter_url_error_invalid">වලංගු ඒ.ස.නි. ලියන්න</string>
-  <!-- The label/title of an optional field in the Web Compat Reporter feature for adding additional information. -->
-  <string name="webcompat_reporter_label_description">ගැටලුව විස්තර කරන්න (විකල්පයකි)</string>
-  <!-- The button text for the cancel button to leave the Web Compat Reporter feature. -->
-  <string name="webcompat_reporter_cancel">අවලංගු</string>
-  <!-- The button text for the send button to submit the provided form data. -->
-  <string name="webcompat_reporter_send">යවන්න</string>
-  <!-- Broken site reason text for something else -->
-  <string name="webcompat_reporter_reason_other">වෙනත් යමක්</string>
-  <!--
     Crashes
 
     Title text displayed on the tab crash page. %1$s is the name of the app (for example "Firefox").
   -->
   <string name="tab_crash_title_2">සමාවන්න. %1$s සඳහා පිටුව පූරණය කිරීමට නොහැකිය.</string>
   <!-- Send crash report checkbox text on the tab crash page -->
-  <string name="tab_crash_send_report" tools:ignore="BrandUsage">බිඳ වැටීමේ වාර්තාව මොසිල්ලා වෙත යවන්න</string>
+  
   <!-- Close tab button text on the tab crash page -->
   <string name="tab_crash_close">පටිත්ත වසන්න</string>
   <!-- Restore tab button text on the tab crash page -->
   <string name="tab_crash_restore">පටිත්ත ප්‍රත්‍යර්පණය</string>
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">බිඳවැටුම් වාර්තා ස්වයංක්‍රීයව යවන්න</string>
+  
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
-  <string name="unsubmitted_crash_dialog_negative_button">වසන්න</string>
+  
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">බිඳවැටුම් වාර්තාව යවන්න</string>
+  
   <!--
     Bookmarks
 
@@ -1241,29 +1153,6 @@
   <!-- Text shown in the notification that pops up to remind the user that a private browsing session is active for Android 14+ -->
   <string name="notification_erase_title_android_14">පෞද්. පටිති වසන්නද?</string>
   <string name="notification_erase_text_android_14">පෞද්. පටිති වැසීමට දැනුම්දීම මත තට්ටු හෝ තල්ලු කරන්න.</string>
-  <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="notification_marketing_channel_name">අළෙවිකරණය</string>
-  <!--
-    Title shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_title" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් වේගවත් හා පෞද්ගලිකයි</string>
-  <!--
-    Text shown in the notification that pops up to remind the user to set fenix as default browser.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් පෙරනිමි අතිරික්සුව කරන්න</string>
-  <!--
-    Survey
-
-    Text shown in the fullscreen message that pops up to ask user to take a short survey.
-    The app name is in the text, due to limitations with localizing Nimbus experiments
-  -->
-  <string name="nimbus_survey_message_text" tools:ignore="BrandUsage">කෙටි සමීක්‍ෂණයෙන් ෆයර්ෆොක්ස් දියුණු කිරීමට උදව් කරන්න.</string>
-  <!-- Preference for taking the short survey. -->
-  <string name="preferences_take_survey">සමීක්‍ෂණය ගන්න</string>
-  <!-- Preference for not taking the short survey. -->
-  <string name="preferences_not_take_survey">එපා, ස්තුතියි</string>
   <!--
     Snackbar
 
@@ -1543,11 +1432,6 @@
 
     Copy the current url
   -->
-  <string name="browser_toolbar_long_press_popup_copy">පිටපතක්</string>
-  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="browser_toolbar_long_press_popup_paste_and_go">අලවන්න හා යන්න</string>
-  <!-- Paste the text in the clipboard -->
-  <string name="browser_toolbar_long_press_popup_paste">අලවන්න</string>
   <!-- Snackbar message shown after an URL has been copied to clipboard. -->
   <string name="browser_toolbar_url_copied_to_clipboard_snackbar">ඒ.ස.නි. පසුරුපුවරුවට පිටපත් විය</string>
   <!-- Title text for the Add To Homescreen dialog -->
@@ -1733,7 +1617,6 @@
   <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
   <string name="addresses_cancel_button">අවලංගු</string>
   <!-- The text for the "Delete address" button for deleting an address -->
-  <string name="addressess_delete_address_button">ලිපිනය මකන්න</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">මෙම ලිපිනය මකන්නද?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
@@ -1813,10 +1696,6 @@
     the certificate authority that verified the ticket
   -->
   <string name="certificate_info_verified_by">සත්‍යාපනය: %1$s</string>
-  <!-- Positive action of a dialog asking to delete -->
-  <string name="dialog_delete_positive">මකන්න</string>
-  <!-- Negative action of a dialog asking to delete login -->
-  <string name="dialog_delete_negative">අවලංගු</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">මුරපදය සංස්කරණය</string>
   <!-- The page title for adding new password. -->
@@ -1825,10 +1704,6 @@
   <string name="saved_login_password_required_2">මුරපදයක් යොදන්න</string>
   <!-- The error message in add login view when username field is blank. -->
   <string name="saved_login_username_required_2">පරිශ්‍රීලක නාමයක් යොදන්න</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">සත්කාරක නාමය අවශ්‍යයි</string>
-  <!-- The error message in add login view when hostname field is blank. -->
-  <string name="saved_login_hostname_required_2" tools:ignore="UnusedResources">වියමන ලිපිනයක් යොදන්න</string>
   <!-- Voice search button content description -->
   <string name="voice_search_content_description">හඬ සෙවුම</string>
   <!-- Voice search prompt description displayed after the user presses the voice search button -->
@@ -1879,12 +1754,6 @@
   <string name="shortcut_url_hint">කෙටිමඟ ඒ.ස.නි.</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
   <string name="top_sites_rename_dialog_cancel">අවලංගු</string>
-  <!-- Text for the menu button to open the homepage settings. -->
-  <string name="top_sites_menu_settings">සැකසුම්</string>
-  <!-- Text for the menu button to navigate to sponsors and privacy support articles. '&amp;' is replaced with the ampersand symbol: & -->
-  <string name="top_sites_menu_sponsor_privacy">අපගේ අනුග්‍රහකයින් හා ඔබගේ පෞද්ගලිකත්‍වය</string>
-  <!-- Label text displayed for a sponsored top site. -->
-  <string name="top_sites_sponsored_label">අනුග්‍රහය ලද</string>
   <!-- Text for the menu item to edit a top site. -->
   <string name="top_sites_edit_top_site">සංස්කරණය</string>
   <!-- Text for the dialog title to edit a top site. -->
@@ -1907,44 +1776,17 @@
   <string name="inactive_tabs_expand_content_description">අක්‍රිය පටිති විහිදන්න</string>
   <!-- Content description for collapsing the inactive tabs section. -->
   <string name="inactive_tabs_collapse_content_description">අක්‍රිය පටිති හකුළන්න</string>
-  <!--
-    Inactive tabs auto-close message in the tabs tray
-
-    The header text of the auto-close message when the user is asked if they want to turn on the auto-closing of inactive tabs.
-  -->
-  <string name="inactive_tabs_auto_close_message_header" tools:ignore="UnusedResources">මාසයකට පසු ස්වයංක්‍රීයව වසන්නද?</string>
-  <!-- A description below the header to notify the user what the inactive tabs auto-close feature is. -->
-  <string name="inactive_tabs_auto_close_message_description" tools:ignore="BrandUsage,UnusedResources">ෆයර්ෆොක්ස් සඳහා පසුගිය මාසය තුළ ඔබ නොබැලූ පටිති වසා දැමීමට හැකිය.</string>
-  <!-- A call to action below the description to allow the user to turn on the auto closing of inactive tabs. -->
-  <string name="inactive_tabs_auto_close_message_action" tools:ignore="UnusedResources">ස්වයං වැසීම සක්‍රිය කරන්න</string>
   <!-- Text for the snackbar to confirm auto-close is enabled for inactive tabs -->
   <string name="inactive_tabs_auto_close_message_snackbar">ස්වයං වැසීම සබලයි</string>
-  <!--
-    Awesome bar suggestion's headers
-
-    Search suggestions title for Firefox Suggest.
-  -->
-  <string name="firefox_suggest_header" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් යෝජනා</string>
   <!-- Title for search suggestions when Google is the default search suggestion engine. -->
   <string name="google_search_engine_suggestion_header">ගූගල් සෙවුම</string>
   <!-- Title for search suggestions when the default search suggestion engine is anything other than Google. %s is default search engine name. -->
   <string name="other_default_search_engine_suggestion_header">%s සෙවුම</string>
-  <!--
-    Default browser experiment
-
-    Default browser card title
-  -->
-  <string name="default_browser_experiment_card_title">පෙරනිමි අතිරික්සුව මාරු කරන්න</string>
-  <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් අතිරික්සුවේ ස්වයංක්‍රීයව විවෘත වීමට පණිවිඩ, වි-තැපැල් සහ අඩවිවල සබැඳි සකසන්න.</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">වැඩි විස්තර සඳහා ඔබන්න</string>
   <!-- Content description for the action bar "up" button -->
   <string name="action_bar_up_description">ඉහළට යාත්‍රණය</string>
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
-  <string name="pocket_stories_sponsor_indication">අනුග්‍රහය ලද</string>
-  <!-- Snackbar button text to navigate to telemetry settings. -->
-  <string name="experiments_snackbar_button">සැකසුම් වෙත යන්න</string>
   <!--
     Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
 
@@ -1954,7 +1796,6 @@
   <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
   <string name="a11y_action_label_expand">විහිදුවීම</string>
   <!-- Action label for links to a website containing documentation about a wallpaper collection. Talkback will append this to say "Double tap to open link to learn more about this collection". -->
-  <string name="a11y_action_label_wallpaper_collection_learn_more">මෙම එකතුව ගැන තව දැන ගැනීමට සබැඳිය අරින්න</string>
   <!-- Translations feature -->
 
   <!-- Text that links to additional information about the Firefox translations feature. -->
@@ -2123,34 +1964,6 @@
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_inactive">අක්‍රිය පටිති වෙත දමන්න</string>
   <!-- The button text to add tabs to the private tab group in the tab creation tool. -->
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_private">පෞද්. පටිති වෙත දමන්න</string>
-  <!-- The continue button label -->
-  <string name="micro_survey_continue_button_label" tools:ignore="UnusedResources">ඉදිරියට</string>
-  <!--
-    Survey view
-
-    The survey header
-  -->
-  <string name="micro_survey_survey_header_2">කරුණාකර සමීක්ෂණය සම්පූර්ණ කරන්න</string>
-  <!-- The privacy notice link -->
-  <string name="micro_survey_privacy_notice_2">රහස්‍යතා දැන්වීම</string>
-  <!-- The submit button label text -->
-  <string name="micro_survey_submit_button_label">යොමන්න</string>
-  <!-- The survey completion header -->
-  <string name="micro_survey_survey_header_confirmation" tools:ignore="UnusedResources">සමීක්ෂණය සම්පූර්ණයි</string>
-  <!-- The survey completion confirmation text -->
-  <string name="micro_survey_feedback_confirmation">ඔබගේ ප්‍රතිපෝෂණයට ස්තූතියි!</string>
-  <!--
-    Accessibility
-
-    Content description for the survey application icon. Note: The word "Firefox" should NOT be translated.
-  -->
-  <string name="microsurvey_app_icon_content_description" tools:ignore="BrandUsage">ෆයර්ෆොක්ස් ලාංඡනය</string>
-  <!-- Content description for the survey feature icon. -->
-  <string name="microsurvey_feature_icon_content_description">සමීක්ෂණ විශේෂාංගයේ නිරූපකය</string>
-  <!-- Content description (not visible, for screen readers etc.) for closing microsurvey bottom sheet. -->
-  <string name="microsurvey_close_handle_content_description">සමීක්ෂණය වසන්න</string>
-  <!-- Content description for "X" button that is closing microsurvey. -->
-  <string name="microsurvey_close_button_content_description">වසන්න</string>
   <!--
     Debug drawer logins
 

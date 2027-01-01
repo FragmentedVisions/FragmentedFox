@@ -59,7 +59,7 @@ class AdaptiveIconProcessor : IconProcessor {
             drawBitmap(originalBitmap, null, maskBounds, paint)
         }
 
-        return icon.copy(bitmap = paddedBitmap, maskable = true).also { originalBitmap.recycle() }
+        return icon.copy(bitmap = paddedBitmap, maskable = true)
     }
 
     companion object {

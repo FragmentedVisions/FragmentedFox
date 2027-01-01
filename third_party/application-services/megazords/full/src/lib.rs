@@ -9,14 +9,12 @@ use std::ffi::CString;
 use std::os::raw::c_char;
 
 // NOTE if you add or remove crates below here, please make a corresponding change in ../fenix-dylib/megazord_stub.c
-pub use ads_client;
 pub use autofill;
 pub use crashtest;
 pub use error_support;
 pub use fxa_client;
 pub use init_rust_components;
 pub use logins;
-pub use merino;
 pub use nimbus;
 pub use places;
 pub use push;
@@ -24,7 +22,6 @@ pub use relay;
 pub use remote_settings;
 pub use rust_log_forwarder;
 pub use search;
-pub use suggest;
 pub use sync_manager;
 pub use tabs;
 pub use tracing_support;

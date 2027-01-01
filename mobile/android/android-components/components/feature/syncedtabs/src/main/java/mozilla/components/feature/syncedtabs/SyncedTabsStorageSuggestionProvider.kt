@@ -28,6 +28,7 @@ class SyncedTabsStorageSuggestionProvider(
     private val deviceIndicators: DeviceIndicators = DeviceIndicators(),
     private val suggestionsHeader: String? = null,
     @get:VisibleForTesting val resultsUrlFilter: ((String) -> Boolean)? = null,
+    private val isPrivate: Boolean = false,
 ) : AwesomeBar.SuggestionProvider {
     override val id: String = UUID.randomUUID().toString()
 
@@ -54,16 +55,15 @@ class SyncedTabsStorageSuggestionProvider(
      */
     private suspend fun List<ClientTabPair>.into(): List<AwesomeBar.Suggestion> {
         val iconRequests = this.map { client ->
-            client.tab.iconUrl?.let { iconUrl ->
-                icons?.loadIcon(
-                    IconRequest(url = iconUrl, waitOnNetworkLoad = false),
-                )
-            }
+            icons?.loadIcon(
+                IconRequest(url = client.tab.url, isPrivate = isPrivate, waitOnNetworkLoad = false),
+            )
         }
 
         return this.zip(iconRequests) { result, icon ->
             AwesomeBar.Suggestion(
                 provider = this@SyncedTabsStorageSuggestionProvider,
+                id = "${result.clientName}:${result.tab.url}",
                 icon = icon?.await()?.bitmap,
                 indicatorIcon = when (result.deviceType) {
                     DeviceType.DESKTOP -> deviceIndicators.desktop

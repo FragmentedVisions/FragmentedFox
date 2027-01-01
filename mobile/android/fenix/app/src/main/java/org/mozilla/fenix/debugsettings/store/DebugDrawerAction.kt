@@ -6,11 +6,9 @@ package org.mozilla.fenix.debugsettings.store
 
 import mozilla.components.lib.state.Action
 import org.mozilla.fenix.debugsettings.autofill.AutofillTools
-import org.mozilla.fenix.debugsettings.gleandebugtools.ui.GleanDebugToolsScreen
 import org.mozilla.fenix.debugsettings.ui.DebugDrawerHome
 import org.mozilla.fenix.debugsettings.addresses.AddressesTools as AddressesScreen
 import org.mozilla.fenix.debugsettings.cfrs.CfrTools as CfrToolsScreen
-import org.mozilla.fenix.debugsettings.distributions.DistributionTools as DistributionScreen
 import org.mozilla.fenix.debugsettings.logins.LoginsTools as LoginsScreen
 import org.mozilla.fenix.debugsettings.region.RegionTools as RegionScreen
 import org.mozilla.fenix.debugsettings.tabs.TabTools as TabToolsScreen
@@ -19,11 +17,6 @@ import org.mozilla.fenix.debugsettings.tabs.TabTools as TabToolsScreen
  * [Action] implementation related to [DebugDrawerStore].
  */
 sealed class DebugDrawerAction : Action {
-
-    /**
-     * [DebugDrawerAction] fired when the overlay is displayed.
-     */
-    object ViewAppeared : DebugDrawerAction()
 
     /**
      * [DebugDrawerAction] fired when the user opens the drawer.
@@ -76,11 +69,6 @@ sealed class DebugDrawerAction : Action {
         object CfrTools : NavigateTo()
 
         /**
-         * [NavigateTo] action fired when the debug drawer needs to navigate to [GleanDebugToolsScreen].
-         */
-        object GleanDebugTools : NavigateTo()
-
-        /**
          * [NavigateTo] action fired when the debug drawer needs to navigate to [RegionScreen].
          */
         object RegionDebugTools : NavigateTo()
@@ -96,11 +84,6 @@ sealed class DebugDrawerAction : Action {
         object CrashDebugTools : NavigateTo()
 
         /**
-         * [NavigateTo] action fired when the debug drawer needs to navigate to [IntegrityTools].
-         */
-        object IntegrityDebugTools : NavigateTo()
-
-        /**
          * [NavigateTo] action fired when the debug drawer needs to navigate to [TabGroupTools].
          */
         object TabGroupDebugTools : NavigateTo()
@@ -109,11 +92,6 @@ sealed class DebugDrawerAction : Action {
          * [NavigateTo] action fired when the debug drawer needs to navigate to [TabProcessTools].
          */
         object TabProcessTools : NavigateTo()
-
-        /**
-         * [NavigateTo] action fired when the debug drawer needs to navigate to [DistributionScreen].
-         */
-        object DistributionTools : NavigateTo()
     }
 
     /**

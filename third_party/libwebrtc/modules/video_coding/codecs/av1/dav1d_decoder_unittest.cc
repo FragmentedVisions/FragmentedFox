@@ -23,7 +23,6 @@
 #include "api/video/video_frame.h"
 #include "api/video_codecs/video_decoder.h"
 #include "modules/video_coding/include/video_error_codes.h"
-#include "test/create_test_environment.h"
 #include "test/create_test_field_trials.h"
 #include "test/gmock.h"
 #include "test/gtest.h"
@@ -91,7 +90,7 @@ class TestAv1Decoder : public DecodedImageCallback {
 };
 
 TEST(Dav1dDecoderTest, KeepsDecodedResolutionByDefault) {
-  TestAv1Decoder decoder(CreateTestEnvironment());
+  TestAv1Decoder decoder(CreateEnvironment());
   EXPECT_EQ(decoder.Decode(CreateEncodedImage(
                 kAv1FrameWith36x20EncodededAnd32x16RenderResolution)),
             WEBRTC_VIDEO_CODEC_OK);
@@ -120,7 +119,7 @@ TEST(Dav1dDecoderTest, DoesNotCropToRenderResolutionWhenCropIsDisabled) {
 }
 
 TEST(Dav1dDecoderTest, SetsColorSpaceOnDecodedFrame) {
-  TestAv1Decoder decoder(CreateTestEnvironment());
+  TestAv1Decoder decoder(CreateEnvironment());
   EXPECT_EQ(
       decoder.Decode(CreateEncodedImage(kAv1FrameWithBT709FullRangeColorSpace)),
       WEBRTC_VIDEO_CODEC_OK);
@@ -158,7 +157,7 @@ TEST(Dav1dDecoderTest, FailDecoderOnTiles) {
       0xbf, 0x51, 0xa3, 0x0d, 0xf4, 0xb6, 0x45, 0xd8, 0x16, 0xda, 0x8c,
       0xb0, 0xbf, 0x29, 0x39, 0xdf, 0x9a, 0x9e, 0x9c, 0x69, 0x80};
 
-  TestAv1Decoder decoder(CreateTestEnvironment());
+  TestAv1Decoder decoder(CreateEnvironment());
   decoder.Decode(CreateEncodedImage(kTile0));
   decoder.Decode(CreateEncodedImage(kTile1));
 }

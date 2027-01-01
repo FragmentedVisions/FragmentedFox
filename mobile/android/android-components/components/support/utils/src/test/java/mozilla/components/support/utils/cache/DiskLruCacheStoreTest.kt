@@ -145,7 +145,7 @@ class DiskLruCacheStoreTest {
     }
 
     @Test
-    fun `write returns false on IOException from editor`() {
+    fun `write returns false on IOException from editor and aborts uncommitted edit`() {
         val store = createStore()
         val lruCache: DiskLruCache = mock()
         val editor: Editor = mock()
@@ -155,10 +155,11 @@ class DiskLruCacheStoreTest {
         `when`(editor.newOutputStream(0)).thenThrow(IOException("test"))
 
         assertFalse(store.write(testContext, "key") {})
+        org.mockito.Mockito.verify(editor).abortUnlessCommitted()
     }
 
     @Test
-    fun `writeString returns false on IOException from editor`() {
+    fun `writeString returns false on IOException from editor and aborts uncommitted edit`() {
         val store = createStore()
         val lruCache: DiskLruCache = mock()
         val editor: Editor = mock()
@@ -168,6 +169,22 @@ class DiskLruCacheStoreTest {
         doThrow(IOException("test")).`when`(editor).set(0, "value")
 
         assertFalse(store.writeString(testContext, "key", "value"))
+        org.mockito.Mockito.verify(editor).abortUnlessCommitted()
+    }
+
+    @Test
+    fun `read returns null when cache get throws IllegalStateException or IllegalArgumentException`() {
+        val store = createStore()
+        val lruCache: DiskLruCache = mock()
+        store.cache = lruCache
+
+        `when`(lruCache.get("closed")).thenThrow(IllegalStateException("cache is closed"))
+        `when`(lruCache.get("INVALID KEY!")).thenThrow(IllegalArgumentException("bad key"))
+
+        assertNull(store.readBytes(testContext, "closed"))
+        assertNull(store.readString(testContext, "closed"))
+        assertNull(store.readBytes(testContext, "INVALID KEY!"))
+        assertNull(store.readString(testContext, "INVALID KEY!"))
     }
 
     @Test

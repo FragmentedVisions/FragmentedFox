@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.startupCrash
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Process
 import androidx.activity.enableEdgeToEdge
@@ -11,14 +12,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import mozilla.components.lib.crash.CrashReporter
 import org.mozilla.fenix.R
-import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.theme.DefaultThemeProvider
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
- * The [StartupCrashActivity] is the app activity launched when the ExceptionHandler is invoked
- * before the visualCompletenessQueue is ready. It will handle the crash report and app restart.
+ * The [StartupCrashActivity] is launched when the ExceptionHandler is invoked before the
+ * visualCompletenessQueue is ready, allowing the user to restart the app cleanly.
  */
 class StartupCrashActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,19 +27,8 @@ class StartupCrashActivity : AppCompatActivity() {
         setContentView(R.layout.activity_startup_crash)
 
         findViewById<ComposeView>(R.id.startupCrashActivity).setContent {
-            FirefoxTheme {
-                StartupCrashScreen(
-                    store = StartupCrashStore(
-                        initialState = StartupCrashState(UiState.Idle),
-                        middleware = listOf(
-                            StartupCrashMiddleware(
-                                settings = components.settings,
-                                crashReporter = installCrashReporter(),
-                                restartHandler = ::restartFenix,
-                            ),
-                        ),
-                    ),
-                )
+            FirefoxTheme(theme = DefaultThemeProvider.provideTheme()) {
+                StartupCrashScreen(onReopenClick = ::restartFenix)
             }
         }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -49,14 +38,11 @@ class StartupCrashActivity : AppCompatActivity() {
         }
     }
 
-    private fun installCrashReporter(): CrashReporter =
-        components.analytics.crashReporter.also {
-            it.install(applicationContext)
-        }
-
     private fun restartFenix() {
-        val restartIntent = packageManager.getLaunchIntentForPackage(packageName)
-        startActivity(restartIntent)
+        packageManager.getLaunchIntentForPackage(packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }?.let(::startActivity)
+        finishAndRemoveTask()
         // Kill the existing process to ensure we get a clean start of the application
         Process.killProcess(Process.myPid())
     }

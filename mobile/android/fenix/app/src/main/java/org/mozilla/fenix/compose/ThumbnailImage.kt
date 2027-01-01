@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
-import kotlinx.coroutines.launch
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.compose.base.theme.information
@@ -79,6 +76,7 @@ fun ThumbnailImage(
                 icon = tabThumbnailImageData.tabIcon,
                 modifier = modifier,
                 contentDescription = contentDescription,
+                isPrivate = tabThumbnailImageData.isPrivate,
             )
         },
     )
@@ -104,7 +102,7 @@ fun ThumbnailImage(
     if (inComposePreview || LocalUnderTest.current) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
             Image(
-                painter = painterResource(id = R.drawable.ic_japan_onboarding_favicon),
+                painter = painterResource(id = R.drawable.ic_firefox),
                 contentDescription = null,
                 modifier = modifier
                     .size(FallbackIconSize),
@@ -115,39 +113,31 @@ fun ThumbnailImage(
     } else {
         trace(TabsTrayTraceTag.TRACE_THUMBNAIL_IMAGE_CREATION) {
             var state by remember(request) { mutableStateOf(ThumbnailImageState(null, false)) }
-            val scope = rememberCoroutineScope()
             val storage = components.core.thumbnailStorage
 
-            DisposableEffect(request) {
-                if (!state.hasLoaded) {
-                    scope.launch {
-                        val thumbnailBitmap = storage.loadThumbnail(request).await()
-                        thumbnailBitmap?.prepareToDraw()
-                        state = ThumbnailImageState(
-                            bitmap = thumbnailBitmap,
-                            hasLoaded = true,
-                        )
+            LaunchedEffect(request) {
+                val deferred = storage.loadThumbnail(request)
+                val thumbnailBitmap = try {
+                    deferred.await()
+                } finally {
+                    if (deferred.isActive) {
+                        deferred.cancel()
                     }
                 }
-
-                onDispose {
-                    // Recycle the bitmap to liberate the RAM. Without this, a list of [ThumbnailImage]
-                    // will bloat the memory. This is a trade-off, however, as the bitmap
-                    // will be re-fetched if this Composable is disposed and re-loaded.
-                    state.bitmap?.recycle()
-                    state = ThumbnailImageState(
-                        bitmap = null,
-                        hasLoaded = false,
-                    )
-                }
+                thumbnailBitmap?.takeUnless { it.isRecycled }?.prepareToDraw()
+                state = ThumbnailImageState(
+                    bitmap = thumbnailBitmap?.takeUnless { it.isRecycled },
+                    hasLoaded = true,
+                )
             }
 
-            if (state.bitmap == null && state.hasLoaded) {
+            val bitmap = state.bitmap?.takeUnless { it.isRecycled }
+            if (bitmap == null && state.hasLoaded) {
                 fallbackContent()
             } else {
-                state.bitmap?.let { bitmap ->
+                bitmap?.let {
                     Image(
-                        bitmap = bitmap.asImageBitmap(),
+                        bitmap = it.asImageBitmap(),
                         contentDescription = null,
                         modifier = modifier,
                         contentScale = contentScale,
@@ -176,6 +166,7 @@ private fun FallbackContent(
     icon: ImageBitmap?,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    isPrivate: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -208,6 +199,7 @@ private fun FallbackContent(
             Favicon(
                 url = tabUrl,
                 size = FallbackIconSize,
+                isPrivate = isPrivate,
             )
         }
     }

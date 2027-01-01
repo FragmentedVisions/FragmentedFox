@@ -67,15 +67,18 @@ class DefaultRecentlyClosedControllerTest {
         val item: TabState = mockk(relaxed = true)
 
         var tabUrl: String? = null
+        var capturedMode: BrowsingMode? = null
 
         val controller = createController(
-            openToBrowser = { url ->
+            openToBrowser = { url, mode ->
                 tabUrl = url
+                capturedMode = mode
             },
         )
 
-        controller.handleOpen(item)
+        controller.handleOpen(item, BrowsingMode.Normal)
         assertEquals(item.url, tabUrl)
+        assertEquals(BrowsingMode.Normal, capturedMode)
     }
 
     @Test
@@ -83,34 +86,44 @@ class DefaultRecentlyClosedControllerTest {
         val tabs = createFakeTabList(2)
 
         val tabUrls = mutableListOf<String>()
+        val capturedModes = mutableListOf<BrowsingMode>()
 
         currentMode = BrowsingMode.Normal
         var controller = createController(
-            openToBrowser = { url -> tabUrls.add(url) },
+            openToBrowser = { url, mode ->
+                tabUrls.add(url)
+                capturedModes.add(mode)
+            },
         )
         assertNull(RecentlyClosedTabs.menuOpenInNormalTab.testGetValue())
 
-        controller.handleOpen(tabs.toSet())
+        controller.handleOpen(tabs.toSet(), BrowsingMode.Normal)
 
         assertEquals(2, tabUrls.size)
         assertEquals(tabs[0].url, tabUrls[0])
         assertEquals(tabs[1].url, tabUrls[1])
+        assertEquals(listOf(BrowsingMode.Normal, BrowsingMode.Normal), capturedModes)
         assertNotNull(RecentlyClosedTabs.menuOpenInNormalTab.testGetValue())
         assertNull(RecentlyClosedTabs.menuOpenInNormalTab.testGetValue()!!.last().extra)
 
         tabUrls.clear()
+        capturedModes.clear()
 
-        currentMode = BrowsingMode.Private
+        currentMode = BrowsingMode.Normal
         controller = createController(
-            openToBrowser = { url -> tabUrls.add(url) },
+            openToBrowser = { url, mode ->
+                tabUrls.add(url)
+                capturedModes.add(mode)
+            },
         )
         assertNull(RecentlyClosedTabs.menuOpenInPrivateTab.testGetValue())
 
-        controller.handleOpen(tabs.toSet())
+        controller.handleOpen(tabs.toSet(), BrowsingMode.Private)
 
         assertEquals(2, tabUrls.size)
         assertEquals(tabs[0].url, tabUrls[0])
         assertEquals(tabs[1].url, tabUrls[1])
+        assertEquals(listOf(BrowsingMode.Private, BrowsingMode.Private), capturedModes)
         assertNotNull(RecentlyClosedTabs.menuOpenInPrivateTab.testGetValue())
         assertEquals(1, RecentlyClosedTabs.menuOpenInPrivateTab.testGetValue()!!.size)
         assertNull(RecentlyClosedTabs.menuOpenInPrivateTab.testGetValue()!!.single().extra)
@@ -286,11 +299,13 @@ class DefaultRecentlyClosedControllerTest {
     fun `GIVEN private browsing mode WHEN handleRestore is called THEN handleOpen is invoked with private mode`() = runTest {
         val item: TabState = mockk(relaxed = true)
         var capturedUrl: String? = null
+        var capturedMode: BrowsingMode? = null
         currentMode = BrowsingMode.Private
         val controller = createController(
             scope = this,
-            openToBrowser = { url ->
+            openToBrowser = { url, mode ->
                 capturedUrl = url
+                capturedMode = mode
             },
         )
 
@@ -301,6 +316,7 @@ class DefaultRecentlyClosedControllerTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(item.url, capturedUrl)
+        assertEquals(BrowsingMode.Private, capturedMode)
     }
 
     @Test
@@ -331,7 +347,7 @@ class DefaultRecentlyClosedControllerTest {
 
     private fun createController(
         scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
-        openToBrowser: (String) -> Unit = { _ -> },
+        openToBrowser: (String, BrowsingMode) -> Unit = { _, _ -> },
     ): RecentlyClosedController {
         val appStore = AppStore(initialState = AppState(mode = currentMode))
         return DefaultRecentlyClosedController(

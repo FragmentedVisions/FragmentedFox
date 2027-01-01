@@ -7,18 +7,12 @@ package org.mozilla.fenix.home.sessioncontrol
 import mozilla.components.feature.tab.collections.Tab
 import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.top.sites.TopSite
-import mozilla.components.service.nimbus.messaging.Message
-import mozilla.components.service.pocket.PocketStory
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.appstate.setup.checklist.ChecklistItem
 import org.mozilla.fenix.home.bookmarks.Bookmark
 import org.mozilla.fenix.home.bookmarks.controller.BookmarksController
 import org.mozilla.fenix.home.interactor.HomepageInteractor
-import org.mozilla.fenix.home.logo.LogoController
 import org.mozilla.fenix.home.logo.TrackingProtectionController
-import org.mozilla.fenix.home.pocket.PocketRecommendedStoriesCategory
-import org.mozilla.fenix.home.pocket.controller.PocketStoriesController
 import org.mozilla.fenix.home.privatebrowsing.controller.PrivateBrowsingController
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
 import org.mozilla.fenix.home.recentsyncedtabs.controller.RecentSyncedTabController
@@ -28,15 +22,8 @@ import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryGrou
 import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryHighlight
 import org.mozilla.fenix.home.recentvisits.controller.RecentVisitsController
 import org.mozilla.fenix.home.search.HomeSearchController
-import org.mozilla.fenix.home.sports.CountrySelectorSource
-import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
-import org.mozilla.fenix.home.sports.SportsCardImpressionSource
-import org.mozilla.fenix.home.sports.SportsCardType
-import org.mozilla.fenix.home.sports.SportsController
-import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerController
 import org.mozilla.fenix.home.toolbar.ToolbarController
 import org.mozilla.fenix.home.topsites.controller.TopSiteController
-import org.mozilla.fenix.wallpapers.WallpaperState
 
 /**
  * Interface for tab related actions in the [SessionControlInteractor].
@@ -126,47 +113,6 @@ interface CollectionInteractor {
     fun onAddTabsToCollectionTapped()
 }
 
-interface MessageCardInteractor {
-    /**
-     * Called when a [Message]'s button is clicked
-     */
-    fun onMessageClicked(message: Message)
-
-    /**
-     * Called when close button on a [Message] card.
-     */
-    fun onMessageClosedClicked(message: Message)
-}
-
-/**
- * Interface for wallpaper related actions.
- */
-interface WallpaperInteractor {
-    /**
-     * Show Wallpapers onboarding dialog to onboard users about the feature if conditions are met.
-     * Returns true if the call has been passed down to the controller.
-     *
-     * @param state The wallpaper state.
-     * @return Whether the onboarding dialog is currently shown.
-     */
-    fun showWallpapersOnboardingDialog(state: WallpaperState): Boolean
-}
-
-/**
- * Interface for setup checklist feature related actions.
- */
-interface SetupChecklistInteractor {
-    /**
-     * Gets invoked when the user clicks a check list item.
-     */
-    fun onChecklistItemClicked(item: ChecklistItem)
-
-    /**
-     * Invoked when the remove button is clicked.
-     */
-    fun onRemoveChecklistButtonClicked()
-}
-
 /**
  * Interface for tracking protection related actions on the homepage.
  */
@@ -175,16 +121,6 @@ interface TrackingProtectionInteractor {
      * Invoked when the privacy report card is tapped.
      */
     fun onPrivacyReportTapped()
-
-    /**
-     * Invoked when the longfox entry point text is clicked.
-     */
-    fun onLongfoxEntryPointClicked()
-
-    /**
-     * Invoked when the longfox entry point is shown.
-     */
-    fun onLongfoxEntryPointShown()
 }
 
 /**
@@ -200,15 +136,11 @@ class SessionControlInteractor(
     private val recentSyncedTabController: RecentSyncedTabController,
     private val bookmarksController: BookmarksController,
     private val recentVisitsController: RecentVisitsController,
-    private val pocketStoriesController: PocketStoriesController,
     private val privateBrowsingController: PrivateBrowsingController,
     private val toolbarController: ToolbarController,
     private val homeSearchController: HomeSearchController,
     private val topSiteController: TopSiteController,
-    private val privacyNoticeBannerController: PrivacyNoticeBannerController,
     private val trackingProtectionController: TrackingProtectionController,
-    private val logoController: LogoController,
-    private val sportsController: SportsController,
 ) : HomepageInteractor {
 
     override fun onCollectionAddTabTapped(collection: TabCollection) {
@@ -255,18 +187,6 @@ class SessionControlInteractor(
         topSiteController.handleSelectTopSite(topSite, position)
     }
 
-    override fun onTopSiteImpression(topSite: TopSite.Provided, position: Int) {
-        topSiteController.handleTopSiteImpression(topSite, position)
-    }
-
-    override fun onSettingsClicked() {
-        topSiteController.handleTopSiteSettingsClicked()
-    }
-
-    override fun onSponsorPrivacyClicked() {
-        topSiteController.handleSponsorPrivacyClicked()
-    }
-
     override fun onTopSiteLongClicked(topSite: TopSite) {
         topSiteController.handleTopSiteLongClicked(topSite)
     }
@@ -281,18 +201,6 @@ class SessionControlInteractor(
 
     override fun onSaveShortcut(title: String, url: String) {
         topSiteController.handleSaveShortcut(title = title, url = url)
-    }
-
-    override fun showWallpapersOnboardingDialog(state: WallpaperState): Boolean {
-        return controller.handleShowWallpapersOnboardingDialog(state)
-    }
-
-    override fun onChecklistItemClicked(item: ChecklistItem) {
-        controller.onChecklistItemClicked(item)
-    }
-
-    override fun onRemoveChecklistButtonClicked() {
-        controller.onRemoveChecklistButtonClicked()
     }
 
     override fun onToggleCollectionExpanded(collection: TabCollection, expand: Boolean) {
@@ -377,111 +285,11 @@ class SessionControlInteractor(
         recentVisitsController.handleRemoveRecentHistoryHighlight(highlightUrl)
     }
 
-    override fun onStoryShown(storyShown: PocketStory, storyPosition: Triple<Int, Int, Int>) {
-        pocketStoriesController.handleStoryShown(storyShown, storyPosition)
-    }
-
-    override fun onStoriesShown(storiesShown: List<PocketStory>) {
-        pocketStoriesController.handleStoriesShown(storiesShown)
-    }
-
-    override fun onCategoryClicked(categoryClicked: PocketRecommendedStoriesCategory) {
-        pocketStoriesController.handleCategoryClick(categoryClicked)
-    }
-
-    override fun onStoryClicked(storyClicked: PocketStory, storyPosition: Triple<Int, Int, Int>) {
-        pocketStoriesController.handleStoryClicked(storyClicked, storyPosition)
-    }
-
-    override fun onDiscoverMoreClicked() {
-        pocketStoriesController.handleDiscoverMoreClicked()
-    }
-
-    override fun onDiscoverMoreScreenViewed() {
-        pocketStoriesController.handleDiscoverMoreScreenViewed()
-    }
-
     override fun reportSessionMetrics(state: AppState) {
         controller.handleReportSessionMetrics(state)
     }
 
-    override fun onMessageClicked(message: Message) {
-        controller.handleMessageClicked(message)
-    }
-
-    override fun onMessageClosedClicked(message: Message) {
-        controller.handleMessageClosed(message)
-    }
-
-    override fun onPrivacyNoticeBannerCloseClicked() {
-        privacyNoticeBannerController.onBannerCloseClicked()
-    }
-
-    override fun onPrivacyNoticeBannerPrivacyNoticeClicked() {
-        privacyNoticeBannerController.onBannerPrivacyNoticeClicked()
-    }
-
-    override fun onPrivacyNoticeBannerLearnMoreClicked() {
-        privacyNoticeBannerController.onBannerLearnMoreClicked()
-    }
-
-    override fun onPrivacyNoticeBannerDisplayed() {
-        privacyNoticeBannerController.onBannerDisplayed()
-    }
-
-    override fun onCountriesSelected(countryCodes: Set<String>) {
-        sportsController.handleCountriesSelected(countryCodes = countryCodes)
-    }
-
-    override fun onSkippedFollowTeam() {
-        sportsController.handleSkippedFollowTeam()
-    }
-
-    override fun onSportsWidgetDismissed() {
-        sportsController.handleSportsWidgetDismissed()
-    }
-
-    override fun onViewScheduleClicked() {
-        sportsController.handleViewScheduleClicked()
-    }
-
-    override fun onRefreshClicked(source: LiveMatchRefreshSource) {
-        sportsController.handleRefreshClicked(source)
-    }
-
-    override fun onCountdownWidgetDismissed() {
-        sportsController.handleCountdownWidgetDismissed()
-    }
-
     override fun onPrivacyReportTapped() {
         trackingProtectionController.handleProtectionStatusPillClicked()
-    }
-
-    override fun onLongfoxEntryPointClicked() {
-        logoController.handleLongfoxEntryPointClicked()
-    }
-
-    override fun onLongfoxEntryPointShown() {
-        logoController.handleLongfoxEntryPointShown()
-    }
-
-    override fun onGetCustomWallpaperClicked() {
-        sportsController.handleOnGetCustomWallpaperClicked()
-    }
-
-    override fun onSportsWidgetShareClicked() {
-        sportsController.handleSportsWidgetShareClicked()
-    }
-
-    override fun onMatchClicked(homeTeam: String?, awayTeam: String?, date: String?) {
-        sportsController.handleMatchClicked(homeTeam = homeTeam, awayTeam = awayTeam, date = date)
-    }
-
-    override fun onSportsWidgetCardShown(cardType: SportsCardType, source: SportsCardImpressionSource) {
-        sportsController.handleSportsWidgetCardShown(cardType = cardType, source = source)
-    }
-
-    override fun onCountrySelectorShown(source: CountrySelectorSource) {
-        sportsController.handleCountrySelectorShown(source)
     }
 }

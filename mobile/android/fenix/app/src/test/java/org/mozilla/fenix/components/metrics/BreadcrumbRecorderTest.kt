@@ -13,9 +13,7 @@ import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import mozilla.components.concept.base.crash.Breadcrumb
-import mozilla.components.lib.crash.Crash
 import mozilla.components.lib.crash.CrashReporter
-import mozilla.components.lib.crash.service.CrashReporterService
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -40,20 +38,9 @@ class BreadcrumbRecorderTest {
 
     @Test
     fun `ensure crash reporter recordCrashBreadcrumb is called`() {
-        val service = object : CrashReporterService {
-            override val id: String = "test"
-            override val name: String = "Test"
-            override fun createCrashReportUrl(identifier: String): String? = null
-            override fun report(throwable: Throwable, breadcrumbs: ArrayList<Breadcrumb>): String? = ""
-            override fun report(crash: Crash.NativeCodeCrash): String? = ""
-            override fun report(crash: Crash.UncaughtExceptionCrash): String? = ""
-        }
-
         val reporter = spyk(
             CrashReporter(
                 context = mockk(),
-                services = listOf(service),
-                shouldPrompt = CrashReporter.Prompt.NEVER,
             ),
         )
 

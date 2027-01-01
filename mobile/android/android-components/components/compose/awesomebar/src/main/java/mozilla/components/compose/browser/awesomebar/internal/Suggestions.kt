@@ -23,11 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.parcelize.Parcelize
 import mozilla.components.compose.browser.awesomebar.AwesomeBarColors
 import mozilla.components.compose.browser.awesomebar.AwesomeBarOrientation
-import mozilla.components.compose.browser.awesomebar.internal.optimizedsuggestions.FlightSuggestion
-import mozilla.components.compose.browser.awesomebar.internal.optimizedsuggestions.SportSuggestion
-import mozilla.components.compose.browser.awesomebar.internal.optimizedsuggestions.StockSuggestion
 import mozilla.components.concept.awesomebar.AwesomeBar
-import mozilla.components.concept.awesomebar.optimizedsuggestions.SportSuggestionState
 
 @Suppress("LongParameterList")
 @Composable
@@ -79,7 +75,10 @@ internal fun Suggestions(
     val currentFirstSuggestion by rememberUpdatedState(suggestions.values.firstOrNull())
 
     LaunchedEffect(currentFirstSuggestion) {
-        if (currentFirstSuggestion != null) {
+        if (currentFirstSuggestion != null &&
+            state.firstVisibleItemIndex == 0 &&
+            state.firstVisibleItemScrollOffset == 0
+        ) {
             state.scrollToItem(0)
         }
     }
@@ -134,44 +133,6 @@ private fun SuggestionItem(
                 onSuggestionClicked = { onSuggestionClicked(group, suggestion) },
                 onAutoComplete = { onAutoComplete(group, suggestion) },
                 onRemoveClicked = { onRemoveClicked(group, suggestion) },
-            )
-        }
-
-        is AwesomeBar.StockSuggestion -> {
-            StockSuggestion(
-                onClick = { onSuggestionClicked(group, suggestion) },
-                ticker = suggestion.ticker,
-                name = suggestion.name,
-                index = suggestion.index,
-                lastPrice = suggestion.lastPrice,
-                changePercent = suggestion.changePercToday,
-            )
-        }
-
-        is AwesomeBar.SportSuggestion -> {
-            SportSuggestion(
-                onClick = { onSuggestionClicked(group, suggestion) },
-                state = SportSuggestionState(
-                    sport = suggestion.sport,
-                    sportCategory = suggestion.sportCategory,
-                    status = suggestion.status,
-                    statusType = suggestion.statusType,
-                    date = suggestion.date,
-                    homeTeam = suggestion.homeTeam,
-                    awayTeam = suggestion.awayTeam,
-                ),
-            )
-        }
-
-        is AwesomeBar.FlightSuggestion -> {
-            FlightSuggestion(
-                onClick = { onSuggestionClicked(group, suggestion) },
-                flightNumber = suggestion.flightNumber,
-                airlineName = suggestion.airlineName,
-                flightStatus = suggestion.flightStatus,
-                progress = suggestion.progress,
-                departureFlightData = suggestion.departureFlightData,
-                arrivalFlightData = suggestion.arrivalFlightData,
             )
         }
     }

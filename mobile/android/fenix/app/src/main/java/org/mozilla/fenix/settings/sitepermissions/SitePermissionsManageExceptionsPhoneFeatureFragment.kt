@@ -202,10 +202,14 @@ class SitePermissionsManageExceptionsPhoneFeatureFragment : Fragment(), SystemIn
     }
 
     private fun resetRadioButtonsStatus(defaultStatus: SitePermissions.Status) {
-        radioAllow.isChecked = false
-        radioBlock.isChecked = false
-        radioAllow.restoreState(defaultStatus)
-        radioBlock.restoreState(defaultStatus)
+        radioAllow.isChecked = defaultStatus == ALLOWED
+        radioBlock.isChecked = defaultStatus == BLOCKED
+        if (radioAllow.isChecked) {
+            radioAllow.setStartCheckedIndicator()
+        }
+        if (radioBlock.isChecked) {
+            radioBlock.setStartCheckedIndicator()
+        }
     }
 
     @VisibleForTesting

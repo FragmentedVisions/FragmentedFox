@@ -85,7 +85,11 @@ internal class GeckoVerticalScrollListener(
                 callbackFlow {
                     val delegate = CompositorScrollDelegate { trySend(it) }
                     session.compositorScrollDelegate = delegate
-                    awaitClose { session.compositorScrollDelegate = null }
+                    awaitClose {
+                        if (session.compositorScrollDelegate === delegate) {
+                            session.compositorScrollDelegate = null
+                        }
+                    }
                 }
             }
             .shareIn(scope, SharingStarted.Eagerly)

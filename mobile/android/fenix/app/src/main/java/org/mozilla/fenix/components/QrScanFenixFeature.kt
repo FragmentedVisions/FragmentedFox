@@ -183,14 +183,6 @@ class QrScanFenixFeature(
                 view = fragment.requireView(),
             )
 
-            fragment.viewLifecycleOwner.lifecycle.addObserver(
-                object : androidx.lifecycle.DefaultLifecycleObserver {
-                    override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
-                        qrBinding = null
-                    }
-                },
-            )
-
             return qrBinding
         }
     }

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.net.Uri
 import android.os.SystemClock
 import android.provider.Browser.EXTRA_APPLICATION_ID
 import androidx.annotation.VisibleForTesting
@@ -25,7 +26,6 @@ import java.net.URISyntaxException
 
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal const val EXTRA_BROWSER_FALLBACK_URL = "browser_fallback_url"
-private const val MARKET_INTENT_URI_PACKAGE_PREFIX = "market://details?id="
 
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal const val APP_LINKS_CACHE_INTERVAL = 30 * 1000L // 30 seconds
@@ -93,11 +93,16 @@ class AppLinksUseCases(
     ) {
         @Suppress("CyclomaticComplexMethod")
         operator fun invoke(url: String): AppLinkRedirect {
-            val urlHash = (url + includeHttpAppLinks + includeHttpAppLinks).hashCode()
+            val cacheKey = RedirectCacheKey(
+                url = url,
+                includeHttpAppLinks = includeHttpAppLinks,
+                includeInstallAppFallback = includeInstallAppFallback,
+                launchInApp = launchInApp(),
+            )
             val currentTimeStamp = SystemClock.elapsedRealtime()
             // since redirectCache is mutable, get the latest
             val cache = redirectCache
-            if (cache != null && urlHash == cache.cachedUrlHash &&
+            if (cache != null && cacheKey == cache.cacheKey &&
                 currentTimeStamp <= cache.cacheTimeStamp + APP_LINKS_CACHE_INTERVAL
             ) {
                 return cache.cachedAppLinkRedirect
@@ -105,7 +110,7 @@ class AppLinksUseCases(
 
             val redirectData = createBrowsableIntents(url)
             val isAppIntentHttpOrHttps = redirectData.appIntent?.data?.isHttpOrHttps ?: false
-            val isEngineSupportedScheme = ENGINE_SUPPORTED_SCHEMES.contains(url.toUri().scheme)
+            val isEngineSupportedScheme = ENGINE_SUPPORTED_SCHEMES.contains(url.toUri().normalizeScheme().scheme)
             val isBrowserRedirect = redirectData.resolveInfo?.activityInfo?.packageName?.let { packageName ->
                 installedBrowsers().isInstalled(packageName)
             } ?: false
@@ -130,7 +135,7 @@ class AppLinksUseCases(
                 marketplaceIntent = redirectData.marketplaceIntent,
             )
 
-            redirectCache = AppLinkRedirectCache(currentTimeStamp, urlHash, appLinkRedirect)
+            redirectCache = AppLinkRedirectCache(currentTimeStamp, cacheKey, appLinkRedirect)
             return appLinkRedirect
         }
 
@@ -143,24 +148,31 @@ class AppLinksUseCases(
         private fun createBrowsableIntents(url: String): RedirectData {
             val intent = safeParseUri(url, Intent.URI_INTENT_SCHEME)
 
-            val marketplaceIntent = intent?.`package`?.let {
-                if (includeInstallAppFallback &&
-                    !context.packageManagerCompatHelper.isPackageInstalled(it)
-                ) {
-                    safeParseUri(MARKET_INTENT_URI_PACKAGE_PREFIX + it, 0)
-                } else {
-                    null
-                }
-            }
-
-            if (marketplaceIntent != null) {
-                marketplaceIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            }
-
             val appIntent = when {
                 intent?.data == null -> null
                 alwaysDeniedSchemes.shouldDeny(intent.data?.scheme) -> null
                 else -> intent
+            }
+
+            val marketplaceIntent = appIntent?.`package`?.let { pkg ->
+                if (includeInstallAppFallback &&
+                    PACKAGE_NAME_REGEX.matches(pkg) &&
+                    !context.packageManagerCompatHelper.isPackageInstalled(pkg)
+                ) {
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.Builder()
+                            .scheme("market")
+                            .authority("details")
+                            .appendQueryParameter("id", pkg)
+                            .build(),
+                    ).apply {
+                        addCategory(Intent.CATEGORY_BROWSABLE)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                } else {
+                    null
+                }
             }
 
             appIntent?.let {
@@ -197,12 +209,16 @@ class AppLinksUseCases(
              * Determines the fallback URL to use when attempting to redirect to an external app.
              *
              * The fallback URL is taken from the intent's `EXTRA_BROWSER_FALLBACK_URL` only if:
+             * - The fallback URL uses HTTP or HTTPS, AND
              * - The original URL scheme is not supported by the engine, AND
              * - The provided fallback URL is not a Google Play Store URL OR application is not
              * installed. (Handled by marketplace intent)
              */
             val fallbackUrl = appIntent?.getStringExtra(EXTRA_BROWSER_FALLBACK_URL)?.takeIf {
-                val schemeEngineSupported = url.toUri().scheme in ENGINE_SUPPORTED_SCHEMES
+                if (!it.toUri().normalizeScheme().isHttpOrHttps) {
+                    return@takeIf false
+                }
+                val schemeEngineSupported = url.toUri().normalizeScheme().scheme in ENGINE_SUPPORTED_SCHEMES
                 val appInstalled = resolveInfo != null
 
                 val isPlayStoreUrlForInstalledApp = isPlayStoreURL(it) && appInstalled
@@ -264,7 +280,9 @@ class AppLinksUseCases(
                 } catch (e: Exception) {
                     when (e) {
                         is ActivityNotFoundException, is SecurityException, is NullPointerException -> {
-                            failedToLaunchAction(it.getStringExtra(EXTRA_BROWSER_FALLBACK_URL))
+                            val safeFallback = it.getStringExtra(EXTRA_BROWSER_FALLBACK_URL)
+                                ?.takeIf { fallback -> fallback.toUri().normalizeScheme().isHttpOrHttps }
+                            failedToLaunchAction(safeFallback)
                             Logger.error("failed to start third party app activity", e)
                         }
                         else -> throw e
@@ -320,13 +338,23 @@ class AppLinksUseCases(
     )
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal data class RedirectCacheKey(
+        val url: String,
+        val includeHttpAppLinks: Boolean,
+        val includeInstallAppFallback: Boolean,
+        val launchInApp: Boolean,
+    )
+
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal data class AppLinkRedirectCache(
         var cacheTimeStamp: Long,
-        var cachedUrlHash: Int,
+        var cacheKey: RedirectCacheKey,
         var cachedAppLinkRedirect: AppLinkRedirect,
     )
 
     companion object {
+        private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
+
         @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
         internal var redirectCache: AppLinkRedirectCache? = null
 

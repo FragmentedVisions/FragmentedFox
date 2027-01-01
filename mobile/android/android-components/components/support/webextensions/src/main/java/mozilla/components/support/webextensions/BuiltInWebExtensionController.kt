@@ -31,7 +31,7 @@ class BuiltInWebExtensionController(
     private val defaultPort: String,
 ) {
     private val logger = Logger("mozac-webextensions")
-    private var registerContentMessageHandler: (WebExtension) -> Unit? = { }
+    private val pendingContentMessageHandlers = mutableListOf<(WebExtension) -> Unit>()
     private var registerBackgroundMessageHandler: (WebExtension) -> Unit? = { }
 
     /**
@@ -58,7 +58,8 @@ class BuiltInWebExtensionController(
                 onSuccess = {
                     logger.debug("Installed extension: ${it.id}")
                     synchronized(this@BuiltInWebExtensionController) {
-                        registerContentMessageHandler(it)
+                        pendingContentMessageHandlers.forEach { register -> register(it) }
+                        pendingContentMessageHandlers.clear()
                         registerBackgroundMessageHandler(it)
                         installedBuiltInExtensions[extensionId] = it
                         onSuccess(it)
@@ -93,6 +94,7 @@ class BuiltInWebExtensionController(
             runtime.uninstallWebExtension(
                 extension,
                 onSuccess = {
+                    installedBuiltInExtensions.remove(extensionId)
                     logger.debug("Successfully uninstalled extension: ${extension.id}")
                     onSuccess()
                 },
@@ -119,11 +121,15 @@ class BuiltInWebExtensionController(
         name: String = defaultPort,
     ) {
         synchronized(this) {
-            registerContentMessageHandler = {
+            val registration: (WebExtension) -> Unit = {
                 it.registerContentMessageHandler(engineSession, name, messageHandler)
             }
-
-            installedBuiltInExtensions[extensionId]?.let { registerContentMessageHandler(it) }
+            val installed = installedBuiltInExtensions[extensionId]
+            if (installed != null) {
+                registration(installed)
+            } else {
+                pendingContentMessageHandlers.add(registration)
+            }
         }
     }
 
@@ -159,7 +165,10 @@ class BuiltInWebExtensionController(
             installedBuiltInExtensions[extensionId]?.let { ext ->
                 val port = ext.getConnectedPort(name, session)
                 port?.postMessage(msg)
-                    ?: logger.error("No port with name $name connected for provided session. Message $msg not sent.")
+                    ?: logger.error(
+                        "No port with name $name connected for provided session. " +
+                            "Action '${msg.optString("action")}' not sent.",
+                    )
             }
         }
     }
@@ -177,7 +186,10 @@ class BuiltInWebExtensionController(
         installedBuiltInExtensions[extensionId]?.let { ext ->
             val port = ext.getConnectedPort(name)
             port?.postMessage(msg)
-                ?: logger.error("No port connected for provided extension. Message $msg not sent.")
+                ?: logger.error(
+                    "No port with name $name connected for provided extension. " +
+                        "Action '${msg.optString("action")}' not sent.",
+                )
         }
     }
 

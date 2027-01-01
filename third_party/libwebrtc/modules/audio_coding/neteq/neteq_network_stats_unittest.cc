@@ -21,6 +21,7 @@
 #include "api/audio_codecs/audio_decoder.h"
 #include "api/audio_codecs/audio_decoder_factory.h"
 #include "api/audio_codecs/audio_format.h"
+#include "api/environment/environment_factory.h"
 #include "api/make_ref_counted.h"
 #include "api/neteq/default_neteq_factory.h"
 #include "api/neteq/neteq.h"
@@ -31,7 +32,6 @@
 #include "rtc_base/buffer.h"
 #include "rtc_base/checks.h"
 #include "test/audio_decoder_proxy_factory.h"
-#include "test/create_test_environment.h"
 #include "test/gmock.h"
 #include "test/gtest.h"
 
@@ -43,7 +43,7 @@ namespace {
 std::unique_ptr<NetEq> CreateNetEq(
     const NetEq::Config& config,
     scoped_refptr<AudioDecoderFactory> decoder_factory) {
-  return DefaultNetEqFactory().Create(CreateTestEnvironment(), config,
+  return DefaultNetEqFactory().Create(CreateEnvironment(), config,
                                       std::move(decoder_factory));
 }
 

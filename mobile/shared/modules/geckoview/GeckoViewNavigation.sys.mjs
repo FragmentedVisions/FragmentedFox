@@ -363,21 +363,32 @@ export class GeckoViewNavigation extends GeckoViewModule {
 
     // The window might be already open by the time we get the response from
     // the Java layer, so we need to start waiting before sending the message.
+    const controller = new AbortController();
     const setupPromise = lazy.GeckoViewUtils.waitAndSetupWindow(
       newSessionId,
       aOpenWindowInfo,
-      aName
+      aName,
+      controller.signal
     );
 
     return this.eventDispatcher
       .sendRequestForResult("GeckoView:OnNewSession", message)
-      .then(didOpenSession => {
-        if (!didOpenSession) {
-          // New session cannot be opened, so we should throw NS_ERROR_ABORT.
-          return Promise.reject();
+      .then(
+        didOpenSession => {
+          if (!didOpenSession) {
+            setupPromise.catch(() => {});
+            controller.abort();
+            // New session cannot be opened, so we should throw NS_ERROR_ABORT.
+            return Promise.reject();
+          }
+          return setupPromise;
+        },
+        err => {
+          setupPromise.catch(() => {});
+          controller.abort();
+          return Promise.reject(err);
         }
-        return setupPromise;
-      })
+      )
       .then(newWindow => {
         return newWindow.browser;
       });

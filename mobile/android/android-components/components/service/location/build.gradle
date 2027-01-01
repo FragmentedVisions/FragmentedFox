@@ -14,21 +14,13 @@ android {
 }
 
 dependencies {
-    implementation project(':components:concept-fetch')
-    implementation project(':components:support-base')
-    implementation project(':components:support-ktx')
-
     implementation libs.kotlinx.coroutines
 
-    testImplementation project(':components:lib-fetch-httpurlconnection')
     testImplementation project(':components:support-test')
 
     testImplementation libs.androidx.test.junit
     testImplementation libs.kotlin.test
     testImplementation libs.kotlinx.coroutines.test
-    testImplementation libs.mockwebserver
-    testImplementation libs.okhttp
-    testImplementation libs.robolectric
 }
 
 apply from: '../../../common-config.gradle'

@@ -70,6 +70,8 @@ class CookieBannerHandlingDetailsView(
     }
 
     private fun setUiForExceptionMode(state: ProtectionsState) {
+        binding.cancelButton.visibility = View.GONE
+        binding.requestSupport.visibility = View.GONE
         binding.cookieBannerSwitch.visibility = View.VISIBLE
         bindSwitch(state.cookieBannerUIMode)
     }
@@ -155,6 +157,7 @@ class CookieBannerHandlingDetailsView(
             CookieBannerUIMode.DISABLE -> false
             else -> false
         }
+        binding.cookieBannerSwitch.setOnCheckedChangeListener(null)
         binding.cookieBannerSwitch.isChecked = isCookieBannerHandlingEnabled
         binding.cookieBannerSwitch.setOnCheckedChangeListener { _, isChecked ->
             interactor.onTogglePressed(isChecked)

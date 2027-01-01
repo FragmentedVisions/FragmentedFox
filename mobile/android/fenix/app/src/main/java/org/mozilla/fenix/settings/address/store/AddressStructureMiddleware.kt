@@ -4,13 +4,16 @@
 
 package org.mozilla.fenix.settings.address.store
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.autofill.AddressStructure
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Exception that is thrown when we encounter an unknown address field ID.
@@ -46,6 +49,8 @@ class AddressStructureMiddleware(
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Middleware<AddressState, AddressAction> {
+    private val loadJob = AtomicReference<Job?>(null)
+
     override fun invoke(
         store: Store<AddressState, AddressAction>,
         next: (AddressAction) -> Unit,
@@ -66,15 +71,25 @@ class AddressStructureMiddleware(
     private fun loadAddressStructure(
         store: Store<AddressState, AddressAction>,
         initialLoad: Boolean,
-    ) = scope.launch(ioDispatcher) {
-        val structure = environment.getAddressStructure(store.state.address.country)
-        structure.validate(store.state.address.country)
-        store.dispatch(
-            AddressStructureLoaded(
-                structure,
-                initialLoad,
-            ),
-        )
+    ) {
+        val country = store.state.address.country
+        val newJob = scope.launch(ioDispatcher) {
+            try {
+                val structure = environment.getAddressStructure(country)
+                structure.validate(country)
+                store.dispatch(
+                    AddressStructureLoaded(
+                        structure,
+                        initialLoad,
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                environment.submitCaughtException(e)
+            }
+        }
+        loadJob.getAndSet(newJob)?.cancel()
     }
 
     private fun AddressStructure.validate(countryCode: String) {

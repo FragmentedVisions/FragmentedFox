@@ -24,12 +24,12 @@ internal class ImportPasswordsDialogFragment : DialogFragment() {
     ): View = content {
         PasswordsImporter(
             importer = PasswordsFileImporter.csvImporter(
-                context = requireContext(),
+                context = requireContext().applicationContext,
                 loginsStorage = requireComponents.core.passwordsStorage,
             ),
             onFinished = { result ->
                 parentFragmentManager.setFragmentResult(REQUEST_KEY, encodeResult(result))
-                dismiss()
+                dismissAllowingStateLoss()
             },
         )
     }

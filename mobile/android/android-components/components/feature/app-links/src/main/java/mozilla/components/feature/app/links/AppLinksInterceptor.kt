@@ -119,7 +119,7 @@ class AppLinksInterceptor(
         val redirect = useCases.interceptedAppLinkRedirect(uri)
         val result = handleRedirect(redirect, uri, tabId)
         val packageName = redirect.appIntent?.component?.packageName
-        val isAuthenticationFlow = isAuthentication(tabSessionState, packageName)
+        val isAuthenticationFlow = isAuthentication(tabSessionState, packageName, uri, redirect.appIntent)
 
         // Now that we have the package name,  check again if this is not authentication.
         if (!launchInApp() && !isAuthenticationFlow && engineSupportsScheme) {
@@ -127,14 +127,15 @@ class AppLinksInterceptor(
         }
 
         if (redirect.hasExternalApp()) {
+            val throttleKey = packageName ?: redirect.appIntent?.data?.scheme ?: uri
             if (
-                lastApplinksPackageWithTimestamp.first == packageName && lastApplinksPackageWithTimestamp.second +
+                lastApplinksPackageWithTimestamp.first == throttleKey && lastApplinksPackageWithTimestamp.second +
                 APP_LINKS_DO_NOT_INTERCEPT_INTERVAL > SystemClock.elapsedRealtime()
             ) {
                 return null
             }
 
-            lastApplinksPackageWithTimestamp = Pair(packageName, SystemClock.elapsedRealtime())
+            lastApplinksPackageWithTimestamp = Pair(throttleKey, SystemClock.elapsedRealtime())
         }
 
         if (redirect.isRedirect()) {
@@ -297,7 +298,20 @@ class AppLinksInterceptor(
          * @return `true` if the tab session is an authentication flow from the same app, `false` otherwise.
          */
         @VisibleForTesting
-        fun isAuthentication(sessionState: SessionState?, packageName: String?): Boolean {
+        fun isAuthentication(
+            sessionState: SessionState?,
+            packageName: String?,
+            url: String? = null,
+            appIntent: Intent? = null,
+        ): Boolean {
+            if (sessionState?.content?.private == true) {
+                return false
+            }
+            val urlScheme = url?.toUri()?.normalizeScheme()?.scheme
+            val intentScheme = appIntent?.data?.normalizeScheme()?.scheme
+            if (urlScheme in WALLET_SCHEMES || intentScheme in WALLET_SCHEMES) {
+                return false
+            }
             if (packageName != null && isPossibleAuthentication(sessionState)) {
                 val callerPackageId =
                     (sessionState?.source as? SessionState.Source.External)?.caller?.packageId

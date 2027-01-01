@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.compose.home
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,17 +26,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import mozilla.components.compose.base.utils.inComposePreview
-import mozilla.components.lib.state.ext.observeAsComposableState
+import androidx.compose.ui.unit.dp
 import org.mozilla.fenix.R
-import org.mozilla.fenix.components.components
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
-import org.mozilla.fenix.wallpapers.Wallpaper
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -55,32 +54,15 @@ fun HomeSectionHeader(
     buttonText: String = stringResource(id = R.string.recent_tabs_show_all),
     onButtonClick: (() -> Unit)? = null,
 ) {
-    if (inComposePreview) {
-        HomeSectionHeaderContent(
-            headerText = headerText,
-            modifier = modifier,
-            description = description,
-            onButtonClick = onButtonClick,
-        )
-    } else {
-        val wallpaperState = components.appStore
-            .observeAsComposableState { state -> state.wallpaperState }.value
-        val isWallpaperDefault = wallpaperState.currentWallpaper == Wallpaper.Default
-
-        HomeSectionHeaderContent(
-            headerText = headerText,
-            modifier = modifier,
-            textColor = wallpaperState.textColor,
-            description = description,
-            buttonColor = if (isWallpaperDefault) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                wallpaperState.textColor
-            },
-            buttonText = buttonText,
-            onButtonClick = onButtonClick,
-        )
-    }
+    HomeSectionHeaderContent(
+        headerText = headerText,
+        modifier = modifier,
+        textColor = MaterialTheme.colorScheme.onSurface,
+        description = description,
+        buttonColor = MaterialTheme.colorScheme.primary,
+        buttonText = buttonText,
+        onButtonClick = onButtonClick,
+    )
 }
 
 /**
@@ -100,7 +82,7 @@ private fun HomeSectionHeaderContent(
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     description: String = "",
-    buttonColor: Color = MaterialTheme.colorScheme.onSurface,
+    buttonColor: Color = MaterialTheme.colorScheme.primary,
     buttonText: String = stringResource(id = R.string.recent_tabs_show_all),
     onButtonClick: (() -> Unit)? = null,
 ) {
@@ -117,7 +99,7 @@ private fun HomeSectionHeaderContent(
             color = textColor,
             overflow = TextOverflow.Ellipsis,
             maxLines = 2,
-            style = FirefoxTheme.typography.subtitle1,
+            style = FirefoxTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
         )
 
         Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.dynamic100))
@@ -128,6 +110,7 @@ private fun HomeSectionHeaderContent(
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = buttonColor,
                 ),
+                contentPadding = PaddingValues(horizontal = 4.dp),
             ) {
                 Text(
                     text = buttonText,
@@ -135,7 +118,7 @@ private fun HomeSectionHeaderContent(
                         .semantics {
                             contentDescription = description
                         },
-                    style = FirefoxTheme.typography.subtitle1,
+                    style = FirefoxTheme.typography.body2,
                 )
 
                 Spacer(modifier = Modifier.width(FirefoxTheme.layout.size.static50))

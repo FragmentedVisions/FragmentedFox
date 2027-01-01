@@ -128,7 +128,12 @@ class ProfilerViewModel(
                     _isActive.value = active
                     if (active && _uiState.value is ProfilerUiState.Starting) {
                         _uiState.value = ProfilerUiState.ShowToast(R.string.profiler_start_dialog_started)
-                        _uiState.value = ProfilerUiState.Running
+                        viewModelScope.launch(mainDispatcher) {
+                            delay(delayToUpdateStatus)
+                            if (_uiState.value is ProfilerUiState.ShowToast) {
+                                _uiState.value = ProfilerUiState.Running
+                            }
+                        }
                     } else if (!active) {
                         val currentState = _uiState.value
                         if (currentState is ProfilerUiState.Running || currentState is ProfilerUiState.Stopping) {

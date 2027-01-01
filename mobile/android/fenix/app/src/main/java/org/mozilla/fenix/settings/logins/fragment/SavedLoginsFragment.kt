@@ -48,8 +48,10 @@ class SavedLoginsFragment : SecureFragment(), SystemInsetsPaddedFragment {
     }
 
     override fun onDestroy() {
-        loginsMiddleware?.cancel()
-        loginsMiddleware = null
+        if (isRemoving || activity?.isFinishing == true) {
+            loginsMiddleware?.cancel()
+            loginsMiddleware = null
+        }
         super.onDestroy()
     }
 

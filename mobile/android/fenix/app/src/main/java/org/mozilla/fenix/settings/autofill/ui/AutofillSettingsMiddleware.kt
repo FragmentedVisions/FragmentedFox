@@ -9,7 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import mozilla.components.concept.sync.AccountObserver
 import mozilla.components.concept.sync.AuthType
@@ -96,7 +96,7 @@ internal class AutofillSettingsMiddleware(
             is ViewDisposed -> {
                 observer?.let { accountManager.unregister(it) }
                 observer = null
-                scope.cancel()
+                scope.coroutineContext.cancelChildren()
             }
             is UpdateAddresses,
             is UpdateCreditCards,

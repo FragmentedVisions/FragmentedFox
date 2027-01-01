@@ -114,17 +114,6 @@
     <issue
         id="VectorRaster"
         message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
-        errorLine1="    android:width=&quot;259dp&quot;"
-        errorLine2="                   ~~~~~">
-        <location
-            file="src/main/res/drawable/ic_high_five.xml"
-            line="6"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
         errorLine1="    android:width=&quot;432dp&quot;"
         errorLine2="                   ~~~~~">
         <location
@@ -265,33 +254,6 @@
             column="20"/>
     </issue>
 
-
-
-    <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
-        errorLine1="&lt;vector xmlns:aapt=&quot;http://schemas.android.com/aapt&quot; xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:height=&quot;320dp&quot; android:viewportHeight=&quot;193.94&quot; android:viewportWidth=&quot;200&quot; android:width=&quot;329.99896dp&quot;>"
-        errorLine2="                                                                                                                                ~~~~~">
-        <location
-            file="src/main/res/drawable/ic_onboarding_key_features.xml"
-            line="1"
-            column="129"/>
-    </issue>
-
-    <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
-        errorLine1="&lt;vector xmlns:aapt=&quot;http://schemas.android.com/aapt&quot; xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:height=&quot;320dp&quot; android:viewportHeight=&quot;193.94&quot; android:viewportWidth=&quot;200&quot; android:width=&quot;329.99896dp&quot;>"
-        errorLine2="                                                                                                                                ~~~~~">
-        <location
-            file="src/main/res/drawable/ic_onboarding_key_features_icons_only.xml"
-            line="1"
-            column="129"/>
-    </issue>
-
-
-
-
     <issue
         id="VectorRaster"
         message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
@@ -302,7 +264,6 @@
             line="5"
             column="128"/>
     </issue>
-
 
     <issue
         id="VectorRaster"
@@ -337,7 +298,6 @@
             column="20"/>
     </issue>
 
-
     <issue
         id="VectorRaster"
         message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
@@ -359,7 +319,6 @@
             line="8"
             column="21"/>
     </issue>
-
 
     <issue
         id="VisibleForTests"
@@ -460,8 +419,6 @@
             column="14"/>
     </issue>
 
-
-
     <issue
         id="UnusedQuantity"
         message="For language &quot;ja&quot; (Japanese) the following quantities are not relevant: `one`"
@@ -504,39 +461,6 @@
             file="src/main/AndroidManifest.xml"
             line="65"
             column="30"/>
-    </issue>
-
-    <issue
-        id="MozMultipleConstraintLayouts"
-        message="Flatten the view hierarchy by using one `ConstraintLayout`, if possible. If the alternative is several nested `ViewGroup`, it may not help performance and this may be worth suppressing."
-        errorLine1="    &lt;androidx.constraintlayout.widget.ConstraintLayout"
-        errorLine2="     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/component_collection_creation.xml"
-            line="136"
-            column="6"/>
-    </issue>
-
-    <issue
-        id="MozMultipleConstraintLayouts"
-        message="Flatten the view hierarchy by using one `ConstraintLayout`, if possible. If the alternative is several nested `ViewGroup`, it may not help performance and this may be worth suppressing."
-        errorLine1="    &lt;androidx.constraintlayout.widget.ConstraintLayout"
-        errorLine2="     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/component_collection_creation_name_collection.xml"
-            line="107"
-            column="6"/>
-    </issue>
-
-    <issue
-        id="MozMultipleConstraintLayouts"
-        message="Flatten the view hierarchy by using one `ConstraintLayout`, if possible. If the alternative is several nested `ViewGroup`, it may not help performance and this may be worth suppressing."
-        errorLine1="    &lt;androidx.constraintlayout.widget.ConstraintLayout"
-        errorLine2="     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/component_collection_creation_select_collection.xml"
-            line="111"
-            column="6"/>
     </issue>
 
     <issue
@@ -803,7 +727,6 @@
             column="5"/>
     </issue>
 
-
     <issue
         id="Overdraw"
         message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/NormalTheme`)"
@@ -865,29 +788,7 @@
         errorLine1="    android:background=&quot;?scrim&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/fragment_create_collection.xml"
-            line="11"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `?scrim` with a theme that also paints a background (inferred theme is `@style/NormalTheme`)"
-        errorLine1="    android:background=&quot;?scrim&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/layout/fragment_create_shortcut.xml"
-            line="11"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="Overdraw"
-        message="Possible overdraw: Root element paints background `?scrim` with a theme that also paints a background (inferred theme is `@style/NormalTheme`)"
-        errorLine1="    android:background=&quot;?scrim&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/fragment_create_xiaomi_shortcut.xml"
             line="11"
             column="5"/>
     </issue>
@@ -902,7 +803,6 @@
             line="11"
             column="5"/>
     </issue>
-
 
     <issue
         id="Overdraw"
@@ -1015,28 +915,6 @@
     </issue>
 
     <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_onboarding_key_features` appears to be unused"
-        errorLine1="&lt;vector xmlns:aapt=&quot;http://schemas.android.com/aapt&quot; xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:height=&quot;320dp&quot; android:viewportHeight=&quot;193.94&quot; android:viewportWidth=&quot;200&quot; android:width=&quot;329.99896dp&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_onboarding_key_features.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_onboarding_key_features_icons_only` appears to be unused"
-        errorLine1="&lt;vector xmlns:aapt=&quot;http://schemas.android.com/aapt&quot; xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:height=&quot;320dp&quot; android:viewportHeight=&quot;193.94&quot; android:viewportWidth=&quot;200&quot; android:width=&quot;329.99896dp&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/drawable/ic_onboarding_key_features_icons_only.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
         id="TypographyFractions"
         message="Use fraction character ⅓ (&amp;#8531;) instead of 1/3?"
         errorLine1="  &lt;string name=&quot;setup_checklist_subtitle_3_steps_first_step&quot;>Khởi đầu tuyệt vời! Bạn đã hoàn thành 1 / 3 bước.&lt;/string>"
@@ -1077,13 +955,6 @@
 
     <issue
         id="IconLocation"
-        message="Found bitmap drawable `res/drawable/ic_japan_onboarding_favicon.webp` in densityless folder">
-        <location
-            file="src/main/res/drawable/ic_japan_onboarding_favicon.webp"/>
-    </issue>
-
-    <issue
-        id="IconLocation"
         message="Found bitmap drawable `res/drawable/ic_wordmark_logo.webp` in densityless folder">
         <location
             file="src/main/res/drawable/ic_wordmark_logo.webp"/>
@@ -1117,12 +988,6 @@
             file="src/main/res/drawable-xxhdpi"/>
     </issue>
 
-
-
-
-
-
-
     <issue
         id="ContentDescription"
         message="Missing `contentDescription` attribute on image"
@@ -1144,7 +1009,6 @@
             line="17"
             column="6"/>
     </issue>
-
 
     <issue
         id="NoSystemCurrentTimeMillis"
@@ -1359,16 +1223,6 @@
     <issue
         id="NoSystemCurrentTimeMillis"
         message="`System.currentTimeMillis()` must be injectable. Only permitted as a default value of a parameter on a top-level function or on a class."
-        errorLine1="                val currentTime = System.currentTimeMillis()"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/mozilla/fenix/home/recentsyncedtabs/RecentSyncedTabFeature.kt"
-            line="132"
-            column="35"/>
-    </issue>
-    <issue
-        id="NoSystemCurrentTimeMillis"
-        message="`System.currentTimeMillis()` must be injectable. Only permitted as a default value of a parameter on a top-level function or on a class."
         errorLine1="    activity.settings().setToDefaultPromptRequested = System.currentTimeMillis()"
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -1515,16 +1369,6 @@
             file="src/main/java/org/mozilla/fenix/debugsettings/tabs/TabTools.kt"
             line="112"
             column="45"/>
-    </issue>
-    <issue
-        id="NoSystemCurrentTimeMillis"
-        message="`System.currentTimeMillis()` must be injectable. Only permitted as a default value of a parameter on a top-level function or on a class."
-        errorLine1="        val elapsed = System.currentTimeMillis() - lastVisibleAt"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/org/mozilla/fenix/telemetry/TelemetryMiddleware.kt"
-            line="230"
-            column="23"/>
     </issue>
 
 </issues>

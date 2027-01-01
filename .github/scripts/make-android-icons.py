@@ -313,8 +313,6 @@ def tab_groups(width, height, fox_box, grid):
 # More of Mozilla's Kit artwork, replaced the same way under the same names.
 for name, folder, w, h in [
     ("kit_head_protection_blocker_banner", "drawable", 78, 78),
-    ("protection_panel_not_protected", "drawable", 80, 80),
-    ("protection_panel_not_secure", "drawable", 100, 100),
     ("ic_kit_bookmarks_empty_state", "drawable", 200, 178),
     ("bookmarks_folder_illustration", "drawable", 200, 188),
     ("nova_onboarding_tou", "drawable", 257, 297),

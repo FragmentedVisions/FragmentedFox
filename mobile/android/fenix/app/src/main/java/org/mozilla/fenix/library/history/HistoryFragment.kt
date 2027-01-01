@@ -236,7 +236,7 @@ class HistoryFragment :
             onHistoryItemClicked = ::openItem,
             onDeleteInitiated = ::onDeleteInitiated,
             accountManager = requireContext().components.backgroundServices.accountManager,
-            scope = lifecycleScope,
+            scope = viewLifecycleOwner.lifecycleScope,
         )
 
         return view
@@ -351,6 +351,9 @@ class HistoryFragment :
             deleteHistory?.icon?.setTint(
                 ContextCompat.getColor(requireContext(), R.color.fx_mobile_icon_color_disabled),
             )
+        } else {
+            deleteHistory?.isEnabled = true
+            deleteHistory?.icon?.setTintList(null)
         }
     }
 
@@ -806,7 +809,7 @@ class HistoryFragment :
                 BrowserToolbarSearchStatusSyncMiddleware(
                     appStore = requireComponents.appStore,
                     browsingModeManager = (requireActivity() as HomeActivity).browsingModeManager,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                 ),
                 BrowserToolbarSearchMiddleware(
                     uiContext = requireActivity(),
@@ -816,7 +819,7 @@ class HistoryFragment :
                     navController = findNavController(),
                     browsingModeManager = (requireActivity() as HomeActivity).browsingModeManager,
                     settings = requireComponents.settings,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                 ),
             ),
         )
@@ -839,11 +842,11 @@ class HistoryFragment :
                 BrowserToolbarToFenixSearchMapperMiddleware(
                     toolbarStore = toolbarStore,
                     browsingModeManager = (requireActivity() as HomeActivity).browsingModeManager,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                 ),
                 BrowserStoreToFenixSearchMapperMiddleware(
                     browserStore = requireComponents.core.store,
-                    scope = lifecycleScope,
+                    scope = viewLifecycleOwner.lifecycleScope,
                     appStore = requireComponents.appStore,
                 ),
                 FenixSearchMiddleware(

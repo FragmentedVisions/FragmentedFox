@@ -57,6 +57,7 @@ class HistoryMetadataSuggestionProvider(
     private val showEditSuggestion: Boolean = true,
     private val suggestionsHeader: String? = null,
     @get:VisibleForTesting val resultsUriFilter: Uri? = null,
+    private val isPrivate: Boolean = false,
 ) : AwesomeBar.SuggestionProvider {
     override val id: String = UUID.randomUUID().toString()
 
@@ -76,7 +77,7 @@ class HistoryMetadataSuggestionProvider(
         }
 
         suggestions.firstOrNull()?.key?.url?.let { url -> engine?.speculativeConnect(url) }
-        return suggestions.into(this, icons, loadUrlUseCase, showEditSuggestion)
+        return suggestions.into(this, icons, loadUrlUseCase, showEditSuggestion, isPrivate)
     }
 
     /**
@@ -108,11 +109,15 @@ internal suspend fun Iterable<HistoryMetadata>.into(
     icons: BrowserIcons?,
     loadUrlUseCase: SessionUseCases.LoadUrlUseCase,
     showEditSuggestion: Boolean = true,
+    isPrivate: Boolean = false,
 ): List<AwesomeBar.Suggestion> {
-    val iconRequests = this.map { icons?.loadIcon(IconRequest(url = it.key.url, waitOnNetworkLoad = false)) }
+    val iconRequests = this.map {
+        icons?.loadIcon(IconRequest(url = it.key.url, isPrivate = isPrivate, waitOnNetworkLoad = false))
+    }
     return this.zip(iconRequests) { result, icon ->
         AwesomeBar.Suggestion(
             provider = provider,
+            id = result.key.url,
             icon = icon?.await()?.bitmap,
             flags = setOf(AwesomeBar.Suggestion.Flag.HISTORY),
             title = result.title,

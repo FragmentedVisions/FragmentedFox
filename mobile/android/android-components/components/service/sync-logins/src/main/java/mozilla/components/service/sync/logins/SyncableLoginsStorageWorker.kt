@@ -20,7 +20,7 @@ import mozilla.components.support.base.log.logger.Logger
 internal class SyncableLoginsStorageWorker(context: Context, params: WorkerParameters) :
     StorageMaintenanceWorker(context, params) {
 
-    val logger = Logger(PLACES_HISTORY_STORAGE_WORKER_TAG)
+    val logger = Logger(SYNCABLE_LOGINS_STORAGE_WORKER_TAG)
 
     override suspend fun operate() {
         GlobalLoginsDependencyProvider.requireLoginsStorage()
@@ -28,13 +28,13 @@ internal class SyncableLoginsStorageWorker(context: Context, params: WorkerParam
     }
 
     override fun onError(exception: Exception) {
-        GlobalLoginsDependencyProvider.requireLoginsStorage().cancelWrites()
+        GlobalLoginsDependencyProvider.loginsStorage?.value?.cancelWrites()
         logger.error("An exception occurred while running the maintenance task: ${exception.message}")
     }
 
     companion object {
         private const val IDENTIFIER_PREFIX = "mozilla.components.service.sync.logins"
-        private const val PLACES_HISTORY_STORAGE_WORKER_TAG = "$IDENTIFIER_PREFIX.SyncableLoginsStorageWorker"
+        private const val SYNCABLE_LOGINS_STORAGE_WORKER_TAG = "$IDENTIFIER_PREFIX.SyncableLoginsStorageWorker"
 
         internal const val UNIQUE_NAME = "$IDENTIFIER_PREFIX.SyncableLoginsStorageWorker"
 

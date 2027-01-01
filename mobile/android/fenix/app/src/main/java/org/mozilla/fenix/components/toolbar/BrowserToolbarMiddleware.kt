@@ -952,6 +952,12 @@ class BrowserToolbarMiddleware(
                     updateStartPageActions(store)
                 }
         }
+        browserStore.observeWhileActive {
+            uiContext.components.core.requestInterceptor.stateVersion
+                .collect {
+                    updateStartPageActions(store)
+                }
+        }
     }
 
     private fun observeAcceptingCancellingPrivateDownloads(

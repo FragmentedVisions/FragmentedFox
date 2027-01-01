@@ -71,7 +71,9 @@ class HistoryAdapter(
             when (current) {
                 is History.Regular -> {
                     isPendingDeletion = pendingDeletionItems.find {
-                        it is PendingDeletionHistory.Item && it.visitedAt == current.visitedAt
+                        it is PendingDeletionHistory.Item &&
+                            it.visitedAt == current.visitedAt &&
+                            it.url == current.url
                     } != null
                 }
                 is History.Group -> {
@@ -117,12 +119,13 @@ class HistoryAdapter(
         // If there is a single visible item, it's enough to change the empty state of the view.
         if (isEmpty && !isPendingDeletion) {
             isEmpty = false
-            onEmptyStateChanged.invoke(isEmpty)
+            val emptySnapshot = isEmpty
+            holder.itemView.post { onEmptyStateChanged.invoke(emptySnapshot) }
         } else if (position + 1 == itemCount) {
             // If we reached the bottom of the list and there still has been zero visible items,
             // we can can change the History view state to empty.
             if (isEmpty) {
-                onEmptyStateChanged.invoke(isEmpty)
+                holder.itemView.post { onEmptyStateChanged.invoke(true) }
             }
         }
 
@@ -141,6 +144,7 @@ class HistoryAdapter(
      */
     fun updatePendingDeletionItems(pendingDeletionItems: Set<PendingDeletionHistory>) {
         this.pendingDeletionItems = pendingDeletionItems
+        itemsWithHeaders.clear()
     }
 
     companion object {

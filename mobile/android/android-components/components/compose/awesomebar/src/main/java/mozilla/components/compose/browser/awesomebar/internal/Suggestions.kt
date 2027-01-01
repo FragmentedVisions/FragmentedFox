@@ -75,7 +75,10 @@ internal fun Suggestions(
     val currentFirstSuggestion by rememberUpdatedState(suggestions.values.firstOrNull())
 
     LaunchedEffect(currentFirstSuggestion) {
-        if (currentFirstSuggestion != null) {
+        if (currentFirstSuggestion != null &&
+            state.firstVisibleItemIndex == 0 &&
+            state.firstVisibleItemScrollOffset == 0
+        ) {
             state.scrollToItem(0)
         }
     }

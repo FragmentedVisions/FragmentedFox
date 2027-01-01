@@ -83,6 +83,7 @@ class SearchMiddleware(
 ) : Middleware<BrowserState, BrowserAction> {
     private val logger = Logger("SearchMiddleware")
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private var loadJob: kotlinx.coroutines.Job? = null
     private val defaultSearchEngineIcon = BitmapFactory.decodeResource(
         context.resources,
         R.drawable.search_engine_placeholder,
@@ -135,9 +136,11 @@ class SearchMiddleware(
         store: Store<BrowserState, BrowserAction>,
         region: RegionState,
         distribution: String? = null,
-    ) = scope.launch {
-        val migrationValues = migration?.getValuesToMigrate()
-        performCustomSearchEnginesMigration(migrationValues)
+    ) {
+        loadJob?.cancel()
+        loadJob = scope.launch {
+            val migrationValues = migration?.getValuesToMigrate()
+            performCustomSearchEnginesMigration(migrationValues)
 
         val regionBundle: Deferred<BundleStorage.Bundle>
         val allAdditionalSearchEngines: Deferred<List<SearchEngine>>
@@ -255,7 +258,12 @@ class SearchMiddleware(
             regionSearchEnginesOrder = regionSearchEngineIds,
             searchEnginesConfigurationId = regionBundle.await().searchEnvironmentId,
         )
+        if (filteredRegionSearchEngines.isEmpty() && store.state.search.regionSearchEngines.isNotEmpty()) {
+            logger.warn("Skipping empty search engine load because existing region engines are present")
+            return@launch
+        }
         store.dispatch(action)
+        }
     }
 
     @SuppressWarnings("TooGenericExceptionCaught")
@@ -343,14 +351,16 @@ class SearchMiddleware(
     private fun updateDisabledSearchEngineIds(
         store: Store<BrowserState, BrowserAction>,
         action: SearchAction.UpdateDisabledSearchEngineIdsAction,
-    ) = scope.launch {
+    ) {
         val disabledIds = store.state.search.disabledSearchEngineIds
         val updatedList = if (action.isEnabled) {
             disabledIds - action.searchEngineId
         } else {
             disabledIds + action.searchEngineId
         }
-        metadataStorage.setDisabledSearchEngineIds(updatedList)
+        scope.launch {
+            metadataStorage.setDisabledSearchEngineIds(updatedList)
+        }
     }
 
     private suspend fun performCustomSearchEnginesMigration(values: Migration.MigrationValues?) {

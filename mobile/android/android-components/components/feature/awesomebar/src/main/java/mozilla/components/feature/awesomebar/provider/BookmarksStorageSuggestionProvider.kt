@@ -56,6 +56,7 @@ class BookmarksStorageSuggestionProvider(
     @get:VisibleForTesting val showEditSuggestion: Boolean = true,
     private val suggestionsHeader: String? = null,
     @get:VisibleForTesting val resultsUriFilter: ((Uri) -> Boolean)? = null,
+    private val isPrivate: Boolean = false,
 ) : AwesomeBar.SuggestionProvider {
     override val id: String = UUID.randomUUID().toString()
 
@@ -113,7 +114,9 @@ class BookmarksStorageSuggestionProvider(
      */
     private suspend fun List<BookmarkNode>.into(): List<AwesomeBar.Suggestion> {
         val validBookmarks = this.filter { it.url != null }
-        val iconRequests = validBookmarks.map { icons?.loadIcon(IconRequest(url = it.url!!, waitOnNetworkLoad = false)) }
+        val iconRequests = validBookmarks.map {
+            icons?.loadIcon(IconRequest(url = it.url!!, isPrivate = isPrivate, waitOnNetworkLoad = false))
+        }
 
         return validBookmarks.zip(iconRequests) { result, icon ->
             val url = result.url!!

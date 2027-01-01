@@ -6,9 +6,6 @@ package mozilla.components.feature.search.storage
 
 import android.content.Context
 import android.content.res.AssetManager
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.search.RegionState
@@ -230,28 +227,21 @@ private fun applyOverridesIfNeeded(
     return searchEngineIdentifiers
 }
 
-@OptIn(DelicateCoroutinesApi::class)
 private suspend fun loadSearchEnginesFromList(
     context: Context,
     searchEngineIdentifiers: List<String>,
     type: SearchEngine.Type,
     searchExtraParams: SearchExtraParams?,
     coroutineContext: CoroutineContext,
-): List<SearchEngine> {
+): List<SearchEngine> = kotlinx.coroutines.coroutineScope {
     val assets = context.assets
     val reader = SearchEngineReader(context, type, searchExtraParams)
 
-    val deferredSearchEngines = mutableListOf<Deferred<SearchEngine?>>()
-
-    searchEngineIdentifiers.forEach { identifier ->
-        deferredSearchEngines.add(
-            GlobalScope.async(coroutineContext) {
-                loadSearchEngine(assets, reader, identifier)
-            },
-        )
-    }
-
-    return deferredSearchEngines.mapNotNull { it.await() }
+    searchEngineIdentifiers.map { identifier ->
+        async(coroutineContext) {
+            loadSearchEngine(assets, reader, identifier)
+        }
+    }.mapNotNull { it.await() }
 }
 
 @Suppress("TooGenericExceptionCaught")
@@ -268,12 +258,9 @@ private fun loadSearchEngine(
     // seeing crashes we can't explain currently. Letting the app launch
     // will eventually help us understand the root cause:
     // https://github.com/mozilla-mobile/android-components/issues/12304
-
-    // We should also consider logging these errors to Sentry:
-    // https://github.com/mozilla-mobile/android-components/issues/12313
     logger.error("Could not load additional search engine with ID $identifier", e)
     null
 }
 
 private val Locale.languageTag: String
-    get() = "$language-$country"
+    get() = toLanguageTag()

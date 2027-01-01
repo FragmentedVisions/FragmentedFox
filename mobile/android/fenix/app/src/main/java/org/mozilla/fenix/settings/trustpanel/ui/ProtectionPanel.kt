@@ -114,7 +114,7 @@ internal fun ProtectionPanel(
         },
     ) {
         TrackingProtectionHeader(
-            websiteIsSecured = websiteInfoState.isSecured,
+            websiteIsSecured = websiteInfoState.isSecured && !isSecurityBlocked && securityIssues.isEmpty(),
             isLocalPdf = isLocalPdf,
             isTrackingProtectionEnabled = isTrackingProtectionEnabled,
             isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
@@ -312,7 +312,7 @@ private fun ConnectionSecurityMenuGroup(
                             iconsR.drawable.mozac_ic_shield_exclamation_mark_24
                         },
                     ),
-                    state = if (isSecurityBlocked) MenuItemState.CRITICAL else MenuItemState.ENABLED,
+                    state = if (isSecurityBlocked) MenuItemState.CRITICAL else MenuItemState.WARNING,
                 )
             }
         }
@@ -599,7 +599,10 @@ private fun AutoplayDropdownMenu(
         CheckableItem(
             text = Text.String(stringResource(id = autoplayValueEntry.title)),
             isChecked = autoplayValueEntry == websitePermission.autoplayValue,
-            onClick = { onAutoplayValueClick(autoplayValueEntry) },
+            onClick = {
+                expanded = false
+                onAutoplayValueClick(autoplayValueEntry)
+            },
         )
     }
 

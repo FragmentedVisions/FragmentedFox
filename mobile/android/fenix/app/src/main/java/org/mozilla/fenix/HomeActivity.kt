@@ -506,7 +506,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             webExtensionOptionsPageObserver,
             extensionsProcessDisabledForegroundController,
             extensionsProcessDisabledBackgroundController,
-            serviceWorkerSupport,
             aboutHomeBinding,
             defaultTopSitesBinding,
             downloadSnackbar,
@@ -517,6 +516,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
 
         if (!isCustomTabIntent(intent)) {
             lifecycle.addObserver(webExtensionPromptFeature)
+            lifecycle.addObserver(serviceWorkerSupport)
         }
 
         if (shouldAddToRecentsScreen(intent)) {

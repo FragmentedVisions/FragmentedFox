@@ -192,4 +192,4 @@ data class SearchEngineSelectorConfig(
 )
 
 private val Locale.languageTag: String
-    get() = "$language-$country"
+    get() = toLanguageTag()

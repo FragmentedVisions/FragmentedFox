@@ -7,7 +7,6 @@ package mozilla.components.feature.awesomebar.provider
 import android.graphics.Bitmap
 import androidx.annotation.IntRange
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.storage.sync.PlacesHistoryStorage
 import mozilla.components.concept.awesomebar.AwesomeBar
@@ -64,7 +63,7 @@ class SearchTermSuggestionsProvider(
     private val suggestionsHeader: String? = null,
 ) : AwesomeBar.SuggestionProvider {
     init {
-        if (maxNumberOfSuggestions > SEARCH_TERMS_MAXIMUM_ALLOWED_SUGGESTIONS_LIMIT) {
+        if (maxNumberOfSuggestions < 0 || maxNumberOfSuggestions > SEARCH_TERMS_MAXIMUM_ALLOWED_SUGGESTIONS_LIMIT) {
             throw IllegalArgumentException(MAXIMUM_ALLOWED_SUGGESTIONS_LIMIT_REACHED)
         }
     }
@@ -81,16 +80,14 @@ class SearchTermSuggestionsProvider(
         }
 
         historyStorage.cancelReads(text)
-        val suggestions = withContext(this.coroutineContext) {
-            historyStorage.getHistoryMetadataSince(Long.MIN_VALUE)
-                .asSequence()
-                .filter { it.totalViewTime > 0 }
-                .filter { it.key.searchTerm?.startsWith(text) ?: false }
-                .sortedByDescending { it.createdAt }
-                .distinctBy { it.key.searchTerm }
-                .take(maxNumberOfSuggestions)
-                .toList()
-        }
+        val suggestions = historyStorage.getHistoryMetadataSince(Long.MIN_VALUE)
+            .asSequence()
+            .filter { it.totalViewTime > 0 }
+            .filter { it.key.searchTerm?.startsWith(text, ignoreCase = true) ?: false }
+            .sortedByDescending { it.createdAt }
+            .distinctBy { it.key.searchTerm }
+            .take(maxNumberOfSuggestions)
+            .toList()
 
         searchEngine?.let {
             suggestions.firstOrNull()?.key?.searchTerm?.let { searchTerm ->
@@ -120,6 +117,7 @@ private fun Iterable<HistoryMetadata>.into(
 
         AwesomeBar.Suggestion(
             provider = provider,
+            id = safeSearchTerm,
             icon = icon ?: searchEngine?.icon,
             title = result.key.searchTerm,
             description = null,

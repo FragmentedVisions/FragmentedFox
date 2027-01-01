@@ -15,8 +15,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.errorpages.ErrorPages
@@ -38,6 +41,7 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isOnline
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 data class SecurityBlockedEvent(
     val sessionId: String?,
@@ -57,8 +61,27 @@ class AppRequestInterceptor(
     private val blockedSessionReasons = ConcurrentHashMap<String, List<String>>()
     private val httpsOnlyWarningSessions = ConcurrentHashMap<String, String>()
     private val sessionBlockedHosts = ConcurrentHashMap<String, List<String>>()
+    private val privateSessionBlockedHosts = ConcurrentHashMap<String, List<String>>()
+    private val versionCounter = AtomicInteger(0)
+    private val _stateVersion = MutableStateFlow(0)
+    val stateVersion: StateFlow<Int> = _stateVersion.asStateFlow()
     private val _securityBlockedEvents = MutableSharedFlow<SecurityBlockedEvent>(extraBufferCapacity = 4)
     val securityBlockedEvents: SharedFlow<SecurityBlockedEvent> = _securityBlockedEvents.asSharedFlow()
+
+    private fun bumpStateVersion() {
+        _stateVersion.value = versionCounter.incrementAndGet()
+    }
+
+    private fun stripHttpScheme(url: String): String = when {
+        url.startsWith("https://", ignoreCase = true) -> url.substring("https://".length)
+        url.startsWith("http://", ignoreCase = true) -> url.substring("http://".length)
+        else -> url
+    }
+
+    private fun isSameUrlIgnoringHttpScheme(a: String, b: String): Boolean {
+        if (a.isEmpty() || b.isEmpty()) return false
+        return a == b || stripHttpScheme(a).equals(stripHttpScheme(b), ignoreCase = false)
+    }
 
     fun setNavigationController(navController: NavController) {
         this.navController = WeakReference(navController)
@@ -77,27 +100,72 @@ class AppRequestInterceptor(
             return false
         }
         val warningUrl = httpsOnlyWarningSessions[sessionId] ?: return false
-        val stripScheme: (String) -> String = { it.removePrefix("https://").removePrefix("http://") }
-        return warningUrl == url ||
-            (warningUrl.isNotEmpty() && stripScheme(warningUrl) == stripScheme(url)) ||
-            url.startsWith("resource://android/assets/$LOW_AND_MEDIUM_RISK_ERROR_PAGES")
+        return isSameUrlIgnoringHttpScheme(warningUrl, url) ||
+            (
+                url.startsWith("resource://android/assets/$LOW_AND_MEDIUM_RISK_ERROR_PAGES") &&
+                    url.contains("ERROR_HTTPS_ONLY")
+                )
     }
 
     fun clearHttpsOnlyWarning(sessionId: String) {
-        httpsOnlyWarningSessions.remove(sessionId)
+        if (httpsOnlyWarningSessions.remove(sessionId) != null) {
+            bumpStateVersion()
+        }
     }
 
-    fun getBlockedReasons(sessionId: String?, url: String?): List<String> {
+    fun clearPrivateBlockedHosts() {
+        if (privateSessionBlockedHosts.isNotEmpty()) {
+            privateSessionBlockedHosts.clear()
+            bumpStateVersion()
+        }
+    }
+
+    fun pruneClosedSessions(activeSessionIds: Set<String>, hasPrivateSessions: Boolean) {
+        var changed = false
+        val blockedIter = blockedSessions.keys.iterator()
+        while (blockedIter.hasNext()) {
+            val id = blockedIter.next()
+            if (id !in activeSessionIds) {
+                blockedIter.remove()
+                blockedSessionReasons.remove(id)
+                changed = true
+            }
+        }
+        val warningIter = httpsOnlyWarningSessions.keys.iterator()
+        while (warningIter.hasNext()) {
+            val id = warningIter.next()
+            if (id !in activeSessionIds) {
+                warningIter.remove()
+                changed = true
+            }
+        }
+        if (!hasPrivateSessions && privateSessionBlockedHosts.isNotEmpty()) {
+            privateSessionBlockedHosts.clear()
+            changed = true
+        }
+        if (changed) {
+            bumpStateVersion()
+        }
+    }
+
+    fun getBlockedReasons(sessionId: String?, url: String?, isPrivate: Boolean = false): List<String> {
         if (sessionId != null && isSecurityBlocked(sessionId, url)) {
             return blockedSessionReasons[sessionId].orEmpty()
         }
-        val host = url?.let { runCatching { it.toUri().host }.getOrNull()?.lowercase() }
-        return host?.let { sessionBlockedHosts[it] }.orEmpty()
+        val host = url?.let { runCatching { it.toUri().host }.getOrNull()?.lowercase() } ?: return emptyList()
+        return if (isPrivate) {
+            privateSessionBlockedHosts[host] ?: sessionBlockedHosts[host].orEmpty()
+        } else {
+            sessionBlockedHosts[host].orEmpty()
+        }
     }
 
     fun clearSecurityBlocked(sessionId: String) {
-        blockedSessions.remove(sessionId)
-        blockedSessionReasons.remove(sessionId)
+        val removedUrl = blockedSessions.remove(sessionId)
+        val removedReasons = blockedSessionReasons.remove(sessionId)
+        if (removedUrl != null || removedReasons != null) {
+            bumpStateVersion()
+        }
     }
 
     fun buildSecurityBlockedErrorPageUri(
@@ -120,8 +188,9 @@ class AppRequestInterceptor(
         uri: String,
         errorType: ErrorType,
         reasons: List<String> = emptyList(),
+        isPrivate: Boolean = false,
     ) {
-        if (isLocalNetworkUrl(uri)) {
+        if (uri.isBlank() || isLocalNetworkUrl(uri)) {
             return
         }
 
@@ -134,6 +203,7 @@ class AppRequestInterceptor(
             httpsOnlyWarningSessions.remove(sessionId)
             blockedSessions[sessionId] = uri
             blockedSessionReasons[sessionId] = resolvedReasons
+            bumpStateVersion()
             context.components.core.store.dispatch(
                 ContentAction.UpdateSecurityInfoAction(
                     sessionId,
@@ -143,17 +213,21 @@ class AppRequestInterceptor(
         }
 
         if (host != null && !isLocalNetworkHost(host)) {
-            sessionBlockedHosts[host] = resolvedReasons
+            if (isPrivate) {
+                privateSessionBlockedHosts[host] = resolvedReasons
+            } else {
+                sessionBlockedHosts[host] = resolvedReasons
+            }
         }
 
         cleanupScope.launch {
-            wipeSiteData(uri)
+            wipeSiteData(uri, isPrivate = isPrivate)
         }
 
         _securityBlockedEvents.tryEmit(SecurityBlockedEvent(sessionId, uri, errorType, resolvedReasons))
     }
 
-    private suspend fun wipeSiteData(uri: String) {
+    private suspend fun wipeSiteData(uri: String, isPrivate: Boolean) {
         val host = runCatching { uri.toUri().host }.getOrNull()?.lowercase()?.takeIf { it.isNotBlank() }
         val baseDomain = if (host != null) {
             runCatching {
@@ -184,37 +258,40 @@ class AppRequestInterceptor(
                     add(host)
                     add(baseDomain)
                 }
+                val scopes = if (isPrivate) listOf(true) else listOf(false, true)
                 for (origin in origins) {
-                    for (isPrivate in listOf(false, true)) {
-                        storage.findSitePermissionsBy(origin, private = isPrivate)?.let { perms ->
-                            storage.remove(perms, private = isPrivate)
+                    for (privateMode in scopes) {
+                        storage.findSitePermissionsBy(origin, private = privateMode)?.let { perms ->
+                            storage.remove(perms, private = privateMode)
                         }
                     }
                 }
             }
         }
 
-        runCatching {
-            val historyStorage = context.components.core.historyStorage
-            val urlsToDelete = mutableSetOf<String>()
-            if (uri.isNotBlank()) {
-                urlsToDelete.add(uri)
-            }
-            if (host != null && baseDomain != null) {
-                val suggestions = historyStorage.getSuggestions(baseDomain, HISTORY_CLEANUP_LIMIT)
-                for (result in suggestions) {
-                    val urlHost = runCatching { result.url.toUri().host }.getOrNull()?.lowercase()
-                    if (
-                        urlHost != null &&
-                        (urlHost == host || urlHost == baseDomain || urlHost.endsWith(".$baseDomain"))
-                    ) {
-                        urlsToDelete.add(result.url)
+        if (!isPrivate) {
+            runCatching {
+                val historyStorage = context.components.core.historyStorage
+                val urlsToDelete = mutableSetOf<String>()
+                if (uri.isNotBlank()) {
+                    urlsToDelete.add(uri)
+                }
+                if (host != null && baseDomain != null) {
+                    val suggestions = historyStorage.getSuggestions(baseDomain, HISTORY_CLEANUP_LIMIT)
+                    for (result in suggestions) {
+                        val urlHost = runCatching { result.url.toUri().host }.getOrNull()?.lowercase()
+                        if (
+                            urlHost != null &&
+                            (urlHost == host || urlHost == baseDomain || urlHost.endsWith(".$baseDomain"))
+                        ) {
+                            urlsToDelete.add(result.url)
+                        }
                     }
                 }
-            }
-            for (url in urlsToDelete) {
-                historyStorage.deleteVisitsFor(url)
-                historyStorage.deleteHistoryMetadataForUrl(url)
+                for (url in urlsToDelete) {
+                    historyStorage.deleteVisitsFor(url)
+                    historyStorage.deleteHistoryMetadataForUrl(url)
+                }
             }
         }
     }
@@ -237,21 +314,26 @@ class AppRequestInterceptor(
         }
 
         if (!isSubframeRequest) {
+            val isPrivate = isPrivateForSession(engineSession)
             val tabId = context.components.core.store.state.findTabOrCustomTab(engineSession)?.id
             if (uri.startsWith("http://", ignoreCase = true) || uri.startsWith("https://", ignoreCase = true)) {
                 val host = runCatching { uri.toUri().host }.getOrNull()?.lowercase()
                 val priorReasons = if (host != null && !isLocalNetworkHost(host)) {
-                    sessionBlockedHosts[host]
+                    if (isPrivate) {
+                        privateSessionBlockedHosts[host] ?: sessionBlockedHosts[host]
+                    } else {
+                        sessionBlockedHosts[host]
+                    }
                 } else {
                     null
                 }
                 if (priorReasons != null) {
-                    handleSecurityBlock(tabId, uri, ErrorType.ERROR_SECURITY_SSL, priorReasons)
+                    handleSecurityBlock(tabId, uri, ErrorType.ERROR_SECURITY_SSL, priorReasons, isPrivate = isPrivate)
                     return RequestInterceptor.InterceptionResponse.Url(
                         buildSecurityBlockedErrorPageUri(
                             uri = uri,
                             errorType = ErrorType.ERROR_SECURITY_SSL,
-                            isPrivate = isPrivateForSession(engineSession),
+                            isPrivate = isPrivate,
                             reasons = priorReasons,
                         ),
                     )
@@ -265,9 +347,11 @@ class AppRequestInterceptor(
             ) {
                 clearSecurityBlocked(tabId)
             }
+            val currentWarningUrl = tabId?.let { httpsOnlyWarningSessions[it] }
             if (
                 tabId != null &&
-                httpsOnlyWarningSessions[tabId] != uri &&
+                currentWarningUrl != null &&
+                !isSameUrlIgnoringHttpScheme(currentWarningUrl, uri) &&
                 !uri.startsWith("resource://android/assets/$LOW_AND_MEDIUM_RISK_ERROR_PAGES")
             ) {
                 clearHttpsOnlyWarning(tabId)
@@ -311,7 +395,10 @@ class AppRequestInterceptor(
         val tabId = context.components.core.store.state.findTabOrCustomTab(session)?.id
 
         if (improvedErrorType == ErrorType.ERROR_HTTPS_ONLY && tabId != null) {
-            httpsOnlyWarningSessions[tabId] = uri.orEmpty()
+            if (!uri.isNullOrBlank()) {
+                httpsOnlyWarningSessions[tabId] = uri
+                bumpStateVersion()
+            }
             val host = uri?.let { runCatching { it.toUri().host }.getOrNull()?.lowercase() }.orEmpty()
             context.components.core.store.dispatch(
                 ContentAction.UpdateSecurityInfoAction(
@@ -325,7 +412,9 @@ class AppRequestInterceptor(
 
         if (isSecurityBlock) {
             val reasons = listOf(context.getString(errorTypeSecurityReasonResId(improvedErrorType)))
-            handleSecurityBlock(tabId, uri.orEmpty(), improvedErrorType, reasons)
+            if (!uri.isNullOrBlank()) {
+                handleSecurityBlock(tabId, uri, improvedErrorType, reasons, isPrivate = isPrivate)
+            }
             return RequestInterceptor.ErrorResponse(
                 buildSecurityBlockedErrorPageUri(
                     uri = uri,

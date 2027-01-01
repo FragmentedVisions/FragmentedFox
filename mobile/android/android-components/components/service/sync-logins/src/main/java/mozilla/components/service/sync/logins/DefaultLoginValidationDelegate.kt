@@ -25,7 +25,7 @@ class DefaultLoginValidationDelegate(
     private val scope: CoroutineScope = CoroutineScope(IO),
     private val crashReporting: CrashReporting? = null,
 ) : LoginValidationDelegate {
-    private val logger = Logger("DefaultAddonUpdater")
+    private val logger = Logger("DefaultLoginValidationDelegate")
 
     /**
      * Compares a [Login] to a passed in list of potential dupes [Login] or queries underlying

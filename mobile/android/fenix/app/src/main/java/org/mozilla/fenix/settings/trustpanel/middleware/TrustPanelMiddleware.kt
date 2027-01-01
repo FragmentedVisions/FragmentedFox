@@ -126,6 +126,7 @@ class TrustPanelMiddleware(
     ) = scope.launch {
         val host = currentState.sessionState?.content?.url?.toUri()?.host.orEmpty()
         val domain = publicSuffixList.getPublicSuffixPlusOne(host).await()
+            ?: host.takeIf { it.isNotBlank() }
 
         domain?.let { baseDomain ->
             store.dispatch(TrustPanelAction.UpdateBaseDomain(baseDomain))

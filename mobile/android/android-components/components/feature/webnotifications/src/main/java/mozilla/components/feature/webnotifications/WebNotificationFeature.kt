@@ -32,6 +32,7 @@ import kotlin.coroutines.CoroutineContext
 private const val NOTIFICATION_CHANNEL_ID = "mozac.feature.webnotifications.generic.channel"
 private const val PENDING_INTENT_TAG = "mozac.feature.webnotifications.generic.pendingintent"
 internal const val NOTIFICATION_ID = 1
+internal const val PRIVATE_NOTIFICATION_ID = 2
 
 /**
  * Feature implementation for configuring and displaying web notifications to the user.
@@ -98,8 +99,13 @@ class WebNotificationFeature(
                     }
                 }
 
+                val notificationId = if (webNotification.privateBrowsing) {
+                    PRIVATE_NOTIFICATION_ID
+                } else {
+                    NOTIFICATION_ID
+                }
                 ensureNotificationGroupAndChannelExists()
-                notificationsDelegate.notificationManagerCompat.cancel(webNotification.tag, NOTIFICATION_ID)
+                notificationsDelegate.notificationManagerCompat.cancel(webNotification.tag, notificationId)
 
                 val notification = nativeNotificationBridge.convertToAndroidNotification(
                     webNotification,
@@ -108,19 +114,22 @@ class WebNotificationFeature(
                     activityClass,
                     SharedIdsHelper.getNextIdForTag(context, PENDING_INTENT_TAG),
                 )
+                if (webNotification.privateBrowsing) {
+                    activePrivateTags.add(webNotification.tag)
+                }
                 dispatchedToDelegate = true
                 withContext(Dispatchers.Main) {
                     notificationsDelegate.notify(
                         webNotification.tag,
-                        NOTIFICATION_ID,
+                        notificationId,
                         notification,
                         onPermissionGranted = {
-                            if (webNotification.privateBrowsing) {
-                                activePrivateTags.add(webNotification.tag)
-                            }
                             deferred.complete(true)
                         },
                         onPermissionRejected = {
+                            if (webNotification.privateBrowsing) {
+                                activePrivateTags.remove(webNotification.tag)
+                            }
                             deferred.complete(false)
                         },
                     )
@@ -137,8 +146,13 @@ class WebNotificationFeature(
     }
 
     override fun onCloseNotification(webNotification: WebNotification) {
-        activePrivateTags.remove(webNotification.tag)
-        notificationsDelegate.notificationManagerCompat.cancel(webNotification.tag, NOTIFICATION_ID)
+        val notificationId = if (webNotification.privateBrowsing) {
+            activePrivateTags.remove(webNotification.tag)
+            PRIVATE_NOTIFICATION_ID
+        } else {
+            NOTIFICATION_ID
+        }
+        notificationsDelegate.notificationManagerCompat.cancel(webNotification.tag, notificationId)
     }
 
     fun cancelPrivateNotifications() {
@@ -146,7 +160,7 @@ class WebNotificationFeature(
             activePrivateTags.toList().also { activePrivateTags.clear() }
         }
         tagsToCancel.forEach { tag ->
-            notificationsDelegate.notificationManagerCompat.cancel(tag, NOTIFICATION_ID)
+            notificationsDelegate.notificationManagerCompat.cancel(tag, PRIVATE_NOTIFICATION_ID)
         }
     }
 

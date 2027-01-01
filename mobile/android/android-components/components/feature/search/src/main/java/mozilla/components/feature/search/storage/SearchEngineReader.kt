@@ -50,7 +50,6 @@ internal val GENERAL_SEARCH_ENGINE_IDS = setOf(
     "yahoo-jp",
     "seznam-cz",
     "coccoc",
-    "baidu",
 )
 
 /**
@@ -338,6 +337,7 @@ internal class SearchEngineReader(
                 template = suggestions.base,
                 partnerCode = engineDefinition.partnerCode,
                 builderName = builder.name,
+                dropPartnerCode = true,
             )
         }
         engineDefinition.urls.trending?.let { trending ->
@@ -347,6 +347,7 @@ internal class SearchEngineReader(
                 template = trending.base,
                 partnerCode = engineDefinition.partnerCode,
                 builderName = builder.name,
+                dropPartnerCode = true,
             )
         }
     }

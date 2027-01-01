@@ -24,6 +24,7 @@ import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.IntentReceiverActivity
 import org.mozilla.fenix.R
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.home.intent.OpenRecentlyClosedIntentProcessor
 import org.mozilla.fenix.utils.IntentUtils
 
@@ -36,6 +37,7 @@ class NotificationManager(private val context: Context) {
         const val TOTAL_TABS_CLOSED_EXTRA = "org.mozilla.fenix.TOTAL_TABS_CLOSED_EXTRA"
         const val TABS_CLOSED_NOTIFICATION_TAG = "org.mozilla.fenix.TABS_CLOSED_NOTIFICATION_TAG"
         const val RECEIVE_TABS_TAG = "ReceivedTabs"
+        const val RECEIVE_TABS_NOTIFICATION_TAG = "org.mozilla.fenix.RECEIVE_TABS_NOTIFICATION_TAG"
         const val RECEIVE_TABS_CHANNEL_ID = "ReceivedTabsChannel"
     }
 
@@ -92,9 +94,10 @@ class NotificationManager(private val context: Context) {
             val intent = Intent(context, HomeActivity::class.java).apply {
                 action = OpenRecentlyClosedIntentProcessor.ACTION_OPEN_RECENTLY_CLOSED
             }
+            val requestCode = SharedIdsHelper.getNextIdForTag(context, TABS_CLOSED_TAG)
             val pendingIntent = PendingIntent.getActivity(
                 context,
-                0,
+                requestCode,
                 intent,
                 IntentUtils.DEFAULT_PENDING_INTENT_FLAGS or PendingIntent.FLAG_UPDATE_CURRENT,
             )
@@ -110,7 +113,11 @@ class NotificationManager(private val context: Context) {
             setCategory(Notification.CATEGORY_STATUS)
         }.build()
 
-        notificationManagerCompat.notify(TABS_CLOSED_TAG, notificationId, notification)
+        context.components.notificationsDelegate.notify(
+            notificationTag = TABS_CLOSED_TAG,
+            notificationId = notificationId,
+            notification = notification,
+        )
     }
 
     /**
@@ -120,7 +127,6 @@ class NotificationManager(private val context: Context) {
      * @param device The device from which the tabs were received, or `null` if unavailable.
      * @param tabs A list of tabs to be displayed.
      */
-    @SuppressLint("MissingPermission", "NotifyUsage")
     fun showReceivedTabs(context: Context, device: Device?, tabs: List<TabData>) {
         // In the future, experiment with displaying multiple tabs from the same device as as Notification Groups.
         // For now, a single notification per tab received will suffice.
@@ -130,40 +136,44 @@ class NotificationManager(private val context: Context) {
         val filteredTabs = tabs.filter { isValidTabSchema(it) }
         logger.debug("${filteredTabs.size} tab(s) after filtering for unsupported schemes")
         filteredTabs.forEach { tab ->
-            val showReceivedTabsIntentFlags = IntentUtils.DEFAULT_PENDING_INTENT_FLAGS or PendingIntent.FLAG_ONE_SHOT
+            val isPrivate = tab.privacy == TabPrivacy.Private
+            val requestCode = SharedIdsHelper.getNextIdForTag(context, RECEIVE_TABS_TAG)
+            val showReceivedTabsIntentFlags =
+                IntentUtils.DEFAULT_PENDING_INTENT_FLAGS or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT
             val intent = Intent(context, IntentReceiverActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
                 data = tab.url.toUri()
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             intent.putExtra(RECEIVE_TABS_TAG, true)
-            intent.putExtra(HomeActivity.PRIVATE_BROWSING_MODE, tab.privacy == TabPrivacy.Private)
+            intent.putExtra(HomeActivity.PRIVATE_BROWSING_MODE, isPrivate)
             val pendingIntent: PendingIntent =
-                PendingIntent.getActivity(context, 0, intent, showReceivedTabsIntentFlags)
+                PendingIntent.getActivity(context, requestCode, intent, showReceivedTabsIntentFlags)
 
             val builder = NotificationCompat.Builder(context, RECEIVE_TABS_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_status_logo)
                 .setSendTabTitle(context, device, tab)
                 .setWhen(System.currentTimeMillis())
-                .setContentText(tab.url)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
-                // Explicitly set a priority for <API25 devices.
-                // On newer devices this is inherited from the channel.
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(Notification.DEFAULT_VIBRATE or Notification.DEFAULT_SOUND)
+                .setCategory(Notification.CATEGORY_REMINDER)
 
-            builder.setCategory(Notification.CATEGORY_REMINDER)
+            if (isPrivate) {
+                builder.setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            } else {
+                builder.setContentText(tab.url)
+            }
 
             val notification = builder.build()
+            val notificationId = SharedIdsHelper.getNextIdForTag(context, RECEIVE_TABS_NOTIFICATION_TAG)
 
-            // Pick a random ID for this notification so that different tabs do not clash.
-            @SuppressWarnings("MagicNumber")
-            val notificationId = (Math.random() * 100).toInt()
-
-            with(NotificationManagerCompat.from(context)) {
-                notify(RECEIVE_TABS_TAG, notificationId, notification)
-            }
+            context.components.notificationsDelegate.notify(
+                notificationTag = RECEIVE_TABS_TAG,
+                notificationId = notificationId,
+                notification = notification,
+            )
         }
     }
 

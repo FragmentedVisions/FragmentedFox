@@ -6,6 +6,7 @@ package org.mozilla.fenix.search.awesomebar
 
 import android.net.Uri
 import androidx.annotation.VisibleForTesting
+import androidx.core.net.toUri
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.state.searchEngines
 import mozilla.components.concept.awesomebar.AwesomeBar
@@ -27,7 +28,6 @@ import mozilla.components.feature.syncedtabs.DeviceIndicators
 import mozilla.components.feature.syncedtabs.SyncedTabsStorageSuggestionProvider
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.support.ktx.android.net.sameHostWithoutMobileSubdomainAs
-import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.Components
@@ -73,6 +73,7 @@ class SearchSuggestionsProvidersBuilder(
                 engineForSpeculativeConnects,
                 showEditSuggestion = false,
                 suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
+                isPrivate = browsingModeManager.mode.isPrivate,
             )
 
         defaultCombinedHistoryProvider =
@@ -85,6 +86,7 @@ class SearchSuggestionsProvidersBuilder(
                 maxNumberOfSuggestions = METADATA_SUGGESTION_LIMIT,
                 showEditSuggestion = false,
                 suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
+                isPrivate = browsingModeManager.mode.isPrivate,
             )
 
         val searchBitmap = suggestionIconProvider.getSearchIconBitmap()
@@ -257,6 +259,7 @@ class SearchSuggestionsProvidersBuilder(
                     showEditSuggestion = false,
                     suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
                     resultsUriFilter = filter::shouldIncludeUri,
+                    isPrivate = browsingModeManager.mode.isPrivate,
                 )
             } else {
                 defaultCombinedHistoryProvider
@@ -272,6 +275,7 @@ class SearchSuggestionsProvidersBuilder(
                     showEditSuggestion = false,
                     suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
                     resultsUriFilter = filter::shouldIncludeUri,
+                    isPrivate = browsingModeManager.mode.isPrivate,
                 )
             } else {
                 defaultHistoryStorageProvider
@@ -384,6 +388,7 @@ class SearchSuggestionsProvidersBuilder(
             ),
             suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
             resultsUrlFilter = filter?.let { it::shouldIncludeUrl },
+            isPrivate = browsingModeManager.mode.isPrivate,
         )
     }
 
@@ -407,6 +412,7 @@ class SearchSuggestionsProvidersBuilder(
             suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
             switchToTabDescription = suggestionsStringsProvider.getSwitchToTabDescriptionString(),
             resultsUriFilter = filter?.let { it::shouldIncludeUri },
+            isPrivate = browsingModeManager.mode.isPrivate,
         )
     }
 
@@ -430,6 +436,7 @@ class SearchSuggestionsProvidersBuilder(
             showEditSuggestion = false,
             suggestionsHeader = suggestionsStringsProvider.firefoxSuggestHeader,
             resultsUriFilter = filter?.let { it::shouldIncludeUri },
+            isPrivate = browsingModeManager.mode.isPrivate,
         )
     }
 
@@ -501,7 +508,7 @@ class SearchSuggestionsProvidersBuilder(
          * suggestions returned from the provider.
          */
         fun shouldIncludeUrl(url: String): Boolean = when (this) {
-            is CurrentEngine -> resultsUri.host == url.tryGetHostFromUrl()
+            is CurrentEngine -> runCatching { shouldIncludeUri(url.toUri()) }.getOrDefault(false)
         }
     }
 

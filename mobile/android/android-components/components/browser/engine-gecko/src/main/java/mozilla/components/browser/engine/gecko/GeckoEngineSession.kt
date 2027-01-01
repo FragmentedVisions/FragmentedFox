@@ -1116,9 +1116,7 @@ class GeckoEngineSession(
                 securityInfo.mixedModeActive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED
             val hasMixedContent =
                 securityInfo.mixedModePassive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_LOADED ||
-                    hasActiveMixedContent ||
-                    securityInfo.mixedModePassive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_BLOCKED ||
-                    securityInfo.mixedModeActive == GeckoSession.ProgressDelegate.SecurityInformation.CONTENT_BLOCKED
+                    hasActiveMixedContent
 
             notifyObservers {
                 onSecurityDetailsChange(

@@ -77,7 +77,7 @@ class SaveSearchEngineFragment : Fragment(R.layout.fragment_save_search_engine),
         binding.editSearchString.addTextChangedListener(inputListener)
 
         searchEngine?.let {
-            val url = it.resultUrls[0]
+            val url = it.resultUrls.firstOrNull().orEmpty()
             val suggestUrl = it.suggestUrl ?: ""
             binding.editEngineName.setText(it.name)
             binding.editSearchString.setText(url.toEditableUrl())
@@ -118,35 +118,48 @@ class SaveSearchEngineFragment : Fragment(R.layout.fragment_save_search_engine),
         binding.customSearchEngineSuggestStringField.error = ""
 
         val name = binding.editEngineName.text?.toString()?.trim() ?: ""
-        val searchString = binding.editSearchString.text?.toString() ?: ""
-        val suggestString = binding.editSuggestString.text?.toString() ?: ""
+        val searchString = binding.editSearchString.text?.toString()?.trim() ?: ""
+        val suggestString = binding.editSuggestString.text?.toString()?.trim() ?: ""
 
         if (checkForErrors(name, searchString, suggestString)) {
             return
         }
 
+        val iconUrl = searchString.replace("%s", "")
+        val resolvedSuggestUrl = suggestString.takeIf { it.isNotEmpty() }?.toSearchUrl()
+        binding.saveButton.isEnabled = false
+
         viewLifecycleOwner.lifecycleScope.launch(Main) {
-            val update = searchEngine?.copy(
-                name = name,
-                resultUrls = listOf(searchString.toSearchUrl()),
-                icon = requireComponents.core.icons.loadIcon(IconRequest(searchString))
-                    .await().bitmap,
-                suggestUrl = suggestString.toSearchUrl(),
-            ) ?: run {
-                createSearchEngine(
-                    name,
-                    searchString.toSearchUrl(),
-                    requireComponents.core.icons.loadIcon(IconRequest(searchString))
-                        .await().bitmap,
-                    suggestUrl = suggestString.toSearchUrl(),
+            try {
+                val icon = requireComponents.core.icons.loadIcon(IconRequest(iconUrl))
+                    .await().bitmap
+                val update = searchEngine?.copy(
+                    name = name,
+                    resultUrls = listOf(searchString.toSearchUrl()),
+                    icon = icon,
+                    suggestUrl = resolvedSuggestUrl,
+                ) ?: createSearchEngine(
+                    name = name,
+                    url = searchString.toSearchUrl(),
+                    icon = icon,
+                    suggestUrl = resolvedSuggestUrl,
                     isGeneral = true,
                 )
+
+                requireComponents.useCases.searchUseCases.addSearchEngine(update)
+
+                findNavController().popBackStack()
+            } finally {
+                _binding?.saveButton?.isEnabled = true
             }
-
-            requireComponents.useCases.searchUseCases.addSearchEngine(update)
-
-            findNavController().popBackStack()
         }
+    }
+
+    private fun isValidHttpUrlTemplate(template: String): Boolean {
+        val sample = template.replace("%s", "test")
+        val uri = android.net.Uri.parse(sample)
+        val scheme = uri.scheme?.lowercase()
+        return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
     }
 
     private fun checkForErrors(name: String, searchString: String, suggestString: String): Boolean {
@@ -161,12 +174,13 @@ class SaveSearchEngineFragment : Fragment(R.layout.fragment_save_search_engine),
                     resources.getString(R.string.search_add_custom_engine_error_empty_search_string)
                 true
             }
-            !searchString.contains("%s") -> {
+            !searchString.contains("%s") || !isValidHttpUrlTemplate(searchString) -> {
                 binding.customSearchEngineSearchStringField.error =
                     resources.getString(R.string.search_add_custom_engine_error_missing_template)
                 true
             }
-            suggestString.isNotBlank() && !suggestString.contains("%s") -> {
+            suggestString.isNotBlank() &&
+                (!suggestString.contains("%s") || !isValidHttpUrlTemplate(suggestString)) -> {
                 binding.customSearchEngineSuggestStringField.error =
                     resources.getString(R.string.search_add_custom_engine_error_missing_template)
                 true

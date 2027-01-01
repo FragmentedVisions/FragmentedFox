@@ -734,6 +734,10 @@ internal class AddonUpdaterWorker @JvmOverloads constructor(
                     manager.updateAddon(extensionId) { updateStatus ->
                         val workResult = when (updateStatus) {
                             AddonUpdater.Status.NotInstalled -> {
+                                runCatching {
+                                    GlobalAddonDependencyProvider.requireAddonUpdater()
+                                        .unregisterForFutureUpdates(extensionId)
+                                }
                                 logger.error("Extension with id $extensionId removed from the update queue")
                                 Result.failure()
                             }
@@ -758,6 +762,8 @@ internal class AddonUpdaterWorker @JvmOverloads constructor(
                             continuation.resume(workResult to updateStatus)
                         }
                     }
+                } catch (exception: kotlinx.coroutines.CancellationException) {
+                    throw exception
                 } catch (exception: Exception) {
                     logger.error(
                         "Unable to update extension $extensionId - reason=${exception.message}",

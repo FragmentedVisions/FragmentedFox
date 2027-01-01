@@ -24,17 +24,35 @@ import java.lang.ref.WeakReference
 class ServiceWorkerSupportFeature(
     private val homeActivity: HomeActivity,
 ) : ServiceWorkerDelegate, DefaultLifecycleObserver {
+    override fun onStop(owner: LifecycleOwner) {
+        unregisterSelf()
+    }
+
     override fun onDestroy(owner: LifecycleOwner) {
-        // A PWA or custom tab activity closing must not remove the browser's delegate.
-        if (registered?.get() === this) {
-            homeActivity.components.core.engine.unregisterServiceWorkerDelegate()
-            registered = null
-        }
+        unregisterSelf()
     }
 
     override fun onStart(owner: LifecycleOwner) {
-        homeActivity.components.core.engine.registerServiceWorkerDelegate(this)
-        registered = WeakReference(this)
+        synchronized(registeredStack) {
+            registeredStack.removeAll { it.get() == null || it.get() === this }
+            registeredStack.add(WeakReference(this))
+            homeActivity.components.core.engine.registerServiceWorkerDelegate(this)
+        }
+    }
+
+    private fun unregisterSelf() {
+        synchronized(registeredStack) {
+            val wasTop = registeredStack.lastOrNull()?.get() === this
+            registeredStack.removeAll { it.get() == null || it.get() === this }
+            if (wasTop) {
+                val previous = registeredStack.lastOrNull()?.get()
+                if (previous != null) {
+                    homeActivity.components.core.engine.registerServiceWorkerDelegate(previous)
+                } else {
+                    homeActivity.components.core.engine.unregisterServiceWorkerDelegate()
+                }
+            }
+        }
     }
 
     override fun addNewTab(engineSession: EngineSession): Boolean {
@@ -52,6 +70,6 @@ class ServiceWorkerSupportFeature(
     }
 
     private companion object {
-        var registered: WeakReference<ServiceWorkerSupportFeature>? = null
+        val registeredStack = mutableListOf<WeakReference<ServiceWorkerSupportFeature>>()
     }
 }

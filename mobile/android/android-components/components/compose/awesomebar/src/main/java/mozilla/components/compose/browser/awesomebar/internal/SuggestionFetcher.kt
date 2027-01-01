@@ -10,7 +10,11 @@ import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import mozilla.components.compose.browser.awesomebar.AwesomeBarFacts
 import mozilla.components.compose.browser.awesomebar.AwesomeBarFacts.emitAwesomeBarFact
@@ -29,10 +33,12 @@ internal class SuggestionFetcher(
     private val groups: List<AwesomeBar.SuggestionProviderGroup>,
     private val profiler: Profiler?,
 ) : RememberObserver {
+    private val threadCount = groups.sumOf { it.providers.size }.coerceAtLeast(1)
     private val dispatcher = Executors.newFixedThreadPool(
-        groups.fold(0, { acc, group -> acc + group.providers.size }),
+        threadCount,
         NamedThreadFactory("SuggestionFetcher"),
     ).asCoroutineDispatcher()
+    private val fetchScope = CoroutineScope(SupervisorJob() + dispatcher)
 
     @VisibleForTesting
     internal var fetchJob: Job? = null
@@ -52,11 +58,11 @@ internal class SuggestionFetcher(
 
         fetchJob?.cancel()
 
-        fetchJob = CoroutineScope(dispatcher).launch {
+        fetchJob = fetchScope.launch {
             groups.forEach { group ->
                 group.providers.forEach { provider ->
                     val profilerStartTime = profiler?.getProfilerTime() // DO NOT ADD ANYTHING ABOVE getProfilerTime.
-                    launch(dispatcher) { fetchFrom(group, provider, text, profilerStartTime) }
+                    launch { fetchFrom(group, provider, text, profilerStartTime) }
                 }
             }
         }
@@ -91,6 +97,7 @@ internal class SuggestionFetcher(
         val end = SystemClock.elapsedRealtimeNanos()
         emitProviderQueryTimingFact(provider, timingNs = end - start)
 
+        currentCoroutineContext().ensureActive()
         processResultFrom(group, provider, suggestions, profilerStartTime)
     }
 
@@ -137,10 +144,14 @@ internal class SuggestionFetcher(
     }
 
     override fun onAbandoned() {
+        fetchJob?.cancel()
+        fetchScope.cancel()
         dispatcher.close()
     }
 
     override fun onForgotten() {
+        fetchJob?.cancel()
+        fetchScope.cancel()
         dispatcher.close()
     }
 

@@ -119,7 +119,7 @@ class DefaultPagedHistoryProvider(
             historyGroups = historyStorage.getHistoryMetadataSince(Long.MIN_VALUE)
                 .asSequence()
                 .sortedByDescending { it.createdAt }
-                .filter { it.key.searchTerm != null }
+                .filter { it.key.searchTerm != null && it.totalViewTime > 0 }
                 .groupBy { it.key.searchTerm!! }
                 .map { (searchTerm, items) ->
                     HistoryDB.Group(
@@ -166,11 +166,14 @@ class DefaultPagedHistoryProvider(
             )
             .map { transformVisitInfoToHistoryItem(it) }
 
+        val minVisitedAt = history.minOfOrNull { it.visitedAt } ?: 0L
+        val maxVisitedAt = history.maxOfOrNull { it.visitedAt } ?: 0L
+
         // We'll use this list to filter out redirects from metadata groups below.
         val redirectsInThePage = if (history.isNotEmpty()) {
             historyStorage.getDetailedVisits(
-                start = history.last().visitedAt,
-                end = history.first().visitedAt,
+                start = minVisitedAt,
+                end = maxVisitedAt,
                 excludeTypes = notRedirectTypes,
             ).map { it.url }
         } else {
@@ -187,14 +190,12 @@ class DefaultPagedHistoryProvider(
         // appearing as the most recent item.
         val visitedAtBuffer = if (offset == 0) BUFFER_TIME else 0
 
-        // Get the history groups that fit within the range of visited times in the current history
-        // items.
+        // Get the history groups anchored within the visited-time range of this page so a group
+        // spanning page boundaries is only emitted once.
         val historyGroupsInOffset = if (history.isNotEmpty()) {
-            historyGroups?.filter {
-                it.items.any { item ->
-                    (history.last().visitedAt - visitedAtBuffer) <= item.visitedAt &&
-                        item.visitedAt <= (history.first().visitedAt + visitedAtBuffer)
-                }
+            historyGroups?.filter { group ->
+                (minVisitedAt - visitedAtBuffer) <= group.visitedAt &&
+                    group.visitedAt <= (maxVisitedAt + visitedAtBuffer)
             } ?: emptyList()
         } else {
             emptyList()
@@ -212,9 +213,14 @@ class DefaultPagedHistoryProvider(
         // If we needed the view time we'd have to aggregate it for entries with the same
         // url, but we don't have a use case for this currently in the history view.
         result.addAll(
-            historyGroupsInOffset.map { group ->
-                group.copy(items = group.items.distinctBy { it.url }.filterNot { redirectsInThePage.contains(it.url) })
-            },
+            historyGroupsInOffset
+                .map { group ->
+                    group.copy(
+                        items = group.items.distinctBy { it.url }
+                            .filterNot { redirectsInThePage.contains(it.url) },
+                    )
+                }
+                .filter { it.items.isNotEmpty() },
         )
 
         return result.sortedByDescending { it.visitedAt }

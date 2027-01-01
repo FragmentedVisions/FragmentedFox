@@ -323,8 +323,8 @@ class SyncableLoginsStorage(
 
     override fun unregisterStorageMaintenanceWorker(uniqueWorkName: String) {
         WorkManager.getInstance(context).also {
-            it.cancelUniqueWork(SyncableLoginsStorageWorker.UNIQUE_NAME)
-            it.cancelAllWorkByTag(SyncableLoginsStorageWorker.UNIQUE_NAME)
+            it.cancelUniqueWork(uniqueWorkName)
+            it.cancelAllWorkByTag(uniqueWorkName)
         }
     }
 }

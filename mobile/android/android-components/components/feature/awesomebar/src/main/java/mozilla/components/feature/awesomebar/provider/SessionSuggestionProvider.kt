@@ -31,6 +31,7 @@ class SessionSuggestionProvider(
     private val suggestionsHeader: String? = null,
     private val switchToTabDescription: String,
     @get:VisibleForTesting val resultsUriFilter: ((Uri) -> Boolean)? = null,
+    private val isPrivate: Boolean = false,
 ) : AwesomeBar.SuggestionProvider {
     override val id: String = UUID.randomUUID().toString()
 
@@ -57,7 +58,9 @@ class SessionSuggestionProvider(
                 resultsUriFilter?.invoke(item.content.url.toUri()) != false &&
                 shouldIncludeSelectedTab(state, item)
         }.forEach { item ->
-            val iconRequest = icons?.loadIcon(IconRequest(url = item.content.url, waitOnNetworkLoad = false))
+            val iconRequest = icons?.loadIcon(
+                IconRequest(url = item.content.url, isPrivate = isPrivate, waitOnNetworkLoad = false),
+            )
             suggestions.add(
                 AwesomeBar.Suggestion(
                     provider = this,

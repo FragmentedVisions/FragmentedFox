@@ -46,7 +46,9 @@ abstract class PlacesStorage(
      * Cache of the last value with which [cancelReads] was called.
      * Used to check whether a new call to [cancelReads] should trigger a cancellation or not.
      */
+    @Volatile
     private var lastCancelledQuery = ""
+    private val cancelReadsLock = Any()
 
     abstract val logger: Logger
 
@@ -110,8 +112,15 @@ abstract class PlacesStorage(
      * If the value is an empty string all current reads are immediately cancelled.
      */
     override fun cancelReads(nextQuery: String) {
-        if (nextQuery.isEmpty() || lastCancelledQuery != nextQuery) {
-            lastCancelledQuery = nextQuery
+        val shouldCancel = synchronized(cancelReadsLock) {
+            if (nextQuery.isEmpty() || lastCancelledQuery != nextQuery) {
+                lastCancelledQuery = nextQuery
+                true
+            } else {
+                false
+            }
+        }
+        if (shouldCancel) {
             interruptCurrentReads()
             readScope.coroutineContext.cancelChildren()
         }

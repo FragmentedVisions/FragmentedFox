@@ -35,19 +35,21 @@ internal object PartnerParams {
      */
     fun strip(url: String): String {
         val schemeEnd = url.indexOf("://")
+        val rawFragmentStart = url.indexOf('#')
         val queryStart = url.indexOf('?')
-        if (schemeEnd < 0 || queryStart < schemeEnd + 3) return url
+        if (schemeEnd < 0 || queryStart < schemeEnd + 3 || (rawFragmentStart in 0..<queryStart)) return url
 
         val host = url.substring(schemeEnd + 3, queryStart)
             .takeWhile { it != '/' && it != '#' }
             .substringBefore(':')
             .lowercase()
         val names = rules.firstOrNull { it.first.containsMatchIn(host) }?.second ?: return url
+        val lowerNames = names.map { it.lowercase() }.toSet()
 
-        val fragmentStart = url.indexOf('#', queryStart).let { if (it < 0) url.length else it }
+        val fragmentStart = if (rawFragmentStart < 0) url.length else rawFragmentStart
         val kept = url.substring(queryStart + 1, fragmentStart)
             .split('&')
-            .filter { it.isNotEmpty() && it.substringBefore('=') !in names }
+            .filter { it.isNotEmpty() && it.substringBefore('=').lowercase() !in lowerNames }
         val query = if (kept.isEmpty()) "" else "?" + kept.joinToString("&")
         return url.substring(0, queryStart) + query + url.substring(fragmentStart)
     }

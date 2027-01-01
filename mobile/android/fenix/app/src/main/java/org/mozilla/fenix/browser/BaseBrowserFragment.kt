@@ -618,7 +618,7 @@ abstract class BaseBrowserFragment :
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 requireComponents.core.requestInterceptor.securityBlockedEvents.collect { event ->
                     val activeTabId = customTabSessionId ?: requireComponents.core.store.state.selectedTabId
-                    if (event.sessionId == null || event.sessionId == activeTabId) {
+                    if (event.sessionId != null && event.sessionId == activeTabId) {
                         showSecurityBlockedDialog(event.reasons)
                     }
                 }
@@ -627,6 +627,13 @@ abstract class BaseBrowserFragment :
 
         consumeFlow(store) { flow ->
             flow.mapNotNull { state ->
+                val interceptor = requireComponents.core.requestInterceptor
+                val activeIds = buildSet {
+                    state.tabs.forEach { add(it.id) }
+                    state.customTabs.forEach { add(it.id) }
+                }
+                val hasPrivate = state.tabs.any { it.content.private } || state.customTabs.any { it.content.private }
+                interceptor.pruneClosedSessions(activeIds, hasPrivate)
                 state.findCustomTabOrSelectedTab(customTabSessionId)
             }
                 .distinctUntilChangedBy { tab ->
@@ -651,7 +658,13 @@ abstract class BaseBrowserFragment :
                         val reasons = inspection.failedLayers.map { getString(it.reasonResId) }
                         val engineSession = tab.engineState.engineSession
                         engineSession?.stopLoading()
-                        interceptor.handleSecurityBlock(tab.id, url, ErrorType.ERROR_SECURITY_SSL, reasons)
+                        interceptor.handleSecurityBlock(
+                            sessionId = tab.id,
+                            uri = url,
+                            errorType = ErrorType.ERROR_SECURITY_SSL,
+                            reasons = reasons,
+                            isPrivate = tab.content.private,
+                        )
                         val errorPageUri = interceptor.buildSecurityBlockedErrorPageUri(
                             uri = url,
                             errorType = ErrorType.ERROR_SECURITY_SSL,
@@ -1624,6 +1637,8 @@ abstract class BaseBrowserFragment :
                     requireComponents.useCases.sessionUseCases.goBack(tab.id)
                 } else if (customTabSessionId == null) {
                     findNavController().navigate(NavGraphDirections.actionGlobalHome())
+                } else {
+                    activity?.finish()
                 }
             }
             setNeutralButton(R.string.security_blocked_dialog_ok) { dialog, _ ->

@@ -263,6 +263,8 @@ class SearchSuggestionProvider private constructor(
                     readTimeout = Pair(READ_TIMEOUT_IN_MS, TimeUnit.MILLISECONDS),
                     connectTimeout = Pair(CONNECT_TIMEOUT_IN_MS, TimeUnit.MILLISECONDS),
                     private = private,
+                    cookiePolicy = Request.CookiePolicy.OMIT,
+                    useCaches = false,
                 )
 
                 val response = fetchClient.fetch(request)

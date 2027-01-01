@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.fragment.compose.content
@@ -231,7 +232,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 }.collectAsState(initial = store.state.websiteInfoState)
                 val baseDomain by remember {
                     store.stateFlow.map { state -> state.baseDomain }
-                }.collectAsState(initial = null)
+                }.collectAsState(initial = store.state.baseDomain)
                 val isTrackingProtectionEnabled by remember {
                     store.stateFlow.map { state -> state.isTrackingProtectionEnabled }
                 }.collectAsState(initial = store.state.isTrackingProtectionEnabled)
@@ -250,14 +251,18 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 }.collectAsState(initial = store.state.bucketedTrackers)
                 val detailedTrackerCategory by remember {
                     store.stateFlow.map { state -> state.detailedTrackerCategory }
-                }.collectAsState(initial = null)
+                }.collectAsState(initial = store.state.detailedTrackerCategory)
                 val sessionState by remember {
                     store.stateFlow.map { state -> state.sessionState }
                 }.collectAsState(initial = store.state.sessionState)
+                val interceptorVersion by components.core.requestInterceptor.stateVersion.collectAsState()
                 val websitePermissions by remember {
                     store.stateFlow.map { state -> state.websitePermissionsState.values }
                 }.collectAsState(initial = store.state.websitePermissionsState.values)
                 val isGlobalTrackingProtectionEnabled = settings.shouldUseTrackingProtection
+                val headerTitle = args.title.ifBlank {
+                    sessionState?.content?.url?.toUri()?.host.orEmpty()
+                }
 
                 permissionsCallback = { isGranted: Map<String, Boolean> ->
                     if (isGranted.values.all { it }) {
@@ -288,6 +293,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 BackHandler {
                     when (contentState) {
                         Route.TrackersPanel,
+                        Route.ClearSiteDataDialog,
                         -> contentState = Route.ProtectionPanel
 
                         Route.TrackerCategoryDetailsPanel,
@@ -326,17 +332,22 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                     when (route) {
                         Route.ProtectionPanel -> {
                             val context = LocalContext.current
-                            val isSecurityBlocked = components.core.requestInterceptor
-                                .isSecurityBlocked(sessionState?.id, sessionState?.content?.url)
-                            val isHttpsOnlyWarning = components.core.requestInterceptor
-                                .isHttpsOnlyWarning(sessionState?.id, sessionState?.content?.url)
+                            val isSecurityBlocked = remember(sessionState, interceptorVersion) {
+                                components.core.requestInterceptor
+                                    .isSecurityBlocked(sessionState?.id, sessionState?.content?.url)
+                            }
+                            val isHttpsOnlyWarning = remember(sessionState, interceptorVersion) {
+                                components.core.requestInterceptor
+                                    .isHttpsOnlyWarning(sessionState?.id, sessionState?.content?.url)
+                            }
                             val inspection = remember(sessionState, isSecurityBlocked, isHttpsOnlyWarning) {
                                 inspectSiteSecurity(sessionState, isSecurityBlocked, isHttpsOnlyWarning)
                             }
-                            val securityIssues = remember(sessionState, isSecurityBlocked, inspection) {
+                            val securityIssues = remember(sessionState, isSecurityBlocked, inspection, interceptorVersion) {
                                 val stored = components.core.requestInterceptor.getBlockedReasons(
                                     sessionState?.id,
                                     sessionState?.content?.url,
+                                    isPrivate = sessionState?.content?.private == true,
                                 )
                                 if (stored.isNotEmpty()) {
                                     stored
@@ -385,7 +396,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
 
                         Route.TrackersPanel -> {
                             TrackersBlockedPanel(
-                                title = args.title,
+                                title = headerTitle,
                                 numberOfTrackersBlocked = numberOfTrackersBlocked,
                                 numberOfTrackersBlockedThisWeek = numberOfTrackersBlockedThisWeek,
                                 bucketedTrackers = bucketedTrackers,
@@ -407,7 +418,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
 
                         Route.TrackerCategoryDetailsPanel -> {
                             TrackerCategoryDetailsPanel(
-                                title = args.title,
+                                title = headerTitle,
                                 detailedTrackerCategory = detailedTrackerCategory,
                                 bucketedTrackers = bucketedTrackers,
                                 onBackButtonClick = {
@@ -438,7 +449,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 onClearSiteDataClick = {
                                     store.dispatch(TrustPanelAction.ClearSiteData)
                                 },
-                                onCancelClick = { ::dismiss.invoke() },
+                                onCancelClick = { contentState = Route.ProtectionPanel },
                             )
                         }
                     }
@@ -450,18 +461,16 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        if (requireComponents.settings.shouldUseTrackingProtection) {
-            trackersBlockedFeature.set(
-                feature = TrackersBlockedFeature(
-                    browserStore = requireComponents.core.store,
-                    appStore = requireComponents.appStore,
-                    currentSessionId = args.sessionId,
-                    trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
-                ),
-                owner = viewLifecycleOwner,
-                view = view,
-            )
-        }
+        trackersBlockedFeature.set(
+            feature = TrackersBlockedFeature(
+                browserStore = requireComponents.core.store,
+                appStore = requireComponents.appStore,
+                currentSessionId = args.sessionId,
+                trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
+            ),
+            owner = viewLifecycleOwner,
+            view = view,
+        )
     }
 
     @Composable

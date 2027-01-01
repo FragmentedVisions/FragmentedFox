@@ -217,8 +217,8 @@ class AutofillCreditCardsAddressesStorage(
 
     override fun unregisterStorageMaintenanceWorker(uniqueWorkName: String) {
         WorkManager.getInstance(context).also {
-            it.cancelUniqueWork(AutofillStorageWorker.UNIQUE_NAME)
-            it.cancelAllWorkByTag(AutofillStorageWorker.UNIQUE_NAME)
+            it.cancelUniqueWork(uniqueWorkName)
+            it.cancelAllWorkByTag(uniqueWorkName)
         }
     }
 }

@@ -130,6 +130,8 @@ internal class SupportedAddonsWorker(
                     logger.info("New supported add-ons available $extIds")
                 }
             }
+        } catch (exception: kotlinx.coroutines.CancellationException) {
+            throw exception
         } catch (exception: Exception) {
             logger.error(
                 "An exception happened trying to check for new supported add-ons, re-schedule ${exception.message}",

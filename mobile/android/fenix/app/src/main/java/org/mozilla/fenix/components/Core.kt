@@ -494,7 +494,7 @@ class Core(
 
     /**
      * Shared Preferences that encrypt/decrypt using Android KeyStore and lib-dataprotect for 23+
-     * only on Debug builds for now, otherwise simply stored.
+     * on all builds (forceInsecure = false).
      * See https://github.com/mozilla-mobile/fenix/issues/8324
      * Also, this needs revision. See https://github.com/mozilla-mobile/fenix/issues/19155
      */

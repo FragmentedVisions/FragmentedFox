@@ -42,20 +42,33 @@ class WifiConnectionMonitor(app: Application) {
     @Volatile
     internal var isRegistered = false
 
+    private val activeNetworks = mutableSetOf<Network>()
+
     @VisibleForTesting
     internal val frameworkListener = object : ConnectivityManager.NetworkCallback() {
         override fun onLost(network: Network) {
-            synchronized(this@WifiConnectionMonitor) {
-                lastKnownStateWasAvailable = false
+            val stateChangedToLost = synchronized(this@WifiConnectionMonitor) {
+                activeNetworks.remove(network)
+                val nowAvailable = activeNetworks.isNotEmpty()
+                val changed = lastKnownStateWasAvailable != nowAvailable
+                lastKnownStateWasAvailable = nowAvailable
+                changed && !nowAvailable
             }
-            notifyListeners(false)
+            if (stateChangedToLost) {
+                notifyListeners(false)
+            }
         }
 
         override fun onAvailable(network: Network) {
-            synchronized(this@WifiConnectionMonitor) {
+            val stateChangedToAvailable = synchronized(this@WifiConnectionMonitor) {
+                val wasAvailable = lastKnownStateWasAvailable == true
+                activeNetworks.add(network)
                 lastKnownStateWasAvailable = true
+                !wasAvailable
             }
-            notifyListeners(true)
+            if (stateChangedToAvailable) {
+                notifyListeners(true)
+            }
         }
     }
 
@@ -74,7 +87,7 @@ class WifiConnectionMonitor(app: Application) {
      * Any existing callbacks will be called with the current state when this is called.
      */
     fun start() {
-        val shouldNotifyFalse: Boolean
+        val initialStateToNotify: Boolean?
         synchronized(this) {
             // Framework code throws if a listener is registered twice without unregistering.
             if (isRegistered) return
@@ -82,19 +95,40 @@ class WifiConnectionMonitor(app: Application) {
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build()
 
-            // AFAICT, the framework does not send an event when a new NetworkCallback is registered
-            // while the WIFI is not connected, so we push this manually. If the WIFI is on, it will send
-            // a follow up event shortly
-            shouldNotifyFalse = lastKnownStateWasAvailable == null
-            if (shouldNotifyFalse) {
-                lastKnownStateWasAvailable = false
+            try {
+                connectivityManager.registerNetworkCallback(request, frameworkListener)
+            } catch (_: SecurityException) {
+                return
+            } catch (_: RuntimeException) {
+                return
             }
-
-            connectivityManager.registerNetworkCallback(request, frameworkListener)
             isRegistered = true
+
+            // AFAICT, the framework does not send an event when a new NetworkCallback is registered
+            // while the WIFI is not connected, so query the active network and push the initial state.
+            initialStateToNotify = if (lastKnownStateWasAvailable == null) {
+                val activeWifiNetwork = try {
+                    connectivityManager.activeNetwork?.takeIf { network ->
+                        connectivityManager.getNetworkCapabilities(network)
+                            ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+                    }
+                } catch (_: SecurityException) {
+                    null
+                } catch (_: RuntimeException) {
+                    null
+                }
+                if (activeWifiNetwork != null) {
+                    activeNetworks.add(activeWifiNetwork)
+                }
+                val activeWifi = activeWifiNetwork != null
+                lastKnownStateWasAvailable = activeWifi
+                activeWifi
+            } else {
+                null
+            }
         }
-        if (shouldNotifyFalse) {
-            notifyListeners(false)
+        if (initialStateToNotify != null) {
+            notifyListeners(initialStateToNotify)
         }
     }
 
@@ -105,7 +139,12 @@ class WifiConnectionMonitor(app: Application) {
     fun stop() {
         // Framework code will throw if an unregistered listener attempts to unregister.
         if (!isRegistered || callbacks.isNotEmpty()) return
-        connectivityManager.unregisterNetworkCallback(frameworkListener)
+        try {
+            connectivityManager.unregisterNetworkCallback(frameworkListener)
+        } catch (_: IllegalArgumentException) {
+            // Callback was already unregistered by the system.
+        }
+        activeNetworks.clear()
         isRegistered = false
         lastKnownStateWasAvailable = null
     }

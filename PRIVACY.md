@@ -6,7 +6,7 @@ FragmentedFox is a browser. This page says what the Android app sends and where.
 
 - It sends no telemetry, usage statistics or technical data to Fragmented Visions or to Mozilla. The telemetry code is switched off when the app is built, and the first run no longer sends anything.
 - Fragmented Visions runs no servers for this app, and there are no accounts to create.
-- Sponsored shortcuts, sponsored stories, Pocket stories, ads and Firefox Suggest are off by default.
+- Sponsored shortcuts, sponsored stories, Pocket stories, ads and Firefox Suggest are removed, not just switched off.
 - It does not download experiments, surveys or feature rollouts from Mozilla, and the ones Mozilla bundled in the app are removed, so Mozilla cannot switch features on in your copy.
 - It does not open connections or look up domains for links you have not opened, and sites cannot read your battery level.
 - It does not use Google Safe Browsing. The lists are off, so it sends nothing to Google for that, and it does not warn you about known phishing or malware sites.
@@ -15,10 +15,12 @@ FragmentedFox is a browser. This page says what the Android app sends and where.
 - WebRTC is off, so sites cannot find your local network address through it.
 - It does not send crash reports or crash telemetry to Mozilla; crash upload services are removed and crashes are only stored locally on your device (`About → Crashes`).
 - Tracking parameters are removed from links you open, and other sites only learn the name of the site you came from, never the page. Trackers get no referrer at all.
+- `navigator.sendBeacon` is off (`beacon.enabled = false`), so pages cannot send background beacon pings when you leave or close a tab.
 
 ## Protections that are on by default
 
-- Enhanced Tracking Protection is on Strict, and fingerprinting protection runs in every tab, not only private ones.
+- Enhanced Tracking Protection is on Strict, fingerprinting protection runs in every tab (not only private ones), and Bounce Tracking Protection runs in active mode (mode 1).
+- Local Network Access (LNA) requests from public sites to your local network are blocked by default.
 - HTTPS-only mode is on in all tabs.
 - DNS lookups use encrypted DNS in the "Increased" mode: the encrypted lookup is tried first, and if it fails the app falls back to your normal DNS for that lookup. The "Max" mode never falls back and can be picked in settings.
 - Screenshots of private tabs are blocked.
@@ -36,19 +38,21 @@ FragmentedFox is a browser. This page says what the Android app sends and where.
 | addons.mozilla.org | to find, install and update add-ons | when you use add-ons |
 | Mozilla account servers | to sync | only if you sign in |
 | Mozilla language data | to translate a page on your device | the first time you translate between a pair of languages |
-| webcompat.com (Mozilla) | to send a broken-site report | only if you open Report broken site and submit one |
+| `site.api.espn.com` | live sports scores for the Native Home widget | only if you add and enable a sports widget |
+| `geocoding-api.open-meteo.com` and `api.open-meteo.com` | city search and weather forecasts for the Native Home widget | only if you add a weather widget |
+| User-chosen RSS/Atom feed URLs | feed headlines for the Native Home widget | only if you add a feed widget |
 
-Mozilla and Google run the services in that table. Their own privacy notices cover what they do with the requests they receive.
+Each third-party service above is covered by its operator's own privacy notice.
 
 ## What is stored on your phone
 
 Browsing data, saved logins and saved cards stay on the phone. Nothing is uploaded unless you sign in to a Mozilla account to sync.
 
 - **Saved cards:** the card number is encrypted with AES-256-GCM, using a random 256-bit key made the first time you save a card. The name, expiry date, card type and last 4 digits are stored unencrypted in the same database. The CVV is never stored.
-- **Where the key is kept:** on release builds, including ours, the key is stored in the app's private preferences file and is not wrapped by the Android Keystore. This is how Mozilla ships it too. Other apps cannot read the file, and the phone's own storage encryption covers it when the phone is off, but anyone who can read the app's private files (root access or a full device image) can decrypt the card numbers. Backups are off, which closes the usual route to those files.
-- **Saved logins** use the same key storage and have the same limit.
+- **Where the key is kept:** on all builds (including release builds), the encryption key is wrapped by the Android Keystore (`forceInsecure = false` in `Core.kt`), with atomic migration from older unencrypted key storage. Backups are off, which also keeps app-private files off cloud backups.
+- **Saved logins** use the same Keystore-wrapped key storage.
 
-Using the Keystore would make the key harder to extract, but on some phones Keystore keys are lost after system updates or restores, and the app then deletes the encrypted data it can no longer read. That is why it is not switched on. See [changes](./fragmentedfox-docs/changes.md).
+On some phones Android Keystore keys can be lost after system updates or restores; if that happens, encrypted data that can no longer be decrypted is cleared rather than kept unreadable. See [changes](./fragmentedfox-docs/changes.md).
 
 ## Settings you can change
 

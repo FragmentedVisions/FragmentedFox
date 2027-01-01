@@ -53,14 +53,20 @@ class SitePermissionsWifiIntegration(
         wifiConnectionMonitor.removeOnWifiConnectedChangedListener(wifiConnectedListener)
     }
 
+    @Volatile
+    private var isStarted = false
+
     override fun start() {
         if (settings.getAutoplayUserSetting() == AUTOPLAY_ALLOW_ON_WIFI) {
+            isStarted = true
             wifiConnectionMonitor.start()
             addWifiConnectedListener()
         }
     }
 
     override fun stop() {
+        if (!isStarted) return
+        isStarted = false
         removeWifiConnectedListener()
         wifiConnectionMonitor.stop()
     }

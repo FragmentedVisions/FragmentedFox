@@ -38,6 +38,9 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | addons.mozilla.org | add-on search, install and update checks |
 | Mozilla account servers | only if you sign in to sync |
 | Mozilla Remote Settings attachments | the language data for on-device translation, downloaded the first time you translate a page between a pair of languages (the `translations-models-v2` and `translations-wasm-v2` collections). Translation is on in the toolbar and menu by default |
+| `site.api.espn.com` | live sports scores for the Native Home widget, only when the user adds a sports widget |
+| `geocoding-api.open-meteo.com` and `api.open-meteo.com` | city lookup and weather forecast for the Native Home widget, only when the user adds a weather widget |
+| User-chosen RSS/Atom feed URLs | feed headlines for the Native Home widget, only when the user adds a feed widget |
 
 ## Link tracking parameters, referrers and ECH
 

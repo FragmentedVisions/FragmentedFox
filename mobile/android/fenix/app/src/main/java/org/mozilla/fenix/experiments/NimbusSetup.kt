@@ -61,7 +61,7 @@ fun createNimbus(
     )
 
     return NimbusBuilder(context).apply {
-        url = urlString
+        url = null
         errorReporter = context::reportError
         initialExperiments = R.raw.initial_experiments
         timeoutLoadingExperiment = TIME_OUT_LOADING_EXPERIMENT_FROM_DISK_MS

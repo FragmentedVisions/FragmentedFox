@@ -641,6 +641,7 @@
 
         <activity android:name=".widget.VoiceSearchActivity"
             android:theme="@style/Theme.AppCompat.Translucent"
+            android:exported="false"
             android:taskAffinity=""
             android:excludeFromRecents="true"
             />

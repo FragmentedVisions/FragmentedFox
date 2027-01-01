@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.widget
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
@@ -92,21 +93,28 @@ class VoiceSearchActivity : AppCompatActivity() {
      * Displays a speech recognizer popup that listens for input from the user.
      */
     private fun displaySpeechRecognizer() {
+        val languageTag = components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
+            LocaleManager.getCurrentLocale(this@VoiceSearchActivity)
+        }?.toLanguageTag()
+
         val intentSpeech = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
             )
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE,
-                components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
-                    LocaleManager.getCurrentLocale(this@VoiceSearchActivity)
-                },
-            )
+            if (languageTag != null) {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+            }
         }
         SearchWidget.voiceButton.record(NoExtras())
 
-        startForResult.launch(intentSpeech)
+        try {
+            startForResult.launch(intentSpeech)
+        } catch (_: ActivityNotFoundException) {
+            finish()
+        } catch (_: SecurityException) {
+            finish()
+        }
     }
 
     /**

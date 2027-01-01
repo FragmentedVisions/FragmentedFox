@@ -5,10 +5,11 @@
 package org.mozilla.fenix.automotive
 
 import android.content.Context
+import android.content.pm.PackageManager
 
 /**
  * Checks if the android automotive hardware feature is present.
  * Note: Android Automotive is NOT the same as Android Auto.
  */
 fun Context.isAndroidAutomotiveAvailable() =
-    packageManager.hasSystemFeature("android.hardware.type.automotive")
+    packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)

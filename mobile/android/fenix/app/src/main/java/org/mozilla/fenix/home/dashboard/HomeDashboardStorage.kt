@@ -39,10 +39,11 @@ class HomeDashboardStorage(appContext: Context) {
         return _config.value.pinnedApps.any { normalizeForCompare(it.url) == normalized }
     }
 
-    fun pinApp(title: String, url: String): Boolean {
+    fun pinApp(title: String, url: String, accentHex: String? = null): Boolean {
         val normalizedUrl = normalizeHttpUrl(url) ?: return false
         val resolvedTitle = title.trim().ifEmpty { deriveTitleFromUrl(normalizedUrl) }
         val targetCompare = normalizeForCompare(normalizedUrl)
+        val cleanAccent = accentHex?.trim()?.takeIf { it.isNotEmpty() }
 
         return updateAndPersist { current ->
             val existingIndex = current.pinnedApps.indexOfFirst {
@@ -50,9 +51,11 @@ class HomeDashboardStorage(appContext: Context) {
             }
             if (existingIndex >= 0) {
                 val updated = current.pinnedApps.toMutableList()
-                updated[existingIndex] = updated[existingIndex].copy(
+                val existing = updated[existingIndex]
+                updated[existingIndex] = existing.copy(
                     title = resolvedTitle,
                     url = normalizedUrl,
+                    accentHex = cleanAccent ?: existing.accentHex,
                 )
                 current.copy(pinnedApps = updated) to true
             } else if (current.pinnedApps.size >= MAX_PINNED_APPS) {
@@ -62,6 +65,7 @@ class HomeDashboardStorage(appContext: Context) {
                     id = UUID.randomUUID().toString(),
                     title = resolvedTitle,
                     url = normalizedUrl,
+                    accentHex = cleanAccent,
                 )
                 current.copy(pinnedApps = current.pinnedApps + app) to true
             }
@@ -84,9 +88,10 @@ class HomeDashboardStorage(appContext: Context) {
         }
     }
 
-    fun updateApp(id: String, title: String, url: String): Boolean {
+    fun updateApp(id: String, title: String, url: String, accentHex: String? = null): Boolean {
         val normalizedUrl = normalizeHttpUrl(url) ?: return false
         val resolvedTitle = title.trim().ifEmpty { deriveTitleFromUrl(normalizedUrl) }
+        val cleanAccent = accentHex?.trim()?.takeIf { it.isNotEmpty() }
         return updateAndPersist { current ->
             val index = current.pinnedApps.indexOfFirst { it.id == id }
             if (index < 0) {
@@ -96,6 +101,7 @@ class HomeDashboardStorage(appContext: Context) {
                 updated[index] = updated[index].copy(
                     title = resolvedTitle,
                     url = normalizedUrl,
+                    accentHex = cleanAccent,
                 )
                 current.copy(pinnedApps = updated) to true
             }
@@ -239,7 +245,8 @@ class HomeDashboardStorage(appContext: Context) {
                 val id = obj.optString(KEY_ID).takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
                 val url = normalizeHttpUrl(obj.optString(KEY_URL)) ?: continue
                 val title = obj.optString(KEY_TITLE).trim().ifEmpty { deriveTitleFromUrl(url) }
-                add(PinnedApp(id = id, title = title, url = url))
+                val accentHex = obj.optString(KEY_ACCENT_HEX).takeIf { it.isNotBlank() }
+                add(PinnedApp(id = id, title = title, url = url, accentHex = accentHex))
             }
         }
 
@@ -298,6 +305,36 @@ class HomeDashboardStorage(appContext: Context) {
                             ),
                         )
                     }
+
+                    TYPE_NOTE -> {
+                        val title = obj.optString(KEY_TITLE).trim()
+                        val body = obj.optString(KEY_BODY)
+                        if (title.isNotEmpty() || body.isNotBlank()) {
+                            add(
+                                HomeWidget.QuickNote(
+                                    id = id,
+                                    title = title,
+                                    body = body,
+                                    accentHex = obj.optString(KEY_ACCENT_HEX).takeIf { it.isNotBlank() },
+                                ),
+                            )
+                        }
+                    }
+
+                    TYPE_COUNTDOWN -> {
+                        val title = obj.optString(KEY_TITLE).trim()
+                        val targetDate = obj.optString(KEY_TARGET_DATE).trim()
+                        if (title.isNotEmpty() && targetDate.isNotEmpty()) {
+                            add(
+                                HomeWidget.Countdown(
+                                    id = id,
+                                    title = title,
+                                    targetDate = targetDate,
+                                    accentHex = obj.optString(KEY_ACCENT_HEX).takeIf { it.isNotBlank() },
+                                ),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -313,7 +350,8 @@ class HomeDashboardStorage(appContext: Context) {
                 JSONObject()
                     .put(KEY_ID, app.id)
                     .put(KEY_TITLE, app.title)
-                    .put(KEY_URL, app.url),
+                    .put(KEY_URL, app.url)
+                    .put(KEY_ACCENT_HEX, app.accentHex ?: ""),
             )
         }
         root.put(KEY_PINNED_APPS, appsArray)
@@ -346,6 +384,20 @@ class HomeDashboardStorage(appContext: Context) {
                         .put(KEY_FEED_URL, widget.feedUrl)
                         .put(KEY_SITE_URL, widget.siteUrl)
                 }
+
+                is HomeWidget.QuickNote -> {
+                    obj.put(KEY_TYPE, TYPE_NOTE)
+                        .put(KEY_TITLE, widget.title)
+                        .put(KEY_BODY, widget.body)
+                        .put(KEY_ACCENT_HEX, widget.accentHex ?: "")
+                }
+
+                is HomeWidget.Countdown -> {
+                    obj.put(KEY_TYPE, TYPE_COUNTDOWN)
+                        .put(KEY_TITLE, widget.title)
+                        .put(KEY_TARGET_DATE, widget.targetDate)
+                        .put(KEY_ACCENT_HEX, widget.accentHex ?: "")
+                }
             }
             widgetsArray.put(obj)
         }
@@ -376,10 +428,14 @@ class HomeDashboardStorage(appContext: Context) {
         private const val KEY_USE_CELSIUS = "useCelsius"
         private const val KEY_FEED_URL = "feedUrl"
         private const val KEY_SITE_URL = "siteUrl"
+        private const val KEY_BODY = "body"
+        private const val KEY_TARGET_DATE = "targetDate"
 
         private const val TYPE_SPORTS = "sports"
         private const val TYPE_WEATHER = "weather"
         private const val TYPE_RSS = "rss"
+        private const val TYPE_NOTE = "note"
+        private const val TYPE_COUNTDOWN = "countdown"
 
         fun normalizeHttpUrl(raw: String): String? {
             val trimmed = raw.trim()

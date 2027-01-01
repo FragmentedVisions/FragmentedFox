@@ -4085,4 +4085,24 @@
   <string name="home_dashboard_weather_showers">Chubascos</string>
   <string name="home_dashboard_weather_thunderstorm">Tormenta</string>
   <string name="home_dashboard_weather_unknown">Clima</string>
+  <string name="home_dashboard_updated_just_now">Actualizado ahora</string>
+  <string name="home_dashboard_updated_minutes_ago">Actualizado hace %1$dm</string>
+  <string name="home_dashboard_tile_color_label">Color del icono</string>
+  <string name="home_dashboard_color_default">Predeterminado</string>
+  <string name="home_dashboard_widget_note">Nota</string>
+  <string name="home_dashboard_widget_countdown">Cuenta regresiva</string>
+  <string name="home_dashboard_note_title_label">Título de la nota</string>
+  <string name="home_dashboard_note_body_label">Escribe una nota...</string>
+  <string name="home_dashboard_note_empty">Toca para escribir una nota.</string>
+  <string name="home_dashboard_note_edit_title">Editar nota</string>
+  <string name="home_dashboard_countdown_title_label">Nombre del evento</string>
+  <string name="home_dashboard_countdown_date_label">Fecha (AAAA-MM-DD)</string>
+  <string name="home_dashboard_countdown_invalid_date">Introduce una fecha válida (AAAA-MM-DD).</string>
+  <string name="home_dashboard_countdown_edit_title">Editar cuenta regresiva</string>
+  <string name="home_dashboard_countdown_today">Hoy</string>
+  <string name="home_dashboard_countdown_days_left">Faltan %1$d días</string>
+  <string name="home_dashboard_countdown_one_day_left">Falta 1 día</string>
+  <string name="home_dashboard_countdown_days_ago">Hace %1$d días</string>
+  <string name="home_dashboard_countdown_one_day_ago">Hace 1 día</string>
+  <string name="home_dashboard_sports_live_auto">Actualización automática</string>
 </resources>

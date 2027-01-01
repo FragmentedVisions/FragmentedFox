@@ -3329,5 +3329,25 @@
     <string name="home_dashboard_weather_showers">Showers</string>
     <string name="home_dashboard_weather_thunderstorm">Thunderstorm</string>
     <string name="home_dashboard_weather_unknown">Conditions</string>
+    <string name="home_dashboard_updated_just_now">Updated just now</string>
+    <string name="home_dashboard_updated_minutes_ago">Updated %1$dm ago</string>
+    <string name="home_dashboard_tile_color_label">Tile color</string>
+    <string name="home_dashboard_color_default">Default</string>
+    <string name="home_dashboard_widget_note">Note</string>
+    <string name="home_dashboard_widget_countdown">Countdown</string>
+    <string name="home_dashboard_note_title_label">Note title</string>
+    <string name="home_dashboard_note_body_label">Write a note...</string>
+    <string name="home_dashboard_note_empty">Tap to add note text.</string>
+    <string name="home_dashboard_note_edit_title">Edit note</string>
+    <string name="home_dashboard_countdown_title_label">Event name</string>
+    <string name="home_dashboard_countdown_date_label">Date (YYYY-MM-DD)</string>
+    <string name="home_dashboard_countdown_invalid_date">Enter a valid date (YYYY-MM-DD).</string>
+    <string name="home_dashboard_countdown_edit_title">Edit countdown</string>
+    <string name="home_dashboard_countdown_today">Today</string>
+    <string name="home_dashboard_countdown_days_left">%1$d days left</string>
+    <string name="home_dashboard_countdown_one_day_left">1 day left</string>
+    <string name="home_dashboard_countdown_days_ago">%1$d days ago</string>
+    <string name="home_dashboard_countdown_one_day_ago">1 day ago</string>
+    <string name="home_dashboard_sports_live_auto">Auto-refreshing</string>
 
 </resources>

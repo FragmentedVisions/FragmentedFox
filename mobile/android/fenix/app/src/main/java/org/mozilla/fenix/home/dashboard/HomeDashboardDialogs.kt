@@ -6,6 +6,7 @@ package org.mozilla.fenix.home.dashboard
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +65,9 @@ import mozilla.components.concept.storage.BookmarksStorage
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.theme.FirefoxTheme
+import java.text.ParseException
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.util.UUID
 import mozilla.components.ui.icons.R as iconsR
 
@@ -71,19 +75,31 @@ internal enum class AddWidgetTab {
     SPORTS,
     WEATHER,
     RSS,
+    NOTE,
+    COUNTDOWN,
 }
+
+internal val DASHBOARD_ACCENT_SWATCHES: List<String?> = listOf(
+    null,
+    "D4122A",
+    "2E7DFF",
+    "22A06B",
+    "E09F1F",
+    "8B5CF6",
+)
 
 @Composable
 internal fun AddOrEditPinnedAppDialog(
     editingApp: PinnedApp?,
     bookmarksStorage: BookmarksStorage,
     onDismiss: () -> Unit,
-    onSaveManual: (title: String, url: String) -> Boolean,
+    onSaveManual: (title: String, url: String, accentHex: String?) -> Boolean,
     onSelectBookmark: (title: String, url: String) -> Unit,
 ) {
     var mode by remember { mutableStateOf(0) }
     var title by remember(editingApp) { mutableStateOf(editingApp?.title.orEmpty()) }
     var url by remember(editingApp) { mutableStateOf(editingApp?.url.orEmpty()) }
+    var accentHex by remember(editingApp) { mutableStateOf(editingApp?.accentHex) }
     var urlError by remember { mutableStateOf<String?>(null) }
 
     var bookmarks by remember { mutableStateOf<List<BookmarkCandidate>>(emptyList()) }
@@ -159,6 +175,11 @@ internal fun AddOrEditPinnedAppDialog(
                         isError = urlError != null,
                         supportingText = urlError?.let { msg -> { Text(msg) } },
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    AccentColorPickerRow(
+                        selectedHex = accentHex,
+                        onSelect = { accentHex = it },
                     )
                 } else {
                     OutlinedTextField(
@@ -262,7 +283,7 @@ internal fun AddOrEditPinnedAppDialog(
             if (editingApp != null || mode == 0) {
                 TextButton(
                     onClick = {
-                        if (onSaveManual(title, url)) {
+                        if (onSaveManual(title, url, accentHex)) {
                             onDismiss()
                         } else {
                             urlError = invalidUrlMsg
@@ -277,6 +298,155 @@ internal fun AddOrEditPinnedAppDialog(
                         },
                     )
                 }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun EditQuickNoteDialog(
+    note: HomeWidget.QuickNote,
+    onDismiss: () -> Unit,
+    onSave: (HomeWidget.QuickNote) -> Unit,
+) {
+    var title by remember(note) { mutableStateOf(note.title) }
+    var body by remember(note) { mutableStateOf(note.body) }
+    var accentHex by remember(note) { mutableStateOf(note.accentHex) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.home_dashboard_note_edit_title),
+                style = FirefoxTheme.typography.headline6,
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.home_dashboard_note_title_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    label = { Text(stringResource(R.string.home_dashboard_note_body_label)) },
+                    minLines = 3,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                AccentColorPickerRow(
+                    selectedHex = accentHex,
+                    onSelect = { accentHex = it },
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.home_dashboard_cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = title.isNotBlank() || body.isNotBlank(),
+                onClick = {
+                    onSave(
+                        note.copy(
+                            title = title.trim(),
+                            body = body.trimEnd(),
+                            accentHex = accentHex,
+                        ),
+                    )
+                    onDismiss()
+                },
+            ) {
+                Text(stringResource(R.string.home_dashboard_save))
+            }
+        },
+    )
+}
+
+@Composable
+internal fun EditCountdownDialog(
+    countdown: HomeWidget.Countdown,
+    onDismiss: () -> Unit,
+    onSave: (HomeWidget.Countdown) -> Unit,
+) {
+    var title by remember(countdown) { mutableStateOf(countdown.title) }
+    var targetDate by remember(countdown) { mutableStateOf(countdown.targetDate) }
+    var accentHex by remember(countdown) { mutableStateOf(countdown.accentHex) }
+    var dateError by remember { mutableStateOf<String?>(null) }
+
+    val invalidDateMsg = stringResource(R.string.home_dashboard_countdown_invalid_date)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.home_dashboard_countdown_edit_title),
+                style = FirefoxTheme.typography.headline6,
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.home_dashboard_countdown_title_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = targetDate,
+                    onValueChange = {
+                        targetDate = it
+                        dateError = null
+                    },
+                    label = { Text(stringResource(R.string.home_dashboard_countdown_date_label)) },
+                    placeholder = { Text("2027-06-15") },
+                    singleLine = true,
+                    isError = dateError != null,
+                    supportingText = dateError?.let { msg -> { Text(msg) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                AccentColorPickerRow(
+                    selectedHex = accentHex,
+                    onSelect = { accentHex = it },
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.home_dashboard_cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = title.isNotBlank() && targetDate.isNotBlank(),
+                onClick = {
+                    val trimmed = targetDate.trim()
+                    if (isValidIsoDate(trimmed)) {
+                        onSave(
+                            countdown.copy(
+                                title = title.trim(),
+                                targetDate = trimmed,
+                                accentHex = accentHex,
+                            ),
+                        )
+                        onDismiss()
+                    } else {
+                        dateError = invalidDateMsg
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.home_dashboard_save))
             }
         },
     )
@@ -313,7 +483,19 @@ internal fun AddWidgetDialog(
     var feedSubmitting by remember { mutableStateOf(false) }
     var feedError by remember { mutableStateOf<String?>(null) }
 
+    // Quick Note state
+    var noteTitle by remember { mutableStateOf("") }
+    var noteBody by remember { mutableStateOf("") }
+    var noteAccentHex by remember { mutableStateOf<String?>(null) }
+
+    // Countdown state
+    var countdownTitle by remember { mutableStateOf("") }
+    var countdownDate by remember { mutableStateOf("") }
+    var countdownAccentHex by remember { mutableStateOf<String?>(null) }
+    var countdownDateError by remember { mutableStateOf<String?>(null) }
+
     val rssErrorMsg = stringResource(R.string.home_dashboard_rss_not_found)
+    val invalidDateMsg = stringResource(R.string.home_dashboard_countdown_invalid_date)
 
     LaunchedEffect(activeTab, selectedLeague, leagueRetryCounter) {
         if (activeTab == AddWidgetTab.SPORTS) {
@@ -337,26 +519,35 @@ internal fun AddWidgetDialog(
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     DashboardPill(
                         label = stringResource(R.string.home_dashboard_widget_sports),
                         selected = activeTab == AddWidgetTab.SPORTS,
                         onClick = { activeTab = AddWidgetTab.SPORTS },
-                        modifier = Modifier.weight(1f),
                     )
                     DashboardPill(
                         label = stringResource(R.string.home_dashboard_widget_weather),
                         selected = activeTab == AddWidgetTab.WEATHER,
                         onClick = { activeTab = AddWidgetTab.WEATHER },
-                        modifier = Modifier.weight(1f),
                     )
                     DashboardPill(
                         label = stringResource(R.string.home_dashboard_widget_rss),
                         selected = activeTab == AddWidgetTab.RSS,
                         onClick = { activeTab = AddWidgetTab.RSS },
-                        modifier = Modifier.weight(1f),
+                    )
+                    DashboardPill(
+                        label = stringResource(R.string.home_dashboard_widget_note),
+                        selected = activeTab == AddWidgetTab.NOTE,
+                        onClick = { activeTab = AddWidgetTab.NOTE },
+                    )
+                    DashboardPill(
+                        label = stringResource(R.string.home_dashboard_widget_countdown),
+                        selected = activeTab == AddWidgetTab.COUNTDOWN,
+                        onClick = { activeTab = AddWidgetTab.COUNTDOWN },
                     )
                 }
 
@@ -660,6 +851,59 @@ internal fun AddWidgetDialog(
                             }
                         }
                     }
+
+                    AddWidgetTab.NOTE -> {
+                        OutlinedTextField(
+                            value = noteTitle,
+                            onValueChange = { noteTitle = it },
+                            label = { Text(stringResource(R.string.home_dashboard_note_title_label)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = noteBody,
+                            onValueChange = { noteBody = it },
+                            label = { Text(stringResource(R.string.home_dashboard_note_body_label)) },
+                            minLines = 3,
+                            maxLines = 6,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        AccentColorPickerRow(
+                            selectedHex = noteAccentHex,
+                            onSelect = { noteAccentHex = it },
+                        )
+                    }
+
+                    AddWidgetTab.COUNTDOWN -> {
+                        OutlinedTextField(
+                            value = countdownTitle,
+                            onValueChange = { countdownTitle = it },
+                            label = { Text(stringResource(R.string.home_dashboard_countdown_title_label)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = countdownDate,
+                            onValueChange = {
+                                countdownDate = it
+                                countdownDateError = null
+                            },
+                            label = { Text(stringResource(R.string.home_dashboard_countdown_date_label)) },
+                            placeholder = { Text("2027-06-15") },
+                            singleLine = true,
+                            isError = countdownDateError != null,
+                            supportingText = countdownDateError?.let { msg -> { Text(msg) } },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        AccentColorPickerRow(
+                            selectedHex = countdownAccentHex,
+                            onSelect = { countdownAccentHex = it },
+                        )
+                    }
                 }
             }
         },
@@ -669,37 +913,139 @@ internal fun AddWidgetDialog(
             }
         },
         confirmButton = {
-            if (activeTab == AddWidgetTab.RSS) {
-                TextButton(
-                    enabled = !feedSubmitting && feedUrl.isNotBlank(),
-                    onClick = {
-                        scope.launch {
-                            feedSubmitting = true
-                            feedError = null
-                            val result = fetcher.resolveFeedInfo(feedUrl)
-                            feedSubmitting = false
-                            result.onSuccess { (resolvedUrl, discoveredTitle) ->
-                                val siteUrl = HomeDashboardStorage.normalizeHttpUrl(feedUrl) ?: resolvedUrl
+            when (activeTab) {
+                AddWidgetTab.RSS -> {
+                    TextButton(
+                        enabled = !feedSubmitting && feedUrl.isNotBlank(),
+                        onClick = {
+                            scope.launch {
+                                feedSubmitting = true
+                                feedError = null
+                                val result = fetcher.resolveFeedInfo(feedUrl)
+                                feedSubmitting = false
+                                result.onSuccess { (resolvedUrl, discoveredTitle) ->
+                                    val siteUrl = HomeDashboardStorage.normalizeHttpUrl(feedUrl) ?: resolvedUrl
+                                    onAddWidget(
+                                        HomeWidget.RssFeed(
+                                            id = UUID.randomUUID().toString(),
+                                            title = feedTitle.trim().ifEmpty { discoveredTitle },
+                                            feedUrl = resolvedUrl,
+                                            siteUrl = siteUrl,
+                                        ),
+                                    )
+                                    onDismiss()
+                                }.onFailure {
+                                    feedError = rssErrorMsg
+                                }
+                            }
+                        },
+                    ) {
+                        Text(stringResource(R.string.home_dashboard_add))
+                    }
+                }
+
+                AddWidgetTab.NOTE -> {
+                    TextButton(
+                        enabled = noteTitle.isNotBlank() || noteBody.isNotBlank(),
+                        onClick = {
+                            onAddWidget(
+                                HomeWidget.QuickNote(
+                                    id = UUID.randomUUID().toString(),
+                                    title = noteTitle.trim(),
+                                    body = noteBody.trimEnd(),
+                                    accentHex = noteAccentHex,
+                                ),
+                            )
+                            onDismiss()
+                        },
+                    ) {
+                        Text(stringResource(R.string.home_dashboard_add))
+                    }
+                }
+
+                AddWidgetTab.COUNTDOWN -> {
+                    TextButton(
+                        enabled = countdownTitle.isNotBlank() && countdownDate.isNotBlank(),
+                        onClick = {
+                            val trimmed = countdownDate.trim()
+                            if (isValidIsoDate(trimmed)) {
                                 onAddWidget(
-                                    HomeWidget.RssFeed(
+                                    HomeWidget.Countdown(
                                         id = UUID.randomUUID().toString(),
-                                        title = feedTitle.trim().ifEmpty { discoveredTitle },
-                                        feedUrl = resolvedUrl,
-                                        siteUrl = siteUrl,
+                                        title = countdownTitle.trim(),
+                                        targetDate = trimmed,
+                                        accentHex = countdownAccentHex,
                                     ),
                                 )
                                 onDismiss()
-                            }.onFailure {
-                                feedError = rssErrorMsg
+                            } else {
+                                countdownDateError = invalidDateMsg
                             }
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.home_dashboard_add))
+                        },
+                    ) {
+                        Text(stringResource(R.string.home_dashboard_add))
+                    }
                 }
+
+                AddWidgetTab.SPORTS, AddWidgetTab.WEATHER -> Unit
             }
         },
     )
+}
+
+@Composable
+internal fun AccentColorPickerRow(
+    selectedHex: String?,
+    onSelect: (String?) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.home_dashboard_tile_color_label),
+            style = FirefoxTheme.typography.caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DASHBOARD_ACCENT_SWATCHES.forEach { hex ->
+                val isSelected = selectedHex.equals(hex, ignoreCase = true)
+                val fillColor = parseAccentColor(hex) ?: MaterialTheme.colorScheme.surfaceContainerHighest
+                val borderColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(fillColor)
+                        .border(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = borderColor,
+                            shape = CircleShape,
+                        )
+                        .clickable { onSelect(hex) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSelected) {
+                        Icon(
+                            painter = painterResource(iconsR.drawable.mozac_ic_checkmark_16),
+                            contentDescription = if (hex == null) {
+                                stringResource(R.string.home_dashboard_color_default)
+                            } else {
+                                null
+                            },
+                            tint = if (hex == null) MaterialTheme.colorScheme.onSurface else Color.White,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -757,6 +1103,17 @@ internal fun parseAccentColor(hex: String?): Color? {
         Color(android.graphics.Color.parseColor("#$cleaned"))
     } catch (_: IllegalArgumentException) {
         null
+    }
+}
+
+internal fun isValidIsoDate(raw: String): Boolean {
+    if (!Regex("""^\d{4}-\d{2}-\d{2}$""").matches(raw)) return false
+    return try {
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        fmt.isLenient = false
+        fmt.parse(raw) != null
+    } catch (_: ParseException) {
+        false
     }
 }
 

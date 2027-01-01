@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -55,7 +54,6 @@ import mozilla.components.concept.sync.AuthType
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.feature.accounts.push.SendTabUseCases
 import mozilla.components.feature.tab.collections.TabCollection
-import mozilla.components.feature.top.sites.presenter.DefaultTopSitesPresenter
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
@@ -87,17 +85,13 @@ import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.recordEventInNimbus
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.tabClosedUndoMessage
-import org.mozilla.fenix.home.bookmarks.BookmarksFeature
 import org.mozilla.fenix.home.bookmarks.controller.DefaultBookmarksController
 import org.mozilla.fenix.home.dashboard.HomeDashboardSection
 import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
 import org.mozilla.fenix.home.logo.TrackingProtectionController
 import org.mozilla.fenix.home.privatebrowsing.controller.DefaultPrivateBrowsingController
-import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabFeature
 import org.mozilla.fenix.home.recentsyncedtabs.controller.DefaultRecentSyncedTabController
-import org.mozilla.fenix.home.recenttabs.RecentTabsListFeature
 import org.mozilla.fenix.home.recenttabs.controller.DefaultRecentTabsController
-import org.mozilla.fenix.home.recentvisits.RecentVisitsFeature
 import org.mozilla.fenix.home.recentvisits.controller.DefaultRecentVisitsController
 import org.mozilla.fenix.home.search.DefaultHomeSearchController
 import org.mozilla.fenix.home.sessioncontrol.DefaultSessionControlController
@@ -111,10 +105,7 @@ import org.mozilla.fenix.home.toolbar.FenixHomeToolbar
 import org.mozilla.fenix.home.toolbar.HomeNavigationBar
 import org.mozilla.fenix.home.toolbar.HomeToolbarComposable
 import org.mozilla.fenix.home.toolbar.HomeToolbarComposable.Companion.DirectToSearchConfig
-import org.mozilla.fenix.home.topsites.DefaultTopSitesView
-import org.mozilla.fenix.home.topsites.TopSitesBinding
 import org.mozilla.fenix.home.topsites.controller.DefaultTopSiteController
-import org.mozilla.fenix.home.topsites.getTopSitesConfig
 import org.mozilla.fenix.home.ui.Homepage
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.pbmlock.NavigationOrigin
@@ -185,14 +176,9 @@ class HomeFragment : Fragment() {
     private val toolbarView: FenixHomeToolbar
         get() = nullableToolbarView!!
 
-    private val recentTabsListFeature = ViewBoundFeatureWrapper<RecentTabsListFeature>()
-    private val recentSyncedTabFeature = ViewBoundFeatureWrapper<RecentSyncedTabFeature>()
-    private val bookmarksFeature = ViewBoundFeatureWrapper<BookmarksFeature>()
-    private val historyMetadataFeature = ViewBoundFeatureWrapper<RecentVisitsFeature>()
     private val tabsCleanupFeature = ViewBoundFeatureWrapper<TabsCleanupFeature>()
     private val thumbnailsFeature = ViewBoundFeatureWrapper<HomepageThumbnailIntegration>()
     private val snackbarBinding = ViewBoundFeatureWrapper<SnackbarBinding>()
-    private val topSitesBinding = ViewBoundFeatureWrapper<TopSitesBinding>()
     private val trackersBlockedFeature = ViewBoundFeatureWrapper<TrackersBlockedFeature>()
 
     private val homepageEdgeToEdgeFeature = ViewBoundFeatureWrapper<HomepageEdgeToEdgeFeature>()
@@ -646,15 +632,6 @@ class HomeFragment : Fragment() {
         updateLastHomeActivity()
     }
 
-    private fun subscribeToTabCollections(): Observer<List<TabCollection>> {
-        return Observer<List<TabCollection>> {
-            requireComponents.core.tabCollectionStorage.cachedTabCollections = it
-            requireComponents.appStore.dispatch(AppAction.CollectionsChange(it))
-        }.also { observer ->
-            requireComponents.core.tabCollectionStorage.getCollections().observe(viewLifecycleOwner, observer)
-        }
-    }
-
     private fun registerCollectionStorageObserver() {
         requireComponents.core.tabCollectionStorage.register(collectionStorageObserver, this)
     }
@@ -696,54 +673,6 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun initTopSitesBinding(view: View) {
-        if (requireComponents.settings.showTopSitesFeature) {
-            topSitesBinding.set(
-                feature = TopSitesBinding(
-                    browserStore = requireComponents.core.store,
-                    presenter = DefaultTopSitesPresenter(
-                        view = DefaultTopSitesView(
-                            appStore = requireComponents.appStore,
-                        ),
-                        storage = requireComponents.core.topSitesStorage,
-                        config = getTopSitesConfig(
-                            settings = requireComponents.settings,
-                        ),
-                    ),
-                ),
-                owner = viewLifecycleOwner,
-                view = view,
-            )
-        }
-    }
-
-    private fun initRecentTabsListFeature(view: View) {
-        if (requireComponents.settings.showRecentTabsFeature) {
-            recentTabsListFeature.set(
-                feature = RecentTabsListFeature(
-                    browserStore = requireComponents.core.store,
-                    appStore = requireComponents.appStore,
-                ),
-                owner = viewLifecycleOwner,
-                view = view,
-            )
-
-            recentSyncedTabFeature.set(
-                feature = RecentSyncedTabFeature(
-                    context = requireContext(),
-                    appStore = requireComponents.appStore,
-                    syncStore = requireComponents.backgroundServices.syncStore,
-                    storage = requireComponents.backgroundServices.syncedTabsStorage,
-                    accountManager = requireComponents.backgroundServices.accountManager,
-                    historyStorage = requireComponents.core.historyStorage,
-                    coroutineScope = viewLifecycleOwner.lifecycleScope,
-                ),
-                owner = viewLifecycleOwner,
-                view = view,
-            )
-        }
-    }
-
     private fun initPrivacyReportFeature(view: View) {
         if (requireComponents.settings.showPrivacyReportFeature) {
             trackersBlockedFeature.set(
@@ -752,37 +681,6 @@ class HomeFragment : Fragment() {
                     appStore = requireComponents.appStore,
                     currentSessionId = requireComponents.core.store.state.selectedTabId,
                     trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
-                ),
-                owner = viewLifecycleOwner,
-                view = view,
-            )
-        }
-    }
-
-    private fun initBookmarksFeature(view: View) {
-        if (requireComponents.settings.showBookmarksHomeFeature) {
-            bookmarksFeature.set(
-                feature = BookmarksFeature(
-                    appStore = requireComponents.appStore,
-                    bookmarksUseCase = run {
-                        requireComponents.useCases.bookmarksUseCases
-                    },
-                    scope = viewLifecycleOwner.lifecycleScope,
-                ),
-                owner = viewLifecycleOwner,
-                view = view,
-            )
-        }
-    }
-
-    private fun initHistoryMetadataFeature(view: View) {
-        if (requireComponents.settings.historyMetadataUIFeature) {
-            historyMetadataFeature.set(
-                feature = RecentVisitsFeature(
-                    appStore = requireComponents.appStore,
-                    historyMetadataStorage = requireComponents.core.historyStorage,
-                    historyHighlightsStorage = requireComponents.core.lazyHistoryStorage,
-                    scope = viewLifecycleOwner.lifecycleScope,
                 ),
                 owner = viewLifecycleOwner,
                 view = view,

@@ -11,6 +11,7 @@ data class PinnedApp(
     val id: String,
     val title: String,
     val url: String,
+    val accentHex: String? = null,
 )
 
 /**
@@ -70,6 +71,20 @@ sealed class HomeWidget {
         val title: String,
         val feedUrl: String,
         val siteUrl: String = "",
+    ) : HomeWidget()
+
+    data class QuickNote(
+        override val id: String,
+        val title: String,
+        val body: String,
+        val accentHex: String? = null,
+    ) : HomeWidget()
+
+    data class Countdown(
+        override val id: String,
+        val title: String,
+        val targetDate: String,
+        val accentHex: String? = null,
     ) : HomeWidget()
 }
 

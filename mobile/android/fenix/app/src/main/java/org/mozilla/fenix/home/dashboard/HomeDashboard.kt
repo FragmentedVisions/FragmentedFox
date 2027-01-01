@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,10 +35,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,17 +57,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import mozilla.components.concept.storage.BookmarksStorage
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.Favicon
 import org.mozilla.fenix.theme.FirefoxTheme
+import java.text.ParseException
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import mozilla.components.ui.icons.R as iconsR
 
 private const val APPS_PER_ROW = 4
+private const val LIVE_SPORTS_POLL_MS = 60_000L
+private const val MINUTE_MS = 60_000L
 
 /**
  * Personal browser home dashboard with a phone-style pinned apps grid and live native widgets.
@@ -80,6 +94,9 @@ internal fun HomeDashboardSection(
     val widgetStates = remember { mutableStateMapOf<String, WidgetLoadState<Any>>() }
     var refreshGeneration by remember { mutableIntStateOf(0) }
     var lastRefreshGeneration by remember { mutableIntStateOf(0) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var lastUpdatedMs by remember { mutableLongStateOf(0L) }
+    var clockTickMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val scope = rememberCoroutineScope()
 
     var showAppDialog by remember { mutableStateOf(false) }
@@ -87,21 +104,45 @@ internal fun HomeDashboardSection(
 
     var showWidgetDialog by remember { mutableStateOf(false) }
     var initialWidgetTab by remember { mutableStateOf(AddWidgetTab.SPORTS) }
+    var editingNote by remember { mutableStateOf<HomeWidget.QuickNote?>(null) }
+    var editingCountdown by remember { mutableStateOf<HomeWidget.Countdown?>(null) }
 
     val errorFallbackText = stringResource(R.string.home_dashboard_widget_load_error)
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isResumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> isResumed = true
+                Lifecycle.Event.ON_PAUSE -> isResumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     suspend fun fetchSingleWidget(widget: HomeWidget, forceRefresh: Boolean) {
-        if (widgetStates[widget.id] !is WidgetLoadState.Ready) {
+        if (widgetStates[widget.id] !is WidgetLoadState.Ready &&
+            widget !is HomeWidget.QuickNote &&
+            widget !is HomeWidget.Countdown
+        ) {
             widgetStates[widget.id] = WidgetLoadState.Loading
         }
         val result: Result<Any> = when (widget) {
             is HomeWidget.SportsTeam -> fetcher.fetchSportsTeamLiveData(widget, forceRefresh)
             is HomeWidget.Weather -> fetcher.fetchWeatherLiveData(widget, forceRefresh)
             is HomeWidget.RssFeed -> fetcher.fetchRssFeedLiveData(widget, forceRefresh)
+            is HomeWidget.QuickNote, is HomeWidget.Countdown -> return
         }
         val now = System.currentTimeMillis()
         result.onSuccess { data ->
             widgetStates[widget.id] = WidgetLoadState.Ready(data, now)
+            lastUpdatedMs = now
+            clockTickMs = now
         }.onFailure {
             if (widgetStates[widget.id] !is WidgetLoadState.Ready) {
                 widgetStates[widget.id] = WidgetLoadState.Error(errorFallbackText)
@@ -109,15 +150,60 @@ internal fun HomeDashboardSection(
         }
     }
 
-    LaunchedEffect(config.widgets, refreshGeneration) {
-        val activeIds = config.widgets.map { it.id }.toSet()
+    val networkWidgets = remember(config.widgets) {
+        config.widgets.filter {
+            it is HomeWidget.SportsTeam || it is HomeWidget.Weather || it is HomeWidget.RssFeed
+        }
+    }
+
+    LaunchedEffect(networkWidgets, refreshGeneration) {
+        val activeIds = networkWidgets.map { it.id }.toSet()
         widgetStates.keys.filterNot { it in activeIds }.forEach { widgetStates.remove(it) }
         val force = refreshGeneration != lastRefreshGeneration
         lastRefreshGeneration = refreshGeneration
-        supervisorScope {
-            config.widgets.map { widget ->
-                async { fetchSingleWidget(widget, forceRefresh = force) }
-            }.awaitAll()
+        if (networkWidgets.isEmpty()) return@LaunchedEffect
+
+        isRefreshing = true
+        try {
+            supervisorScope {
+                networkWidgets.map { widget ->
+                    async { fetchSingleWidget(widget, forceRefresh = force) }
+                }.awaitAll()
+            }
+        } finally {
+            isRefreshing = false
+        }
+    }
+
+    val hasLiveSportsGame = config.widgets.any { widget ->
+        widget is HomeWidget.SportsTeam &&
+            ((widgetStates[widget.id] as? WidgetLoadState.Ready<*>)?.data as? SportsTeamLiveData)?.gameState ==
+            SportsGameState.LIVE
+    }
+
+    // Auto-refresh live games every 60s only while Home is visibly resumed.
+    LaunchedEffect(isResumed, hasLiveSportsGame, config.widgets) {
+        while (isResumed && hasLiveSportsGame) {
+            delay(LIVE_SPORTS_POLL_MS)
+            val liveWidgets = config.widgets.filterIsInstance<HomeWidget.SportsTeam>().filter { widget ->
+                ((widgetStates[widget.id] as? WidgetLoadState.Ready<*>)?.data as? SportsTeamLiveData)?.gameState ==
+                    SportsGameState.LIVE
+            }
+            if (liveWidgets.isNotEmpty()) {
+                supervisorScope {
+                    liveWidgets.map { widget ->
+                        async { fetchSingleWidget(widget, forceRefresh = true) }
+                    }.awaitAll()
+                }
+            }
+        }
+    }
+
+    // Refresh the relative "Updated Xm ago" text while Home is visible.
+    LaunchedEffect(isResumed, lastUpdatedMs) {
+        while (isResumed && lastUpdatedMs > 0L) {
+            delay(MINUTE_MS)
+            clockTickMs = System.currentTimeMillis()
         }
     }
 
@@ -128,7 +214,6 @@ internal fun HomeDashboardSection(
     ) {
         Spacer(Modifier.height(18.dp))
 
-        // Pinned Apps Grid
         PinnedAppsHeader(
             onAddClick = {
                 editingApp = null
@@ -164,10 +249,30 @@ internal fun HomeDashboardSection(
 
         Spacer(Modifier.height(26.dp))
 
-        // Native Widgets Deck
+        val baseUpdatedLabel = if (lastUpdatedMs > 0L && networkWidgets.isNotEmpty()) {
+            val mins = ((clockTickMs - lastUpdatedMs) / MINUTE_MS).toInt()
+            if (mins <= 0) {
+                stringResource(R.string.home_dashboard_updated_just_now)
+            } else {
+                stringResource(R.string.home_dashboard_updated_minutes_ago, mins)
+            }
+        } else {
+            null
+        }
+        val updatedLabel = when {
+            baseUpdatedLabel != null && hasLiveSportsGame ->
+                "$baseUpdatedLabel - ${stringResource(R.string.home_dashboard_sports_live_auto)}"
+            hasLiveSportsGame -> stringResource(R.string.home_dashboard_sports_live_auto)
+            else -> baseUpdatedLabel
+        }
+
         WidgetsHeader(
-            hasWidgets = config.widgets.isNotEmpty(),
-            onRefreshAll = { refreshGeneration++ },
+            hasNetworkWidgets = networkWidgets.isNotEmpty(),
+            isRefreshing = isRefreshing,
+            updatedLabel = updatedLabel,
+            onRefreshAll = {
+                if (!isRefreshing) refreshGeneration++
+            },
             onAddClick = {
                 initialWidgetTab = AddWidgetTab.SPORTS
                 showWidgetDialog = true
@@ -235,6 +340,26 @@ internal fun HomeDashboardSection(
                             onMoveDown = { storage.moveWidget(widget.id, 1) },
                             onRemove = { storage.removeWidget(widget.id) },
                         )
+
+                        is HomeWidget.QuickNote -> QuickNoteWidgetCard(
+                            widget = widget,
+                            canMoveUp = canMoveUp,
+                            canMoveDown = canMoveDown,
+                            onEdit = { editingNote = widget },
+                            onMoveUp = { storage.moveWidget(widget.id, -1) },
+                            onMoveDown = { storage.moveWidget(widget.id, 1) },
+                            onRemove = { storage.removeWidget(widget.id) },
+                        )
+
+                        is HomeWidget.Countdown -> CountdownWidgetCard(
+                            widget = widget,
+                            canMoveUp = canMoveUp,
+                            canMoveDown = canMoveDown,
+                            onEdit = { editingCountdown = widget },
+                            onMoveUp = { storage.moveWidget(widget.id, -1) },
+                            onMoveDown = { storage.moveWidget(widget.id, 1) },
+                            onRemove = { storage.removeWidget(widget.id) },
+                        )
                     }
                 }
             }
@@ -249,12 +374,12 @@ internal fun HomeDashboardSection(
                 showAppDialog = false
                 editingApp = null
             },
-            onSaveManual = { title, url ->
+            onSaveManual = { title, url, accentHex ->
                 val current = editingApp
                 if (current != null) {
-                    storage.updateApp(current.id, title, url)
+                    storage.updateApp(current.id, title, url, accentHex)
                 } else {
-                    storage.pinApp(title, url)
+                    storage.pinApp(title, url, accentHex)
                 }
             },
             onSelectBookmark = { title, url ->
@@ -273,6 +398,22 @@ internal fun HomeDashboardSection(
             onAddWidget = { widget ->
                 storage.addWidget(widget)
             },
+        )
+    }
+
+    editingNote?.let { note ->
+        EditQuickNoteDialog(
+            note = note,
+            onDismiss = { editingNote = null },
+            onSave = { updated -> storage.updateWidget(updated) },
+        )
+    }
+
+    editingCountdown?.let { countdown ->
+        EditCountdownDialog(
+            countdown = countdown,
+            onDismiss = { editingCountdown = null },
+            onSave = { updated -> storage.updateWidget(updated) },
         )
     }
 }
@@ -419,6 +560,10 @@ private fun PinnedAppTile(
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val customTint = parseAccentColor(app.accentHex)
+    val tileBg = customTint?.copy(alpha = 0.2f) ?: MaterialTheme.colorScheme.surfaceBright
+    val tileBorder = customTint?.copy(alpha = 0.7f)
+        ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
 
     Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         Column(
@@ -436,10 +581,10 @@ private fun PinnedAppTile(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceBright)
+                    .background(tileBg)
                     .border(
-                        width = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                        width = if (customTint != null) 1.dp else 0.5.dp,
+                        color = tileBorder,
                         shape = RoundedCornerShape(16.dp),
                     ),
                 contentAlignment = Alignment.Center,
@@ -550,7 +695,9 @@ private fun AddPinnedAppTile(
 
 @Composable
 private fun WidgetsHeader(
-    hasWidgets: Boolean,
+    hasNetworkWidgets: Boolean,
+    isRefreshing: Boolean,
+    updatedLabel: String?,
     onRefreshAll: () -> Unit,
     onAddClick: () -> Unit,
 ) {
@@ -558,23 +705,39 @@ private fun WidgetsHeader(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(R.string.home_dashboard_widgets_title),
-            style = FirefoxTheme.typography.headline7,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        if (hasWidgets) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.home_dashboard_widgets_title),
+                style = FirefoxTheme.typography.headline7,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (updatedLabel != null) {
+                Text(
+                    text = updatedLabel,
+                    style = FirefoxTheme.typography.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (hasNetworkWidgets) {
             IconButton(
                 onClick = onRefreshAll,
+                enabled = !isRefreshing,
                 modifier = Modifier.size(36.dp),
             ) {
-                Icon(
-                    painter = painterResource(iconsR.drawable.mozac_ic_arrow_clockwise_24),
-                    contentDescription = stringResource(R.string.home_dashboard_refresh),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
+                if (isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(iconsR.drawable.mozac_ic_arrow_clockwise_24),
+                        contentDescription = stringResource(R.string.home_dashboard_refresh),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
             Spacer(Modifier.width(4.dp))
         }
@@ -604,26 +767,35 @@ private fun EmptyWidgetsCard(
             )
             Spacer(Modifier.height(12.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DashboardPill(
                     label = stringResource(R.string.home_dashboard_widget_sports),
                     selected = false,
                     onClick = { onQuickAdd(AddWidgetTab.SPORTS) },
-                    modifier = Modifier.weight(1f),
                 )
                 DashboardPill(
                     label = stringResource(R.string.home_dashboard_widget_weather),
                     selected = false,
                     onClick = { onQuickAdd(AddWidgetTab.WEATHER) },
-                    modifier = Modifier.weight(1f),
                 )
                 DashboardPill(
                     label = stringResource(R.string.home_dashboard_widget_rss),
                     selected = false,
                     onClick = { onQuickAdd(AddWidgetTab.RSS) },
-                    modifier = Modifier.weight(1f),
+                )
+                DashboardPill(
+                    label = stringResource(R.string.home_dashboard_widget_note),
+                    selected = false,
+                    onClick = { onQuickAdd(AddWidgetTab.NOTE) },
+                )
+                DashboardPill(
+                    label = stringResource(R.string.home_dashboard_widget_countdown),
+                    selected = false,
+                    onClick = { onQuickAdd(AddWidgetTab.COUNTDOWN) },
                 )
             }
         }
@@ -639,7 +811,7 @@ private fun WidgetCardShell(
     canMoveDown: Boolean,
     extraMenuAction: Pair<String, () -> Unit>? = null,
     onCardClick: (() -> Unit)?,
-    onRefresh: () -> Unit,
+    onRefresh: (() -> Unit)?,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
@@ -703,13 +875,15 @@ private fun WidgetCardShell(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.home_dashboard_refresh)) },
-                            onClick = {
-                                menuExpanded = false
-                                onRefresh()
-                            },
-                        )
+                        if (onRefresh != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.home_dashboard_refresh)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onRefresh()
+                                },
+                            )
+                        }
                         extraMenuAction?.let { (label, action) ->
                             DropdownMenuItem(
                                 text = { Text(label) },
@@ -856,8 +1030,24 @@ private fun SportsTeamWidgetCard(
 
                     Spacer(Modifier.height(8.dp))
 
-                    val hasScores = !liveData.teamScore.isNullOrBlank() && !liveData.opponentScore.isNullOrBlank()
-                    if (hasScores) {
+                    val teamScoreText = liveData.teamScore
+                    val oppScoreText = liveData.opponentScore
+                    if (!teamScoreText.isNullOrBlank() && !oppScoreText.isNullOrBlank()) {
+                        val teamNum = teamScoreText.toIntOrNull()
+                        val oppNum = oppScoreText.toIntOrNull()
+                        val teamLeading = teamNum != null && oppNum != null && teamNum > oppNum
+                        val oppLeading = teamNum != null && oppNum != null && oppNum > teamNum
+                        val teamColor = if (!oppLeading) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        val oppColor = if (oppLeading) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -868,14 +1058,14 @@ private fun SportsTeamWidgetCard(
                                     text = liveData.abbreviation,
                                     style = FirefoxTheme.typography.headline6,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = teamColor,
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    text = liveData.teamScore.orEmpty(),
+                                    text = teamScoreText,
                                     fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (teamLeading) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = teamColor,
                                 )
                             }
                             Text(
@@ -885,17 +1075,17 @@ private fun SportsTeamWidgetCard(
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = liveData.opponentScore.orEmpty(),
+                                    text = oppScoreText,
                                     fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (oppLeading) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = oppColor,
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text = liveData.opponentAbbrev.ifBlank { liveData.opponentName },
                                     style = FirefoxTheme.typography.headline6,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (oppLeading) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = oppColor,
                                 )
                             }
                         }
@@ -1101,6 +1291,114 @@ private fun RssFeedWidgetCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QuickNoteWidgetCard(
+    widget: HomeWidget.QuickNote,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onEdit: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val accent = parseAccentColor(widget.accentHex) ?: MaterialTheme.colorScheme.primary
+    val title = widget.title.ifBlank { stringResource(R.string.home_dashboard_widget_note) }
+
+    WidgetCardShell(
+        title = title,
+        subtitle = null,
+        accentColor = accent,
+        canMoveUp = canMoveUp,
+        canMoveDown = canMoveDown,
+        extraMenuAction = stringResource(R.string.home_dashboard_edit) to onEdit,
+        onCardClick = onEdit,
+        onRefresh = null,
+        onMoveUp = onMoveUp,
+        onMoveDown = onMoveDown,
+        onRemove = onRemove,
+    ) {
+        Text(
+            text = widget.body.ifBlank { stringResource(R.string.home_dashboard_note_empty) },
+            style = FirefoxTheme.typography.body2,
+            color = if (widget.body.isNotBlank()) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 8,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun CountdownWidgetCard(
+    widget: HomeWidget.Countdown,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onEdit: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val accent = parseAccentColor(widget.accentHex) ?: MaterialTheme.colorScheme.tertiary
+    val dayDiff = remember(widget.targetDate) { computeDayDiff(widget.targetDate) }
+    val displayText = when {
+        dayDiff == null -> widget.targetDate
+        dayDiff == 0 -> stringResource(R.string.home_dashboard_countdown_today)
+        dayDiff == 1 -> stringResource(R.string.home_dashboard_countdown_one_day_left)
+        dayDiff > 1 -> stringResource(R.string.home_dashboard_countdown_days_left, dayDiff)
+        dayDiff == -1 -> stringResource(R.string.home_dashboard_countdown_one_day_ago)
+        else -> stringResource(R.string.home_dashboard_countdown_days_ago, -dayDiff)
+    }
+
+    WidgetCardShell(
+        title = widget.title,
+        subtitle = widget.targetDate,
+        accentColor = accent,
+        canMoveUp = canMoveUp,
+        canMoveDown = canMoveDown,
+        extraMenuAction = stringResource(R.string.home_dashboard_edit) to onEdit,
+        onCardClick = onEdit,
+        onRefresh = null,
+        onMoveUp = onMoveUp,
+        onMoveDown = onMoveDown,
+        onRemove = onRemove,
+    ) {
+        Text(
+            text = displayText,
+            style = FirefoxTheme.typography.headline6,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+private fun computeDayDiff(isoDate: String): Int? {
+    return try {
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+        val target = fmt.parse(isoDate) ?: return null
+        val targetCal = Calendar.getInstance().apply {
+            time = target
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val todayCal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val diffMs = targetCal.timeInMillis - todayCal.timeInMillis
+        val dayMs = 24L * 60L * 60L * 1000L
+        Math.round(diffMs.toDouble() / dayMs.toDouble()).toInt()
+    } catch (_: ParseException) {
+        null
     }
 }
 

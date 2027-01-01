@@ -12,9 +12,11 @@ import android.service.autofill.FillRequest
 import android.service.autofill.SaveCallback
 import android.service.autofill.SaveRequest
 import android.widget.inline.InlinePresentationSpec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mozilla.components.feature.autofill.handler.FillRequestHandler
 import mozilla.components.feature.autofill.handler.MAX_LOGINS
@@ -26,34 +28,43 @@ import mozilla.components.feature.autofill.structure.toRawStructure
 abstract class AbstractAutofillService : AutofillService() {
     abstract val configuration: AutofillConfiguration
 
-    private val fillHandler by lazy { FillRequestHandler(context = this, configuration) }
+    private val fillHandler by lazy { FillRequestHandler(context = applicationContext, configuration) }
 
     override fun onFillRequest(
         request: FillRequest,
         cancellationSignal: CancellationSignal,
         callback: FillCallback,
     ) {
+        val appContext = applicationContext
+        val config = configuration
+        val handler = fillHandler
+        val structure = request.fillContexts.lastOrNull()?.structure?.toRawStructure()
+        val maxSuggestionCount = request.getMaxSuggestionCount()
+        val inlineSpec = request.getInlinePresentationSpec()
+
         // We are using GlobalScope here instead of a scope bound to the service since the service
         // seems to get destroyed before we invoke a method on the callback. So we need a scope that
         // lives longer than the service.
         @OptIn(DelicateCoroutinesApi::class)
         val job = GlobalScope.launch(Dispatchers.IO) {
-            // You may be wondering why we translate the AssistStructure into a RawStructure and then
-            // create a FillResponseBuilder that outputs the FillResponse. This is purely for testing.
-            // Neither AssistStructure nor FillResponse can be created by us and they do not let us
-            // inspect their data. So we create these intermediate objects that we can create and
-            // inspect in unit tests.
-            val structure = request.fillContexts.lastOrNull()?.structure?.toRawStructure()
-            val responseBuilder = fillHandler.handle(
-                structure,
-                maxSuggestionCount = request.getMaxSuggestionCount(),
-            )
-            val response = responseBuilder?.build(
-                this@AbstractAutofillService,
-                configuration,
-                request.getInlinePresentationSpec(),
-            )
-            callback.onSuccess(response)
+            val response = try {
+                val responseBuilder = handler.handle(
+                    structure,
+                    maxSuggestionCount = maxSuggestionCount,
+                )
+                responseBuilder?.build(
+                    appContext,
+                    config,
+                    inlineSpec,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (isActive) {
+                callback.onSuccess(response)
+            }
         }
         cancellationSignal.setOnCancelListener {
             job.cancel()

@@ -24,9 +24,11 @@ import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.storeProvider
@@ -34,7 +36,6 @@ import mozilla.components.service.fxa.SyncEngine
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStorage
 import mozilla.components.ui.widgets.withCenterAlignedButtons
-import org.mozilla.fenix.Config
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.LogMiddleware
@@ -88,7 +89,9 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                 // Workaround for likely biometric library bug
                 // https://github.com/mozilla-mobile/fenix/issues/8438
                 delay(SHORT_DELAY_MS)
-                navigateToCreditCardManagementFragment()
+                runIfFragmentIsAttached {
+                    navigateToCreditCardManagementFragment()
+                }
             }
         }
     }
@@ -174,7 +177,7 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                         middleware = listOf(
                             LogMiddleware(
                                 tag = "AutofillSettingsStore",
-                                shouldIncludeDetailedData = { Config.channel.isDebug },
+                                shouldIncludeDetailedData = { false },
                             ),
                             createAutofillSettingsMiddleware(),
                         ),
@@ -228,6 +231,68 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
             updateCardManagementPreference(state.creditCards.isNotEmpty(), findNavController())
         }
 
+        SyncPreferenceView(
+            syncPreference = requirePreference(R.string.pref_key_credit_cards_sync_cards_across_devices),
+            lifecycleOwner = viewLifecycleOwner,
+            coroutineScope = viewLifecycleOwner.lifecycleScope,
+            accountManager = requireComponents.backgroundServices.accountManager,
+            syncEngine = SyncEngine.CreditCards,
+            loggedOffTitle = requireContext()
+                .getString(R.string.preferences_credit_cards_sync_cards_across_devices),
+            loggedInTitle = requireContext()
+                .getString(R.string.preferences_credit_cards_sync_cards),
+            onSyncSignInClicked = {
+                val navController = findNavController()
+                if (navController.currentDestination?.id == R.id.autofillSettingFragment) {
+                    navController.navigate(
+                        NavGraphDirections.actionGlobalTurnOnSync(entrypoint = FenixFxAEntryPoint.AutofillSetting),
+                    )
+                }
+            },
+            onReconnectClicked = {
+                val navController = findNavController()
+                if (navController.currentDestination?.id == R.id.autofillSettingFragment) {
+                    navController.navigate(
+                        AutofillSettingFragmentDirections.actionGlobalAccountProblemFragment(
+                            entrypoint = FenixFxAEntryPoint.AutofillSetting,
+                        ),
+                    )
+                }
+            },
+        )
+
+        if (requireComponents.settings.isAddressSyncEnabled) {
+            SyncPreferenceView(
+                syncPreference = requirePreference(R.string.pref_key_addresses_sync_cards_across_devices),
+                lifecycleOwner = viewLifecycleOwner,
+                coroutineScope = viewLifecycleOwner.lifecycleScope,
+                accountManager = requireComponents.backgroundServices.accountManager,
+                syncEngine = SyncEngine.Addresses,
+                loggedOffTitle = requireContext()
+                    .getString(R.string.preferences_addresses_sync_addresses_across_devices),
+                loggedInTitle = requireContext()
+                    .getString(R.string.preferences_addresses_sync_addresses),
+                onSyncSignInClicked = {
+                    val navController = findNavController()
+                    if (navController.currentDestination?.id == R.id.autofillSettingFragment) {
+                        navController.navigate(
+                            NavGraphDirections.actionGlobalTurnOnSync(entrypoint = FenixFxAEntryPoint.AutofillSetting),
+                        )
+                    }
+                },
+                onReconnectClicked = {
+                    val navController = findNavController()
+                    if (navController.currentDestination?.id == R.id.autofillSettingFragment) {
+                        navController.navigate(
+                            AutofillSettingFragmentDirections.actionGlobalAccountProblemFragment(
+                                entrypoint = FenixFxAEntryPoint.AutofillSetting,
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+
         setBiometricPrompt(view, creditCardPreferences)
     }
 
@@ -248,56 +313,6 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
             showToolbar(getString(R.string.preferences_autofill))
         } else {
             showToolbar(getString(R.string.preferences_credit_cards_2))
-        }
-
-        SyncPreferenceView(
-            syncPreference = requirePreference(R.string.pref_key_credit_cards_sync_cards_across_devices),
-            lifecycleOwner = viewLifecycleOwner,
-            coroutineScope = viewLifecycleOwner.lifecycleScope,
-            accountManager = requireComponents.backgroundServices.accountManager,
-            syncEngine = SyncEngine.CreditCards,
-            loggedOffTitle = requireContext()
-                .getString(R.string.preferences_credit_cards_sync_cards_across_devices),
-            loggedInTitle = requireContext()
-                .getString(R.string.preferences_credit_cards_sync_cards),
-            onSyncSignInClicked = {
-                findNavController().navigate(
-                    NavGraphDirections.actionGlobalTurnOnSync(entrypoint = FenixFxAEntryPoint.AutofillSetting),
-                )
-            },
-            onReconnectClicked = {
-                findNavController().navigate(
-                    AutofillSettingFragmentDirections.actionGlobalAccountProblemFragment(
-                        entrypoint = FenixFxAEntryPoint.AutofillSetting,
-                    ),
-                )
-            },
-        )
-
-        if (requireComponents.settings.isAddressSyncEnabled) {
-            SyncPreferenceView(
-                syncPreference = requirePreference(R.string.pref_key_addresses_sync_cards_across_devices),
-                lifecycleOwner = viewLifecycleOwner,
-                coroutineScope = viewLifecycleOwner.lifecycleScope,
-                accountManager = requireComponents.backgroundServices.accountManager,
-                syncEngine = SyncEngine.Addresses,
-                loggedOffTitle = requireContext()
-                    .getString(R.string.preferences_addresses_sync_addresses_across_devices),
-                loggedInTitle = requireContext()
-                    .getString(R.string.preferences_addresses_sync_addresses),
-                onSyncSignInClicked = {
-                    findNavController().navigate(
-                        NavGraphDirections.actionGlobalTurnOnSync(entrypoint = FenixFxAEntryPoint.AutofillSetting),
-                    )
-                },
-                onReconnectClicked = {
-                    findNavController().navigate(
-                        AutofillSettingFragmentDirections.actionGlobalAccountProblemFragment(
-                            entrypoint = FenixFxAEntryPoint.AutofillSetting,
-                        ),
-                    )
-                },
-            )
         }
 
         togglePrefsEnabled(creditCardPreferences, true)
@@ -401,17 +416,29 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
             return
         }
 
+        val autofillStorage = context?.components?.core?.autofillStorage ?: return
+        isAutofillStateLoaded = true
         lifecycleScope.launch(Dispatchers.IO) {
-            val addresses = requireComponents.core.autofillStorage.getAllAddresses()
-            val creditCards = requireComponents.core.autofillStorage.getAllCreditCards()
+            val addresses = try {
+                autofillStorage.getAllAddresses()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val creditCards = try {
+                autofillStorage.getAllCreditCards()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
 
-            lifecycleScope.launch(Dispatchers.Main) {
+            withContext(Dispatchers.Main) {
                 store.dispatch(AutofillAction.UpdateAddresses(addresses))
                 store.dispatch(AutofillAction.UpdateCreditCards(creditCards))
             }
         }
-
-        isAutofillStateLoaded = true
     }
 
     /**
@@ -449,7 +476,10 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
         val intent = manager.createConfirmDeviceCredentialIntent(
             getString(R.string.credit_cards_biometric_prompt_message_pin),
             getString(R.string.credit_cards_biometric_prompt_message),
-        )
+        ) ?: run {
+            showPinDialogWarning(requireContext())
+            return
+        }
 
         startForResult.launch(intent)
     }
@@ -478,35 +508,45 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
     }
 
     private fun navigateToAddAddressFragment() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.autofillSettingFragment) return
         val directions =
             AutofillSettingFragmentDirections
                 .actionAutofillSettingFragmentToAddressEditorFragment()
-        findNavController().navigate(directions)
+        navController.navigate(directions)
     }
 
     private fun navigateToAddressManagementFragment() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.autofillSettingFragment) return
         val directions =
             AutofillSettingFragmentDirections
                 .actionAutofillSettingFragmentToAddressManagementFragment()
-        findNavController().navigate(directions)
+        navController.navigate(directions)
     }
 
     private fun navigateToAddCreditCardFragment() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.autofillSettingFragment) return
         val directions =
             AutofillSettingFragmentDirections
                 .actionAutofillSettingFragmentToCreditCardEditorFragment()
-        findNavController().navigate(directions)
+        navController.navigate(directions)
     }
 
     private fun navigateToCreditCardManagementFragment() {
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.autofillSettingFragment) return
         val directions =
             AutofillSettingFragmentDirections
                 .actionAutofillSettingFragmentToCreditCardsManagementFragment()
-        findNavController().navigate(directions)
+        navController.navigate(directions)
     }
 
     private fun syncSignIn() {
-        findNavController().navigate(
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.autofillSettingFragment) return
+        navController.navigate(
             NavGraphDirections.actionGlobalTurnOnSync(entrypoint = FenixFxAEntryPoint.AutofillSetting),
         )
     }

@@ -9,13 +9,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.fragment.compose.content
 import androidx.navigation.NavHostController
 import androidx.navigation.fragment.findNavController
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.feature.password.importer.PasswordsImporterResult
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
-import org.mozilla.fenix.Config
 import org.mozilla.fenix.SecureFragment
 import org.mozilla.fenix.components.LogMiddleware
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
@@ -40,10 +40,17 @@ import org.mozilla.fenix.theme.FirefoxTheme
 class SavedLoginsFragment : SecureFragment(), SystemInsetsPaddedFragment {
 
     private var loginsStore: LoginsStore? = null
+    private var loginsMiddleware: LoginsMiddleware? = null
 
     override fun onResume() {
         super.onResume()
         hideToolbar()
+    }
+
+    override fun onDestroy() {
+        loginsMiddleware?.cancel()
+        loginsMiddleware = null
+        super.onDestroy()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -75,41 +82,44 @@ class SavedLoginsFragment : SecureFragment(), SystemInsetsPaddedFragment {
                     ),
                 ),
             ) {
+                val middleware = LoginsMiddleware(
+                    loginsStorage = requireContext().components.core.passwordsStorage,
+                    getNavController = { composeNavController },
+                    exitLogins = { navController.popBackStack() },
+                    persistLoginsSortOrder = { sortOrder ->
+                        DefaultSavedLoginsStorage(
+                            requireComponents.settings,
+                        ).savedLoginsSortOrder = sortOrder
+                    },
+                    navigateToImportDialog = {
+                        ImportPasswordsDialogFragment().show(
+                            childFragmentManager,
+                            ImportPasswordsDialogFragment.TAG,
+                        )
+                    },
+                    openTab = { url, openInNewTab ->
+                        val scheme = url.toUri().scheme?.lowercase()
+                        if (scheme == "http" || scheme == "https") {
+                            findNavController().openToBrowser()
+                            requireComponents.useCases.fenixBrowserUseCases.loadUrlOrSearch(
+                                searchTermOrURL = url,
+                                newTab = openInNewTab,
+                                flags = EngineSession.LoadUrlFlags.none(),
+                            )
+                        }
+                    },
+                    clipboardManager = requireContext().getSystemService(),
+                )
+                loginsMiddleware = middleware
                 LoginsStore(
                     initialState = it,
                     middleware = listOf(
                         LogMiddleware(
                             tag = "LoginsStore",
-                            shouldIncludeDetailedData = { Config.channel.isDebug },
+                            shouldIncludeDetailedData = { false },
                         ),
                         LoginsTelemetryMiddleware(),
-                        LoginsMiddleware(
-                            loginsStorage = requireContext().components.core.passwordsStorage,
-                            getNavController = { composeNavController },
-                            exitLogins = { navController.popBackStack() },
-                            persistLoginsSortOrder = { sortOrder ->
-                                DefaultSavedLoginsStorage(
-                                    requireComponents.settings,
-                                ).savedLoginsSortOrder = sortOrder
-                            },
-                            navigateToImportDialog = {
-                                ImportPasswordsDialogFragment().show(
-                                    childFragmentManager,
-                                    ImportPasswordsDialogFragment.TAG,
-                                )
-                            },
-                            openTab = { url, openInNewTab ->
-                                findNavController().openToBrowser()
-                                requireComponents.useCases.fenixBrowserUseCases.loadUrlOrSearch(
-                                    searchTermOrURL = url,
-                                    newTab = openInNewTab,
-                                    flags = EngineSession.LoadUrlFlags.select(
-                                        EngineSession.LoadUrlFlags.ALLOW_JAVASCRIPT_URL,
-                                    ),
-                                )
-                            },
-                            clipboardManager = requireContext().getSystemService(),
-                        ),
+                        middleware,
                     ),
                 )
             }

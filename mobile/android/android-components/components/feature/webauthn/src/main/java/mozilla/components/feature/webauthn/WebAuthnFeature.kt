@@ -26,7 +26,8 @@ class WebAuthnFeature(
     private val currentTab: () -> String?,
 ) : LifecycleAwareFeature, ActivityResultHandler, ActivityDelegate {
     private val logger = Logger("WebAuthnFeature")
-    private var requestCodeCounter = ACTIVITY_REQUEST_CODE
+    private var activeRequestCode = ACTIVITY_REQUEST_CODE
+    private var nextRequestCode = ACTIVITY_REQUEST_CODE
     private var callbackRef: ((Intent?) -> Unit)? = null
 
     override fun start() {
@@ -46,28 +47,37 @@ class WebAuthnFeature(
         logger.info(
             "Received activity result with " +
                 "code: $requestCode " +
-                "and original request code: $requestCodeCounter",
+                "and original request code: $activeRequestCode",
         )
 
         val callback = callbackRef
-        if (callback == null || requestCode != requestCodeCounter) {
+        if (callback == null || requestCode != activeRequestCode) {
             return false
         }
 
         callbackRef = null
-        requestCodeCounter++
         callback.invoke(if (resultCode == Activity.RESULT_OK) data else null)
 
         return true
     }
 
     override fun startIntentSenderForResult(intent: IntentSender, onResult: (Intent?) -> Unit) {
-        logger.info("Received activity delegate request with code: $requestCodeCounter")
+        if (activity.isFinishing || activity.isDestroyed) {
+            onResult(null)
+            return
+        }
+        activeRequestCode = nextRequestCode
+        nextRequestCode = if (nextRequestCode >= MAX_ACTIVITY_REQUEST_CODE) {
+            ACTIVITY_REQUEST_CODE
+        } else {
+            nextRequestCode + 1
+        }
+        logger.info("Received activity delegate request with code: $activeRequestCode")
         callbackRef?.invoke(null)
         callbackRef = onResult
         exitFullScreen(currentTab())
         try {
-            activity.startIntentSenderForResult(intent, requestCodeCounter, null, 0, 0, 0)
+            activity.startIntentSenderForResult(intent, activeRequestCode, null, 0, 0, 0)
         } catch (e: IntentSender.SendIntentException) {
             logger.error("Failed to launch WebAuthn intent sender", e)
             callbackRef = null
@@ -76,11 +86,16 @@ class WebAuthnFeature(
             logger.error("No activity found to handle WebAuthn intent sender", e)
             callbackRef = null
             onResult(null)
+        } catch (e: SecurityException) {
+            logger.error("Security exception launching WebAuthn intent sender", e)
+            callbackRef = null
+            onResult(null)
         }
     }
 
     companion object {
         const val ACTIVITY_REQUEST_CODE = 10
+        private const val MAX_ACTIVITY_REQUEST_CODE = 99
         private var registered: WeakReference<WebAuthnFeature>? = null
     }
 }

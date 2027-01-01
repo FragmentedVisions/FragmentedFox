@@ -5,6 +5,7 @@
 package org.mozilla.fenix.settings.logins.fragment
 
 import android.os.Bundle
+import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
@@ -41,6 +42,42 @@ class SavedLoginsAuthFragment : SettingsCardPreferenceFragment() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.logins_preferences, rootKey)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        SyncPreferenceView(
+            syncPreference = requirePreference(R.string.pref_key_sync_logins),
+            lifecycleOwner = viewLifecycleOwner,
+            coroutineScope = viewLifecycleOwner.lifecycleScope,
+            accountManager = requireComponents.backgroundServices.accountManager,
+            syncEngine = SyncEngine.Passwords,
+            loggedOffTitle = requireContext()
+                .getString(R.string.preferences_passwords_sync_logins_across_devices_2),
+            loggedInTitle = requireContext()
+                .getString(R.string.preferences_passwords_sync_logins_2),
+            onSyncSignInClicked = {
+                val navController = findNavController()
+                if (navController.currentDestination?.id == R.id.savedLoginsAuthFragment) {
+                    val directions =
+                        SavedLoginsAuthFragmentDirections.actionSavedLoginsAuthFragmentToTurnOnSyncFragment(
+                            entrypoint = FenixFxAEntryPoint.SavedLogins,
+                        )
+                    navController.navigate(directions)
+                }
+            },
+            onReconnectClicked = {
+                val navController = findNavController()
+                if (navController.currentDestination?.id == R.id.savedLoginsAuthFragment) {
+                    val directions =
+                        SavedLoginsAuthFragmentDirections.actionGlobalAccountProblemFragment(
+                            entrypoint = FenixFxAEntryPoint.SavedLogins,
+                        )
+                    navController.navigate(directions)
+                }
+            },
+        )
     }
 
     override fun onResume() {
@@ -95,32 +132,6 @@ class SavedLoginsAuthFragment : SettingsCardPreferenceFragment() {
             navigateToSavedLoginsFragment()
             true
         }
-
-        SyncPreferenceView(
-            syncPreference = requirePreference(R.string.pref_key_sync_logins),
-            lifecycleOwner = viewLifecycleOwner,
-            coroutineScope = viewLifecycleOwner.lifecycleScope,
-            accountManager = requireComponents.backgroundServices.accountManager,
-            syncEngine = SyncEngine.Passwords,
-            loggedOffTitle = requireContext()
-                .getString(R.string.preferences_passwords_sync_logins_across_devices_2),
-            loggedInTitle = requireContext()
-                .getString(R.string.preferences_passwords_sync_logins_2),
-            onSyncSignInClicked = {
-                val directions =
-                    SavedLoginsAuthFragmentDirections.actionSavedLoginsAuthFragmentToTurnOnSyncFragment(
-                        entrypoint = FenixFxAEntryPoint.SavedLogins,
-                    )
-                findNavController().navigate(directions)
-            },
-            onReconnectClicked = {
-                val directions =
-                    SavedLoginsAuthFragmentDirections.actionGlobalAccountProblemFragment(
-                        entrypoint = FenixFxAEntryPoint.SavedLogins,
-                    )
-                findNavController().navigate(directions)
-            },
-        )
 
         BiometricAuthenticationManager.biometricAuthenticationNeededInfo.shouldShowAuthenticationPrompt =
             true

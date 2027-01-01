@@ -4,6 +4,8 @@
 
 package mozilla.components.feature.autofill
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -45,9 +47,17 @@ class AutofillUseCases {
      * Opens the system's autofill settings to let the user select an autofill service.
      */
     fun enable(context: Context) {
-        val intent = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
-        intent.data = "package:${context.packageName}".toUri()
-        context.startActivity(intent)
+        val intent = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).apply {
+            data = "package:${context.packageName}".toUri()
+            if (context !is Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        try {
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            logger.error("Could not launch system autofill settings", e)
+        }
     }
 
     /**

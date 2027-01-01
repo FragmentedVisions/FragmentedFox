@@ -8,9 +8,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.PersistableBundle
 import androidx.navigation.NavController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.appservices.logins.LoginsApiException
@@ -44,7 +48,12 @@ internal class LoginsMiddleware(
     private val clipboardManager: ClipboardManager?,
 ) : Middleware<LoginsState, LoginsAction> {
 
-    private val ioScope = CoroutineScope(ioDispatcher)
+    private val ioScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private var loadJob: Job? = null
+
+    fun cancel() {
+        ioScope.cancel()
+    }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
     override fun invoke(
@@ -73,12 +82,16 @@ internal class LoginsMiddleware(
             }
             is LoginDeletionDialogAction.DeleteTapped -> {
                 ioScope.launch {
-                    preReductionState.loginsLoginDetailState?.login?.guid?.let {
-                        loginsStorage.delete(
-                            it,
-                        )
+                    val guid = preReductionState.loginsLoginDetailState?.login?.guid ?: return@launch
+                    val deleted = try {
+                        loginsStorage.delete(guid)
+                        true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        false
                     }
-                    if (preReductionState.loginsLoginDetailState != null) {
+                    if (deleted) {
                         withContext(Dispatchers.Main) {
                             getNavController().popBackStack()
                         }
@@ -86,7 +99,13 @@ internal class LoginsMiddleware(
                 }
             }
             is LoginsListSortMenuAction -> ioScope.launch {
-                persistLoginsSortOrder(store.state.sortOrder)
+                try {
+                    persistLoginsSortOrder(store.state.sortOrder)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Best-effort preference persistence.
+                }
             }
             is LearnMoreAboutSync -> {
                 openTab(
@@ -98,7 +117,7 @@ internal class LoginsMiddleware(
                 openTab(action.url, true)
             }
             is LoginsDetailBackClicked -> {
-                handleLoginsDetailsBackPressed()
+                handleBackToList()
             }
             is DetailLoginAction.CopyUsernameClicked -> {
                 handleUsernameClicked(action.username)
@@ -110,13 +129,13 @@ internal class LoginsMiddleware(
                 getNavController().navigate(LoginsDestinations.ADD_LOGIN)
             }
             is AddLoginBackClicked -> {
-                getNavController().navigate(LoginsDestinations.LIST)
+                handleBackToList()
             }
             is AddLoginAction.AddLoginSaveClicked -> {
                 store.handleAddLogin()
             }
             is EditLoginBackClicked -> {
-                getNavController().navigate(LoginsDestinations.LOGIN_DETAILS)
+                getNavController().popBackStack()
             }
             is EditLoginAction.SaveEditClicked -> {
                 store.handleEditLogin(loginItem = action.login)
@@ -140,22 +159,27 @@ internal class LoginsMiddleware(
         }
     }
 
-    private fun Store<LoginsState, LoginsAction>.loadLoginsList() = ioScope.launch {
-        val loginItems = arrayListOf<LoginItem>()
+    private fun Store<LoginsState, LoginsAction>.loadLoginsList() {
+        loadJob?.cancel()
+        loadJob = ioScope.launch {
+            val loginItems = try {
+                loginsStorage.list().map { login ->
+                    LoginItem(
+                        guid = login.guid,
+                        url = login.origin,
+                        username = login.username,
+                        password = login.password,
+                        timeLastUsed = login.timeLastUsed,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
 
-        loginsStorage.list().forEach { login ->
-            loginItems.add(
-                LoginItem(
-                    guid = login.guid,
-                    url = login.origin,
-                    username = login.username,
-                    password = login.password,
-                    timeLastUsed = login.timeLastUsed,
-                ),
-            )
+            dispatch(LoginsLoaded(loginItems))
         }
-
-        dispatch(LoginsLoaded(loginItems))
     }
 
     private fun handleUsernameClicked(username: String) {
@@ -205,14 +229,19 @@ internal class LoginsMiddleware(
                         ),
                     )
                 }
-            } catch (exception: LoginsApiException) {
-                exception.printStackTrace()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: LoginsApiException) {
+                // Keep user on add screen if login storage rejects the entry.
+            } catch (_: Exception) {
+                // Keep user on add screen if storage fails.
             }
         }
 
-    private fun handleLoginsDetailsBackPressed() = ioScope.launch {
-        withContext(Dispatchers.Main) {
-            getNavController().navigate(LoginsDestinations.LIST)
+    private fun handleBackToList() {
+        val popped = getNavController().popBackStack(LoginsDestinations.LIST, inclusive = false)
+        if (!popped) {
+            exitLogins()
         }
     }
 
@@ -240,8 +269,12 @@ internal class LoginsMiddleware(
                         ),
                     )
                 }
-            } catch (exception: LoginsApiException) {
-                exception.printStackTrace()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: LoginsApiException) {
+                // Keep user on edit screen if login storage rejects the update.
+            } catch (_: Exception) {
+                // Keep user on edit screen if storage fails.
             }
         }
 }

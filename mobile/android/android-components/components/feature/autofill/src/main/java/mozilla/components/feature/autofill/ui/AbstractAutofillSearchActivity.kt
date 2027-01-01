@@ -16,10 +16,12 @@ import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -47,7 +49,7 @@ abstract class AbstractAutofillSearchActivity : FragmentActivity() {
 
     private lateinit var parsedStructure: ParsedStructure
     private lateinit var loginsDeferred: Deferred<List<Login>>
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var searchJob: Job? = null
     private val adapter = LoginsAdapter(::onLoginSelected)
     private var imeSpec: InlinePresentationSpec? = null
@@ -103,6 +105,12 @@ abstract class AbstractAutofillSearchActivity : FragmentActivity() {
     }
 
     private fun onLoginSelected(login: Login) {
+        if (!configuration.lock.keepUnlocked()) {
+            setResult(RESULT_CANCELED)
+            finish()
+            return
+        }
+
         val builder = LoginDatasetBuilder(parsedStructure, login, needsConfirmation = false)
         val dataset = builder.build(this, configuration, imeSpec)
 
@@ -123,7 +131,13 @@ abstract class AbstractAutofillSearchActivity : FragmentActivity() {
     private fun performSearch(text: CharSequence) {
         searchJob?.cancel()
         searchJob = scope.launch {
-            val logins = loginsDeferred.await()
+            val logins = try {
+                loginsDeferred.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
 
             val filteredLogins = logins.filter { login ->
                 login.username.contains(text, ignoreCase = true) ||
@@ -149,7 +163,13 @@ abstract class AbstractAutofillSearchActivity : FragmentActivity() {
 
     private fun loadAsync(): Deferred<List<Login>> {
         return scope.async {
-            configuration.storage.list()
+            try {
+                configuration.storage.list()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
     }
 }

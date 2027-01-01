@@ -65,9 +65,10 @@ class DefaultCalendarDataProvider(
 
     override fun years(startYear: Long): List<String> {
         val currentYear = Calendar.getInstance().get(Calendar.YEAR).toLong()
-        val endYear = maxOf(startYear, currentYear) + NUMBER_OF_YEARS_TO_SHOW
+        val safeStart = startYear.coerceIn(MIN_YEAR, currentYear + MAX_START_YEAR_OFFSET)
+        val endYear = maxOf(safeStart, currentYear) + NUMBER_OF_YEARS_TO_SHOW
         return buildList {
-            for (year in startYear..endYear) {
+            for (year in safeStart..endYear) {
                 add(year.toString())
             }
         }
@@ -83,3 +84,6 @@ private const val NUMBER_OF_MONTHS = 11
  * Number of years to show in the credit card expiry year field.
  */
 private const val NUMBER_OF_YEARS_TO_SHOW = 10
+
+private const val MIN_YEAR = 1970L
+private const val MAX_START_YEAR_OFFSET = 50L

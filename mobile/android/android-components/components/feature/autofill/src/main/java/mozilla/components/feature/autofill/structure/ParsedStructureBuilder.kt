@@ -18,7 +18,7 @@ internal class ParsedStructureBuilder<ViewNode, AutofillId>(
             usernameId,
             passwordId,
             getWebDomain(hostnameClue),
-            getPackageName(hostnameClue) ?: navigator.activityPackageName,
+            navigator.activityPackageName,
         )
     }
 
@@ -150,12 +150,6 @@ internal class ParsedStructureBuilder<ViewNode, AutofillId>(
     private fun getWebDomain(nearby: AutofillId?): String? {
         return nearestFocusedNode(nearby) {
             navigator.webDomain(it)
-        }
-    }
-
-    private fun getPackageName(nearby: AutofillId?): String? {
-        return nearestFocusedNode(nearby) {
-            navigator.packageName(it)
         }
     }
 

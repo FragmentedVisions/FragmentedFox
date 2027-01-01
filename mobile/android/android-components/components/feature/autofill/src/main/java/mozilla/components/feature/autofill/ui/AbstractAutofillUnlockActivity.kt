@@ -9,14 +9,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Parcel
 import android.service.autofill.FillResponse
+import android.view.WindowManager
 import android.view.autofill.AutofillManager
 import android.widget.inline.InlinePresentationSpec
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.components.feature.autofill.AutofillConfiguration
 import mozilla.components.feature.autofill.authenticator.Authenticator
 import mozilla.components.feature.autofill.authenticator.createAuthenticator
@@ -33,12 +34,15 @@ import mozilla.components.support.utils.ext.getParcelableExtraCompat
 abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
     abstract val configuration: AutofillConfiguration
 
-    private var fillResponse: Deferred<FillResponse?>? = null
-    private val fillHandler by lazy { FillRequestHandler(context = this, configuration) }
+    private var parsedStructure: ParsedStructure? = null
+    private var imeSpec: InlinePresentationSpec? = null
+    private var maxSuggestionCount: Int = MAX_LOGINS
+    private val fillHandler by lazy { FillRequestHandler(context = applicationContext, configuration) }
     private val authenticator: Authenticator? by lazy { createAuthenticator(this, configuration) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         val rawBytes = intent.getByteArrayExtra(EXTRA_PARSED_STRUCTURE)
         if (rawBytes == null) {
@@ -46,7 +50,7 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
             finish()
             return
         }
-        val parsedStructure = with(Parcel.obtain()) {
+        val structure = with(Parcel.obtain()) {
             try {
                 unmarshall(rawBytes, 0, rawBytes.size)
                 setDataPosition(0)
@@ -57,29 +61,23 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
                 recycle()
             }
         }
-        if (parsedStructure == null) {
+        if (structure == null || structure.packageName.isBlank()) {
             setResult(RESULT_CANCELED)
             finish()
             return
         }
-        val imeSpec = intent.getImeSpec()
-        val maxSuggestionCount = intent.getIntExtra(EXTRA_MAX_SUGGESTION_COUNT, MAX_LOGINS)
-        // While the user is asked to authenticate, we already try to build the fill response asynchronously.
-        fillResponse = lifecycleScope.async(Dispatchers.IO) {
-            val builder = fillHandler.handle(parsedStructure, forceUnlock = true, maxSuggestionCount)
-            val result = builder.build(this@AbstractAutofillUnlockActivity, configuration, imeSpec)
-            result
-        }
+        parsedStructure = structure
+        imeSpec = intent.getImeSpec()
+        maxSuggestionCount = intent.getIntExtra(EXTRA_MAX_SUGGESTION_COUNT, MAX_LOGINS)
 
         val currentAuthenticator = authenticator
         if (currentAuthenticator == null) {
             // If no authenticator is available then we just bail here. Instead we should ask the user to
             // enroll, or show an error message instead.
             // https://github.com/mozilla-mobile/android-components/issues/9756
-            fillResponse?.cancel()
             setResult(RESULT_CANCELED)
             finish()
-        } else {
+        } else if (savedInstanceState == null) {
             currentAuthenticator.prompt(this, PromptCallback())
         }
     }
@@ -92,8 +90,6 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
 
     internal inner class PromptCallback : Authenticator.Callback {
         override fun onAuthenticationError() {
-            fillResponse?.cancel()
-
             emitAutofillLock(unlocked = false)
 
             setResult(RESULT_CANCELED)
@@ -102,30 +98,42 @@ abstract class AbstractAutofillUnlockActivity : FragmentActivity() {
 
         override fun onAuthenticationSucceeded() {
             configuration.lock.unlock()
-
-            val result = try {
-                // At this point it should be safe to block since the fill response should be ready once
-                // the user has authenticated.
-                runBlocking { fillResponse?.await() }
-            } catch (_: Exception) {
-                null
-            }
-
-            if (result == null) {
+            val structure = parsedStructure
+            if (structure == null) {
                 emitAutofillLock(unlocked = true)
                 setResult(RESULT_CANCELED)
                 finish()
                 return
             }
 
-            val replyIntent = Intent().apply {
-                putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
+            val spec = imeSpec
+            val maxSuggestions = maxSuggestionCount
+            lifecycleScope.launch(Dispatchers.IO) {
+                val result: FillResponse? = try {
+                    val builder = fillHandler.handle(structure, forceUnlock = true, maxSuggestions)
+                    builder.build(this@AbstractAutofillUnlockActivity, configuration, spec)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+
+                withContext(Dispatchers.Main) {
+                    if (isFinishing || isDestroyed) {
+                        return@withContext
+                    }
+                    emitAutofillLock(unlocked = true)
+                    if (result == null) {
+                        setResult(RESULT_CANCELED)
+                    } else {
+                        val replyIntent = Intent().apply {
+                            putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
+                        }
+                        setResult(RESULT_OK, replyIntent)
+                    }
+                    finish()
+                }
             }
-
-            emitAutofillLock(unlocked = true)
-
-            setResult(RESULT_OK, replyIntent)
-            finish()
         }
 
         override fun onAuthenticationFailed() = Unit

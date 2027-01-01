@@ -80,8 +80,8 @@ internal suspend fun ParsedStructure.getLookupDomain(publicSuffixList: PublicSuf
 
 internal fun parseStructure(context: Context, structure: RawStructure): ParsedStructure? {
     val activityPackageName = structure.activityPackageName
-    if (context.packageName == activityPackageName) {
-        // We do not autofill our own activities. Browser content will be auto-filled by Gecko.
+    if (activityPackageName.isBlank() || context.packageName == activityPackageName) {
+        // We do not autofill unknown packages or our own activities. Browser content will be auto-filled by Gecko.
         return null
     }
 

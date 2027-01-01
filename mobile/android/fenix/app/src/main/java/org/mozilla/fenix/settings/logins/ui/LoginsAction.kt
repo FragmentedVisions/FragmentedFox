@@ -53,8 +53,12 @@ internal data object AddLoginBackClicked : LoginsAction
 internal data object EditLoginBackClicked : LoginsAction
 
 internal sealed class EditLoginAction : LoginsAction {
-    data class UsernameChanged(val usernameChanged: String) : EditLoginAction()
-    data class PasswordChanged(val passwordChanged: String) : EditLoginAction()
+    data class UsernameChanged(val usernameChanged: String) : EditLoginAction() {
+        override fun toString(): String = "UsernameChanged(<redacted>)"
+    }
+    data class PasswordChanged(val passwordChanged: String) : EditLoginAction() {
+        override fun toString(): String = "PasswordChanged(<redacted>)"
+    }
     data class PasswordVisibilityChanged(val isPasswordVisible: Boolean) : EditLoginAction()
     data class SaveEditClicked(val login: LoginItem) : EditLoginAction()
 }
@@ -63,13 +67,21 @@ internal sealed class AddLoginAction : LoginsAction {
     data object InitAdd : AddLoginAction()
     data object AddLoginSaveClicked : AddLoginAction()
     data class HostChanged(val hostChanged: String) : AddLoginAction()
-    data class UsernameChanged(val usernameChanged: String) : AddLoginAction()
-    data class PasswordChanged(val passwordChanged: String) : AddLoginAction()
+    data class UsernameChanged(val usernameChanged: String) : AddLoginAction() {
+        override fun toString(): String = "UsernameChanged(<redacted>)"
+    }
+    data class PasswordChanged(val passwordChanged: String) : AddLoginAction() {
+        override fun toString(): String = "PasswordChanged(<redacted>)"
+    }
 }
 
 internal sealed class DetailLoginAction : LoginsAction {
     data class GoToSiteClicked(val url: String) : DetailLoginAction()
-    data class CopyUsernameClicked(val username: String) : DetailLoginAction()
-    data class CopyPasswordClicked(val password: String) : DetailLoginAction()
+    data class CopyUsernameClicked(val username: String) : DetailLoginAction() {
+        override fun toString(): String = "CopyUsernameClicked(<redacted>)"
+    }
+    data class CopyPasswordClicked(val password: String) : DetailLoginAction() {
+        override fun toString(): String = "CopyPasswordClicked(<redacted>)"
+    }
     data class PasswordVisibilityChanged(val isPasswordVisible: Boolean) : DetailLoginAction()
 }

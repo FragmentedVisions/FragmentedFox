@@ -6,12 +6,14 @@ package org.mozilla.fenix.settings.address
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.compose.content
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.autofill.AddressStructure
@@ -29,7 +31,6 @@ import org.mozilla.fenix.settings.address.ui.edit.EditAddressScreen
 import org.mozilla.fenix.theme.FirefoxTheme
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.suspendCoroutine
 
 /**
  * Displays an address editor for adding and editing an address.
@@ -41,7 +42,7 @@ class AddressEditorFragment : SecureFragment(), SystemInsetsPaddedFragment {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ) = content {
+    ): View {
         val store = fragmentStore(
             AddressState.initial(
                 region = requireComponents.core.store.state.search.region,
@@ -74,8 +75,10 @@ class AddressEditorFragment : SecureFragment(), SystemInsetsPaddedFragment {
                 ),
             )
         }
-        FirefoxTheme {
-            EditAddressScreen(store.value)
+        return content {
+            FirefoxTheme {
+                EditAddressScreen(store.value)
+            }
         }
     }
 
@@ -87,11 +90,19 @@ class AddressEditorFragment : SecureFragment(), SystemInsetsPaddedFragment {
 
 private suspend fun Engine.getAddressStructure(countryCode: String): AddressStructure {
     return withContext(Dispatchers.Main) {
-        suspendCoroutine { continuation ->
+        suspendCancellableCoroutine { continuation ->
             getAddressStructure(
                 countryCode = countryCode,
-                onSuccess = { fields -> continuation.resume(fields) },
-                onError = { throwable -> continuation.resumeWithException(throwable) },
+                onSuccess = { fields ->
+                    if (continuation.isActive) {
+                        continuation.resume(fields)
+                    }
+                },
+                onError = { throwable ->
+                    if (continuation.isActive) {
+                        continuation.resumeWithException(throwable)
+                    }
+                },
             )
         }
     }

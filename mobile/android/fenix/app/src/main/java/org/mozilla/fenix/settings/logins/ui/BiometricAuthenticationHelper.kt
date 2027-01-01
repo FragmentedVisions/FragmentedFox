@@ -5,13 +5,25 @@
 package org.mozilla.fenix.settings.logins.ui
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
+}
 
 /**
  *  The UI host for displaying the Biometric Authentication dialog
@@ -27,7 +39,11 @@ internal fun BiometricAuthenticationDialog(
     onAuthFailure: () -> Unit,
 ) {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity ?: return
+    val activity = context.findFragmentActivity()
+    if (activity == null) {
+        LaunchedEffect(Unit) { onAuthFailure() }
+        return
+    }
 
     if (DefaultBiometricUtils.canUseBiometricAuthentication(activity = activity)) {
         ShowBiometricAuthenticationDialog(
@@ -59,13 +75,17 @@ private fun ShowBiometricAuthenticationDialog(
     onAuthSuccess: () -> Unit,
     onAuthFailure: () -> Unit,
 ) {
+    var hasPrompted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        DefaultBiometricUtils.showBiometricPromptForCompose(
-            title = title,
-            activity = activity,
-            onAuthSuccess = onAuthSuccess,
-            onAuthFailure = onAuthFailure,
-        )
+        if (!hasPrompted) {
+            hasPrompted = true
+            DefaultBiometricUtils.showBiometricPromptForCompose(
+                title = title,
+                activity = activity,
+                onAuthSuccess = onAuthSuccess,
+                onAuthFailure = onAuthFailure,
+            )
+        }
     }
 }
 
@@ -76,6 +96,7 @@ private fun ShowPinVerificationDialog(
     onAuthSuccess: () -> Unit,
     onAuthFailure: () -> Unit,
 ) {
+    var hasPrompted by rememberSaveable { mutableStateOf(false) }
     val startForResult =
         rememberLauncherForActivityResult(
             ActivityResultContracts.StartActivityForResult(),
@@ -88,14 +109,17 @@ private fun ShowPinVerificationDialog(
         }
 
     LaunchedEffect(Unit) {
-        val intent = DefaultBiometricUtils.getConfirmDeviceCredentialIntent(
-            title = title,
-            activity = activity,
-        )
-        if (intent != null) {
-            startForResult.launch(intent)
-        } else {
-            onAuthFailure()
+        if (!hasPrompted) {
+            hasPrompted = true
+            val intent = DefaultBiometricUtils.getConfirmDeviceCredentialIntent(
+                title = title,
+                activity = activity,
+            )
+            if (intent != null) {
+                startForResult.launch(intent)
+            } else {
+                onAuthFailure()
+            }
         }
     }
 }
@@ -106,11 +130,15 @@ private fun ShowPinWarningDialog(
     onAuthSuccess: () -> Unit,
     onAuthFailure: () -> Unit,
 ) {
+    var hasPrompted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        DefaultBiometricUtils.showPinWarningPrompt(
-            activity = activity,
-            onAuthSuccess = onAuthSuccess,
-            onAuthFailure = onAuthFailure,
-        )
+        if (!hasPrompted) {
+            hasPrompted = true
+            DefaultBiometricUtils.showPinWarningPrompt(
+                activity = activity,
+                onAuthSuccess = onAuthSuccess,
+                onAuthFailure = onAuthFailure,
+            )
+        }
     }
 }

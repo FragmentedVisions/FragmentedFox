@@ -4,9 +4,11 @@
 
 package org.mozilla.fenix.settings.autofill.ui
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import mozilla.components.concept.sync.AccountObserver
@@ -40,7 +42,7 @@ internal class AutofillSettingsMiddleware(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Middleware<AutofillSettingsState, AutofillSettingsAction> {
 
-    private val scope = CoroutineScope(ioDispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private var observer: AccountObserver? = null
 
     override fun invoke(
@@ -107,8 +109,20 @@ internal class AutofillSettingsMiddleware(
 
     private fun Store<AutofillSettingsState, AutofillSettingsAction>.loadAddressesAndCreditCards() =
         scope.launch {
-            val addresses = autofillSettingsStorage.getAllAddresses()
-            val creditCards = autofillSettingsStorage.getAllCreditCards()
+            val addresses = try {
+                autofillSettingsStorage.getAllAddresses()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val creditCards = try {
+                autofillSettingsStorage.getAllCreditCards()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
 
             dispatch(UpdateAddresses(addresses = addresses))
             dispatch(UpdateCreditCards(creditCards = creditCards))
@@ -116,23 +130,22 @@ internal class AutofillSettingsMiddleware(
 
     private fun Store<AutofillSettingsState, AutofillSettingsAction>.registerObserverForAccountChanges(
         accountManager: FxaAccountManager,
-    ) =
-        scope.launch {
-            val newObserver = object : AccountObserver {
-                override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
-                    dispatch(AccountAuthenticationAction.Authenticated)
-                }
-
-                override fun onLoggedOut() {
-                    dispatch(AccountAuthenticationAction.NotAuthenticated)
-                }
-
-                override fun onAuthenticationProblems() {
-                    dispatch(AccountAuthenticationAction.Failed)
-                }
+    ) {
+        observer?.let { accountManager.unregister(it) }
+        val newObserver = object : AccountObserver {
+            override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
+                dispatch(AccountAuthenticationAction.Authenticated)
             }
-            observer = newObserver
 
-            accountManager.register(newObserver)
+            override fun onLoggedOut() {
+                dispatch(AccountAuthenticationAction.NotAuthenticated)
+            }
+
+            override fun onAuthenticationProblems() {
+                dispatch(AccountAuthenticationAction.Failed)
+            }
         }
+        observer = newObserver
+        accountManager.register(newObserver)
+    }
 }

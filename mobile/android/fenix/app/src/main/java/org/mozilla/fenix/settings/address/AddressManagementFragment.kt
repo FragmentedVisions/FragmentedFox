@@ -11,8 +11,10 @@ import android.view.ViewGroup
 import androidx.fragment.compose.content
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.storeProvider
@@ -55,8 +57,6 @@ class AddressManagementFragment : SecureFragment(), SystemInsetsPaddedFragment {
             ),
         )
 
-        loadAddresses()
-
         return content {
             FirefoxTheme {
                 val addresses = store.observeAsComposableState { state -> state.addresses }
@@ -77,6 +77,7 @@ class AddressManagementFragment : SecureFragment(), SystemInsetsPaddedFragment {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        loadAddresses()
         consumeFrom(store) { state ->
             if (!state.isLoading && state.addresses.isEmpty()) {
                 findNavController().popBackStack()
@@ -95,10 +96,17 @@ class AddressManagementFragment : SecureFragment(), SystemInsetsPaddedFragment {
      * [AutofillFragmentStore] with the list of addresses.
      */
     private fun loadAddresses() {
-        lifecycleScope.launch {
-            val addresses = requireContext().components.core.autofillStorage.getAllAddresses()
+        val autofillStorage = context?.components?.core?.autofillStorage ?: return
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val addresses = try {
+                autofillStorage.getAllAddresses()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
 
-            lifecycleScope.launch(Dispatchers.Main) {
+            withContext(Dispatchers.Main) {
                 store.dispatch(AutofillAction.UpdateAddresses(addresses))
             }
         }

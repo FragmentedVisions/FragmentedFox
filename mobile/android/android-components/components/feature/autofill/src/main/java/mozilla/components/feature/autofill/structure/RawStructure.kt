@@ -24,7 +24,7 @@ private class AssistStructureWrapper(
     private val actual: AssistStructure,
 ) : RawStructure {
     override val activityPackageName: String
-        get() = actual.activityComponent.packageName
+        get() = actual.activityComponent?.packageName.orEmpty()
 
     override fun createNavigator(): AutofillNodeNavigator<*, AutofillId> {
         return ViewNodeNavigator(actual, activityPackageName)

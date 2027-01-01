@@ -243,7 +243,7 @@ internal class CreditCardEditorMiddleware(
                         nameOnCard = creditCard.billingName,
                         cardNumber = plainTextCardNumber?.number ?: "",
                         expiryMonths = calendarDataProvider.months(),
-                        selectedExpiryMonthIndex = (creditCard.expiryMonth.toInt() - 1).coerceAtLeast(0),
+                        selectedExpiryMonthIndex = (creditCard.expiryMonth.toInt() - 1).coerceIn(0, 11),
                         expiryYears = years,
                         selectedExpiryYearIndex = yearIndex,
                         inEditMode = true,

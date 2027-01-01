@@ -10,20 +10,23 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
 import android.service.autofill.Dataset
+import android.view.WindowManager
 import android.view.autofill.AutofillManager
+import android.widget.inline.InlinePresentationSpec
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.components.feature.autofill.AutofillConfiguration
 import mozilla.components.feature.autofill.R
 import mozilla.components.feature.autofill.facts.emitAutofillConfirmationFact
 import mozilla.components.feature.autofill.handler.EXTRA_LOGIN_ID
 import mozilla.components.feature.autofill.handler.FillRequestHandler
+import mozilla.components.feature.autofill.structure.RawStructure
 import mozilla.components.feature.autofill.structure.toRawStructure
 import mozilla.components.support.utils.ext.getParcelableExtraCompat
 import mozilla.components.ui.widgets.withCenterAlignedButtons
@@ -36,30 +39,32 @@ import mozilla.components.ui.widgets.withCenterAlignedButtons
 abstract class AbstractAutofillConfirmActivity : FragmentActivity() {
     abstract val configuration: AutofillConfiguration
 
-    private var dataset: Deferred<Dataset?>? = null
-    private val fillHandler by lazy { FillRequestHandler(context = this, configuration) }
+    private var rawStructure: RawStructure? = null
+    private var loginId: String? = null
+    private var imeSpec: InlinePresentationSpec? = null
+    private val fillHandler by lazy { FillRequestHandler(context = applicationContext, configuration) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+
+        if (!configuration.lock.keepUnlocked()) {
+            cancel()
+            return
+        }
 
         val structure: AssistStructure? = intent.getParcelableExtraCompat(
             AutofillManager.EXTRA_ASSIST_STRUCTURE,
             AssistStructure::class.java,
         )
-        val loginId = intent.getStringExtra(EXTRA_LOGIN_ID)
-        if (loginId == null) {
+        val extraLoginId = intent.getStringExtra(EXTRA_LOGIN_ID)
+        if (extraLoginId == null || structure == null) {
             cancel()
             return
         }
-        val imeSpec = intent.getImeSpec()
-        // While the user is asked to confirm, we already try to build the fill response asynchronously.
-        val rawStructure = structure?.toRawStructure()
-        if (rawStructure != null) {
-            dataset = lifecycleScope.async(Dispatchers.IO) {
-                val builder = fillHandler.handleConfirmation(rawStructure, loginId)
-                builder?.build(this@AbstractAutofillConfirmActivity, configuration, imeSpec)
-            }
-        }
+        rawStructure = structure.toRawStructure()
+        loginId = extraLoginId
+        imeSpec = intent.getImeSpec()
 
         if (savedInstanceState == null) {
             val fragment = AutofillConfirmFragment()
@@ -71,37 +76,51 @@ abstract class AbstractAutofillConfirmActivity : FragmentActivity() {
      * Confirms the autofill request and returns the credentials to the autofill framework.
      */
     internal fun confirm() {
-        val result = try {
-            // At this point it should be safe to block since the fill response should be ready once
-            // the user has authenticated.
-            runBlocking { dataset?.await() }
-        } catch (_: Exception) {
-            null
+        if (!configuration.lock.keepUnlocked()) {
+            cancel()
+            return
         }
-
-        if (result == null) {
-            emitAutofillConfirmationFact(confirmed = false)
-            setResult(RESULT_CANCELED)
-            finish()
+        val structure = rawStructure
+        val targetLoginId = loginId
+        if (structure == null || targetLoginId == null) {
+            cancel()
             return
         }
 
-        val replyIntent = Intent().apply {
-            putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
+        val spec = imeSpec
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result: Dataset? = try {
+                val builder = fillHandler.handleConfirmation(structure, targetLoginId)
+                builder?.build(this@AbstractAutofillConfirmActivity, configuration, spec)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) {
+                    return@withContext
+                }
+                if (result == null) {
+                    emitAutofillConfirmationFact(confirmed = false)
+                    setResult(RESULT_CANCELED)
+                } else {
+                    val replyIntent = Intent().apply {
+                        putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
+                    }
+                    emitAutofillConfirmationFact(confirmed = true)
+                    setResult(RESULT_OK, replyIntent)
+                }
+                finish()
+            }
         }
-
-        emitAutofillConfirmationFact(confirmed = true)
-
-        setResult(RESULT_OK, replyIntent)
-        finish()
     }
 
     /**
      * Cancels the autofill request.
      */
     internal fun cancel() {
-        dataset?.cancel()
-
         emitAutofillConfirmationFact(confirmed = false)
 
         setResult(RESULT_CANCELED)

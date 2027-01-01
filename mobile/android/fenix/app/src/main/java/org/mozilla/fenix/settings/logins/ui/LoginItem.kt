@@ -19,4 +19,7 @@ data class LoginItem(
     val username: String,
     val password: String,
     val timeLastUsed: Long = 0L,
-)
+) {
+    override fun toString(): String =
+        "LoginItem(guid=$guid, url=$url, username=<redacted>, password=<redacted>, timeLastUsed=$timeLastUsed)"
+}

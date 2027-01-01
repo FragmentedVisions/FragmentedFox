@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,7 +54,7 @@ internal fun AutofillSettingsScreen(
     isAddressSyncEnabled: Boolean,
 ) {
     val navController = rememberNavController()
-    val store = buildStore(navController)
+    val store = remember(navController) { buildStore(navController) }
 
     DisposableEffect(Unit) {
         val authenticated = accountManager?.authenticatedAccount() != null
@@ -184,7 +185,7 @@ private fun AutofillSettingsAddressSection(
     } else {
         TextListItem(
             label = stringResource(id = R.string.preferences_addresses_manage_addresses),
-            onClick = { store.dispatch(AddAddressClicked) },
+            onClick = { store.dispatch(ManageAddressesClicked) },
         )
     }
 }

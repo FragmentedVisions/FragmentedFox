@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.settings.address.store
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,10 @@ class AddressMiddleware(
                 withContext(mainDispatcher) {
                     environment.navigateBack()
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep user on editor if storage write or delete fails.
             } finally {
                 isSubmitting.set(false)
             }

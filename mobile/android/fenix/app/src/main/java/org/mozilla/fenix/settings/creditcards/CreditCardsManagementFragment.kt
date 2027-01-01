@@ -106,7 +106,13 @@ class CreditCardsManagementFragment : SecureFragment(), SystemInsetsPaddedFragme
     private fun loadCreditCards() {
         val autofillStorage = context?.components?.core?.autofillStorage ?: return
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val creditCards = autofillStorage.getAllCreditCards()
+            val creditCards = try {
+                autofillStorage.getAllCreditCards()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
 
             withContext(Dispatchers.Main) {
                 store.dispatch(AutofillAction.UpdateCreditCards(creditCards))

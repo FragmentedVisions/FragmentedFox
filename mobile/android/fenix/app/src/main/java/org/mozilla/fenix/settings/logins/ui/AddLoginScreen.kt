@@ -260,7 +260,10 @@ private fun AddLoginPassword(store: LoginsStore) {
             }
         },
         visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            autoCorrectEnabled = false,
+        ),
     )
 }
 

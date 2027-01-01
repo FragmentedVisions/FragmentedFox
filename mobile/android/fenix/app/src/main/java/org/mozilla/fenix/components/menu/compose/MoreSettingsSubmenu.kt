@@ -39,7 +39,6 @@ internal fun MoreSettingsSubmenu(
     isPrivate: Boolean,
     onShortcutsMenuClick: () -> Unit,
     onAddToHomeScreenMenuClick: () -> Unit,
-    onSaveToCollectionMenuClick: () -> Unit,
     onSaveAsPDFMenuClick: () -> Unit,
     onPrintMenuClick: () -> Unit,
     onOpenInAppMenuClick: () -> Unit,
@@ -66,9 +65,6 @@ internal fun MoreSettingsSubmenu(
                 isAddToHomeScreenSupported = isAddToHomeScreenSupported,
                 isInstallable = isInstallable,
                 onAddToHomeScreenMenuClick = onAddToHomeScreenMenuClick,
-            )
-            SaveToCollectionMenuItem(
-                onSaveToCollectionMenuClick = onSaveToCollectionMenuClick,
             )
         }
         OpenInAppMenuItem(
@@ -131,17 +127,6 @@ private fun AddToHomeScreenMenuItem(
             onClick = onAddToHomeScreenMenuClick,
         )
     }
-}
-
-@Composable
-private fun SaveToCollectionMenuItem(
-    onSaveToCollectionMenuClick: () -> Unit,
-) {
-    MenuItem(
-        label = stringResource(id = R.string.browser_menu_save_to_collection_2),
-        beforeIconPainter = painterResource(id = iconsR.drawable.mozac_ic_collection_24),
-        onClick = onSaveToCollectionMenuClick,
-    )
 }
 
 @Composable
@@ -296,7 +281,6 @@ private fun MoreSettingsSubmenuPreview(
                     isPrivate = true,
                     onShortcutsMenuClick = {},
                     onAddToHomeScreenMenuClick = {},
-                    onSaveToCollectionMenuClick = {},
                     onSaveAsPDFMenuClick = {},
                     onPrintMenuClick = {},
                     onOpenInAppMenuClick = {},
@@ -339,7 +323,6 @@ private fun MoreSettingsSubmenuDisabledOpenPreview(
                     isPrivate = false,
                     onShortcutsMenuClick = {},
                     onAddToHomeScreenMenuClick = {},
-                    onSaveToCollectionMenuClick = {},
                     onSaveAsPDFMenuClick = {},
                     onPrintMenuClick = {},
                     onOpenInAppMenuClick = {},

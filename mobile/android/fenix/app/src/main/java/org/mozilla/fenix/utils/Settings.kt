@@ -49,7 +49,6 @@ import org.mozilla.fenix.ext.TALL_SCREEN_HEIGHT_DP
 import org.mozilla.fenix.ext.WIDE_SCREEN_WIDTH_DP
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.ext.pixelSizeFor
-import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.TOP_SITES_MAX_COUNT
 import org.mozilla.fenix.nimbus.CookieBannersSection
 import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FxNimbus
@@ -162,21 +161,6 @@ class Settings(
         appContext.getSharedPreferences(FENIX_PREFERENCES, MODE_PRIVATE)
 
     /**
-     * Indicates if the recent saved bookmarks functionality should be visible.
-     */
-    var showBookmarksHomeFeature by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_customization_bookmarks),
-        default = { homescreenSections[HomeScreenSection.BOOKMARKS] == true },
-    )
-
-    /**
-     * Indicates if the recent tabs functionality should be visible.
-     */
-    var showRecentTabsFeature by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_recent_tabs),
-        default = { homescreenSections[HomeScreenSection.JUMP_BACK_IN] == true },
-    )
-
     /**
      * Indicates what simple toolbar shortcut key is currently selected.
      */
@@ -201,26 +185,6 @@ class Settings(
     var historyMetadataUIFeature by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_history_metadata_feature),
         default = { homescreenSections[HomeScreenSection.RECENT_EXPLORATIONS] == true },
-    )
-
-    /**
-     * Indicates whether or not the "Synced Tabs" section should be shown on the home screen.
-     */
-    val showSyncedTabs: Boolean
-        get() = FxNimbus.features.homescreen.value().sectionsEnabled[HomeScreenSection.SYNCED_TABS] == true
-
-    /**
-     * Indicates whether or not the "Collections" section should be shown on the home screen.
-     */
-    val collections: Boolean
-        get() = FxNimbus.features.homescreen.value().sectionsEnabled[HomeScreenSection.COLLECTIONS] == true
-
-    /**
-     * Indicates whether or not top sites should be shown on the home screen.
-     */
-    var showTopSitesFeature by booleanPreference(
-        appContext.getPreferenceKey(R.string.pref_key_show_top_sites),
-        default = { homescreenSections[HomeScreenSection.TOP_SITES] == true },
     )
 
     /**
@@ -1549,16 +1513,6 @@ class Settings(
         return overrideAmoUser.isNotEmpty() || overrideAmoCollection.isNotEmpty()
     }
 
-    var topSitesSize by intPreference(
-        appContext.getPreferenceKey(R.string.pref_key_top_sites_size),
-        default = 0,
-    )
-
-    val topSitesMaxLimit by intPreference(
-        appContext.getPreferenceKey(R.string.pref_key_top_sites_max_limit),
-        default = TOP_SITES_MAX_COUNT,
-    )
-
     var openTabsCount by intPreference(
         appContext.getPreferenceKey(R.string.pref_key_open_tabs_count),
         0,
@@ -1848,22 +1802,6 @@ class Settings(
     var enableHomepageAsNewTab by booleanPreference(
         key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_as_new_tab),
         default = { FxNimbus.features.homepageAsNewTab.value().enabled },
-    )
-
-    /**
-     * Indicates if the top sites pager layout is enabled.
-     */
-    var topSitesPager by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_top_sites_pager),
-        default = false,
-    )
-
-    /**
-     * Indicates if Add Shortcuts improvement is enabled.
-     */
-    var enableAddShortcutsImprovement by booleanPreference(
-        key = appContext.getPreferenceKey(R.string.pref_key_enable_add_shortcuts_improvement),
-        default = { FxNimbus.features.addShortcutsImprovement.value().enabled },
     )
 
     /**

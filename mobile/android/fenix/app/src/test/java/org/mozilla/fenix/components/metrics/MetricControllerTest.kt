@@ -27,7 +27,6 @@ import mozilla.components.feature.protection.dashboard.facts.ProtectionDashboard
 import mozilla.components.feature.pwa.ProgressiveWebAppFacts
 import mozilla.components.feature.sitepermissions.SitePermissionsFacts
 import mozilla.components.feature.syncedtabs.facts.SyncedTabsFacts
-import mozilla.components.feature.top.sites.facts.TopSitesFacts
 import mozilla.components.support.base.Component
 import mozilla.components.support.base.facts.Action
 import mozilla.components.support.base.facts.Fact
@@ -294,31 +293,6 @@ class MetricControllerTest {
         }
 
         assertNotNull(PerfAwesomebar.clipboardSuggestions.testGetValue())
-    }
-
-    @Test
-    fun `topsites fact should set value in SharedPreference`() {
-        val enabled = true
-        val settings: Settings = mockk(relaxed = true)
-        val controller = createReleaseMetricController(
-            services = listOf(dataService1),
-            isDataTelemetryEnabled = { enabled },
-            isUsageTelemetryEnabled = { enabled },
-            settings = settings,
-        )
-
-        val fact = Fact(
-            Component.FEATURE_TOP_SITES,
-            Action.INTERACTION,
-            TopSitesFacts.Items.COUNT,
-            "1",
-        )
-
-        verify(exactly = 0) { settings.topSitesSize = any() }
-        with(controller) {
-            fact.process()
-        }
-        verify(exactly = 1) { settings.topSitesSize = any() }
     }
 
     @Test

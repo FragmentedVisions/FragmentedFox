@@ -26,7 +26,6 @@ import mozilla.components.feature.protection.dashboard.facts.ProtectionDashboard
 import mozilla.components.feature.pwa.ProgressiveWebAppFacts
 import mozilla.components.feature.sitepermissions.SitePermissionsFacts
 import mozilla.components.feature.syncedtabs.facts.SyncedTabsFacts
-import mozilla.components.feature.top.sites.facts.TopSitesFacts
 import mozilla.components.service.fxa.SyncFacts
 import mozilla.components.support.base.Component
 import mozilla.components.support.base.facts.Action
@@ -372,18 +371,6 @@ internal class ReleaseMetricController(
                         }
                     }?.accumulateSamples(listOf(providerTiming.second as Long))
                 } ?: Unit
-        }
-        Component.FEATURE_TOP_SITES to TopSitesFacts.Items.COUNT -> {
-            value?.let {
-                var count = 0
-                try {
-                    count = it.toInt()
-                } catch (e: NumberFormatException) {
-                    // Do nothing
-                }
-
-                settings.topSitesSize = count
-            } ?: Unit
         }
         Component.FEATURE_SITEPERMISSIONS to SitePermissionsFacts.Items.PERMISSIONS -> {
             when (action) {

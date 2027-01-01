@@ -10,19 +10,12 @@ import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.concept.storage.BookmarkNode
 import mozilla.components.concept.sync.TabData
 import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
-import mozilla.components.feature.tab.collections.TabCollection
-import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.lib.state.Action
 import org.mozilla.fenix.bookmarks.BookmarksGlobalResultReport
 import org.mozilla.fenix.browser.StandardSnackbarError
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.metrics.MetricsUtils
-import org.mozilla.fenix.home.bookmarks.Bookmark
-import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
-import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
-import org.mozilla.fenix.home.recenttabs.RecentTab
-import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
 import org.mozilla.fenix.library.history.PendingDeletionHistory
 
 /**
@@ -49,47 +42,15 @@ sealed class AppAction : Action {
      */
     data class UpdateFirstFrameDrawn(val drawn: Boolean) : AppAction()
 
-    data class Change(
-        val topSites: List<TopSite>,
-        val mode: BrowsingMode,
-        val collections: List<TabCollection>,
-        val recentTabs: List<RecentTab>,
-        val bookmarks: List<Bookmark>,
-        val recentHistory: List<RecentlyVisitedItem>,
-        val recentSyncedTabState: RecentSyncedTabState,
-    ) :
-        AppAction()
-
-    data class CollectionExpanded(val collection: TabCollection, val expand: Boolean) :
-        AppAction()
-
-    data class CollectionsChange(val collections: List<TabCollection>) : AppAction()
-
     /**
      * Action dispatched when the browsing mode changes inside the BrowsingModeManager.
      */
     data class BrowsingModeManagerModeChanged(val mode: BrowsingMode) : AppAction()
-    data class TopSitesChange(val topSites: List<TopSite>) : AppAction()
-    data class RecentTabsChange(val recentTabs: List<RecentTab>) : AppAction()
-    data class RemoveRecentTab(val recentTab: RecentTab) : AppAction()
 
     /**
      * The orientation of the application has changed.
      */
     data class OrientationChange(val orientation: OrientationMode) : AppAction()
-
-    /**
-     * The list of bookmarks displayed on the home screen has changed.
-     */
-    data class BookmarksChange(val bookmarks: List<Bookmark>) : AppAction()
-
-    /**
-     * A bookmark has been removed from the home screen.
-     */
-    data class RemoveBookmark(val bookmark: Bookmark) : AppAction()
-    data class RecentHistoryChange(val recentHistory: List<RecentlyVisitedItem>) : AppAction()
-    data class RemoveRecentHistoryHighlight(val highlightUrl: String) : AppAction()
-    data class DisbandSearchGroupAction(val searchTerm: String) : AppAction()
 
     /**
      * Adds a set of items marked for removal to the app state, to be hidden in the UI.
@@ -105,17 +66,6 @@ sealed class AppAction : Action {
      * Action dispatched when the user has authenticated with their account.
      */
     data object UserAccountAuthenticated : AppAction()
-
-    /**
-     * Updates the [RecentSyncedTabState] with the given [state].
-     */
-    data class RecentSyncedTabStateChange(val state: RecentSyncedTabState) : AppAction()
-
-    /**
-     * Add a [RecentSyncedTab] url to the homescreen blocklist and remove it
-     * from the recent synced tabs list.
-     */
-    data class RemoveRecentSyncedTab(val syncedTab: RecentSyncedTab) : AppAction()
 
     /**
      * Action dispatched when the browser is deleting its data and quitting.

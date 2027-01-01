@@ -45,12 +45,7 @@ import org.mozilla.fenix.browser.relay.RelayFeatureIntegration
 import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.bookmarks.lastSavedFolderCache
 import org.mozilla.fenix.components.metrics.MetricsMiddleware
-import org.mozilla.fenix.ext.asRecentTabs
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.filterState
-import org.mozilla.fenix.ext.sort
-import org.mozilla.fenix.home.blocklist.BlocklistHandler
-import org.mozilla.fenix.home.blocklist.BlocklistMiddleware
 import org.mozilla.fenix.onboarding.FenixOnboarding
 import org.mozilla.fenix.perf.AppLinkIntentLaunchTypeProvider
 import org.mozilla.fenix.perf.AppStartReasonProvider
@@ -103,7 +98,6 @@ class Components(private val context: Context) {
             engine = lazyMonitored { core.engine },
             store = lazyMonitored { core.store },
             shortcutManager = lazyMonitored { core.webAppShortcutManager },
-            topSitesStorage = lazyMonitored { core.topSitesStorage },
             bookmarksStorage = lazyMonitored { core.bookmarksStorage },
             historyStorage = lazyMonitored { core.historyStorage },
             lastSavedFolderCache = lazyMonitored { context.components.settings.lastSavedFolderCache },
@@ -248,28 +242,11 @@ class Components(private val context: Context) {
     val appLinkIntentLaunchTypeProvider by lazyMonitored { AppLinkIntentLaunchTypeProvider(appStartReasonProvider) }
 
     val appStore by lazyMonitored {
-        val blocklistHandler = BlocklistHandler(settings)
-
         AppStore(
-            initialState = AppState(
-                collections = core.tabCollectionStorage.cachedTabCollections,
-                expandedCollections = emptySet(),
-                topSites = core.topSitesStorage.cachedTopSites.sort(),
-                bookmarks = emptyList(),
-                // Provide an initial state for recent tabs to prevent re-rendering on the home screen.
-                //  This will otherwise cause a visual jump as the section gets rendered from no state
-                //  to some state.
-                recentTabs = if (settings.showRecentTabsFeature) {
-                    core.store.state.asRecentTabs()
-                } else {
-                    emptyList()
-                },
-                recentHistory = emptyList(),
-            ).run { filterState(blocklistHandler) },
+            initialState = AppState(),
             middlewares = listOf(
                 ProfileMarkerMiddleware(markerName = "AppStore", profiler = core.engine.profiler),
                 LogMiddleware(tag = "AppStore", shouldIncludeDetailedData = { Config.channel.isDebug }),
-                BlocklistMiddleware(blocklistHandler),
                 MetricsMiddleware(
                     nimbusEventStore = nimbus.events,
                 ),

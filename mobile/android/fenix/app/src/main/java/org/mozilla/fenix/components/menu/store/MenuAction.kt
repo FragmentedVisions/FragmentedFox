@@ -243,15 +243,6 @@ sealed class MenuAction : Action {
         data object AddToHomeScreen : Navigate()
 
         /**
-         * [Navigate] action dispatched when navigating to save a site to a collection.
-         *
-         * @property hasCollection Whether or not there are any existing tab collections.
-         */
-        data class SaveToCollection(
-            val hasCollection: Boolean,
-        ) : Navigate()
-
-        /**
          * [Navigate] action dispatched when navigating to translations dialog.
          */
         data object Translate : Navigate()

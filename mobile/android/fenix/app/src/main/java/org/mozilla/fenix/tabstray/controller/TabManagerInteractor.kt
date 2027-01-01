@@ -50,11 +50,6 @@ interface TabManagerInteractor :
     fun onBookmarkSelectedTabsClicked()
 
     /**
-     * Invoked when the collections button in the multi selection banner is clicked.
-     */
-    fun onAddSelectedTabsToCollectionClicked()
-
-    /**
      * Invoked when the share button in the multi selection banner is clicked.
      */
     fun onShareSelectedTabs()
@@ -102,10 +97,6 @@ class DefaultTabManagerInteractor(
 
     override fun onBookmarkSelectedTabsClicked() {
         controller.handleBookmarkSelectedTabsClicked()
-    }
-
-    override fun onAddSelectedTabsToCollectionClicked() {
-        controller.handleAddSelectedTabsToCollectionClicked()
     }
 
     override fun onShareSelectedTabs() {

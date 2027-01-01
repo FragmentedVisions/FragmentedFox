@@ -4,30 +4,16 @@
 
 package org.mozilla.fenix.home.interactor
 
-import org.mozilla.fenix.home.bookmarks.interactor.BookmarksInteractor
 import org.mozilla.fenix.home.privatebrowsing.interactor.PrivateBrowsingInteractor
-import org.mozilla.fenix.home.recentsyncedtabs.interactor.RecentSyncedTabInteractor
-import org.mozilla.fenix.home.recenttabs.interactor.RecentTabInteractor
-import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.search.HomeSearchInteractor
-import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
-import org.mozilla.fenix.home.sessioncontrol.TabSessionInteractor
 import org.mozilla.fenix.home.sessioncontrol.TrackingProtectionInteractor
 import org.mozilla.fenix.home.toolbar.ToolbarInteractor
-import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
 
 /**
  * Homepage interactor for interactions with the homepage UI.
  */
 interface HomepageInteractor :
-    CollectionInteractor,
-    TopSiteInteractor,
-    TabSessionInteractor,
     ToolbarInteractor,
     HomeSearchInteractor,
-    RecentTabInteractor,
-    RecentSyncedTabInteractor,
-    BookmarksInteractor,
-    RecentVisitsInteractor,
     PrivateBrowsingInteractor,
     TrackingProtectionInteractor

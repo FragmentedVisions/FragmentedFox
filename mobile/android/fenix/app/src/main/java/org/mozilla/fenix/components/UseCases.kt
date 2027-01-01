@@ -22,8 +22,6 @@ import mozilla.components.feature.session.TrackingProtectionUseCases
 import mozilla.components.feature.syncedtabs.commands.SyncedTabsCommands
 import mozilla.components.feature.tabs.CustomTabsUseCases
 import mozilla.components.feature.tabs.TabsUseCases
-import mozilla.components.feature.top.sites.TopSitesStorage
-import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.support.locale.LocaleUseCases
 import mozilla.components.support.utils.DefaultDownloadFileUtils
@@ -51,7 +49,6 @@ class UseCases(
     private val engine: Lazy<Engine>,
     private val store: Lazy<BrowserStore>,
     private val shortcutManager: Lazy<WebAppShortcutManager>,
-    private val topSitesStorage: Lazy<TopSitesStorage>,
     private val bookmarksStorage: Lazy<BookmarksStorage>,
     private val historyStorage: Lazy<HistoryStorage>,
     private val lastSavedFolderCache: Lazy<LastSavedFolderCache>,
@@ -112,11 +109,6 @@ class UseCases(
     val contextMenuUseCases by lazyMonitored { ContextMenuUseCases(store.value) }
 
     val trackingProtectionUseCases by lazyMonitored { TrackingProtectionUseCases(store.value, engine.value) }
-
-    /**
-     * Use cases that provide top sites management.
-     */
-    val topSitesUseCase by lazyMonitored { TopSitesUseCases(topSitesStorage.value) }
 
     /**
      * Use cases that handle locale management.

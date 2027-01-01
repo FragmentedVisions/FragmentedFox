@@ -25,7 +25,6 @@ import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.feature.app.links.AppLinksUseCases
 import mozilla.components.feature.contextmenu.ContextMenuCandidate
 import mozilla.components.feature.readerview.ReaderViewFeature
-import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.feature.tabs.WindowFeature
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
@@ -35,7 +34,6 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.store.BrowserScreenAction.ReaderModeStatusUpdated
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.QrScanFenixFeature
-import org.mozilla.fenix.components.TabCollectionStorage
 import org.mozilla.fenix.components.VoiceSearchFeature
 import org.mozilla.fenix.components.appstate.AppAction.SnackbarAction
 import org.mozilla.fenix.components.toolbar.gestures.ToolbarHorizontalGesturesHandler
@@ -123,7 +121,6 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
             )
         }
 
-        subscribeToTabCollections()
     }
 
     private fun setupToolbarSwipeBehavior(settings: Settings, components: Components) {
@@ -260,56 +257,8 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
         }
     }
 
-    private fun subscribeToTabCollections() {
-        Observer<List<TabCollection>> {
-            requireComponents.core.tabCollectionStorage.cachedTabCollections = it
-        }.also { observer ->
-            requireComponents.core.tabCollectionStorage.getCollections()
-                .observe(viewLifecycleOwner, observer)
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        requireComponents.core.tabCollectionStorage.register(collectionStorageObserver, this)
-    }
-
     override fun onBackPressed(): Boolean {
         return readerViewFeature.onBackPressed() || super.onBackPressed()
-    }
-
-    private val collectionStorageObserver = object : TabCollectionStorage.Observer {
-        override fun onCollectionCreated(
-            title: String,
-            sessions: List<TabSessionState>,
-            id: Long?,
-        ) {
-            showTabSavedToCollectionSnackbar(sessions.size, true)
-        }
-
-        override fun onTabsAdded(tabCollection: TabCollection, sessions: List<TabSessionState>) {
-            showTabSavedToCollectionSnackbar(sessions.size)
-        }
-
-        private fun showTabSavedToCollectionSnackbar(
-            tabSize: Int,
-            isNewCollection: Boolean = false,
-        ) {
-            val messageResId = when {
-                isNewCollection -> R.string.create_collection_tabs_saved_new_collection_2
-                tabSize == 1 -> R.string.create_collection_tab_saved_2
-                else -> return // Don't show snackbar for multiple tabs
-            }
-
-            view?.let {
-                Snackbar.make(
-                    snackBarParentView = binding.dynamicSnackbarContainer,
-                    snackbarState = SnackbarState(
-                        message = getString(messageResId),
-                    ),
-                ).show()
-            }
-        }
     }
 
     override fun getContextMenuCandidates(

@@ -6,7 +6,6 @@ package org.mozilla.fenix.components.menu.middleware
 
 import android.app.PendingIntent
 import android.content.SharedPreferences
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,14 +20,9 @@ import mozilla.components.feature.addons.AddonManagerException
 import mozilla.components.feature.app.links.AppLinksUseCases
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
-import mozilla.components.feature.top.sites.PinnedSiteStorage
-import mozilla.components.feature.top.sites.TopSite
-import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
 import mozilla.components.support.base.log.logger.Logger
-import mozilla.components.ui.widgets.withCenterAlignedButtons
-import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppAction.BookmarkAction
@@ -52,22 +46,13 @@ import org.mozilla.fenix.utils.Settings
  * properties.
  * @param bookmarksStorage An instance of the [BookmarksStorage] used
  * to query matching bookmarks.
- * @param pinnedSiteStorage An instance of the [PinnedSiteStorage] used
- * to query matching pinned shortcuts.
  * @param appLinksUseCases The [AppLinksUseCases] for opening a site in an external app.
  * @param addBookmarkUseCase The [BookmarksUseCase.AddBookmarksUseCase] for adding the
  * selected tab as a bookmark.
- * @param addPinnedSiteUseCase The [TopSitesUseCases.AddPinnedSiteUseCase] for adding the
- * selected tab as a pinned shortcut.
- * @param removePinnedSitesUseCase The [TopSitesUseCases.RemoveTopSiteUseCase] for removing the
- * selected tab from pinned shortcuts.
  * @param requestDesktopSiteUseCase The [SessionUseCases.RequestDesktopSiteUseCase] for toggling
  * desktop mode for the current session.
  * @param migratePrivateTabUseCase The [TabsUseCases.MigratePrivateTabUseCase] for moving a private
  * tab to a normal tab.
- * @param materialAlertDialogBuilder The [MaterialAlertDialogBuilder] used to create a popup when trying to
- * add a shortcut after the shortcut limit has been reached.
- * @param topSitesMaxLimit The maximum number of top sites the user can have.
  * @param onDeleteAndQuit Callback invoked to delete browsing data and quit the browser.
  * @param onDismiss Callback invoked to dismiss the menu dialog.
  * @param onSendPendingIntentWithUrl Callback invoked to send the pending intent of a custom menu item
@@ -80,21 +65,16 @@ class MenuDialogMiddleware(
     private val addonManager: AddonManager,
     private val settings: Settings,
     private val bookmarksStorage: BookmarksStorage,
-    private val pinnedSiteStorage: PinnedSiteStorage,
     private val appLinksUseCases: AppLinksUseCases,
     private val addBookmarkUseCase: BookmarksUseCase.AddBookmarksUseCase,
-    private val addPinnedSiteUseCase: TopSitesUseCases.AddPinnedSiteUseCase,
-    private val removePinnedSitesUseCase: TopSitesUseCases.RemoveTopSiteUseCase,
     private val requestDesktopSiteUseCase: SessionUseCases.RequestDesktopSiteUseCase,
     private val migratePrivateTabUseCase: TabsUseCases.MigratePrivateTabUseCase,
-    private val materialAlertDialogBuilder: MaterialAlertDialogBuilder,
-    private val topSitesMaxLimit: Int,
     private val onDeleteAndQuit: () -> Unit,
     private val onDismiss: suspend () -> Unit,
     private val onSendPendingIntentWithUrl: (intent: PendingIntent, url: String?) -> Unit,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val scope: CoroutineScope = CoroutineScope(mainDispatcher + SupervisorJob()),
-    private val homeDashboardStorage: HomeDashboardStorage? = null,
+    private val homeDashboardStorage: HomeDashboardStorage,
 ) : Middleware<MenuState, MenuAction> {
 
     private val logger = Logger("MenuDialogMiddleware")
@@ -166,11 +146,7 @@ class MenuDialogMiddleware(
         store: Store<MenuState, MenuAction>,
     ) {
         val url = store.state.browserMenuState?.selectedTab?.getUrl() ?: return
-        val isPinned = if (homeDashboardStorage != null) {
-            homeDashboardStorage.isPinned(url)
-        } else {
-            pinnedSiteStorage.getPinnedSites().any { it.url == url }
-        }
+        val isPinned = homeDashboardStorage.isPinned(url)
         if (!isPinned) return
 
         store.dispatch(
@@ -249,48 +225,15 @@ class MenuDialogMiddleware(
         val selectedTab = browserMenuState.selectedTab
         val url = selectedTab.getUrl() ?: return@launch
 
-        if (homeDashboardStorage != null) {
-            homeDashboardStorage.pinApp(
-                title = selectedTab.content.title,
-                url = url,
-            )
-            appStore.dispatch(
-                AppAction.ShortcutAction.ShortcutAdded,
-            )
-            onDismiss()
-            return@launch
-        }
-
-        val numPinnedSites = pinnedSiteStorage.getPinnedSites()
-            .filter { it is TopSite.Default || it is TopSite.Pinned }.size
-
-        if (numPinnedSites >= topSitesMaxLimit) {
-            runCatching {
-                materialAlertDialogBuilder.apply {
-                    setTitle(R.string.shortcut_max_limit_title)
-                    setMessage(R.string.shortcut_max_limit_content)
-                    setPositiveButton(R.string.top_sites_max_limit_confirmation_button) { dialog, _ ->
-                        dialog.dismiss()
-                    }
-                }.create().withCenterAlignedButtons().show()
-            }.onFailure {
-                logger.warn("Unable to show max shortcuts dialog", it)
-            }
-
-            onDismiss()
-
-            return@launch
-        }
-
-        addPinnedSiteUseCase(
+        val pinned = homeDashboardStorage.pinApp(
             title = selectedTab.content.title,
             url = url,
         )
-
-        appStore.dispatch(
-            AppAction.ShortcutAction.ShortcutAdded,
-        )
-
+        if (pinned) {
+            appStore.dispatch(
+                AppAction.ShortcutAction.ShortcutAdded,
+            )
+        }
         onDismiss()
     }
 
@@ -306,16 +249,7 @@ class MenuDialogMiddleware(
         val selectedTab = browserMenuState.selectedTab
         val url = selectedTab.getUrl() ?: return@launch
 
-        if (homeDashboardStorage != null) {
-            homeDashboardStorage.unpinAppByUrl(url)
-            onDismiss()
-            return@launch
-        }
-
-        val topSite = pinnedSiteStorage.getPinnedSites()
-            .firstOrNull { it.url == url } ?: return@launch
-
-        removePinnedSitesUseCase(topSite = topSite)
+        homeDashboardStorage.unpinAppByUrl(url)
         onDismiss()
     }
 

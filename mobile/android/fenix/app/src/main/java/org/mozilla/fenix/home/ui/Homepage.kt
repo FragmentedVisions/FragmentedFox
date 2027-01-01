@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -33,12 +31,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.mozilla.fenix.R
-import org.mozilla.fenix.home.collections.CollectionsState
 import org.mozilla.fenix.home.fake.FakeHomepagePreview
 import org.mozilla.fenix.home.interactor.HomepageInteractor
 import org.mozilla.fenix.home.store.HeaderState
 import org.mozilla.fenix.home.store.HomepageState
-import org.mozilla.fenix.home.topsites.TopSiteColors
 import org.mozilla.fenix.home.ui.HomepageTestTag.HOMEPAGE
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.Theme
@@ -50,16 +46,13 @@ import mozilla.components.ui.icons.R as iconsR
  *
  * @param state State representing the homepage.
  * @param interactor [HomepageInteractor] for interactions with the homepage UI.
- * @param onTopSitesItemBound Invoked during the composition of a top site item.
  * @param modifier [Modifier] to be applied to the layout.
  * @param dashboardContent Optional personal dashboard content rendered in normal browsing mode.
  */
-@Suppress("LongMethod", "CyclomaticComplexMethod", "CognitiveComplexMethod")
 @Composable
 internal fun Homepage(
     state: HomepageState,
     interactor: HomepageInteractor,
-    onTopSitesItemBound: () -> Unit,
     modifier: Modifier = Modifier,
     dashboardContent: (@Composable () -> Unit)? = null,
 ) {
@@ -135,18 +128,6 @@ private fun HomepagePreview() {
         Surface {
             Homepage(
                 state = HomepageState.Normal(
-                    topSites = FakeHomepagePreview.topSites(),
-                    recentTabs = FakeHomepagePreview.recentTabs(),
-                    syncedTab = FakeHomepagePreview.recentSyncedTab(),
-                    bookmarks = FakeHomepagePreview.bookmarks(),
-                    recentlyVisited = FakeHomepagePreview.recentHistory(),
-                    collectionsState = CollectionsState.Gone,
-                    showTopSites = true,
-                    showRecentTabs = true,
-                    showRecentSyncedTab = true,
-                    showBookmarks = true,
-                    showRecentlyVisited = true,
-                    showCollections = true,
                     showPrivacyReport = true,
                     trackersBlockedCount = 754,
                     headerState = HeaderState.Normal(
@@ -158,108 +139,10 @@ private fun HomepagePreview() {
                         ),
                     ),
                     firstFrameDrawn = true,
-                    topSiteColors = TopSiteColors.colors(),
-                    cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
-                    buttonTextColor = ButtonDefaults.buttonColors().contentColor,
-                    buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
                     isSearchInProgress = false,
                     bottomPadding = 68,
-                    showTopSitesHeader = true,
                 ),
                 interactor = FakeHomepagePreview.homepageInteractor,
-                onTopSitesItemBound = {},
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-@Composable
-@PreviewLightDark
-private fun HomepagePreviewCollections() {
-    FirefoxTheme {
-        Surface {
-            Homepage(
-                state = HomepageState.Normal(
-                    topSites = FakeHomepagePreview.topSites(),
-                    recentTabs = FakeHomepagePreview.recentTabs(),
-                    syncedTab = FakeHomepagePreview.recentSyncedTab(),
-                    bookmarks = FakeHomepagePreview.bookmarks(),
-                    recentlyVisited = FakeHomepagePreview.recentHistory(),
-                    collectionsState = FakeHomepagePreview.collectionState(),
-                    showTopSites = false,
-                    showRecentTabs = false,
-                    showRecentSyncedTab = false,
-                    showBookmarks = false,
-                    showRecentlyVisited = true,
-                    showCollections = true,
-                    showPrivacyReport = true,
-                    trackersBlockedCount = 754,
-                    headerState = HeaderState.Normal(
-                        wordmarkTextColor = null,
-                        privateBrowsingButtonColor = colorResource(
-                            getAttr(
-                                iconsR.attr.mozac_ic_private_mode_circle_fill_icon_color,
-                            ),
-                        ),
-                    ),
-                    firstFrameDrawn = true,
-                    topSiteColors = TopSiteColors.colors(),
-                    cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
-                    buttonTextColor = ButtonDefaults.buttonColors().contentColor,
-                    buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
-                    isSearchInProgress = false,
-                    bottomPadding = 68,
-                    showTopSitesHeader = true,
-                ),
-                interactor = FakeHomepagePreview.homepageInteractor,
-                onTopSitesItemBound = {},
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-@Composable
-@PreviewLightDark
-private fun MinimalHomepagePreview() {
-    FirefoxTheme {
-        Surface {
-            Homepage(
-                state = HomepageState.Normal(
-                    topSites = FakeHomepagePreview.topSites(),
-                    recentTabs = FakeHomepagePreview.recentTabs(),
-                    syncedTab = FakeHomepagePreview.recentSyncedTab(),
-                    bookmarks = FakeHomepagePreview.bookmarks(),
-                    recentlyVisited = FakeHomepagePreview.recentHistory(),
-                    collectionsState = FakeHomepagePreview.collectionState(),
-                    showTopSites = true,
-                    showRecentTabs = false,
-                    showRecentSyncedTab = false,
-                    showBookmarks = false,
-                    showRecentlyVisited = false,
-                    showCollections = false,
-                    showPrivacyReport = true,
-                    trackersBlockedCount = 754,
-                    headerState = HeaderState.Normal(
-                        wordmarkTextColor = null,
-                        privateBrowsingButtonColor = colorResource(
-                            getAttr(
-                                iconsR.attr.mozac_ic_private_mode_circle_fill_icon_color,
-                            ),
-                        ),
-                    ),
-                    firstFrameDrawn = true,
-                    topSiteColors = TopSiteColors.colors(),
-                    cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
-                    buttonTextColor = ButtonDefaults.buttonColors().contentColor,
-                    buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
-                    isSearchInProgress = false,
-                    bottomPadding = 68,
-                    showTopSitesHeader = true,
-                ),
-                interactor = FakeHomepagePreview.homepageInteractor,
-                onTopSitesItemBound = {},
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -284,7 +167,6 @@ private fun PrivateHomepagePreview() {
                 isSearchInProgress = false,
             ),
             interactor = FakeHomepagePreview.homepageInteractor,
-            onTopSitesItemBound = {},
             modifier = Modifier.fillMaxSize(),
         )
     }
@@ -294,8 +176,3 @@ internal val horizontalMargin: Dp
     @Composable
     @ReadOnlyComposable
     get() = dimensionResource(R.dimen.home_item_horizontal_margin)
-
-private val verticalMargin: Dp
-    @Composable
-    @ReadOnlyComposable
-    get() = dimensionResource(R.dimen.home_item_vertical_margin)

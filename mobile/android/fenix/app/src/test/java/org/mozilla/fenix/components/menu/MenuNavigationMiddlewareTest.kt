@@ -45,7 +45,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
-import org.mozilla.fenix.collections.SaveCollectionStep
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.menu.middleware.MenuNavigationMiddleware
 import org.mozilla.fenix.components.menu.store.BookmarkState
@@ -295,87 +294,6 @@ class MenuNavigationMiddlewareTest {
                     .build(),
             )
         }
-    }
-
-    @Test
-    fun `GIVEN there are existing tab collections WHEN navigate to save to collection action is dispatched THEN navigate to select collection creation`() = runTest {
-        val tab = createTab(url = "https://www.mozilla.org")
-        val store = createStore(
-            scope = this,
-            menuState = MenuState(
-                browserMenuState = BrowserMenuState(
-                    selectedTab = tab,
-                ),
-            ),
-        )
-
-        val directionsSlot = slot<NavDirections>()
-        val optionsSlot = slot<NavOptions>()
-        store.dispatch(MenuAction.Navigate.SaveToCollection(hasCollection = true))
-        testScheduler.advanceUntilIdle()
-
-        verify {
-            navController.navigate(
-                capture(directionsSlot),
-                capture(optionsSlot),
-            )
-        }
-
-        val directions = directionsSlot.captured
-        val directionsBundle = directions.arguments
-
-        assertEquals(R.id.action_global_collectionCreationFragment, directions.actionId)
-        assertNotNull(directionsBundle)
-        assertArrayEquals(arrayOf(tab.id), directionsBundle.getStringArray("tabIds"))
-        assertArrayEquals(arrayOf(tab.id), directionsBundle.getStringArray("selectedTabIds"))
-        assertEquals(
-            SaveCollectionStep.SelectCollection,
-            directionsBundle.getParcelable("saveCollectionStep", SaveCollectionStep::class.java),
-        )
-
-        assertEquals(R.id.browserFragment, optionsSlot.captured.popUpToId)
-        assertFalse(optionsSlot.captured.isPopUpToInclusive())
-    }
-
-    @Test
-    fun `GIVEN there are no existing tab collections WHEN navigate to save to collection action is dispatched THEN navigate to new collection creation`() = runTest {
-        val tab = createTab(url = "https://www.mozilla.org")
-        val store = createStore(
-            scope = this,
-            menuState = MenuState(
-                browserMenuState = BrowserMenuState(
-                    selectedTab = tab,
-                ),
-            ),
-        )
-
-        val directionsSlot = slot<NavDirections>()
-        val optionsSlot = slot<NavOptions>()
-
-        store.dispatch(MenuAction.Navigate.SaveToCollection(hasCollection = false))
-        testScheduler.advanceUntilIdle()
-
-        verify {
-            navController.navigate(
-                capture(directionsSlot),
-                capture(optionsSlot),
-            )
-        }
-
-        val directions = directionsSlot.captured
-        val directionsBundle = directions.arguments
-
-        assertEquals(R.id.action_global_collectionCreationFragment, directions.actionId)
-        assertNotNull(directionsBundle)
-        assertArrayEquals(arrayOf(tab.id), directionsBundle.getStringArray("tabIds"))
-        assertArrayEquals(arrayOf(tab.id), directionsBundle.getStringArray("selectedTabIds"))
-        assertEquals(
-            SaveCollectionStep.NameCollection,
-            directionsBundle.getParcelable("saveCollectionStep", SaveCollectionStep::class.java),
-        )
-
-        assertEquals(R.id.browserFragment, optionsSlot.captured.popUpToId)
-        assertFalse(optionsSlot.captured.isPopUpToInclusive())
     }
 
     @Test

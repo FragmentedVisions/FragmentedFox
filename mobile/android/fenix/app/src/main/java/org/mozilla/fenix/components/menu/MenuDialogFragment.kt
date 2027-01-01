@@ -52,7 +52,6 @@ import androidx.navigation.fragment.navArgs
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -298,15 +297,10 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                 addonManager = components.addonManager,
                                 settings = settings,
                                 bookmarksStorage = components.core.bookmarksStorage,
-                                pinnedSiteStorage = components.core.pinnedSiteStorage,
                                 appLinksUseCases = appLinksUseCases,
                                 addBookmarkUseCase = components.useCases.bookmarksUseCases.addBookmark,
-                                addPinnedSiteUseCase = components.useCases.topSitesUseCase.addPinnedSites,
-                                removePinnedSitesUseCase = components.useCases.topSitesUseCase.removeTopSites,
                                 requestDesktopSiteUseCase = components.useCases.sessionUseCases.requestDesktopSite,
                                 migratePrivateTabUseCase = components.useCases.tabsUseCases.migratePrivateTabUseCase,
-                                materialAlertDialogBuilder = MaterialAlertDialogBuilder(context),
-                                topSitesMaxLimit = components.settings.topSitesMaxLimit,
                                 homeDashboardStorage = components.core.homeDashboardStorage,
                                 onDeleteAndQuit = {
                                     activity?.let { activity ->
@@ -413,7 +407,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                     },
                 ) {
                     val syncStore = components.backgroundServices.syncStore
-                    val tabCollectionStorage = components.core.tabCollectionStorage
                     val printContentUseCase = components.useCases.sessionUseCases.printContent
                     val saveToPdfUseCase = components.useCases.sessionUseCases.saveToPdf
                     val isTranslationEngineSupported =
@@ -761,14 +754,6 @@ class MenuDialogFragment : BottomSheetDialogFragment() {
                                             },
                                             onAddToHomeScreenMenuClick = {
                                                 store.dispatch(MenuAction.Navigate.AddToHomeScreen)
-                                            },
-                                            onSaveToCollectionMenuClick = {
-                                                store.dispatch(
-                                                    MenuAction.Navigate.SaveToCollection(
-                                                        hasCollection =
-                                                            tabCollectionStorage.cachedTabCollections.isNotEmpty(),
-                                                    ),
-                                                )
                                             },
                                             onSaveAsPDFMenuClick = {
                                                 saveToPdfUseCase()

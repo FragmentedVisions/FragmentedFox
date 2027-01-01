@@ -172,7 +172,6 @@ class DefaultDeleteBrowsingDataController(
         dataStorage.history.deleteEverything()
         stores.browserStore.dispatch(EngineAction.PurgeHistoryAction)
         stores.browserStore.dispatch(RecentlyClosedAction.RemoveAllClosedTabAction)
-        stores.appStore.dispatch(AppAction.RecentHistoryChange(emptyList()))
         dataStorage.recentlyClosedTabsStorage?.removeAllTabs()
         withContext(IO) {
             dataStorage.icons?.clear()

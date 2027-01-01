@@ -29,7 +29,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mozilla.fenix.home.bookmarks.Bookmark
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertNotNull
 
@@ -224,93 +223,5 @@ class BookmarksUseCaseTest {
         assertTrue(deferred.isCancelled)
     }
 
-    @Test
-    fun `WHEN saved bookmarks exist THEN retrieve the list from storage using limited history`() = runTest {
-        val bookmarksStorage = mockk<BookmarksStorage>(relaxed = true)
-        val historyStorage = mockk<HistoryStorage>(relaxed = true)
-        val lastSavedFolderCache = mockk<LastSavedFolderCache>(relaxed = true)
-        val useCase = BookmarksUseCase(bookmarksStorage, historyStorage, lastSavedFolderCache)
-        val historyTimeFrameSlot = slot<Long>()
 
-        val visitInfo = VisitInfo(
-            url = "https://www.firefox.com",
-            title = "firefox",
-            visitTime = 2,
-            visitType = VisitType.LINK,
-            previewImageUrl = "http://firefox.com/image1",
-            isRemote = false,
-        )
-        val bookmarkNode = BookmarkNode(
-            BookmarkNodeType.ITEM,
-            "987",
-            "123",
-            2u,
-            "Firefox",
-            "https://www.firefox.com",
-            0,
-            0,
-            null,
-        )
-
-        coEvery {
-            historyStorage.getDetailedVisits(capture(historyTimeFrameSlot), any())
-        }.coAnswers { listOf(visitInfo) }
-
-        coEvery {
-            bookmarksStorage.getRecentBookmarks(
-                any(),
-                any(),
-                any(),
-            )
-        }.coAnswers { Result.success(listOf(bookmarkNode)) }
-
-        val result = useCase.retrieveRecentBookmarks(BookmarksUseCase.DEFAULT_BOOKMARKS_TO_RETRIEVE)
-
-        assertEquals(
-            listOf(
-                Bookmark(
-                    title = bookmarkNode.title,
-                    url = bookmarkNode.url,
-                    previewImageUrl = visitInfo.previewImageUrl,
-                ),
-            ),
-            result,
-        )
-
-        val timeNow = System.currentTimeMillis()
-        val nineDaysAgo = timeNow - TimeUnit.DAYS.toMillis(9)
-        val elevenDaysAgo = timeNow - TimeUnit.DAYS.toMillis(11)
-        assertTrue(historyTimeFrameSlot.isCaptured)
-        assertTrue(historyTimeFrameSlot.captured in elevenDaysAgo..nineDaysAgo)
-
-        coVerify {
-            bookmarksStorage.getRecentBookmarks(
-                BookmarksUseCase.DEFAULT_BOOKMARKS_TO_RETRIEVE,
-                null,
-                any(),
-            )
-        }
-    }
-
-    @Test
-    fun `WHEN there are no bookmarks THEN retrieve the empty list from storage`() = runTest {
-        val bookmarksStorage = mockk<BookmarksStorage>(relaxed = true)
-        val historyStorage = mockk<HistoryStorage>(relaxed = true)
-        val lastSavedFolderCache = mockk<LastSavedFolderCache>(relaxed = true)
-        val useCase = BookmarksUseCase(bookmarksStorage, historyStorage, lastSavedFolderCache)
-
-        coEvery { bookmarksStorage.getRecentBookmarks(any(), any(), any()) }.coAnswers { Result.success(listOf()) }
-
-        val result = useCase.retrieveRecentBookmarks(BookmarksUseCase.DEFAULT_BOOKMARKS_TO_RETRIEVE)
-
-        assertEquals(listOf<BookmarkNode>(), result)
-
-        coVerify {
-            bookmarksStorage.getRecentBookmarks(
-                BookmarksUseCase.DEFAULT_BOOKMARKS_TO_RETRIEVE,
-                null,
-                any(),
-            )
-        }
-    }
 }

@@ -16,178 +16,19 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.home.recenttabs.RecentTab
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BrowserStateTest {
 
-    @Test
-    fun `GIVEN the selected tab is a normal tab and no media tab exists WHEN asRecentTabs is called THEN return a list of that tab`() {
-        val selectedTab = createTab(url = "url", id = "3")
-        val browserState = BrowserState(
-            tabs = listOf(createTab("tab1"), selectedTab, createTab("tab3")),
-            selectedTabId = selectedTab.id,
-        )
 
-        val result = browserState.asRecentTabs()
 
-        assertEquals(1, result.size)
-        assertEquals(selectedTab, (result[0] as RecentTab.Tab).state)
-    }
 
-    @Test
-    fun `GIVEN the selected tab is a homepage tab WHEN asRecentTabs is called THEN return an empty list`() {
-        val selectedTab = createTab(url = ABOUT_HOME_URL, id = "3")
-        val browserState = BrowserState(
-            tabs = listOf(createTab("tab1"), selectedTab, createTab("tab3")),
-            selectedTabId = selectedTab.id,
-        )
 
-        val result = browserState.asRecentTabs()
 
-        assertEquals(0, result.size)
-    }
 
-    @Test
-    fun `GIVEN the selected tab is a private tab and no media tab exists WHEN asRecentTabs is called THEN return a list of the last accessed normal tab`() {
-        val selectedPrivateTab = createTab(url = "url", id = "1", lastAccess = 1, private = true)
-        val lastAccessedNormalTab = createTab(url = "url2", id = "2", lastAccess = 2)
-        val browserState = BrowserState(
-            tabs = listOf(
-                createTab("https://mozilla.org"),
-                lastAccessedNormalTab,
-                selectedPrivateTab,
-            ),
-            selectedTabId = selectedPrivateTab.id,
-        )
 
-        val result = browserState.asRecentTabs()
-
-        assertEquals(1, result.size)
-        assertEquals(lastAccessedNormalTab, (result[0] as RecentTab.Tab).state)
-    }
-
-    @Test
-    fun `GIVEN the selected tab is a normal tab and another media tab exists WHEN asRecentTabs is called THEN return a list of these tabs`() {
-        val selectedTab = createTab(url = "url", id = "3")
-        val mediaTab = createTab(
-            "mediaUrl",
-            id = "23",
-            lastMediaAccessState = LastMediaAccessState("https://mozilla.com", 123, true),
-        )
-        val browserState = BrowserState(
-            tabs = listOf(mockk(relaxed = true), selectedTab, mediaTab),
-            selectedTabId = selectedTab.id,
-        )
-
-        val result = browserState.asRecentTabs()
-
-        assertEquals(1, result.size)
-        assertEquals(selectedTab, (result[0] as RecentTab.Tab).state)
-    }
-
-    @Test
-    fun `GIVEN the selected tab is a private tab and another tab exists WHEN asRecentTabs is called THEN return a list of the last normal tab`() {
-        val lastAccessedNormalTab = createTab(url = "url2", id = "2", lastAccess = 2)
-        val selectedPrivateTab = createTab(url = "url", id = "1", lastAccess = 1, private = true)
-        val mediaTab = createTab(
-            "mediaUrl",
-            id = "12",
-            lastAccess = 0,
-            lastMediaAccessState = LastMediaAccessState("https://mozilla.com", 123, true),
-        )
-        val browserState = BrowserState(
-            tabs = listOf(
-                mockk(relaxed = true),
-                lastAccessedNormalTab,
-                selectedPrivateTab,
-                mediaTab,
-            ),
-            selectedTabId = selectedPrivateTab.id,
-        )
-
-        val result = browserState.asRecentTabs()
-
-        assertEquals(1, result.size)
-        assertEquals(lastAccessedNormalTab, (result[0] as RecentTab.Tab).state)
-    }
-
-    @Test
-    fun `GIVEN the selected tab is a private tab and the media tab is the last accessed normal tab WHEN asRecentTabs is called THEN return a list of the second-to-last normal tab`() {
-        val selectedPrivateTab = createTab(url = "url", id = "1", lastAccess = 1, private = true)
-        val normalTab = createTab(url = "url2", id = "2", lastAccess = 2)
-        val mediaTab = createTab(
-            "mediaUrl",
-            id = "12",
-            lastAccess = 20,
-            lastMediaAccessState = LastMediaAccessState("https://mozilla.com", 123, true),
-        )
-        val browserState = BrowserState(
-            tabs = listOf(mockk(relaxed = true), normalTab, selectedPrivateTab, mediaTab),
-            selectedTabId = selectedPrivateTab.id,
-        )
-
-        val result = browserState.asRecentTabs()
-
-        assertEquals(1, result.size)
-        assertEquals(mediaTab, (result[0] as RecentTab.Tab).state)
-    }
-
-    @Test
-    fun `GIVEN a tab group with one tab WHEN recentTabs is called THEN return a tab group`() {
-        val searchGroupTab = createTab(
-            url = "https://www.mozilla.org",
-            id = "1",
-            historyMetadata = HistoryMetadataKey(
-                url = "https://www.mozilla.org",
-                searchTerm = "Test",
-                referrerUrl = "https://www.mozilla.org",
-            ),
-        )
-        val browserState = BrowserState(
-            tabs = listOf(searchGroupTab),
-            selectedTabId = searchGroupTab.id,
-        )
-
-        val result = browserState.asRecentTabs()
-
-        assertEquals(1, result.size)
-        assertEquals(searchGroupTab, (result[0] as RecentTab.Tab).state)
-    }
-
-    @Test
-    fun `GIVEN the selected tab is a normal tab and tab group with one tab exists WHEN asRecentTabs is called THEN return only the normal tab`() {
-        val selectedTab = createTab(url = "url", id = "3")
-        val searchGroupTab = createTab(
-            url = "https://www.mozilla.org",
-            id = "4",
-            historyMetadata = HistoryMetadataKey(
-                url = "https://www.mozilla.org",
-                searchTerm = "Test",
-                referrerUrl = "https://www.mozilla.org",
-            ),
-        )
-        val searchGroupTab2 = createTab(
-            url = "https://www.mozilla.org",
-            id = "5",
-            historyMetadata = HistoryMetadataKey(
-                url = "https://www.firefox.com",
-                searchTerm = "Test",
-                referrerUrl = "https://www.mozilla.org",
-            ),
-        )
-        val browserState = BrowserState(
-            tabs = listOf(mockk(relaxed = true), selectedTab, searchGroupTab, searchGroupTab2),
-            selectedTabId = selectedTab.id,
-        )
-
-        val result = browserState.asRecentTabs()
-
-        assertEquals(1, result.size)
-        assertEquals(selectedTab, (result[0] as RecentTab.Tab).state)
-    }
 
     @Test
     fun `GIVEN only private tabs and a private one selected WHEN lastOpenedNormalTab is called THEN return null`() {

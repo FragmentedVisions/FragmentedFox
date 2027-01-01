@@ -67,8 +67,6 @@ import mozilla.components.feature.session.HistoryDelegate
 import mozilla.components.feature.session.middleware.LastAccessMiddleware
 import mozilla.components.feature.session.middleware.undo.UndoMiddleware
 import mozilla.components.feature.sitepermissions.OnDiskSitePermissionsStorage
-import mozilla.components.feature.top.sites.DefaultTopSitesStorage
-import mozilla.components.feature.top.sites.PinnedSiteStorage
 import mozilla.components.feature.webcompat.WebCompatFeature
 import mozilla.components.feature.webnotifications.WebNotificationFeature
 import mozilla.components.lib.dataprotect.SecureAbove22Preferences
@@ -462,26 +460,10 @@ class Core(
     val domainsAutocompleteProvider: BaseDomainAutocompleteProvider? = null
     val sessionAutocompleteProvider: SessionAutocompleteProvider get() = lazySessionAutocompleteProvider.value
 
-    val tabCollectionStorage by lazyMonitored {
-        TabCollectionStorage(
-            context,
-            strictMode,
-        )
-    }
-
     /**
      * A storage component for persisting thumbnail images of tabs.
      */
     val thumbnailStorage by lazyMonitored { ThumbnailStorage(context) }
-
-    val pinnedSiteStorage by lazyMonitored { PinnedSiteStorage(context) }
-
-    val topSitesStorage by lazyMonitored {
-        DefaultTopSitesStorage(
-            pinnedSitesStorage = pinnedSiteStorage,
-            historyStorage = historyStorage,
-        )
-    }
 
     val permissionStorage by lazyMonitored { PermissionStorage(context) }
 

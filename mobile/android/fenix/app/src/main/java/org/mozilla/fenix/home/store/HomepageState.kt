@@ -4,27 +4,15 @@
 
 package org.mozilla.fenix.home.store
 
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
-import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.ui.icons.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.appstate.AppState
-import org.mozilla.fenix.components.components
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
-import org.mozilla.fenix.ext.shouldShowRecentSyncedTabs
-import org.mozilla.fenix.ext.shouldShowRecentTabs
-import org.mozilla.fenix.home.bookmarks.Bookmark
-import org.mozilla.fenix.home.collections.CollectionsState
-import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTab
-import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
-import org.mozilla.fenix.home.recenttabs.RecentTab
-import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
-import org.mozilla.fenix.home.topsites.TopSiteColors
 import org.mozilla.fenix.home.ui.getAttr
 import org.mozilla.fenix.utils.Settings
 
@@ -64,52 +52,18 @@ internal sealed class HomepageState {
     /**
      * State corresponding with the homepage in normal browsing mode.
      *
-     * @property topSites List of [TopSite] to display.
-     * @property recentTabs List of [RecentTab] to display.
-     * @property syncedTab The [RecentSyncedTab] to display.
-     * @property bookmarks List of [Bookmark] to display.
-     * @property recentlyVisited List of [RecentlyVisitedItem] to display.
-     * @property collectionsState State of the collections section to display.
-     * @property showTopSites Whether to show top sites or not.
-     * @property showTopSitesHeader Whether to show the shortcuts section header and "show all" button.
-     * @property showRecentTabs Whether to show recent tabs or not.
-     * @property showRecentSyncedTab Whether to show recent synced tab or not.
-     * @property showBookmarks Whether to show bookmarks.
-     * @property showRecentlyVisited Whether to show recent history section.
-     * @property showCollections Whether to show the collections section.
      * @property showPrivacyReport Whether to show the privacy report section.
      * @property trackersBlockedCount The number of trackers blocked for the privacy report.
      * @property headerState State related to the header of the homepage.
      * @property firstFrameDrawn Flag indicating whether the first frame of the homescreen has been drawn.
-     * @property topSiteColors The color set defined by [TopSiteColors] used to style a top site.
-     * @property cardBackgroundColor Background color for card items.
-     * @property buttonBackgroundColor Background [Color] for buttons.
-     * @property buttonTextColor Text [Color] for buttons.
      * @property isSearchInProgress Whether search is currently active on the homepage.
      * @property bottomPadding Amount of padding to display at the bottom of the homepage.
      */
     internal data class Normal(
-        val topSites: List<TopSite>,
-        val recentTabs: List<RecentTab>,
-        val syncedTab: RecentSyncedTab?,
-        val bookmarks: List<Bookmark>,
-        val recentlyVisited: List<RecentlyVisitedItem>,
-        val collectionsState: CollectionsState,
-        val showTopSites: Boolean,
-        val showTopSitesHeader: Boolean,
-        val showRecentTabs: Boolean,
-        val showRecentSyncedTab: Boolean,
-        val showBookmarks: Boolean,
-        val showRecentlyVisited: Boolean,
-        val showCollections: Boolean,
         val showPrivacyReport: Boolean,
         val trackersBlockedCount: Int,
         override val headerState: HeaderState,
         override val firstFrameDrawn: Boolean = false,
-        val topSiteColors: TopSiteColors,
-        val cardBackgroundColor: Color,
-        val buttonBackgroundColor: Color,
-        val buttonTextColor: Color,
         override val isSearchInProgress: Boolean,
         val bottomPadding: Int,
     ) : HomepageState()
@@ -147,11 +101,6 @@ internal sealed class HomepageState {
             }
         }
 
-        /**
-         * Builds a new [HomepageState.Private] from the current [AppState].
-         *
-         * @param appState State to build the [HomepageState.Private] from.
-         */
         @Composable
         private fun buildPrivateState(appState: AppState) = with(appState) {
             Private(
@@ -161,39 +110,12 @@ internal sealed class HomepageState {
             )
         }
 
-        /**
-         * Builds a new [HomepageState.Normal] from the current [AppState] and [Settings].
-         *
-         * @param appState State to build the [HomepageState.Normal] from.
-         * @param settings [Settings] corresponding to how the homepage should be displayed.
-         */
         @Composable
         private fun buildNormalState(
             appState: AppState,
             settings: Settings,
         ) = with(appState) {
             Normal(
-                topSites = topSites,
-                recentTabs = recentTabs,
-                syncedTab = when (recentSyncedTabState) {
-                    RecentSyncedTabState.None,
-                    RecentSyncedTabState.Loading,
-                    -> null
-                    is RecentSyncedTabState.Success -> recentSyncedTabState.tabs.firstOrNull()
-                },
-                bookmarks = bookmarks,
-                recentlyVisited = recentHistory,
-                collectionsState = CollectionsState.build(
-                    appState = appState,
-                    browserState = components.core.store.state,
-                ),
-                showTopSites = settings.showTopSitesFeature && topSites.isNotEmpty(),
-                showTopSitesHeader = true,
-                showRecentTabs = shouldShowRecentTabs(settings),
-                showBookmarks = settings.showBookmarksHomeFeature && bookmarks.isNotEmpty(),
-                showRecentSyncedTab = shouldShowRecentSyncedTabs() && settings.showSyncedTabs,
-                showRecentlyVisited = settings.historyMetadataUIFeature && recentHistory.isNotEmpty(),
-                showCollections = settings.collections,
                 showPrivacyReport = settings.showPrivacyReportFeature,
                 trackersBlockedCount = blockedTrackersState.trackersBlockedCount,
                 headerState = buildHeaderState(
@@ -203,10 +125,6 @@ internal sealed class HomepageState {
                     ),
                 ),
                 firstFrameDrawn = firstFrameDrawn,
-                topSiteColors = TopSiteColors.colors(),
-                cardBackgroundColor = MaterialTheme.colorScheme.surfaceBright,
-                buttonBackgroundColor = ButtonDefaults.buttonColors().containerColor,
-                buttonTextColor = ButtonDefaults.buttonColors().contentColor,
                 isSearchInProgress = searchState.isSearchActive,
                 bottomPadding = if (settings.toolbarPosition == ToolbarPosition.TOP) {
                     BOTTOM_PADDING_TOP_TOOLBAR

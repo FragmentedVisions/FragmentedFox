@@ -4,7 +4,6 @@
 
 package org.mozilla.fenix.home
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -38,11 +37,9 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.normalTabs
-import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.compose.base.snackbar.Snackbar
 import mozilla.components.compose.base.snackbar.displaySnackbar
@@ -53,7 +50,6 @@ import mozilla.components.concept.sync.AccountObserver
 import mozilla.components.concept.sync.AuthType
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.feature.accounts.push.SendTabUseCases
-import mozilla.components.feature.tab.collections.TabCollection
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
@@ -72,7 +68,6 @@ import org.mozilla.fenix.browser.tabstrip.TabStrip
 import org.mozilla.fenix.browser.tabstrip.TabStripColors
 import org.mozilla.fenix.components.HomepageThumbnailIntegration
 import org.mozilla.fenix.components.QrScanFenixFeature
-import org.mozilla.fenix.components.TabCollectionStorage
 import org.mozilla.fenix.components.VoiceSearchFeature
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.AppState
@@ -85,18 +80,11 @@ import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.recordEventInNimbus
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.tabClosedUndoMessage
-import org.mozilla.fenix.home.bookmarks.controller.DefaultBookmarksController
 import org.mozilla.fenix.home.dashboard.HomeDashboardSection
 import org.mozilla.fenix.home.dashboard.HomeDashboardStorage
 import org.mozilla.fenix.home.logo.TrackingProtectionController
 import org.mozilla.fenix.home.privatebrowsing.controller.DefaultPrivateBrowsingController
-import org.mozilla.fenix.home.recentsyncedtabs.controller.DefaultRecentSyncedTabController
-import org.mozilla.fenix.home.recenttabs.controller.DefaultRecentTabsController
-import org.mozilla.fenix.home.recentvisits.controller.DefaultRecentVisitsController
 import org.mozilla.fenix.home.search.DefaultHomeSearchController
-import org.mozilla.fenix.home.sessioncontrol.DefaultSessionControlController
-import org.mozilla.fenix.home.sessioncontrol.SessionControlController
-import org.mozilla.fenix.home.sessioncontrol.SessionControlControllerCallback
 import org.mozilla.fenix.home.sessioncontrol.SessionControlInteractor
 import org.mozilla.fenix.home.store.HomeToolbarStoreBuilder
 import org.mozilla.fenix.home.store.HomepageState
@@ -105,24 +93,20 @@ import org.mozilla.fenix.home.toolbar.FenixHomeToolbar
 import org.mozilla.fenix.home.toolbar.HomeNavigationBar
 import org.mozilla.fenix.home.toolbar.HomeToolbarComposable
 import org.mozilla.fenix.home.toolbar.HomeToolbarComposable.Companion.DirectToSearchConfig
-import org.mozilla.fenix.home.topsites.controller.DefaultTopSiteController
 import org.mozilla.fenix.home.ui.Homepage
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.pbmlock.NavigationOrigin
 import org.mozilla.fenix.pbmlock.observePrivateModeLock
 import org.mozilla.fenix.perf.MarkersFragmentLifecycleCallbacks
-import org.mozilla.fenix.perf.StartupTimeline
 import org.mozilla.fenix.search.awesomebar.AwesomeBarComposable
 import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
 import org.mozilla.fenix.snackbar.SnackbarBinding
 import org.mozilla.fenix.tabstray.redux.state.Page
-import org.mozilla.fenix.tabstray.ui.AccessPoint
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.trackingprotection.TrackersBlockedFeature
 import org.mozilla.fenix.utils.Settings
 import org.mozilla.fenix.utils.allowUndo
 import org.mozilla.fenix.utils.getUndoDelay
-import java.lang.ref.WeakReference
 
 /**
  * The home screen.
@@ -145,26 +129,8 @@ class HomeFragment : Fragment() {
 
     private val browsingModeManager get() = (activity as HomeActivity).browsingModeManager
 
-    private val collectionStorageObserver = object : TabCollectionStorage.Observer {
-        @SuppressLint("NotifyDataSetChanged")
-        override fun onTabsAdded(tabCollection: TabCollection, sessions: List<TabSessionState>) {
-            if (sessions.size == 1) {
-                showComposeSnackbar(
-                    SnackbarState(
-                        message = requireContext().getString(R.string.create_collection_tab_saved_2),
-                        duration = SnackbarState.Duration.Preset.Long,
-                    ),
-                )
-            }
-        }
-    }
-
     private val store: BrowserStore
         get() = requireComponents.core.store
-
-    private var _sessionControlController: SessionControlController? = null
-    private val sessionControlController: SessionControlController
-        get() = _sessionControlController!!
 
     private var _sessionControlInteractor: SessionControlInteractor? = null
     private val sessionControlInteractor: SessionControlInteractor
@@ -331,7 +297,6 @@ class HomeFragment : Fragment() {
         initTabsCleanupFeature(view = view)
         initSnackbarBinding(view = view)
 
-        initController()
         initInteractor()
         requireComponents.backgroundServices.accountManagerAvailableQueue.runIfReadyOrQueue {
             // By the time this code runs, we may not be attached to a context or have a view lifecycle owner.
@@ -433,9 +398,6 @@ class HomeFragment : Fragment() {
                     browsingModeManager = browsingModeManager,
                 ),
                 interactor = sessionControlInteractor,
-                onTopSitesItemBound = {
-                    StartupTimeline.onTopSitesItemBound(activity = (requireActivity() as HomeActivity))
-                },
                 dashboardContent = {
                     HomeDashboardSection(
                         storage = components.core.homeDashboardStorage,
@@ -487,19 +449,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun onFirstHomepageFrameDrawn() {
-        val components = requireContext().components
-        val appStore = components.appStore
-        val appState = appStore.state
-
-        if (!appStore.state.mode.isPrivate) {
-            sessionControlInteractor.reportSessionMetrics(state = appState)
-        }
-
-        // We want some parts of the home screen UI to be rendered first if they are
-        // the most prominent parts of the visible part of the screen.
-        // For this reason, we wait for the home screen recycler view to finish it's
-        // layout and post an update for when it's best for non-visible parts of the
-        // home screen to render itself.
+        val appStore = requireContext().components.appStore
         appStore.dispatch(AppAction.UpdateFirstFrameDrawn(drawn = true))
     }
 
@@ -576,9 +526,6 @@ class HomeFragment : Fragment() {
         nullableToolbarView = null
         homeNavigationBar = null
 
-        _sessionControlController?.unregisterCallback()
-        _sessionControlController = null
-
         _sessionControlInteractor = null
         awesomeBarComposable = null
 
@@ -589,16 +536,6 @@ class HomeFragment : Fragment() {
         super.onStart()
 
         updateLastHomeActivity()
-
-        // We only want this observer live just before we navigate away to the collection creation screen
-        requireComponents.core.tabCollectionStorage.unregister(collectionStorageObserver)
-    }
-
-    @VisibleForTesting
-    internal fun removeCollection(tabCollection: TabCollection) {
-        lifecycleScope.launch(IO) {
-            requireComponents.core.tabCollectionStorage.removeCollection(tabCollection)
-        }
     }
 
     override fun onResume() {
@@ -633,10 +570,6 @@ class HomeFragment : Fragment() {
     override fun onStop() {
         super.onStop()
         updateLastHomeActivity()
-    }
-
-    private fun registerCollectionStorageObserver() {
-        requireComponents.core.tabCollectionStorage.register(collectionStorageObserver, this)
     }
 
     private fun openTabsTray() {
@@ -745,41 +678,8 @@ class HomeFragment : Fragment() {
         )
     }
 
-    @Suppress("LongMethod")
     private fun initInteractor() {
         _sessionControlInteractor = SessionControlInteractor(
-            controller = sessionControlController,
-            recentTabController = DefaultRecentTabsController(
-                selectTabUseCase = requireComponents.useCases.tabsUseCases.selectTab,
-                navController = findNavController(),
-                appStore = requireComponents.appStore,
-            ),
-            recentSyncedTabController = DefaultRecentSyncedTabController(
-                fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
-                tabsUseCase = requireComponents.useCases.tabsUseCases,
-                navController = findNavController(),
-                accessPoint = AccessPoint.HomeRecentSyncedTab,
-                appStore = requireComponents.appStore,
-                settings = requireComponents.settings,
-            ),
-            bookmarksController = DefaultBookmarksController(
-                navController = findNavController(),
-                appStore = requireComponents.appStore,
-                browserStore = requireComponents.core.store,
-                settings = requireComponents.settings,
-                fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
-                selectTabUseCase = requireComponents.useCases.tabsUseCases.selectTab,
-            ),
-            recentVisitsController = DefaultRecentVisitsController(
-                navController = findNavController(),
-                appStore = requireComponents.appStore,
-                settings = requireComponents.settings,
-                fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
-                selectOrAddTabUseCase = requireComponents.useCases.tabsUseCases.selectOrAddTab,
-                storage = requireComponents.core.historyStorage,
-                scope = viewLifecycleOwner.lifecycleScope,
-                store = requireComponents.core.store,
-            ),
             privateBrowsingController = DefaultPrivateBrowsingController(
                 navController = findNavController(),
                 browsingModeManager = browsingModeManager,
@@ -792,60 +692,11 @@ class HomeFragment : Fragment() {
             homeSearchController = DefaultHomeSearchController(
                 appStore = requireComponents.appStore,
             ),
-            topSiteController = buildTopSitesController(),
             trackingProtectionController = TrackingProtectionController(
                 navController = findNavController(),
                 currentSessionId = requireComponents.core.store.state.selectedTabId,
             ),
         )
-    }
-
-    private fun buildTopSitesController() = DefaultTopSiteController(
-        activityRef = WeakReference(requireActivity()),
-        store = store,
-        navControllerRef = WeakReference(findNavController()),
-        settings = requireComponents.settings,
-        addTabUseCase = requireComponents.useCases.tabsUseCases.addTab,
-        selectTabUseCase = requireComponents.useCases.tabsUseCases.selectTab,
-        fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
-        topSitesUseCases = requireComponents.useCases.topSitesUseCase,
-        viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
-    )
-
-    private fun initController() {
-        val activity = activity as HomeActivity
-        _sessionControlController = DefaultSessionControlController(
-            activityRef = WeakReference(activity),
-            settings = requireComponents.settings,
-            engine = requireComponents.core.engine,
-            store = store,
-            tabCollectionStorage = requireComponents.core.tabCollectionStorage,
-            addTabUseCase = requireComponents.useCases.tabsUseCases.addTab,
-            restoreUseCase = requireComponents.useCases.tabsUseCases.restore,
-            selectTabUseCase = requireComponents.useCases.tabsUseCases.selectTab,
-            reloadUrlUseCase = requireComponents.useCases.sessionUseCases.reload,
-            fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
-            appStore = requireComponents.appStore,
-            navControllerRef = WeakReference(findNavController()),
-            viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
-            shareUseCases = requireComponents.useCases.shareUseCases,
-        ).apply {
-            registerCallback(
-                object : SessionControlControllerCallback {
-                    override fun registerCollectionStorageObserver() {
-                        this@HomeFragment.registerCollectionStorageObserver()
-                    }
-
-                    override fun removeCollection(tabCollection: TabCollection) {
-                        this@HomeFragment.removeCollection(tabCollection)
-                    }
-
-                    override fun showTabTray() {
-                        this@HomeFragment.openTabsTray()
-                    }
-                },
-            )
-        }
     }
 
     private fun recordHomepageTelemetry() {

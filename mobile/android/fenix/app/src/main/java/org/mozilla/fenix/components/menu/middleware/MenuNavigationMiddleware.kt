@@ -29,7 +29,6 @@ import mozilla.components.service.fxa.manager.AccountState.NotAuthenticated
 import mozilla.components.service.fxa.manager.AccountState.Unknown
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.BrowserFragmentDirections
-import org.mozilla.fenix.collections.SaveCollectionStep
 import org.mozilla.fenix.components.menu.BrowserNavigationParams
 import org.mozilla.fenix.components.menu.MenuDialogFragmentDirections
 import org.mozilla.fenix.components.menu.store.MenuAction
@@ -165,29 +164,6 @@ class MenuNavigationMiddleware(
                         navController.nav(
                             R.id.menuDialogFragment,
                             MenuDialogFragmentDirections.actionMenuDialogFragmentToCreateShortcutFragment(),
-                            navOptions = NavOptions.Builder()
-                                .setPopUpTo(R.id.browserFragment, false)
-                                .build(),
-                        )
-                    }
-                }
-
-                is MenuAction.Navigate.SaveToCollection -> {
-                    currentState.browserMenuState?.selectedTab?.let { currentSession ->
-                        if (currentSession.content.private) {
-                            return@let
-                        }
-                        navController.nav(
-                            R.id.menuDialogFragment,
-                            MenuDialogFragmentDirections.actionGlobalCollectionCreationFragment(
-                                tabIds = arrayOf(currentSession.id),
-                                selectedTabIds = arrayOf(currentSession.id),
-                                saveCollectionStep = if (action.hasCollection) {
-                                    SaveCollectionStep.SelectCollection
-                                } else {
-                                    SaveCollectionStep.NameCollection
-                                },
-                            ),
                             navOptions = NavOptions.Builder()
                                 .setPopUpTo(R.id.browserFragment, false)
                                 .build(),

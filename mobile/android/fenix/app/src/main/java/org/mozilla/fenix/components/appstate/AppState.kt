@@ -4,9 +4,6 @@
 
 package org.mozilla.fenix.components.appstate
 
-import mozilla.components.concept.storage.BookmarkNode
-import mozilla.components.feature.tab.collections.TabCollection
-import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.lib.state.State
 import org.mozilla.fenix.browser.StandardSnackbarError
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
@@ -15,11 +12,6 @@ import org.mozilla.fenix.components.appstate.qrScanner.QrScannerState
 import org.mozilla.fenix.components.appstate.readerview.ReaderViewState
 import org.mozilla.fenix.components.appstate.search.SearchState
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState
-import org.mozilla.fenix.home.HomeFragment
-import org.mozilla.fenix.home.bookmarks.Bookmark
-import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
-import org.mozilla.fenix.home.recenttabs.RecentTab
-import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
 import org.mozilla.fenix.library.history.PendingDeletionHistory
 
 /**
@@ -36,16 +28,8 @@ import org.mozilla.fenix.library.history.PendingDeletionHistory
  * should be expanded when the tray is opened.
  * @property firstFrameDrawn Flag indicating whether the first frame of the homescreen has been drawn.
  * @property openInFirefoxRequested Flag indicating whether a custom tab should be opened in the browser.
- * @property collections The list of [TabCollection] to display in the [HomeFragment].
- * @property expandedCollections A set containing the ids of the [TabCollection] that are expanded
- * in the [HomeFragment].
  * @property mode Whether the app is in private browsing mode.
  * @property orientation Current orientation of the application.
- * @property topSites The list of [TopSite] in the [HomeFragment].
- * @property recentTabs The list of recent [RecentTab] in the [HomeFragment].
- * @property recentSyncedTabState The [RecentSyncedTabState] in the [HomeFragment].
- * @property bookmarks The list of recently saved [BookmarkNode]s to show on the [HomeFragment].
- * @property recentHistory The list of [RecentlyVisitedItem]s.
  * @property pendingDeletionHistoryItems The set of History items marked for removal in the UI,
  * awaiting to be removed once the Undo snackbar hides away.
  * @property standardSnackbarError A snackbar error message to display.
@@ -69,15 +53,8 @@ data class AppState(
     val inactiveTabsExpanded: Boolean = false,
     val firstFrameDrawn: Boolean = false,
     val openInFirefoxRequested: Boolean = false,
-    val collections: List<TabCollection> = emptyList(),
-    val expandedCollections: Set<Long> = emptySet(),
     val mode: BrowsingMode = BrowsingMode.Normal,
     val orientation: OrientationMode = OrientationMode.Undefined,
-    val topSites: List<TopSite> = emptyList(),
-    val recentTabs: List<RecentTab> = emptyList(),
-    val recentSyncedTabState: RecentSyncedTabState = RecentSyncedTabState.None,
-    val bookmarks: List<Bookmark> = emptyList(),
-    val recentHistory: List<RecentlyVisitedItem> = emptyList(),
     val pendingDeletionHistoryItems: Set<PendingDeletionHistory> = emptySet(),
     val standardSnackbarError: StandardSnackbarError? = null,
     val readerViewState: ReaderViewState = ReaderViewState.None,

@@ -115,7 +115,6 @@ class FenixApplicationTest {
         // Testing [settings.migrateSearchWidgetInstalledPrefIfNeeded]
         settings.preferences.edit().putInt("pref_key_search_widget_installed", 5).apply()
         every { settings.openTabsCount } returns 1
-        every { settings.topSitesSize } returns 2
         every { settings.installedAddonsCount } returns 3
         every { settings.installedAddonsList } returns "test1,test2,test3"
         every { settings.enabledAddonsCount } returns 2
@@ -146,9 +145,6 @@ class FenixApplicationTest {
         every { settings.touchExplorationIsEnabled } returns true
         every { settings.shouldUseLightTheme } returns true
         every { settings.signedInFxaAccount } returns true
-        every { settings.showRecentTabsFeature } returns true
-        every { settings.showBookmarksHomeFeature } returns true
-        every { settings.showTopSitesFeature } returns true
         every { settings.historyMetadataUIFeature } returns true
         every { application.reportHomeScreenMetrics(settings) } just Runs
         every { application.deviceTotalRAM } returns 7L
@@ -170,8 +166,6 @@ class FenixApplicationTest {
         assertEquals(true, Metrics.searchWidgetInstalled.testGetValue())
         assertEquals(true, Metrics.hasOpenTabs.testGetValue())
         assertEquals(1, Metrics.tabsOpenCount.testGetValue())
-        assertEquals(true, Metrics.hasTopSites.testGetValue())
-        assertEquals(2, Metrics.topSitesCount.testGetValue())
         assertEquals(true, Addons.hasInstalledAddons.testGetValue())
         assertEquals(listOf("test1", "test2", "test3"), Addons.installedAddons.testGetValue())
         assertEquals(true, Addons.hasEnabledAddons.testGetValue())

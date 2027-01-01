@@ -312,9 +312,6 @@ def check_search():
     core = read(os.path.join(APP, "src/main/java/org/mozilla/fenix/components/Core.kt"))
     if "replaceBingWithEcosia = true" not in core:
         fail("search", "Core.kt: Bing is no longer replaced by Ecosia in the search engine list")
-    top_sites = read(os.path.join(APP, "src/main/java/org/mozilla/fenix/home/topsites/controller/TopSiteController.kt"))
-    if "appendSearchAttributionToUrlIfNeeded" in top_sites:
-        fail("search", "TopSiteController.kt: the Google shortcut must not get a partner code added")
 
 
 def check_gradle_projects():

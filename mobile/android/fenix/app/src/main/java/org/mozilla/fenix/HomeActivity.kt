@@ -139,7 +139,6 @@ import org.mozilla.fenix.home.intent.OpenRecentlyClosedIntentProcessor
 import org.mozilla.fenix.home.intent.OpenSpecificTabIntentProcessor
 import org.mozilla.fenix.home.intent.SpeechProcessingIntentProcessor
 import org.mozilla.fenix.home.intent.StartSearchIntentProcessor
-import org.mozilla.fenix.home.topsites.DefaultTopSitesBinding
 import org.mozilla.fenix.pbmlock.DefaultPrivateBrowsingLockStorage
 import org.mozilla.fenix.pbmlock.PrivateBrowsingLockFeature
 import org.mozilla.fenix.perf.DefaultStartupPathProvider
@@ -226,16 +225,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
                 scope = lifecycleScope,
             )
         }
-    }
-
-    private val defaultTopSitesBinding by lazy {
-        DefaultTopSitesBinding(
-            browserStore = components.core.store,
-            topSitesStorage = components.core.topSitesStorage,
-            settings = components.settings,
-            resources = resources,
-            crashReporter = components.analytics.crashReporter,
-        )
     }
 
     private val aboutHomeBinding by lazy {
@@ -507,7 +496,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity {
             extensionsProcessDisabledForegroundController,
             extensionsProcessDisabledBackgroundController,
             aboutHomeBinding,
-            defaultTopSitesBinding,
             downloadSnackbar,
             privateBrowsingLockFeature,
             externalAppLinkStatusBinding,

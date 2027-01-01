@@ -36,10 +36,7 @@ import org.mozilla.fenix.GleanMetrics.TabsTray
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
-import org.mozilla.fenix.collections.CollectionsDialog
-import org.mozilla.fenix.collections.show
 import org.mozilla.fenix.components.AppStore
-import org.mozilla.fenix.components.TabCollectionStorage
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.bookmarks.BookmarksUseCase
@@ -124,11 +121,6 @@ interface TabManagerController :
      * Bookmarks the current set of selected tabs.
      */
     fun handleBookmarkSelectedTabsClicked()
-
-    /**
-     * Saves the current set of selected tabs to a collection.
-     */
-    fun handleAddSelectedTabsToCollectionClicked()
 
     /**
      * Shares the current set of selected tabs.
@@ -225,8 +217,6 @@ interface TabManagerController :
  * @param showUndoSnackbarForSyncedTab Lambda used to display an undo snackbar when a synced tab is closed.
  * @property showCancelledDownloadWarning Lambda used to display a cancelled download warning.
  * @param showBookmarkSnackbar Lambda used to display a snackbar upon saving tabs as bookmarks.
- * @param showCollectionSnackbar Lambda used to display a snackbar upon successfully saving tabs
- * to a collection.
  */
 @Suppress("TooManyFunctions", "LongParameterList")
 class DefaultTabManagerController(
@@ -247,16 +237,11 @@ class DefaultTabManagerController(
     private val addBookmarkUseCase: BookmarksUseCase.AddBookmarksUseCase,
     private val ioDispatcher: CoroutineContext = Dispatchers.IO,
     private val mainDispatcher: CoroutineContext = Dispatchers.Main,
-    private val collectionStorage: TabCollectionStorage,
     private val showUndoSnackbarForTab: (Boolean) -> Unit,
     private val showUndoSnackbarForInactiveTab: (Int) -> Unit,
     private val showUndoSnackbarForSyncedTab: (CloseTabsUseCases.UndoableOperation) -> Unit,
     internal val showCancelledDownloadWarning: (downloadCount: Int, tabId: String?, source: String?) -> Unit,
     private val showBookmarkSnackbar: (tabSize: Int, parentFolderTitle: String?) -> Unit,
-    private val showCollectionSnackbar: (
-        tabSize: Int,
-        isNewCollection: Boolean,
-    ) -> Unit,
 ) : TabManagerController {
 
     override fun handleNormalTabsFabClick() {
@@ -502,50 +487,6 @@ class DefaultTabManagerController(
         }
 
         tabsTrayStore.dispatch(TabsTrayAction.ExitSelectMode)
-    }
-
-    override fun handleAddSelectedTabsToCollectionClicked() {
-        val tabs = tabsTrayStore.state.mode.selectedTabs
-
-        TabsTray.selectedTabsToCollection.record(TabsTray.SelectedTabsToCollectionExtra(tabCount = tabs.size))
-        TabsTray.saveToCollection.record(NoExtras())
-
-        tabsTrayStore.dispatch(TabsTrayAction.ExitSelectMode)
-
-        showCollectionsDialog(tabs)
-    }
-
-    @VisibleForTesting
-    internal fun showCollectionsDialog(tabs: Collection<TabsTrayItem.Tab>) {
-        val tabIds = tabs.map { it.id }.toSet()
-        val transformedTabs = browserStore.state.tabs.filter { it.id in tabIds }
-        CollectionsDialog(
-            storage = collectionStorage,
-            sessionList = transformedTabs,
-            onPositiveButtonClick = { id, isNewCollection ->
-
-                // If collection is null, a new one was created.
-                if (isNewCollection) {
-                    Collections.saved.record(
-                        Collections.SavedExtra(
-                            tabsTrayStore.state.normalTabsState.tabCount.toString(),
-                            tabs.size.toString(),
-                        ),
-                    )
-                } else {
-                    Collections.tabsAdded.record(
-                        Collections.TabsAddedExtra(
-                            tabsTrayStore.state.normalTabsState.tabCount.toString(),
-                            tabs.size.toString(),
-                        ),
-                    )
-                }
-                id?.apply {
-                    showCollectionSnackbar(tabs.size, isNewCollection)
-                }
-            },
-            onNegativeButtonClick = {},
-        ).show(context)
     }
 
     override fun handleShareSelectedTabsClicked() {

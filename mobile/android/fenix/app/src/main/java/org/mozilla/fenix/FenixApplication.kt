@@ -55,7 +55,6 @@ import mozilla.components.feature.autofill.AutofillUseCases
 import mozilla.components.feature.search.ext.buildSearchUrl
 import mozilla.components.feature.search.ext.waitForSelectedOrDefaultSearchEngine
 import mozilla.components.feature.syncedtabs.commands.GlobalSyncedTabsCommandsProvider
-import mozilla.components.feature.top.sites.TopSitesFrecencyConfig
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.sync.autofill.GlobalAutofillDependencyProvider
@@ -432,25 +431,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                     components.core.passwordsStorage.warmUp()
                     components.core.autofillStorage.warmUp()
 
-                    // Populate the top site cache to improve initial load experience
-                    // of the home fragment when the app is launched to a tab. The actual
-                    // database call is not expensive. However, the additional context
-                    // switches delay rendering top sites when the cache is empty, which
-                    // we can prevent with this.
-                    components.core.topSitesStorage.getTopSites(
-                        totalSites = components.settings.topSitesMaxLimit,
-                        frecencyConfig = if (FxNimbus.features.homepageHideFrecentTopSites.value().enabled) {
-                            null
-                        } else {
-                            TopSitesFrecencyConfig(
-                                frecencyTresholdOption = FrecencyThresholdOption.SKIP_ONE_TIME_PAGES,
-                            ) {
-                                !it.url.toUri()
-                                    .containsQueryParameters(components.settings.frecencyFilterQuery)
-                            }
-                        },
-                    )
-
                     // This service uses `historyStorage`, and so we can only touch it when we know
                     // it's safe to touch `historyStorage. By 'safe', we mainly mean that underlying
                     // places library will be able to load, which requires first running Megazord.init().
@@ -784,12 +764,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                 privateTabsOpenCount.add(openPrivateTabsCount)
             }
 
-            val topSitesSize = settings.topSitesSize
-            hasTopSites.set(topSitesSize > 0)
-            if (topSitesSize > 0) {
-                topSitesCount.add(topSitesSize)
-            }
-
             val installedAddonSize = settings.installedAddonsCount
             Addons.hasInstalledAddons.set(installedAddonSize > 0)
             if (installedAddonSize > 0) {
@@ -1035,9 +1009,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         // These settings are backed by Nimbus features.
         // We break them out here so they can be recorded when
         // `nimbus.applyPendingExperiments()` is called.
-        CustomizeHome.jumpBackIn.set(settings.showRecentTabsFeature)
-        CustomizeHome.bookmarks.set(settings.showBookmarksHomeFeature)
-        CustomizeHome.mostVisitedSites.set(settings.showTopSitesFeature)
         CustomizeHome.recentlyVisited.set(settings.historyMetadataUIFeature)
     }
 

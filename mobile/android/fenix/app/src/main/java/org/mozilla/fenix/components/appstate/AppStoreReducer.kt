@@ -13,10 +13,6 @@ import org.mozilla.fenix.components.appstate.reducer.FindInPageStateReducer
 import org.mozilla.fenix.components.appstate.search.SearchStateReducer
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarState
 import org.mozilla.fenix.components.appstate.snackbar.SnackbarStateReducer
-import org.mozilla.fenix.ext.filterOutTab
-import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabState
-import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem
-import org.mozilla.fenix.home.recentvisits.RecentlyVisitedItem.RecentHistoryGroup
 import org.mozilla.fenix.search.VoiceSearchReducer
 import org.mozilla.fenix.share.ShareActionReducer
 
@@ -31,72 +27,8 @@ internal object AppStoreReducer {
         is AppAction.UpdateFirstFrameDrawn -> {
             state.copy(firstFrameDrawn = action.drawn)
         }
-
-        is AppAction.Change -> state.copy(
-            collections = action.collections,
-            mode = action.mode,
-            topSites = action.topSites,
-            bookmarks = action.bookmarks,
-            recentTabs = action.recentTabs,
-            recentHistory = action.recentHistory,
-            recentSyncedTabState = action.recentSyncedTabState,
-        )
-        is AppAction.CollectionExpanded -> {
-            val newExpandedCollection = state.expandedCollections.toMutableSet()
-
-            if (action.expand) {
-                newExpandedCollection.add(action.collection.id)
-            } else {
-                newExpandedCollection.remove(action.collection.id)
-            }
-
-            state.copy(expandedCollections = newExpandedCollection)
-        }
-        is AppAction.CollectionsChange -> state.copy(collections = action.collections)
         is AppAction.BrowsingModeManagerModeChanged -> state.copy(mode = action.mode)
         is AppAction.OrientationChange -> state.copy(orientation = action.orientation)
-        is AppAction.TopSitesChange -> state.copy(topSites = action.topSites)
-        is AppAction.RecentTabsChange -> {
-            state.copy(
-                recentTabs = action.recentTabs,
-                recentHistory = state.recentHistory,
-            )
-        }
-        is AppAction.RemoveRecentTab -> {
-            state.copy(
-                recentTabs = state.recentTabs.filterOutTab(action.recentTab),
-            )
-        }
-        is AppAction.RecentSyncedTabStateChange -> {
-            state.copy(
-                recentSyncedTabState = action.state,
-            )
-        }
-        is AppAction.BookmarksChange -> state.copy(bookmarks = action.bookmarks)
-        is AppAction.RemoveBookmark -> {
-            state.copy(bookmarks = state.bookmarks.filterNot { it.url == action.bookmark.url })
-        }
-        is AppAction.RecentHistoryChange -> state.copy(
-            recentHistory = action.recentHistory,
-        )
-        is AppAction.RemoveRecentHistoryHighlight -> state.copy(
-            recentHistory = state.recentHistory.filterNot {
-                it is RecentlyVisitedItem.RecentHistoryHighlight && it.url == action.highlightUrl
-            },
-        )
-        is AppAction.RemoveRecentSyncedTab -> state.copy(
-            recentSyncedTabState = when (state.recentSyncedTabState) {
-                is RecentSyncedTabState.Success -> RecentSyncedTabState.Success(
-                    state.recentSyncedTabState.tabs - action.syncedTab,
-                )
-                else -> state.recentSyncedTabState
-            },
-        )
-        is AppAction.DisbandSearchGroupAction -> state.copy(
-            recentHistory = state.recentHistory.filterNot {
-                it is RecentHistoryGroup && it.title.equals(action.searchTerm, true)
-            },
-        )
 
         is AppAction.AddPendingDeletionSet ->
             state.copy(pendingDeletionHistoryItems = state.pendingDeletionHistoryItems + action.historyItems)

@@ -8,7 +8,6 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -27,9 +26,6 @@ import mozilla.components.feature.app.links.AppLinkRedirect
 import mozilla.components.feature.app.links.AppLinksUseCases
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
-import mozilla.components.feature.top.sites.PinnedSiteStorage
-import mozilla.components.feature.top.sites.TopSite
-import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.support.test.fakes.engine.TestEngineSession
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.robolectric.testContext
@@ -69,10 +65,7 @@ class MenuDialogMiddlewareTest {
     private val addonManager: AddonManager = mockk(relaxed = true)
     private val onDeleteAndQuit: () -> Unit = { error("onDeleteAndQuit should not be invoked") }
 
-    private lateinit var alertDialogBuilder: MaterialAlertDialogBuilder
-    private lateinit var pinnedSiteStorage: PinnedSiteStorage
-    private lateinit var addPinnedSiteUseCase: TopSitesUseCases.AddPinnedSiteUseCase
-    private lateinit var removePinnedSiteUseCase: TopSitesUseCases.RemoveTopSiteUseCase
+    private lateinit var homeDashboardStorage: org.mozilla.fenix.home.dashboard.HomeDashboardStorage
     private lateinit var appLinksUseCases: AppLinksUseCases
     private lateinit var requestDesktopSiteUseCase: SessionUseCases.RequestDesktopSiteUseCase
     private lateinit var migratePrivateTabUseCase: TabsUseCases.MigratePrivateTabUseCase
@@ -81,15 +74,11 @@ class MenuDialogMiddlewareTest {
     private lateinit var lastSavedFolderCache: LastSavedFolderCache
 
     companion object {
-        const val TOP_SITES_MAX_COUNT = 16
     }
 
     @Before
     fun setup() {
-        alertDialogBuilder = mockk(relaxed = true)
-        pinnedSiteStorage = mockk(relaxUnitFun = true)
-        addPinnedSiteUseCase = mockk(relaxUnitFun = true)
-        removePinnedSiteUseCase = mockk(relaxUnitFun = true)
+        homeDashboardStorage = mockk(relaxed = true)
         appLinksUseCases = mockk()
         requestDesktopSiteUseCase = mockk(relaxUnitFun = true)
         migratePrivateTabUseCase = mockk(relaxed = true)
@@ -104,7 +93,7 @@ class MenuDialogMiddlewareTest {
         settings = Settings(testContext)
 
         runBlocking {
-            coEvery { pinnedSiteStorage.getPinnedSites() } returns emptyList()
+            every { homeDashboardStorage.isPinned(any()) } returns false
             coEvery { addonManager.getAddons() } returns emptyList()
         }
     }
@@ -321,266 +310,12 @@ class MenuDialogMiddlewareTest {
         assertFalse(dismissWasCalled)
     }
 
-    @Test
-    fun `GIVEN selected tab is pinned WHEN init action is dispatched THEN initial pinned state is updated`() = runTest(testDispatcher) {
-        val url = "https://www.mozilla.org"
-        val title = "Mozilla"
 
-        coEvery { pinnedSiteStorage.getPinnedSites() } returns listOf(TopSite.Pinned(id = 0, title = title, url = url, createdAt = 0))
 
-        val browserMenuState = BrowserMenuState(
-            selectedTab = createTab(
-                url = url,
-                title = title,
-            ),
-        )
-        val store = createStore(
-            menuState = MenuState(
-                browserMenuState = browserMenuState,
-            ),
-        )
-        testScheduler.advanceUntilIdle()
 
-        assertTrue(store.state.browserMenuState!!.isPinned)
-    }
 
-    @Test
-    fun `GIVEN selected tab is not pinned WHEN init action is dispatched THEN initial pinned state is not updated`() = runTest(testDispatcher) {
-        val url = "https://www.mozilla.org"
-        val title = "Mozilla"
 
-        val browserMenuState = BrowserMenuState(
-            selectedTab = createTab(
-                url = url,
-                title = title,
-            ),
-        )
-        val store = createStore(
-            menuState = MenuState(
-                browserMenuState = browserMenuState,
-            ),
-        )
-        testScheduler.advanceUntilIdle()
 
-        assertFalse(store.state.browserMenuState!!.isPinned)
-    }
-
-    @Test
-    fun `WHEN add to shortcuts action is dispatched for a selected tab THEN the site is pinned`() = runTest(testDispatcher) {
-        val url = "https://www.mozilla.org"
-        val title = "Mozilla"
-        var dismissedWasCalled = false
-
-        val browserMenuState = BrowserMenuState(
-            selectedTab = createTab(
-                url = url,
-                title = title,
-            ),
-        )
-        val appStore = spyk(AppStore())
-        val store = createStore(
-            appStore = appStore,
-            menuState = MenuState(
-                browserMenuState = browserMenuState,
-            ),
-            onDismiss = { dismissedWasCalled = true },
-        )
-        testScheduler.advanceUntilIdle()
-
-        store.dispatch(MenuAction.AddShortcut)
-        testScheduler.advanceUntilIdle()
-
-        coVerify { addPinnedSiteUseCase.invoke(url = url, title = title) }
-        verify {
-            appStore.dispatch(
-                AppAction.ShortcutAction.ShortcutAdded,
-            )
-        }
-        assertTrue(dismissedWasCalled)
-    }
-
-    @Test
-    fun `GIVEN selected tab is pinned WHEN add to shortcuts action is dispatched THEN add pinned site use case is never called`() = runTest(testDispatcher) {
-        val url = "https://www.mozilla.org"
-        val title = "Mozilla"
-        var dismissedWasCalled = false
-
-        coEvery { pinnedSiteStorage.getPinnedSites() } returns
-                listOf(
-                    TopSite.Pinned(
-                        id = 0,
-                        title = title,
-                        url = url,
-                        createdAt = 0,
-                    ),
-                )
-
-        pinnedSiteStorage.addPinnedSite(
-            url = url,
-            title = title,
-        )
-
-        val browserMenuState = BrowserMenuState(
-            selectedTab = createTab(
-                url = url,
-                title = title,
-            ),
-        )
-        val appStore = spyk(AppStore())
-        val store = createStore(
-            appStore = appStore,
-            menuState = MenuState(
-                browserMenuState = browserMenuState,
-            ),
-            onDismiss = { dismissedWasCalled = true },
-        )
-        testScheduler.advanceUntilIdle()
-
-        assertTrue(store.state.browserMenuState!!.isPinned)
-
-        store.dispatch(MenuAction.AddShortcut)
-        testScheduler.advanceUntilIdle()
-
-        coVerify(exactly = 0) { addPinnedSiteUseCase.invoke(url = url, title = title) }
-        verify(exactly = 0) {
-            appStore.dispatch(
-                AppAction.ShortcutAction.ShortcutAdded,
-            )
-        }
-        assertFalse(dismissedWasCalled)
-    }
-
-    @Test
-    fun `WHEN remove from shortcuts action is dispatched for a selected tab THEN remove pinned site use case is never called`() = runTest(testDispatcher) {
-        val url = "https://www.mozilla.org"
-        val title = "Mozilla"
-        var dismissedWasCalled = false
-
-        val topSite = TopSite.Pinned(
-            id = 0,
-            title = title,
-            url = url,
-            createdAt = 0,
-        )
-        val browserMenuState = BrowserMenuState(
-            selectedTab = createTab(
-                url = url,
-                title = title,
-            ),
-        )
-        val appStore = spyk(AppStore())
-        val store = createStore(
-            appStore = appStore,
-            menuState = MenuState(
-                browserMenuState = browserMenuState,
-            ),
-            onDismiss = { dismissedWasCalled = true },
-        )
-        testScheduler.advanceUntilIdle()
-
-        assertFalse(store.state.browserMenuState!!.isPinned)
-
-        store.dispatch(MenuAction.RemoveShortcut)
-        testScheduler.advanceUntilIdle()
-
-        coVerify(exactly = 0) { removePinnedSiteUseCase.invoke(topSite = topSite) }
-        assertFalse(dismissedWasCalled)
-    }
-
-    @Test
-    fun `GIVEN selected tab is pinned WHEN remove from shortcuts action is dispatched THEN pinned state is updated`() = runTest(testDispatcher) {
-        val url = "https://www.mozilla.org"
-        val title = "Mozilla"
-        val topSite = TopSite.Pinned(
-            id = 0,
-            title = title,
-            url = url,
-            createdAt = 0,
-        )
-        var dismissedWasCalled = false
-
-        coEvery { pinnedSiteStorage.getPinnedSites() } returns listOf(topSite)
-
-        val browserMenuState = BrowserMenuState(
-            selectedTab = createTab(
-                url = url,
-                title = title,
-            ),
-        )
-        val appStore = spyk(AppStore())
-        val store = createStore(
-            appStore = appStore,
-            menuState = MenuState(
-                browserMenuState = browserMenuState,
-            ),
-            onDismiss = { dismissedWasCalled = true },
-        )
-        testScheduler.advanceUntilIdle()
-
-        assertTrue(store.state.browserMenuState!!.isPinned)
-
-        store.dispatch(MenuAction.RemoveShortcut)
-        testScheduler.advanceUntilIdle()
-
-        coVerify { removePinnedSiteUseCase.invoke(topSite = topSite) }
-        assertTrue(dismissedWasCalled)
-    }
-
-    @Test
-    fun `GIVEN maximum number of top sites is reached WHEN add to shortcuts action is dispatched THEN add pinned site use case is never called`() = runTest(testDispatcher) {
-        val url = "https://www.mozilla.org"
-        val title = "Mozilla"
-        var dismissedWasCalled = false
-
-        val pinnedSitesList = mutableListOf<TopSite>()
-
-        repeat(TOP_SITES_MAX_COUNT) {
-            pinnedSitesList.add(
-                TopSite.Pinned(
-                    id = 0,
-                    title = title,
-                    url = "$url/1",
-                    createdAt = 0,
-                ),
-            )
-        }
-
-        coEvery { pinnedSiteStorage.getPinnedSites() } returns pinnedSitesList
-
-        val newAlertDialog: AlertDialog = mockk(relaxed = true)
-        val mockButton: TextView = mockk(relaxed = true)
-        every { alertDialogBuilder.create() } returns newAlertDialog
-        every { newAlertDialog.findViewById<TextView>(any()) } returns mockButton
-
-        val browserMenuState = BrowserMenuState(
-            selectedTab = createTab(
-                url = url,
-                title = title,
-            ),
-        )
-        val appStore = spyk(AppStore())
-        val store = createStore(
-            appStore = appStore,
-            menuState = MenuState(
-                browserMenuState = browserMenuState,
-            ),
-            onDismiss = { dismissedWasCalled = true },
-        )
-        testScheduler.advanceUntilIdle()
-
-        assertFalse(store.state.browserMenuState!!.isPinned)
-
-        store.dispatch(MenuAction.AddShortcut)
-        testScheduler.advanceUntilIdle()
-
-        coVerify(exactly = 0) { addPinnedSiteUseCase.invoke(url = url, title = title) }
-        verify(exactly = 0) {
-            appStore.dispatch(
-                AppAction.ShortcutAction.ShortcutAdded,
-            )
-        }
-        assertTrue(dismissedWasCalled)
-    }
 
     @Test
     fun `GIVEN selected tab has external app WHEN open in app action is dispatched THEN the site is opened in app`() = runTest(testDispatcher) {
@@ -949,17 +684,13 @@ class MenuDialogMiddlewareTest {
                 addonManager = addonManager,
                 settings = settings,
                 bookmarksStorage = bookmarksStorage,
-                pinnedSiteStorage = pinnedSiteStorage,
                 appLinksUseCases = appLinksUseCases,
                 addBookmarkUseCase = addBookmarkUseCase,
-                addPinnedSiteUseCase = addPinnedSiteUseCase,
-                removePinnedSitesUseCase = removePinnedSiteUseCase,
                 requestDesktopSiteUseCase = requestDesktopSiteUseCase,
                 migratePrivateTabUseCase = migratePrivateTabUseCase,
-                materialAlertDialogBuilder = alertDialogBuilder,
-                topSitesMaxLimit = TOP_SITES_MAX_COUNT,
                 onDeleteAndQuit = onDeleteAndQuit,
                 onDismiss = onDismiss,
+                homeDashboardStorage = homeDashboardStorage,
                 onSendPendingIntentWithUrl = onSendPendingIntentWithUrl,
                 mainDispatcher = testDispatcher,
             ),

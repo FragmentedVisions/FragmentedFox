@@ -12,7 +12,6 @@ import mozilla.components.concept.storage.BookmarkInfo
 import mozilla.components.concept.storage.BookmarkNode
 import mozilla.components.concept.storage.BookmarksStorage
 import mozilla.components.concept.storage.HistoryStorage
-import org.mozilla.fenix.home.bookmarks.Bookmark
 import java.util.concurrent.TimeUnit
 
 /**
@@ -138,57 +137,8 @@ class BookmarksUseCase(
         }
     }
 
-    /**
-     * Uses for retrieving recently added bookmarks.
-     *
-     * @param bookmarksStorage [BookmarksStorage] to retrieve the bookmark data.
-     * @param historyStorage Optional [HistoryStorage] to retrieve the preview image of a visited
-     * page associated with a bookmark.
-     */
-    class RetrieveRecentBookmarksUseCase internal constructor(
-        private val bookmarksStorage: BookmarksStorage,
-        private val historyStorage: HistoryStorage? = null,
-    ) {
-        /**
-         * Retrieves a list of recently added bookmarks, if any, up to maximum.
-         *
-         * @param count The number of recent bookmarks to return.
-         * @param previewImageMaxAgeMs The maximum age (ms) to search history for preview image URLs.
-         * @return a list of [Bookmark]s if any, up to a number specified by [count].
-         */
-        suspend operator fun invoke(
-            count: Int = DEFAULT_BOOKMARKS_TO_RETRIEVE,
-            previewImageMaxAgeMs: Long = TimeUnit.DAYS.toMillis(DEFAULT_BOOKMARKS_LENGTH_DAYS_PREVIEW_IMAGE_SEARCH),
-        ): List<Bookmark> {
-            val currentTime = System.currentTimeMillis()
-
-            // Fetch visit information within the time range of now and the specified maximum age.
-            val history = historyStorage?.getDetailedVisits(
-                start = currentTime - previewImageMaxAgeMs,
-                end = currentTime,
-            )
-
-            return bookmarksStorage
-                .getRecentBookmarks(count)
-                .getOrDefault(listOf())
-                .map { bookmark ->
-                    Bookmark(
-                        title = bookmark.title,
-                        url = bookmark.url,
-                        previewImageUrl = history?.find { bookmark.url == it.url }?.previewImageUrl,
-                    )
-                }
-        }
-    }
-
     val addBookmark by lazy { AddBookmarksUseCase(bookmarksStorage, lastSavedFolderCache) }
     val editBookmark by lazy { EditBookmarkUseCase(bookmarksStorage, lastSavedFolderCache) }
-    val retrieveRecentBookmarks by lazy {
-        RetrieveRecentBookmarksUseCase(
-            bookmarksStorage,
-            historyStorage,
-        )
-    }
 
     companion object {
         // Number of recent bookmarks to retrieve.

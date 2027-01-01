@@ -8,8 +8,6 @@ import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.selector.selectedNormalTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.TabSessionState
-import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
-import org.mozilla.fenix.home.recenttabs.RecentTab
 import org.mozilla.fenix.tabstray.ext.isNormalTabInactive
 import org.mozilla.fenix.utils.Settings
 import java.util.concurrent.TimeUnit
@@ -23,17 +21,6 @@ const val DEFAULT_ACTIVE_DAYS = 14L
  * The maximum time from when a tab was created or accessed until it is considered "inactive".
  */
 val maxActiveTime = TimeUnit.DAYS.toMillis(DEFAULT_ACTIVE_DAYS)
-
-/**
- * Get the last opened normal tab or last tab with in progress media.
- *
- * @return A list of the last opened tab or an empty list.
- */
-fun BrowserState.asRecentTabs(): List<RecentTab> {
-    return lastOpenedNormalTab?.takeIf { it.content.url != ABOUT_HOME_URL }?.let {
-        mutableListOf(RecentTab.Tab(it))
-    } ?: mutableListOf()
-}
 
 /**
  *  Get the selected normal tab or the last accessed normal tab

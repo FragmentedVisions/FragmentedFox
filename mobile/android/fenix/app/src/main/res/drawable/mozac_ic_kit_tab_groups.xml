@@ -7,19 +7,19 @@
     android:viewportWidth="144"
     android:viewportHeight="80">
     <path
-        android:fillColor="#F2EBFF"
+        android:fillColor="#1D1D1D"
         android:pathData="M88,10h44a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-44a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
     <path
-        android:fillColor="#FFB587"
+        android:fillColor="#D4122A"
         android:pathData="M90,16h14a4,4 0 0 1 4,4v14a4,4 0 0 1 -4,4h-14a4,4 0 0 1 -4,-4v-14a4,4 0 0 1 4,-4z" />
     <path
-        android:fillColor="#D9C2FF"
+        android:fillColor="#9E8FB2"
         android:pathData="M116,16h14a4,4 0 0 1 4,4v14a4,4 0 0 1 -4,4h-14a4,4 0 0 1 -4,-4v-14a4,4 0 0 1 4,-4z" />
     <path
-        android:fillColor="#BC8FFF"
+        android:fillColor="#3A3347"
         android:pathData="M90,42h14a4,4 0 0 1 4,4v14a4,4 0 0 1 -4,4h-14a4,4 0 0 1 -4,-4v-14a4,4 0 0 1 4,-4z" />
     <path
-        android:fillColor="#FFD5B2"
+        android:fillColor="#FF4757"
         android:pathData="M116,42h14a4,4 0 0 1 4,4v14a4,4 0 0 1 -4,4h-14a4,4 0 0 1 -4,-4v-14a4,4 0 0 1 4,-4z" />
     <path
         android:fillColor="#FF4757"

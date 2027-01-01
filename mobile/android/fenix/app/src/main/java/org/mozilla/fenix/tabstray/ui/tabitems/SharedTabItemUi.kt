@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +63,7 @@ import mozilla.components.compose.base.theme.AcornCorners
 import mozilla.components.compose.base.theme.layout.AcornLayout
 import mozilla.components.support.utils.ext.isLandscape
 import mozilla.components.ui.colors.PhotonColors
+import org.mozilla.fenix.R
 import org.mozilla.fenix.tabstray.TabsTrayTestTag
 import org.mozilla.fenix.tabstray.browser.compose.TabItemInteractionState
 import org.mozilla.fenix.tabstray.data.TabsTrayItem
@@ -139,13 +141,6 @@ data class TabListShapeInfo(
     val borderShape: Shape,
     val clipTabToFit: Boolean,
 )
-
-//region placeholder strings
-private const val PLACEHOLDER_EDIT = "Edit"
-private const val PLACEHOLDER_CLOSE = "Close"
-private const val PLACEHOLDER_DELETE = "Delete"
-private const val PLACEHOLDER_THREE_DOT_MENU_CONTENT_DESCRIPTION = "More options"
-//endregion
 
 /**
  * @param isSelected: Whether the tab is selected in multiselect mode
@@ -236,7 +231,7 @@ fun TabGroupMenuButton(
         onClick = {
             showDropdownMenu = true
         },
-        contentDescription = PLACEHOLDER_THREE_DOT_MENU_CONTENT_DESCRIPTION,
+        contentDescription = stringResource(id = R.string.content_description_menu),
         modifier = modifier
             .testTag(TabsTrayTestTag.TAB_GROUP_THREE_DOT_BUTTON),
         colors = IconButtonDefaults.iconButtonColors(
@@ -294,19 +289,19 @@ private fun generateTabGroupMenuItems(
     deleteTabGroup: () -> Unit,
 ): List<MenuItem> {
     val editItem = MenuItem.IconItem(
-        text = Text.String(PLACEHOLDER_EDIT),
+        text = Text.Resource(R.string.bookmark_menu_edit_button),
         drawableRes = iconsR.drawable.mozac_ic_edit_24,
         testTag = TabsTrayTestTag.EDIT_TAB_GROUP,
         onClick = editTabGroup,
     )
     val closeItem = MenuItem.IconItem(
-        text = Text.String(PLACEHOLDER_CLOSE),
+        text = Text.Resource(R.string.content_description_close_button),
         drawableRes = iconsR.drawable.mozac_ic_tab_group_close_24,
         testTag = TabsTrayTestTag.CLOSE_TAB_GROUP,
         onClick = closeTabGroup,
     )
     val deleteItem = MenuItem.IconItem(
-        text = Text.String(PLACEHOLDER_DELETE),
+        text = Text.Resource(R.string.history_delete_item),
         drawableRes = iconsR.drawable.mozac_ic_delete_24,
         testTag = TabsTrayTestTag.DELETE_TAB_GROUP,
         onClick = deleteTabGroup,
@@ -329,15 +324,18 @@ const val LOREM_IPSUM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit
 
 /**
  * Renders a border around a [TabsTrayItem] to signify that it is in focus.
- * When the tab is not in focus, its BorderStroke will be null.
+ * When the tab is not in focus, renders a subtle hairline outline border.
  */
 @Composable
 @ReadOnlyComposable
-fun tabItemConditionalBorder(selectionState: TabsTrayItemSelectionState): BorderStroke? {
+fun tabItemConditionalBorder(selectionState: TabsTrayItemSelectionState): BorderStroke {
     return if (selectionState.isFocused && selectionState.focusEnabled) {
         tabItemBorderFocused()
     } else {
-        null
+        BorderStroke(
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        )
     }
 }
 

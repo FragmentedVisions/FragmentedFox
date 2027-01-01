@@ -21,13 +21,13 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.normalTabs
-import mozilla.components.feature.customtabs.isCustomTabIntent
 import mozilla.components.support.base.feature.UserInteractionHandler
 import org.mozilla.fenix.GleanMetrics.PrivateBrowsingLocked
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.registerForActivityResult
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.home.HomeFragmentDirections
@@ -62,8 +62,16 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
         PrivateBrowsingLocked.promptShown.record()
 
         val appStore = requireComponents.appStore
-        val isCustomPrivateTab =
-            isCustomTabIntent(requireActivity().intent) && appStore.state.mode.isPrivate
+        viewLifecycleOwner.lifecycleScope.launch {
+            appStore.stateFlow.collect { state ->
+                if (!state.isPrivateScreenLocked && isAdded && !isStateSaved) {
+                    val navController = findNavController()
+                    if (navController.currentDestination?.id == R.id.unlockPrivateTabsFragment) {
+                        navController.popBackStack()
+                    }
+                }
+            }
+        }
 
         (view as ComposeView).setContent {
             FirefoxTheme {
@@ -73,7 +81,7 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
                         PrivateBrowsingLocked.seeOtherTabsClicked.record()
                         closeFragment()
                     },
-                    showNegativeButton = !isCustomPrivateTab,
+                    showNegativeButton = navigationOrigin != NavigationOrigin.CUSTOM_TAB,
                 )
             }
         }
@@ -123,31 +131,40 @@ class UnlockPrivateTabsFragment : Fragment(), UserInteractionHandler, SystemInse
             // home page, then, when leaving without authentication, we want to navigate user back
             // to normal mode. If they have opened regular tabs, we open the tabs tray as well.
             NavigationOrigin.TAB, NavigationOrigin.HOME_PAGE -> {
-                findNavController().navigate(UnlockPrivateTabsFragmentDirections.actionGlobalHome())
-
-                val hasNormalTabs = requireComponents.core.store.state.normalTabs.isNotEmpty()
-                if (hasNormalTabs) {
-                    findNavController().navigate(
-                        HomeFragmentDirections.actionGlobalTabManagementFragment(
-                            page = Page.NormalTabs,
-                        ),
-                    )
-                }
-
                 (activity as? HomeActivity)?.browsingModeManager?.mode = BrowsingMode.Normal
+
+                if (isAdded && !isStateSaved) {
+                    val navController = findNavController()
+                    navController.navigate(UnlockPrivateTabsFragmentDirections.actionGlobalHome())
+
+                    val hasNormalTabs = requireComponents.core.store.state.normalTabs.isNotEmpty()
+                    if (hasNormalTabs) {
+                        navController.navigate(
+                            HomeFragmentDirections.actionGlobalTabManagementFragment(
+                                page = Page.NormalTabs,
+                            ),
+                        )
+                    }
+                }
             }
             // If private mode is locked and the user opens a private custom tab,
             // close the activity when they leave without authenticating to return to the host app.
-            NavigationOrigin.CUSTOM_TAB -> (activity as HomeActivity).finish()
+            NavigationOrigin.CUSTOM_TAB -> (activity as? HomeActivity)?.finish()
         }
     }
 
     private fun onAuthSuccess() {
         PrivateBrowsingLocked.authSuccess.record()
 
-        requireComponents.useCases.privateBrowsingLockUseCases.authenticatedUseCase()
+        val ctx = context ?: return
+        ctx.components.useCases.privateBrowsingLockUseCases.authenticatedUseCase()
 
-        findNavController().popBackStack()
+        if (isAdded && !isStateSaved) {
+            val navController = findNavController()
+            if (navController.currentDestination?.id == R.id.unlockPrivateTabsFragment) {
+                navController.popBackStack()
+            }
+        }
     }
 
     private fun onAuthFailure() {

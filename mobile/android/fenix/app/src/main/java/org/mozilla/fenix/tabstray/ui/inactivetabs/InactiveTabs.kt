@@ -90,8 +90,12 @@ fun InactiveTabsList(
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
             contentColor = MaterialTheme.colorScheme.secondary,
+        ),
+        border = BorderStroke(
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
         ),
         shape = MaterialTheme.shapes.medium,
     ) {
@@ -119,9 +123,11 @@ fun InactiveTabsList(
 
             inactiveTabs.forEachIndexed { index, tab ->
                 val tabUrl = tab.url.toShortUrl()
-                val faviconPainter = tab.icon?.run {
-                    prepareToDraw()
-                    BitmapPainter(asImageBitmap())
+                val faviconPainter = androidx.compose.runtime.remember(tab.icon) {
+                    tab.icon?.run {
+                        prepareToDraw()
+                        BitmapPainter(asImageBitmap())
+                    }
                 }
 
                 BasicTabListItem(
@@ -261,10 +267,10 @@ private fun InactiveTabsAutoClosePrompt(
     Card(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
         border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
         ),
     ) {
         Column(
@@ -288,7 +294,7 @@ private fun InactiveTabsAutoClosePrompt(
                     contentDescription = stringResource(
                         R.string.tab_tray_inactive_auto_close_button_content_description,
                     ),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_cross_20),

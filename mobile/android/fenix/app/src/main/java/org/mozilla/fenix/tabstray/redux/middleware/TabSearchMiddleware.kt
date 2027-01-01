@@ -7,6 +7,7 @@ package org.mozilla.fenix.tabstray.redux.middleware
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
@@ -23,8 +24,8 @@ import org.mozilla.fenix.tabstray.redux.state.TabsTrayState
  * @param mainScope The [CoroutineScope] used for returning to the main thread.
  **/
 class TabSearchMiddleware(
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
-    private val mainScope: CoroutineScope = CoroutineScope(Dispatchers.Main),
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val mainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
 ) : Middleware<TabsTrayState, TabsTrayAction> {
 
     private var searchJob: Job? = null

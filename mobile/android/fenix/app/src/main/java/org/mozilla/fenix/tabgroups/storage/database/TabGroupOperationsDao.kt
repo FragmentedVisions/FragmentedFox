@@ -95,4 +95,13 @@ internal interface TabGroupOperationsDao : StoredTabGroupDao, TabGroupAssignment
         deleteTabGroupAssignmentsByTabGroupIds(tabGroupIds = tabGroupIds)
         deleteTabGroupsById(ids = tabGroupIds)
     }
+
+    @Query(
+        """
+        DELETE FROM $TAB_GROUP_TABLE_NAME
+        WHERE closed = 0
+          AND id NOT IN (SELECT DISTINCT tabGroupId FROM $TAB_GROUP_ASSIGNMENT_TABLE_NAME)
+        """,
+    )
+    suspend fun deleteEmptyOpenTabGroups()
 }

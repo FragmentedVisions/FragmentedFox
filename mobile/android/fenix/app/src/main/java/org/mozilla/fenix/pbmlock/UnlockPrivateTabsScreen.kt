@@ -4,8 +4,12 @@
 
 package org.mozilla.fenix.pbmlock
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +17,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
@@ -34,6 +42,7 @@ import org.mozilla.fenix.ext.isLargeWindow
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.theme.PreviewThemeProvider
 import org.mozilla.fenix.theme.Theme
+import mozilla.components.ui.icons.R as iconsR
 
 private const val FILL_WIDTH_LARGE_WINDOW = 0.5f
 private const val FILL_WIDTH_DEFAULT = 1.0f
@@ -51,92 +60,102 @@ internal fun UnlockPrivateTabsScreen(
     onLeaveClicked: () -> Unit,
     showNegativeButton: Boolean,
 ) {
-    Surface {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Header()
-
-            Footer(onUnlockClicked, onLeaveClicked, showNegativeButton)
-        }
-    }
-}
-
-@Composable
-private fun Header() {
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Logo()
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = stringResource(id = R.string.pbm_authentication_unlock_private_tabs),
-            style = FirefoxTheme.typography.headline6,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun Logo() {
-    Row(
-        modifier = Modifier
-            .padding(32.dp)
-            .height(62.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            modifier = Modifier.padding(end = 14.dp),
-            painter = painterResource(getResolvedAttrResId(R.attr.fenixWordmarkLogo)),
-            contentDescription = null,
-        )
-
-        Image(
-            modifier = Modifier.height(28.dp),
-            painter = painterResource(getResolvedAttrResId(R.attr.fenixWordmarkText)),
-            contentDescription = stringResource(R.string.app_name),
-        )
-    }
-}
-
-@Composable
-private fun Footer(onUnlockClicked: () -> Unit, onLeaveClicked: () -> Unit, showNegativeButton: Boolean) {
     val fillWidthFraction = if (LocalContext.current.isLargeWindow()) {
         FILL_WIDTH_LARGE_WINDOW
     } else {
         FILL_WIDTH_DEFAULT
     }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth(fillWidthFraction),
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(fillWidthFraction)
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceBright,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    .border(
+                        border = BorderStroke(
+                            width = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Logo()
+
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(16.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(id = iconsR.drawable.mozac_ic_lock_24),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+
+                Text(
+                    text = stringResource(id = R.string.pbm_authentication_unlock_private_tabs),
+                    style = FirefoxTheme.typography.headline6,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                FilledButton(
+                    text = stringResource(id = R.string.pbm_authentication_unlock),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onUnlockClicked,
+                )
+
+                if (showNegativeButton) {
+                    TextButton(
+                        text = stringResource(R.string.pbm_authentication_leave_private_tabs),
+                        onClick = onLeaveClicked,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Logo() {
+    Row(
+        modifier = Modifier.height(40.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledButton(
-            text = stringResource(id = R.string.pbm_authentication_unlock),
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onUnlockClicked,
+        Image(
+            modifier = Modifier.padding(end = 10.dp),
+            painter = painterResource(getResolvedAttrResId(R.attr.fenixWordmarkLogo)),
+            contentDescription = null,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (showNegativeButton) {
-            TextButton(
-                text = stringResource(R.string.pbm_authentication_leave_private_tabs),
-                onClick = onLeaveClicked,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
-            )
-        }
+        Image(
+            modifier = Modifier.height(22.dp),
+            painter = painterResource(getResolvedAttrResId(R.attr.fenixWordmarkText)),
+            contentDescription = stringResource(R.string.app_name),
+        )
     }
 }
 

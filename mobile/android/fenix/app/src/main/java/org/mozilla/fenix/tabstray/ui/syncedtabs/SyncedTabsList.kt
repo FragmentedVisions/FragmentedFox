@@ -104,7 +104,7 @@ fun SyncedTabsList(
             syncedTabs.forEachIndexed { index, syncedTabItem ->
                 when (syncedTabItem) {
                     is SyncedTabsListItem.DeviceSection -> {
-                        val sectionExpanded = expandedState[index]
+                        val sectionExpanded = expandedState.getOrElse(index) { true }
 
                         item(key = "header-${syncedTabItem.displayName}-$index") {
                             SyncedTabsSectionHeader(
@@ -290,11 +290,13 @@ private fun SyncedTabsErrorItem(
 ) {
     Box(
         Modifier
-            .padding(all = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .height(IntrinsicSize.Min)
+            .clip(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(color = MaterialTheme.colorScheme.errorContainer)
             .dashedBorder(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                cornerRadius = 8.dp,
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
+                cornerRadius = 16.dp,
                 dashHeight = 2.dp,
                 dashWidth = 4.dp,
             ),

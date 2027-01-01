@@ -7,8 +7,10 @@ package org.mozilla.fenix.tabstray.controller
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import androidx.navigation.NavController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.action.DebugAction
@@ -286,7 +288,8 @@ class DefaultTabManagerController(
             )
         } else {
             navController.popBackStack()
-            navController.navigate(
+            navController.nav(
+                R.id.tabManagementFragment,
                 TabManagementFragmentDirections.actionGlobalHome(focusOnAddressBar = true),
             )
         }
@@ -313,13 +316,14 @@ class DefaultTabManagerController(
 
     override fun handleNavigateToBrowser() {
         if (!navController.popBackStack(R.id.browserFragment, false)) {
-            navController.navigate(R.id.browserFragment)
+            navController.nav(R.id.tabManagementFragment, R.id.browserFragment)
         }
     }
 
     override fun handleNavigateToHome() {
         if (!navController.popBackStack(R.id.homeFragment, false)) {
-            navController.navigate(
+            navController.nav(
+                R.id.tabManagementFragment,
                 TabManagementFragmentDirections.actionGlobalHome(),
             )
         }
@@ -412,11 +416,20 @@ class DefaultTabManagerController(
     }
 
     override fun handleDeleteSelectedTabsClicked() {
-        val tabs = tabsTrayStore.state.mode.selectedTabs
+        val mode = tabsTrayStore.state.mode
+        val tabs = mode.selectedTabs
+        val tabGroups = mode.selectedTabGroups
 
         TabsTray.closeSelectedTabs.record(TabsTray.CloseSelectedTabsExtra(tabCount = tabs.size))
 
-        deleteMultipleTabs(tabs)
+        if (tabs.isNotEmpty()) {
+            deleteMultipleTabs(tabs)
+        }
+        tabGroups.forEach { group ->
+            tabsTrayStore.dispatch(
+                org.mozilla.fenix.tabstray.redux.action.TabGroupAction.DeleteConfirmed(group),
+            )
+        }
 
         tabsTrayStore.dispatch(TabsTrayAction.ExitSelectMode)
     }
@@ -474,8 +487,8 @@ class DefaultTabManagerController(
         // We don't combine the context with lifecycleScope so that our jobs are not cancelled
         // if we leave the fragment, i.e. we still want the bookmarks to be added if the
         // tab manager closes before the job is done.
-        CoroutineScope(ioDispatcher).launch {
-            Result.runCatching {
+        CoroutineScope(SupervisorJob() + ioDispatcher).launch {
+            try {
                 val results = tabs.map { tab ->
                     addBookmarkUseCase(url = tab.url, title = tab.title)
                 }
@@ -483,8 +496,10 @@ class DefaultTabManagerController(
                 withContext(mainDispatcher) {
                     showBookmarkSnackbar(tabs.size, parentNode?.title)
                 }
-            }.getOrElse {
-                // silently fail
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.error("Failed to bookmark selected tabs", e)
             }
         }
 
@@ -549,7 +564,8 @@ class DefaultTabManagerController(
             source = ShareSource.TABS_TRAY,
             isPrivate = tabs.any { it.private },
             navigateToShareFragment = {
-                navController.navigate(
+                navController.nav(
+                    R.id.tabManagementFragment,
                     TabManagementFragmentDirections.actionGlobalShareFragment(data = data.toTypedArray()),
                 )
             },
@@ -585,10 +601,16 @@ class DefaultTabManagerController(
     }
 
     override fun handleSyncedTabClosed(deviceId: String, tab: Tab) {
-        CoroutineScope(ioDispatcher).launch {
-            val operation = closeSyncedTabsUseCases.close(deviceId, tab.active().url)
-            withContext(mainDispatcher) {
-                showUndoSnackbarForSyncedTab(operation)
+        CoroutineScope(SupervisorJob() + ioDispatcher).launch {
+            try {
+                val operation = closeSyncedTabsUseCases.close(deviceId, tab.active().url)
+                withContext(mainDispatcher) {
+                    showUndoSnackbarForSyncedTab(operation)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.error("Failed to close synced tab", e)
             }
         }
     }
@@ -661,17 +683,17 @@ class DefaultTabManagerController(
     }
 
     override fun handleDeleteAllInactiveTabsClicked() {
-        val numTabs: Int
+        val inactiveTabIds = tabsTrayStore.state.inactiveTabs.tabs.map { it.id }
+        if (inactiveTabIds.isEmpty()) return
+
         TabsTray.closeAllInactiveTabs.record(NoExtras())
-        tabsTrayStore.state.inactiveTabs.tabs.map { it.id }.let {
-            tabsUseCases.removeTabs(it, excludedTabIds = emptySet())
-            numTabs = it.size
-        }
-        showUndoSnackbarForInactiveTab(numTabs)
+        tabsUseCases.removeTabs(inactiveTabIds, excludedTabIds = emptySet())
+        showUndoSnackbarForInactiveTab(inactiveTabIds.size)
     }
 
     override fun handleSignInClicked() {
-        navController.navigate(
+        navController.nav(
+            R.id.tabManagementFragment,
             TabManagementFragmentDirections.actionGlobalTurnOnSync(
                 entrypoint = FenixFxAEntryPoint.SyncedTabsMenu,
             ),
@@ -688,11 +710,12 @@ class DefaultTabManagerController(
                 entrypoint = FenixFxAEntryPoint.NavigationInteraction,
             )
         }
-        navController.navigate(direction)
+        navController.nav(R.id.tabManagementFragment, direction)
     }
 
     override fun onTabSettingsClicked() {
-        navController.navigate(
+        navController.nav(
+            R.id.tabManagementFragment,
             TabManagementFragmentDirections.actionGlobalTabSettingsFragment(),
         )
     }
@@ -706,7 +729,8 @@ class DefaultTabManagerController(
     }
 
     override fun onOpenRecentlyClosedClicked() {
-        navController.navigate(
+        navController.nav(
+            R.id.tabManagementFragment,
             TabManagementFragmentDirections.actionGlobalRecentlyClosed(),
         )
         Events.recentlyClosedTabsOpened.record(NoExtras())

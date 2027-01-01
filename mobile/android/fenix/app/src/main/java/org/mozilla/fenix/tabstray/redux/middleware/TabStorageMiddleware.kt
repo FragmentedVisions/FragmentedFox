@@ -84,8 +84,8 @@ class TabStorageMiddleware(
     private val removeTabsUseCase: RemoveTabsUseCase,
     private val moveTabsUseCase: MoveTabsUseCase,
     private val dateTimeProvider: DateTimeProvider = DefaultDateTimeProvider(),
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
-    private val mainScope: CoroutineScope = CoroutineScope(Dispatchers.Main),
+    private val scope: CoroutineScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default),
+    private val mainScope: CoroutineScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main),
 ) : Middleware<TabsTrayState, TabsTrayAction> {
 
     private val combinedDataFlow: StateFlow<CombinedTabData?> =

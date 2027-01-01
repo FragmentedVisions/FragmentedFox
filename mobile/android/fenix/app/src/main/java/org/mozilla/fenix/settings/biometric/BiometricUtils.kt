@@ -65,30 +65,34 @@ object DefaultBiometricUtils : BiometricUtils {
             view.findFragment() as Fragment to view.context
         }.getOrElse { return }
 
-        val biometricPromptFeature = ViewBoundFeatureWrapper(
-            owner = fragment.viewLifecycleOwner,
-            view = view,
-            feature = BiometricPromptFeature(
-                context = context,
-                fragment = fragment,
-                onAuthSuccess = {
-                    fragment.runIfFragmentIsAttached {
-                        fragment.lifecycleScope.launch(Dispatchers.Main) {
-                            onAuthSuccess()
-                        }
-                    }
-                },
-                onAuthFailure = {
-                    fragment.runIfFragmentIsAttached {
-                        fragment.lifecycleScope.launch(Dispatchers.Main) {
-                            onAuthFailure()
-                        }
-                    }
-                },
-            ),
-        )
         // Use the BiometricPrompt first
         if (BiometricPromptFeature.canUseFeature(BiometricManager.from(context))) {
+            val biometricPromptFeature = ViewBoundFeatureWrapper(
+                owner = fragment.viewLifecycleOwner,
+                view = view,
+                feature = BiometricPromptFeature(
+                    context = context,
+                    fragment = fragment,
+                    onAuthSuccess = {
+                        if (fragment.isAdded) {
+                            fragment.runIfFragmentIsAttached {
+                                fragment.lifecycleScope.launch(Dispatchers.Main) {
+                                    onAuthSuccess()
+                                }
+                            }
+                        }
+                    },
+                    onAuthFailure = {
+                        if (fragment.isAdded) {
+                            fragment.runIfFragmentIsAttached {
+                                fragment.lifecycleScope.launch(Dispatchers.Main) {
+                                    onAuthFailure()
+                                }
+                            }
+                        }
+                    },
+                ),
+            )
             biometricPromptFeature.get()
                 ?.requestAuthentication(context.resources.getString(titleRes))
             return
@@ -101,7 +105,11 @@ object DefaultBiometricUtils : BiometricUtils {
                 context.resources.getString(R.string.logins_biometric_prompt_message_pin),
                 context.resources.getString(titleRes),
             )
-            onShowPinVerification(confirmDeviceCredentialIntent)
+            if (confirmDeviceCredentialIntent != null) {
+                onShowPinVerification(confirmDeviceCredentialIntent)
+            } else {
+                onAuthFailure()
+            }
         } else {
             // Warn that the device has not been secured
             if (context.components.settings.shouldShowSecurityPinWarning) {

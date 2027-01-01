@@ -45,6 +45,10 @@ import androidx.navigation.fragment.navArgs
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mozilla.appservices.places.BookmarkRoot
@@ -66,6 +70,7 @@ import org.mozilla.fenix.compose.navigation.BottomSheetSceneStrategy
 import org.mozilla.fenix.ext.actualInactiveTabs
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.hideToolbar
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.pixelSizeFor
 import org.mozilla.fenix.ext.registerForActivityResult
 import org.mozilla.fenix.ext.requireComponents
@@ -428,7 +433,7 @@ class TabManagementFragment : Fragment() {
                                     },
                                     onInactiveTabsCFRDismiss = tabManagerCfrController::onInactiveTabsCfrDismiss,
                                     onTabGroupOnboardingDismiss = {
-                                        // TODO (Bug 2038234): Persistence will be handled later by the middleware.
+                                        requireComponents.settings.tabGroupsOnboardingEnabled = false
                                         tabsTrayStore.dispatch(TabGroupAction.OnboardingDismissed)
                                     },
                                     onOpenNewNormalTabClicked = tabManagerInteractor::onNormalTabsFabClicked,
@@ -452,7 +457,7 @@ class TabManagementFragment : Fragment() {
                                         handleContentDescription = resources.getString(
                                             R.string.tab_group_sheet_dismiss_description,
                                         ),
-                                        showBetaLabel = true,
+                                        showBetaLabel = false,
                                         fullyExpandOnFirstOpen = destination.group.shouldFullyExpandOnFirstOpen(
                                             windowSize = windowSize,
                                         ),
@@ -511,7 +516,7 @@ class TabManagementFragment : Fragment() {
                                     handleContentDescription = stringResource(
                                         id = R.string.edit_tab_group_bottom_sheet_grabber_content_description,
                                     ),
-                                    showBetaLabel = true,
+                                    showBetaLabel = false,
                                 ),
                             ) {
                                 EditTabGroup(tabsTrayStore = tabsTrayStore)
@@ -522,11 +527,11 @@ class TabManagementFragment : Fragment() {
                                     handleContentDescription = stringResource(
                                         id = R.string.add_to_tab_group_bottom_sheet_grabber_content_description,
                                     ),
-                                    showBetaLabel = true,
+                                    showBetaLabel = false,
                                 ),
                             ) {
                                 AddToTabGroup(
-                                    tabGroups = tabsTrayStore.state.tabGroupState.groups,
+                                    tabGroups = state.tabGroupState.groups,
                                     onAddToNewTabGroup = {
                                         tabsTrayStore.dispatch(TabGroupAction.AddToNewTabGroup)
                                     },
@@ -559,9 +564,13 @@ class TabManagementFragment : Fragment() {
         }
     }
 
+    private var tabTrayBackgroundScope: CoroutineScope? = null
+
     private fun setupStore(): TabsTrayStore {
         val args by navArgs<TabManagementFragmentArgs>()
         val settings = requireComponents.settings
+        val backgroundScope = tabTrayBackgroundScope
+            ?: CoroutineScope(SupervisorJob() + Dispatchers.Default).also { tabTrayBackgroundScope = it }
 
         args.accessPoint.takeIf { it != AccessPoint.None }?.let {
             TabsTray.accessPoint[it.name.lowercase()].add()
@@ -574,7 +583,10 @@ class TabManagementFragment : Fragment() {
                 ) ?: createInitialState(args, settings),
                 middlewares = listOf(
                     TabsTrayTelemetryMiddleware(requireComponents.nimbus.events),
-                    TabSearchMiddleware(mainScope = lifecycleScope),
+                    TabSearchMiddleware(
+                        scope = backgroundScope,
+                        mainScope = lifecycleScope,
+                    ),
                     TabSearchNavigationMiddleware(onSearchResultClicked = ::performTabClick),
                     TabStorageMiddleware(
                         inactiveTabsEnabled = requireComponents.settings.inactiveTabsAreEnabled,
@@ -583,6 +595,7 @@ class TabManagementFragment : Fragment() {
                         tabGroupRepository = requireComponents.core.tabGroupRepository,
                         removeTabsUseCase = requireComponents.useCases.tabsUseCases.removeTabs,
                         moveTabsUseCase = requireComponents.useCases.tabsUseCases.moveTabs,
+                        scope = backgroundScope,
                         mainScope = lifecycleScope,
                     ),
                 ),
@@ -665,6 +678,12 @@ class TabManagementFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         recordBreadcrumb("TabManagementFragment onDestroyView")
+    }
+
+    override fun onDestroy() {
+        tabTrayBackgroundScope?.cancel()
+        tabTrayBackgroundScope = null
+        super.onDestroy()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -770,7 +789,8 @@ class TabManagementFragment : Fragment() {
 
     @UiThread
     internal fun showUndoSnackbarForSyncedTab(closeOperation: CloseTabsUseCases.UndoableOperation) {
-        lifecycleScope.launch {
+        if (view == null) return
+        viewLifecycleOwner.lifecycleScope.launch {
             snackbarHostState.displaySnackbar(
                 message = getString(R.string.snackbar_tab_closed),
                 actionLabel = getString(R.string.snackbar_deleted_undo),
@@ -781,6 +801,7 @@ class TabManagementFragment : Fragment() {
     }
 
     private fun showUndoSnackbarForTab(isPrivate: Boolean) {
+        if (view == null) return
         val snackbarMessage =
             when (isPrivate) {
                 true -> getString(R.string.snackbar_private_tab_closed)
@@ -789,7 +810,7 @@ class TabManagementFragment : Fragment() {
         val page = if (isPrivate) Page.PrivateTabs else Page.NormalTabs
         val undoUseCases = requireComponents.useCases.tabsUseCases.undo
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             snackbarHostState.displaySnackbar(
                 message = snackbarMessage,
                 actionLabel = getString(R.string.snackbar_deleted_undo),
@@ -805,20 +826,24 @@ class TabManagementFragment : Fragment() {
     }
 
     private fun showUndoSnackbarForInactiveTab(numClosed: Int) {
+        if (view == null) return
         val snackbarMessage =
             when (numClosed == 1) {
                 true -> getString(R.string.snackbar_tab_closed)
                 false -> getString(R.string.snackbar_num_tabs_closed, numClosed.toString())
             }
+        val undoUseCases = requireComponents.useCases.tabsUseCases.undo
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             snackbarHostState.displaySnackbar(
                 message = snackbarMessage,
                 actionLabel = getString(R.string.snackbar_deleted_undo),
                 timeout = requireComponents.settings.getSnackbarTimeout(hasAction = true),
                 onActionPerformed = {
-                    requireComponents.useCases.tabsUseCases.undo.invoke()
-                    tabsTrayStore.dispatch(TabsTrayAction.PageSelected(Page.NormalTabs))
+                    undoUseCases.invoke()
+                    runIfFragmentIsAttached {
+                        tabsTrayStore.dispatch(TabsTrayAction.PageSelected(Page.NormalTabs))
+                    }
                 },
             )
         }
@@ -834,7 +859,10 @@ class TabManagementFragment : Fragment() {
         homeViewModel.sessionToDelete = sessionId
         navControllerProvider
             .getNavController(this)
-            .navigate(TabManagementFragmentDirections.actionGlobalHome())
+            .nav(
+                R.id.tabManagementFragment,
+                TabManagementFragmentDirections.actionGlobalHome(),
+            )
     }
 
     /**
@@ -868,12 +896,13 @@ class TabManagementFragment : Fragment() {
         tabSize: Int,
         isNewCollection: Boolean = false,
     ) {
+        if (view == null) return
         val messageResId = when {
             isNewCollection -> R.string.create_collection_tabs_saved_new_collection_2
             tabSize == 1 -> R.string.create_collection_tab_saved_2
             else -> return // Don't show snackbar for multiple tabs
         }
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             snackbarHostState.displaySnackbar(
                 message = getString(messageResId),
                 timeout = requireComponents.settings.getSnackbarTimeout(hasAction = false),
@@ -885,6 +914,7 @@ class TabManagementFragment : Fragment() {
         tabSize: Int,
         parentFolderTitle: String?,
     ) {
+        if (view == null) return
         val displayFolderTitle = parentFolderTitle ?: getString(R.string.library_bookmarks)
         val displayResId = when {
             tabSize > 1 -> {
@@ -895,15 +925,18 @@ class TabManagementFragment : Fragment() {
                 R.string.bookmark_saved_in_folder_snackbar
             }
         }
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             snackbarHostState.displaySnackbar(
                 message = getString(displayResId, displayFolderTitle),
                 actionLabel = getString(R.string.create_collection_view),
                 timeout = requireComponents.settings.getSnackbarTimeout(hasAction = true),
                 onActionPerformed = {
-                    findNavController().navigate(
-                        TabManagementFragmentDirections.actionGlobalBookmarkFragment(BookmarkRoot.Mobile.id),
-                    )
+                    runIfFragmentIsAttached {
+                        findNavController().nav(
+                            R.id.tabManagementFragment,
+                            TabManagementFragmentDirections.actionGlobalBookmarkFragment(BookmarkRoot.Mobile.id),
+                        )
+                    }
                 },
             )
         }
@@ -915,7 +948,8 @@ class TabManagementFragment : Fragment() {
     }
 
     private fun showInactiveTabsAutoCloseConfirmationSnackbar() {
-        lifecycleScope.launch {
+        if (view == null) return
+        viewLifecycleOwner.lifecycleScope.launch {
             snackbarHostState.displaySnackbar(
                 message = getString(R.string.inactive_tabs_auto_close_message_snackbar),
                 timeout = requireComponents.settings.getSnackbarTimeout(hasAction = false),

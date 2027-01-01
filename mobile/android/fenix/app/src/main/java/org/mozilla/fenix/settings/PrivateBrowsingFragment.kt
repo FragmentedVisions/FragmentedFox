@@ -77,8 +77,7 @@ class PrivateBrowsingFragment : SettingsCardPreferenceFragment() {
         }
 
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_allow_screenshots_in_private_mode).apply {
-            isEnabled =
-                !(context.components.settings.privateBrowsingModeLocked && biometricManager.isAuthenticatorAvailable())
+            isEnabled = !(context.components.settings.privateBrowsingModeLocked && userHasEnabledCapability)
             onPreferenceChangeListener = object : SharedPreferenceUpdater() {
                 override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
                     if ((activity as? HomeActivity)?.browsingModeManager?.mode?.isPrivate == true &&
@@ -101,8 +100,7 @@ class PrivateBrowsingFragment : SettingsCardPreferenceFragment() {
         }
 
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_private_browsing_locked_enabled).apply {
-            isChecked =
-                context.components.settings.privateBrowsingModeLocked && biometricManager.isAuthenticatorAvailable()
+            isChecked = context.components.settings.privateBrowsingModeLocked && userHasEnabledCapability
             isVisible = context.components.settings.privateBrowsingLockedFeatureEnabled && deviceCapable
             isEnabled = userHasEnabledCapability
 

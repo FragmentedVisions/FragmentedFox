@@ -181,7 +181,11 @@ private fun EditTabGroupContent(
 
         Surface(
             shape = formFieldShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceBright,
+            border = androidx.compose.foundation.BorderStroke(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = FirefoxTheme.layout.space.dynamic200),
@@ -211,7 +215,11 @@ private fun EditTabGroupContent(
 private fun TabGroupColorPicker(theme: TabGroupTheme, onTabGroupThemeChange: (TabGroupTheme) -> Unit) {
     Surface(
         shape = formFieldShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceBright,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = FirefoxTheme.layout.space.dynamic200),

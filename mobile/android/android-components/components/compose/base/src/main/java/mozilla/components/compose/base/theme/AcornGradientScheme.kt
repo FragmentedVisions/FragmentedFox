@@ -132,17 +132,25 @@ val darkAcornGradientScheme = AcornGradientScheme(
     tabOutline = tabOutline,
 )
 
+private val privateAccent = AcornGradient(
+    type = AcornGradientType.Linear(angleInDegrees = ACCENT_GRADIENT_ANGLE),
+    colorStops = listOf(
+        ColorStop(0f, FragmentedFoxColors.Lavender),
+        ColorStop(0.71f, FragmentedFoxColors.LavenderLight),
+    ),
+)
+
 val privateAcornGradientScheme = AcornGradientScheme(
     cfr = cfr,
-    accent = darkAccent,
+    accent = privateAccent,
     accentSubtle = AcornGradient(
         type = AcornGradientType.Linear(angleInDegrees = ACCENT_GRADIENT_ANGLE),
         colorStops = listOf(
-            ColorStop(0.4f, FragmentedFoxColors.PrivateBg),
-            ColorStop(1f, FragmentedFoxColors.PrivateBg),
+            ColorStop(0.4f, FragmentedFoxColors.PrivateSurface),
+            ColorStop(1f, FragmentedFoxColors.LavenderDark.copy(alpha = 0.35f)),
         ),
     ),
-    tabOutline = tabOutline,
+    tabOutline = privateAccent,
 )
 
 internal val localAcornGradients = staticCompositionLocalOf {

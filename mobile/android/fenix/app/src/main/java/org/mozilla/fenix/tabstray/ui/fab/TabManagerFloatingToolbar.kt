@@ -160,7 +160,7 @@ private fun FloatingToolbarActions(
 
     val menuItems = generateMenuItems(
         selectedPage = state.selectedPage,
-        normalTabCount = state.normalTabsState.items.size,
+        normalTabCount = state.normalTabsState.tabCount,
         privateTabCount = state.privateBrowsing.tabs.size,
         onAccountSettingsClick = onAccountSettingsClick,
         onTabSettingsClick = onTabSettingsClick,
@@ -174,8 +174,12 @@ private fun FloatingToolbarActions(
         modifier = Modifier.height(56.dp),
         shape = CircleShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
             contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
         ),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp),
     ) {
@@ -314,6 +318,8 @@ private fun CloseAllTabsConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
         title = {
             Text(
                 text = stringResource(R.string.tab_manager_close_all_tabs_dialog_title),
@@ -330,12 +336,18 @@ private fun CloseAllTabsConfirmationDialog(
             TextButton(
                 text = stringResource(R.string.tab_manager_close_all_tabs_dialog_confirm),
                 onClick = onConfirm,
+                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
             )
         },
         dismissButton = {
             TextButton(
                 text = stringResource(R.string.tab_manager_close_all_tabs_dialog_cancel),
                 onClick = onDismiss,
+                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             )
         },
     )

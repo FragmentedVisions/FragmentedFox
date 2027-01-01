@@ -37,6 +37,7 @@ object TabGroupActionReducer {
             is TabGroupAction.ThemeChanged -> handleThemeChange(state, action)
             is TabGroupAction.SaveClicked -> state.copy(
                 mode = TabsTrayState.Mode.Normal,
+                tabGroupState = state.tabGroupState.copy(formState = null),
                 backStack = state.backStack.popTabGroupFlow(),
             )
             is TabGroupAction.TabGroupClicked -> processTabGroupClick(state, action.group)
@@ -46,7 +47,7 @@ object TabGroupActionReducer {
                 backStack = state.backStack.popTabGroupFlow(),
             )
             is TabGroupAction.DeleteClicked -> state.copy(
-                backStack = state.backStack + DeleteTabGroupConfirmationDialog(group = action.group),
+                backStack = state.backStack.pushUnique(DeleteTabGroupConfirmationDialog(group = action.group)),
             )
             is TabGroupAction.DeleteConfirmed -> state.copy(
                 backStack = state.backStack.popDeleteTabGroupFlow(),
@@ -75,7 +76,7 @@ object TabGroupActionReducer {
         return if (state.tabGroupState.groups.isEmpty()) {
             state.navigateToCreateTabGroup()
         } else {
-            state.copy(backStack = state.backStack + TabManagerNavDestination.AddToTabGroup)
+            state.copy(backStack = state.backStack.pushUnique(TabManagerNavDestination.AddToTabGroup))
         }
     }
 
@@ -109,14 +110,14 @@ object TabGroupActionReducer {
     ): TabsTrayState {
         return state.copy(
             selectedPage = Page.NormalTabs,
-            backStack = state.backStack + ExpandedTabGroup(group = action.group.copy(closed = false)),
+            backStack = state.backStack.pushUnique(ExpandedTabGroup(group = action.group.copy(closed = false))),
         )
     }
 
     private fun reduceTabClosed(state: TabsTrayState, action: TabGroupAction.TabClosed): TabsTrayState {
         return if (action.group.tabs.size <= 1) {
             state.copy(
-                backStack = state.backStack + CloseTabAndDeleteGroupConfirmationDialog(group = action.group),
+                backStack = state.backStack.pushUnique(CloseTabAndDeleteGroupConfirmationDialog(group = action.group)),
             )
         } else {
             state
@@ -124,9 +125,7 @@ object TabGroupActionReducer {
     }
 
     private fun handleThemeChange(state: TabsTrayState, action: TabGroupAction.ThemeChanged): TabsTrayState {
-        val form = requireNotNull(state.tabGroupState.formState) {
-            "ThemeChanged dispatched with no TabGroupFormState"
-        }
+        val form = state.tabGroupState.formState ?: return state
         return state.copy(
             tabGroupState = state.tabGroupState.copy(
                 formState = form.copy(
@@ -138,9 +137,7 @@ object TabGroupActionReducer {
     }
 
     private fun handleNameChange(state: TabsTrayState, action: TabGroupAction.NameChanged): TabsTrayState {
-        val form = requireNotNull(state.tabGroupState.formState) {
-            "NameChanged dispatched with no TabGroupFormState"
-        }
+        val form = state.tabGroupState.formState ?: return state
         return state.copy(
             tabGroupState = state.tabGroupState.copy(
                 formState = form.copy(
@@ -150,6 +147,10 @@ object TabGroupActionReducer {
             ),
         )
     }
+
+    private fun List<TabManagerNavDestination>.pushUnique(
+        destination: TabManagerNavDestination,
+    ): List<TabManagerNavDestination> = if (lastOrNull() == destination) this else this + destination
 
     private fun TabsTrayState.navigateToCreateTabGroup() = copy(
         tabGroupState = tabGroupState.copy(

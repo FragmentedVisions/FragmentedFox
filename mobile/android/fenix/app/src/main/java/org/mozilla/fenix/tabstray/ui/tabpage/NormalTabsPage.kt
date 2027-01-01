@@ -114,7 +114,9 @@ internal fun NormalTabsPage(
     onPrivacyReportTapped: (() -> Unit)? = null,
 ) {
     if (items.isNotEmpty() || inactiveTabs.isNotEmpty()) {
-        var showAutoCloseDialog by remember { mutableStateOf(shouldShowInactiveTabsAutoCloseDialog) }
+        var showAutoCloseDialog by remember(shouldShowInactiveTabsAutoCloseDialog) {
+            mutableStateOf(shouldShowInactiveTabsAutoCloseDialog)
+        }
 
         val optionalInactiveTabsHeader: (@Composable () -> Unit)? = if (inactiveTabs.isEmpty()) {
             null
@@ -147,8 +149,10 @@ internal fun NormalTabsPage(
             }
         }
 
-        if (shouldShowInactiveTabsAutoCloseDialog) {
-            onInactiveTabsAutoCloseDialogShown()
+        androidx.compose.runtime.LaunchedEffect(shouldShowInactiveTabsAutoCloseDialog) {
+            if (shouldShowInactiveTabsAutoCloseDialog) {
+                onInactiveTabsAutoCloseDialogShown()
+            }
         }
 
         TabLayout(

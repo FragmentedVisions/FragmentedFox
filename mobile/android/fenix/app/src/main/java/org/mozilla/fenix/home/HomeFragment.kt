@@ -308,9 +308,12 @@ class HomeFragment : Fragment() {
         recordHomepageTelemetry()
 
         observePrivateModeLock {
-            findNavController().navigate(
-                NavGraphDirections.actionGlobalUnlockPrivateTabsFragment(NavigationOrigin.HOME_PAGE),
-            )
+            val navController = findNavController()
+            if (navController.currentDestination?.id != R.id.unlockPrivateTabsFragment) {
+                navController.navigate(
+                    NavGraphDirections.actionGlobalUnlockPrivateTabsFragment(NavigationOrigin.HOME_PAGE),
+                )
+            }
         }
 
         toolbarView.build()

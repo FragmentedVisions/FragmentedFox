@@ -177,7 +177,9 @@ fun TabsTrayBanner(
 
         when {
             !hasAcknowledgedAutoCloseBanner && showTabAutoCloseBanner -> {
-                onTabAutoCloseBannerShown()
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    onTabAutoCloseBannerShown()
+                }
 
                 HorizontalDivider()
 
@@ -196,7 +198,7 @@ fun TabsTrayBanner(
                 )
             }
 
-            !hasAcknowledgedPbmLockBanner && shouldShowLockPbmBanner -> {
+            !hasAcknowledgedPbmLockBanner && shouldShowLockPbmBanner && selectedPage == Page.PrivateTabs -> {
                 // After this bug: https://bugzilla.mozilla.org/show_bug.cgi?id=1965545
                 // is resolved, we should swap the button 1 and button 2 click actions.
                 Banner(
@@ -210,7 +212,6 @@ fun TabsTrayBanner(
                     onButton2Click = {
                         hasAcknowledgedPbmLockBanner = true
                         onTabsTrayPbmLockedClick()
-                        onTabsTrayPbmLockedDismiss()
                     },
                 )
             }
@@ -267,7 +268,7 @@ private fun TabPageBanner(
                         topStartPercent = 50,
                         topEndPercent = 50,
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             },
             divider = {},

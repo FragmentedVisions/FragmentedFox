@@ -235,9 +235,11 @@ private fun TabItemSearchResult(
     onSearchResultClicked: (TabsTrayItem) -> Unit,
 ) {
     val tabUrl = tab.url.toShortUrl()
-    val faviconPainter = tab.icon?.run {
-        prepareToDraw()
-        BitmapPainter(asImageBitmap())
+    val faviconPainter = androidx.compose.runtime.remember(tab.icon) {
+        tab.icon?.run {
+            prepareToDraw()
+            BitmapPainter(asImageBitmap())
+        }
     }
 
     BasicTabListItem(
@@ -246,7 +248,7 @@ private fun TabItemSearchResult(
         modifier = Modifier
             .clip(shape)
             .widthIn(max = FirefoxTheme.layout.size.containerMaxWidth)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(MaterialTheme.colorScheme.surfaceBright)
             .testTag(tag = TabsTrayTestTag.TAB_ITEM_ROOT),
         faviconPainter = faviconPainter,
         onClick = { onSearchResultClicked(tab) },

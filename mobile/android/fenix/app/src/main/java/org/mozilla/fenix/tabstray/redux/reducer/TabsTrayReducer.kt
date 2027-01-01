@@ -55,7 +55,11 @@ internal object TabsTrayReducer {
 
             // Navigation Actions
             is TabsTrayAction.TabSearchClicked -> {
-                state.copy(backStack = state.backStack + TabManagerNavDestination.TabSearch)
+                if (state.backStack.lastOrNull() == TabManagerNavDestination.TabSearch) {
+                    state
+                } else {
+                    state.copy(backStack = state.backStack + TabManagerNavDestination.TabSearch)
+                }
             }
 
             is TabsTrayAction.NavigateBackInvoked -> handleNavigateBack(state)

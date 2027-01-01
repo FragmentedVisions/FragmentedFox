@@ -136,6 +136,7 @@ PRIVATE = {
     "surfaceContainerLow": "PrivateBg", "surfaceContainerLowest": "Void",
     "autofillText": "LavenderA55", "selectedText": "AshA80", "iconPrivate": "Lavender",
     "surfaceDimVariant": "PrivateBg",
+    "surfaceTint": "Lavender",
 }
 
 # Other XML tokens that need an exact brand colour because re-hueing alone would give the wrong feel.
@@ -422,6 +423,34 @@ def apply_gradients():
     }
     for old, new in repl.items():
         text = re.sub(r"%s(?![\w])" % re.escape(old), new, text)
+    private_old = re.compile(
+        r"(?:private val privateAccent = .*?\n\n)?val privateAcornGradientScheme = AcornGradientScheme\(.*?\n\)",
+        re.DOTALL,
+    )
+    private_new = (
+        "private val privateAccent = AcornGradient(\n"
+        "    type = AcornGradientType.Linear(angleInDegrees = ACCENT_GRADIENT_ANGLE),\n"
+        "    colorStops = listOf(\n"
+        "        ColorStop(0f, FragmentedFoxColors.Lavender),\n"
+        "        ColorStop(0.71f, FragmentedFoxColors.LavenderLight),\n"
+        "    ),\n"
+        ")\n\n"
+        "val privateAcornGradientScheme = AcornGradientScheme(\n"
+        "    cfr = cfr,\n"
+        "    accent = privateAccent,\n"
+        "    accentSubtle = AcornGradient(\n"
+        "        type = AcornGradientType.Linear(angleInDegrees = ACCENT_GRADIENT_ANGLE),\n"
+        "        colorStops = listOf(\n"
+        "            ColorStop(0.4f, FragmentedFoxColors.PrivateSurface),\n"
+        "            ColorStop(1f, FragmentedFoxColors.LavenderDark.copy(alpha = 0.35f)),\n"
+        "        ),\n"
+        "    ),\n"
+        "    tabOutline = privateAccent,\n"
+        ")"
+    )
+    text, n = private_old.subn(private_new, text, count=1)
+    if n != 1:
+        raise SystemExit("privateAcornGradientScheme not found in AcornGradientScheme.kt")
     write(path, text)
 
 

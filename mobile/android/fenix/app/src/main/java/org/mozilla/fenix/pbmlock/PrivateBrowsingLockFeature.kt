@@ -243,15 +243,24 @@ class PrivateBrowsingLockFeature(
 
         if (!isFeatureEnabled) return
 
-        // Lock when the activity hits onStop unless it's a config-change restart or comes from
-        // a custom tab.
+        // Lock when the activity hits onStop unless it's a config-change restart, comes from
+        // a custom tab, or the device no longer has a screen lock configured.
         if (owner is Activity && !owner.isChangingConfigurations && !skipLockForOpenInFirefox) {
+            if (!androidx.biometric.BiometricManager.from(owner).isAuthenticatorAvailable()) {
+                deactivate()
+                return
+            }
             maybeLockPrivateModeOnStop()
         }
     }
 
     override fun onResume(owner: LifecycleOwner) {
         super.onResume(owner)
+        if (owner is Activity && isFeatureEnabled &&
+            !androidx.biometric.BiometricManager.from(owner).isAuthenticatorAvailable()
+        ) {
+            deactivate()
+        }
         storage.startObservingSharedPrefs()
     }
 
@@ -348,7 +357,8 @@ fun Fragment.registerForVerification(
 ): ActivityResultLauncher<Intent> {
     return registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            handleVerificationSuccess(requireContext(), onVerified)
+            val ctx = context ?: return@registerForActivityResult
+            handleVerificationSuccess(ctx, onVerified)
         } else {
             handleVerificationFailure()
         }
@@ -370,11 +380,13 @@ fun Fragment.verifyUser(
     fallbackVerification: ActivityResultLauncher<Intent>,
     onVerified: (() -> Unit)? = null,
 ) {
+    val ctx = context ?: return
+    val currentView = view ?: return
     biometricUtils.bindBiometricsCredentialsPromptOrShowWarning(
         titleRes = R.string.pbm_authentication_unlock_private_tabs,
-        view = requireView(),
+        view = currentView,
         onShowPinVerification = { intent -> fallbackVerification.launch(intent) },
-        onAuthSuccess = { handleVerificationSuccess(requireContext(), onVerified) },
+        onAuthSuccess = { handleVerificationSuccess(context ?: ctx, onVerified) },
         onAuthFailure = ::handleVerificationFailure,
     )
 }

@@ -441,11 +441,14 @@ abstract class BaseBrowserFragment :
         )
 
         observePrivateModeLock {
-            findNavController().navigate(
-                NavGraphDirections.actionGlobalUnlockPrivateTabsFragment(
-                    if (customTabSessionId != null) NavigationOrigin.CUSTOM_TAB else NavigationOrigin.TAB,
-                ),
-            )
+            val navController = findNavController()
+            if (navController.currentDestination?.id != R.id.unlockPrivateTabsFragment) {
+                navController.navigate(
+                    NavGraphDirections.actionGlobalUnlockPrivateTabsFragment(
+                        if (customTabSessionId != null) NavigationOrigin.CUSTOM_TAB else NavigationOrigin.TAB,
+                    ),
+                )
+            }
         }
 
         if (!requireComponents.fenixOnboarding.userHasBeenOnboarded()) {

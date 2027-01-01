@@ -107,6 +107,11 @@ interface TabGroupRepository {
      * Delete the assignments for the provided [tabGroupId].
      */
     suspend fun deleteAllTabGroupAssignmentsForGroup(tabGroupId: String)
+
+    /**
+     * Delete open tab groups that no longer have any tab assignments.
+     */
+    suspend fun deleteEmptyOpenTabGroups() = Unit
 }
 
 /**
@@ -271,5 +276,9 @@ class DefaultTabGroupRepository : TabGroupRepository {
             tabIds = tabIds,
             currentTime = dateTimeProvider.currentTimeMillis(),
         )
+    }
+
+    override suspend fun deleteEmptyOpenTabGroups() = withContext(Dispatchers.IO) {
+        database.tabGroupOperationsDao.deleteEmptyOpenTabGroups()
     }
 }

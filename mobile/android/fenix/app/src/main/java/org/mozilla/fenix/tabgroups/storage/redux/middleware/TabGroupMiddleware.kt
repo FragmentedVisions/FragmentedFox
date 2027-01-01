@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.tabgroups.storage.redux.middleware
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,10 +57,16 @@ class TabGroupMiddleware(
                 }
             }
             is TabListAction.RemoveTabAction -> {
-                launchSafe { tabGroupRepository.deleteTabGroupAssignmentById(tabId = action.tabId) }
+                launchSafe {
+                    tabGroupRepository.deleteTabGroupAssignmentById(tabId = action.tabId)
+                    tabGroupRepository.deleteEmptyOpenTabGroups()
+                }
             }
             is TabListAction.RemoveTabsAction -> {
-                launchSafe { tabGroupRepository.deleteTabGroupAssignmentsById(tabIds = action.tabIds) }
+                launchSafe {
+                    tabGroupRepository.deleteTabGroupAssignmentsById(tabIds = action.tabIds)
+                    tabGroupRepository.deleteEmptyOpenTabGroups()
+                }
             }
 
             is TabListAction.AddMultipleTabsAction,
@@ -76,6 +83,8 @@ class TabGroupMiddleware(
         scope.launch {
             try {
                 block()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logger.error("Tab group storage operation failed", e)
             }

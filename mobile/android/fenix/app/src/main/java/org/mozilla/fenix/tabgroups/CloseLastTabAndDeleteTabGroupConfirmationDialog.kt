@@ -4,12 +4,19 @@
 
 package org.mozilla.fenix.tabgroups
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -17,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.TextButton
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -37,11 +45,24 @@ fun CloseLastTabAndDeleteTabGroupConfirmationDialog(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
         icon = {
-            Icon(
-                painter = painterResource(iconsR.drawable.mozac_ic_delete_24),
-                contentDescription = null,
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(12.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(iconsR.drawable.mozac_ic_delete_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
         },
         onDismissRequest = onCancel,
         title = {
@@ -63,6 +84,9 @@ fun CloseLastTabAndDeleteTabGroupConfirmationDialog(
                 text = stringResource(R.string.close_tab_and_delete_group_confirmation_dialog_confirm),
                 onClick = onConfirmDelete,
                 modifier = Modifier.testTag(tag = TabGroupsTestTag.CLOSE_LAST_TAB_AND_DELETE_DIALOG_CONFIRM_BUTTON),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
             )
         },
         dismissButton = {
@@ -70,6 +94,9 @@ fun CloseLastTabAndDeleteTabGroupConfirmationDialog(
                 text = stringResource(R.string.close_tab_and_delete_group_confirmation_dialog_cancel),
                 onClick = onCancel,
                 modifier = Modifier.testTag(tag = TabGroupsTestTag.CLOSE_LAST_TAB_AND_DELETE_DIALOG_CANCEL_BUTTON),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             )
         },
     )

@@ -4306,4 +4306,9 @@
   <string name="adaptive_tracker_activity_just_now">Ahora</string>
   <string name="adaptive_tracker_activity_minutes_ago">hace %1$d min</string>
   <string name="adaptive_tracker_activity_hours_ago">hace %1$d h</string>
+  <string name="adaptive_tracker_site_fpp_label">Protección contra huella digital</string>
+  <string name="adaptive_tracker_site_fpp_on_description">Bloqueando APIs de huella digital en este sitio.</string>
+  <string name="adaptive_tracker_site_fpp_off_description">En pausa para este sitio y sus subdominios.</string>
+  <string name="adaptive_tracker_fpp_exempt_header">Excepciones de huella digital (%1$d)</string>
+  <string name="adaptive_tracker_fpp_exempt_remove">Quitar excepción de huella digital</string>
 </resources>

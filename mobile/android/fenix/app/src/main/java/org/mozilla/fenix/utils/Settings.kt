@@ -101,6 +101,41 @@ class Settings(
         @VisibleForTesting
         internal var searchGroupMinimumSites: Int = 2
 
+        private val FPP_DOMAIN_REGEX =
+            Regex("^(?!-)[a-z0-9-]{1,63}(?<!-)(\\.(?!-)[a-z0-9-]{1,63}(?<!-))*\\.[a-z]{2,6}$")
+
+        private val FPP_MULTI_PART_SUFFIXES = setOf(
+            "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "net.uk",
+            "com.au", "net.au", "org.au", "edu.au", "gov.au",
+            "co.jp", "ne.jp", "or.jp", "ac.jp", "go.jp",
+            "co.nz", "net.nz", "org.nz", "govt.nz",
+            "co.in", "net.in", "org.in", "gov.in",
+            "com.br", "net.br", "org.br", "gov.br",
+            "com.mx", "org.mx", "gob.mx",
+            "co.za", "org.za", "gov.za",
+            "com.cn", "net.cn", "org.cn", "gov.cn",
+            "co.kr", "ne.kr", "or.kr",
+            "com.tw", "org.tw", "gov.tw",
+            "com.sg", "org.sg", "gov.sg",
+            "com.hk", "org.hk", "gov.hk",
+            "com.ar", "com.tr", "com.pl", "com.es", "com.ru",
+            "co.il", "co.id", "co.th",
+        )
+
+        /**
+         * Normalizes a host to its registrable lowercase base domain for
+         * `privacy.fingerprintingProtection.granularOverrides`.
+         */
+        fun normalizeFppDomain(host: String?): String {
+            val clean = host?.trim()?.lowercase(java.util.Locale.ROOT)?.trimEnd('.') ?: return ""
+            if (clean.isEmpty()) return ""
+            val parts = clean.split('.').filter { it.isNotEmpty() }
+            if (parts.size <= 2) return clean
+            val lastTwo = "${parts[parts.size - 2]}.${parts[parts.size - 1]}"
+            val takeCount = if (lastTwo in FPP_MULTI_PART_SUFFIXES && parts.size >= 3) 3 else 2
+            return parts.takeLast(takeCount).joinToString(".")
+        }
+
         private fun Action.toInt() = when (this) {
             Action.BLOCKED -> BLOCKED_INT
             Action.ASK_TO_ALLOW -> ASK_TO_ALLOW_INT
@@ -774,6 +809,35 @@ class Settings(
         appContext.getPreferenceKey(R.string.pref_key_ghost_engine_bounce_tracking),
         default = true,
     )
+
+    var ghostEngineFppExemptSites by stringSetPreference(
+        appContext.getPreferenceKey(R.string.pref_key_ghost_engine_fpp_exempt_sites),
+        default = emptySet(),
+    )
+
+    /**
+     * Builds the JSON array string for `privacy.fingerprintingProtection.granularOverrides`
+     * exempting first-party and embedded third-party contexts on user-selected domains.
+     */
+    fun buildFingerprintingGranularOverridesJson(): String {
+        val array = org.json.JSONArray()
+        for (raw in ghostEngineFppExemptSites.sorted()) {
+            val domain = normalizeFppDomain(raw)
+            if (!FPP_DOMAIN_REGEX.matches(domain)) continue
+            array.put(
+                org.json.JSONObject()
+                    .put("firstPartyDomain", domain)
+                    .put("overrides", "-AllTargets"),
+            )
+            array.put(
+                org.json.JSONObject()
+                    .put("firstPartyDomain", domain)
+                    .put("thirdPartyDomain", "*")
+                    .put("overrides", "-AllTargets"),
+            )
+        }
+        return array.toString()
+    }
 
     var shouldUseCookieBannerPrivateMode by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_cookie_banner_private_mode),

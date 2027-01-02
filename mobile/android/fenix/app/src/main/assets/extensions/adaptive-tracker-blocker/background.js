@@ -129,7 +129,14 @@ const NOOP_SURROGATE_HOSTS = new Set([
   "bat.bing.com",
   "static.hotjar.com",
   "js.hs-scripts.com",
-  "snap.licdn.com"
+  "snap.licdn.com",
+  "static.chartbeat.com",
+  "sb.scorecardresearch.com",
+  "static.criteo.net",
+  "cdn.taboola.com",
+  "widgets.outbrain.com",
+  "cdn.confiant-integrations.net",
+  "js-sec.indexww.com"
 ]);
 
 const seedBlockedMap = new Map();
@@ -413,6 +420,12 @@ function getSurrogatePath(reqHost, pathname) {
   if ((host === "securepubads.g.doubleclick.net" || host === "www.googletagservices.com" ||
        host === "googletagservices.com") && path.includes("gpt.js")) {
     return "surrogates/gpt.js";
+  }
+  if (host === "imasdk.googleapis.com" && path.includes("ima3")) {
+    return "surrogates/ima.js";
+  }
+  if (host === "c.amazon-adsystem.com" && path.includes("apstag.js")) {
+    return "surrogates/apstag.js";
   }
   if (NOOP_SURROGATE_HOSTS.has(host)) {
     return "surrogates/noop.js";

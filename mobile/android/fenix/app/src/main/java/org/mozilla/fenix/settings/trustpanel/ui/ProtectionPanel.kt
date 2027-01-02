@@ -104,6 +104,9 @@ internal fun ProtectionPanel(
     onExitGhostVisionLockdownClick: () -> Unit = {},
     isCompatibilityModeEnabled: Boolean = false,
     onCompatibilityModeToggleClick: () -> Unit = {},
+    showFingerprintingProtectionToggle: Boolean = false,
+    isFingerprintingProtectionEnabledForSite: Boolean = true,
+    onFingerprintingProtectionToggleClick: () -> Unit = {},
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
     MenuScaffold(
@@ -140,6 +143,9 @@ internal fun ProtectionPanel(
                 onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
                 isCompatibilityModeEnabled = isCompatibilityModeEnabled,
                 onCompatibilityModeToggleClick = onCompatibilityModeToggleClick,
+                showFingerprintingProtectionToggle = showFingerprintingProtectionToggle,
+                isFingerprintingProtectionEnabledForSite = isFingerprintingProtectionEnabledForSite,
+                onFingerprintingProtectionToggleClick = onFingerprintingProtectionToggleClick,
             )
         }
 
@@ -251,6 +257,9 @@ private fun TrackingProtectionMenuGroup(
     onTrackingProtectionToggleClick: () -> Unit,
     isCompatibilityModeEnabled: Boolean = false,
     onCompatibilityModeToggleClick: () -> Unit = {},
+    showFingerprintingProtectionToggle: Boolean = false,
+    isFingerprintingProtectionEnabledForSite: Boolean = true,
+    onFingerprintingProtectionToggleClick: () -> Unit = {},
 ) {
     MenuGroup {
         TrackingProtectionToggleItem(
@@ -275,6 +284,24 @@ private fun TrackingProtectionMenuGroup(
                 enabled = true,
                 onClick = onCompatibilityModeToggleClick,
             )
+            if (showFingerprintingProtectionToggle) {
+                MenuBadgeItem(
+                    label = stringResource(id = R.string.adaptive_tracker_site_fpp_label),
+                    checked = isFingerprintingProtectionEnabledForSite,
+                    description = if (isFingerprintingProtectionEnabledForSite) {
+                        stringResource(id = R.string.adaptive_tracker_site_fpp_on_description)
+                    } else {
+                        stringResource(id = R.string.adaptive_tracker_site_fpp_off_description)
+                    },
+                    badgeText = if (isFingerprintingProtectionEnabledForSite) {
+                        stringResource(id = R.string.protection_panel_etp_toggle_on)
+                    } else {
+                        stringResource(id = R.string.protection_panel_etp_toggle_off)
+                    },
+                    enabled = true,
+                    onClick = onFingerprintingProtectionToggleClick,
+                )
+            }
         }
         TrackersBlockedMenuItem(
             isSiteProtectionEnabled = isSiteProtectionEnabled,

@@ -820,6 +820,8 @@ public final class GeckoRuntimeSettings extends RuntimeSettings {
       new PrefWithoutDefault<Boolean>("privacy.fingerprintingProtection.pbmode");
   /* package */ final PrefWithoutDefault<String> mFingerprintingProtectionOverrides =
       new PrefWithoutDefault<>("privacy.fingerprintingProtection.overrides");
+  /* package */ final PrefWithoutDefault<String> mFingerprintingProtectionGranularOverrides =
+      new PrefWithoutDefault<>("privacy.fingerprintingProtection.granularOverrides");
   /* package */ final Pref<Boolean> mFdlibmMathEnabled =
       new Pref<Boolean>("javascript.options.use_fdlibm_for_sin_cos_tan", false);
   /* package */ final Pref<Integer> mUserCharacteristicPingCurrentVersion =
@@ -1037,6 +1039,18 @@ public final class GeckoRuntimeSettings extends RuntimeSettings {
   }
 
   /**
+   * Set per-site Fingerprint protection overrides as a JSON array string.
+   *
+   * @param overrides JSON string matching FingerprintingWebCompatService granularOverrides schema.
+   * @return This GeckoRuntimeSettings instance
+   */
+  public @NonNull GeckoRuntimeSettings setFingerprintingProtectionGranularOverrides(
+      @NonNull final String overrides) {
+    mFingerprintingProtectionGranularOverrides.commit(overrides);
+    return this;
+  }
+
+  /**
    * Set the pref to control whether to use fdlibm for Math.sin, Math.cos, and Math.tan.
    *
    * @param enabled Whether we set the pref to true or false
@@ -1073,6 +1087,15 @@ public final class GeckoRuntimeSettings extends RuntimeSettings {
    */
   public @NonNull String getFingerprintingProtectionOverrides() {
     return mFingerprintingProtectionOverrides.get();
+  }
+
+  /**
+   * Get per-site Fingerprint protection overrides JSON string.
+   *
+   * @return The JSON string of per-site fingerprinting protection overrides.
+   */
+  public @Nullable String getFingerprintingProtectionGranularOverrides() {
+    return mFingerprintingProtectionGranularOverrides.get();
   }
 
   /**

@@ -186,6 +186,8 @@ class Core(
         defaultSettings.fingerprintingProtection = context.components.settings.fingerprintingProtectionEnabled
         defaultSettings.fingerprintingProtectionPrivateBrowsing =
             context.components.settings.fingerprintingProtectionPrivateBrowsingEnabled
+        defaultSettings.fingerprintingProtectionGranularOverrides =
+            context.components.settings.buildFingerprintingGranularOverridesJson()
 
         GeckoEngine(
             context = context,

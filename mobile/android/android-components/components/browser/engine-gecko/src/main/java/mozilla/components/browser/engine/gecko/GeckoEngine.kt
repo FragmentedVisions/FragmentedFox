@@ -1847,6 +1847,12 @@ class GeckoEngine(
                 value?.let { runtime.settings.setFingerprintingProtectionOverrides(it) }
             }
 
+        override var fingerprintingProtectionGranularOverrides: String?
+            get() = runtime.settings.fingerprintingProtectionGranularOverrides
+            set(value) {
+                value?.let { runtime.settings.setFingerprintingProtectionGranularOverrides(it) }
+            }
+
         override var fdlibmMathEnabled: Boolean
             get() = runtime.settings.fdlibmMathEnabled
             set(value) { runtime.settings.setFdlibmMathEnabled(value) }
@@ -2018,6 +2024,7 @@ class GeckoEngine(
             this.fingerprintingProtection = it.fingerprintingProtection
             this.fingerprintingProtectionPrivateBrowsing = it.fingerprintingProtectionPrivateBrowsing
             this.fingerprintingProtectionOverrides = it.fingerprintingProtectionOverrides
+            this.fingerprintingProtectionGranularOverrides = it.fingerprintingProtectionGranularOverrides
             this.fdlibmMathEnabled = it.fdlibmMathEnabled
             this.emailTrackerBlockingPrivateBrowsing = it.emailTrackerBlockingPrivateBrowsing
             this.userCharacteristicPingCurrentVersion = it.userCharacteristicPingCurrentVersion

@@ -3550,5 +3550,10 @@
     <string name="adaptive_tracker_activity_just_now">Just now</string>
     <string name="adaptive_tracker_activity_minutes_ago">%1$dm ago</string>
     <string name="adaptive_tracker_activity_hours_ago">%1$dh ago</string>
+    <string name="adaptive_tracker_site_fpp_label">Fingerprinting protection</string>
+    <string name="adaptive_tracker_site_fpp_on_description">Blocking fingerprinting APIs on this site.</string>
+    <string name="adaptive_tracker_site_fpp_off_description">Paused for this site and its subdomains.</string>
+    <string name="adaptive_tracker_fpp_exempt_header">Fingerprinting exceptions (%1$d)</string>
+    <string name="adaptive_tracker_fpp_exempt_remove">Remove fingerprinting exception</string>
 
 </resources>

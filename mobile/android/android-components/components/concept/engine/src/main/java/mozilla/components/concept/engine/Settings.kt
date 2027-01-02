@@ -309,6 +309,11 @@ abstract class Settings {
     open var fingerprintingProtectionOverrides: String? by UnsupportedSetting()
 
     /**
+     * Setting to configure per-site fingerprinting protection overrides as JSON.
+     */
+    open var fingerprintingProtectionGranularOverrides: String? by UnsupportedSetting()
+
+    /**
      * Setting to control whehter to use fdlibm for Math.sin, Math.cos, and Math.tan.
      */
     open var fdlibmMathEnabled: Boolean by UnsupportedSetting()
@@ -488,6 +493,7 @@ data class DefaultSettings(
     override var fingerprintingProtection: Boolean? = null,
     override var fingerprintingProtectionPrivateBrowsing: Boolean? = null,
     override var fingerprintingProtectionOverrides: String? = null,
+    override var fingerprintingProtectionGranularOverrides: String? = null,
     override var fdlibmMathEnabled: Boolean = false,
     override var baselineFingerprintingProtection: Boolean? = null,
     override var baselineFingerprintingProtectionOverrides: String? = null,

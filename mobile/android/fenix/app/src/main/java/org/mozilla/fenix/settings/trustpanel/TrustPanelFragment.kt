@@ -413,6 +413,17 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                             val isCompatibilityMode = remember(currentSiteHost, adaptiveState.compatibilitySites) {
                                 currentSiteHost.isNotEmpty() && currentSiteHost in adaptiveState.compatibilitySites
                             }
+                            val siteFppDomain = remember(currentSiteHost) {
+                                org.mozilla.fenix.utils.Settings.normalizeFppDomain(currentSiteHost)
+                            }
+                            var fppExemptSites by remember {
+                                mutableStateOf(components.settings.ghostEngineFppExemptSites)
+                            }
+                            val isFppEnabledForSite = remember(siteFppDomain, fppExemptSites) {
+                                siteFppDomain !in fppExemptSites
+                            }
+                            val showSiteFppToggle =
+                                components.settings.fingerprintingProtectionEnabled && siteFppDomain.isNotEmpty()
                             ProtectionPanel(
                                 websiteInfoState = websiteInfoState,
                                 icon = sessionState?.content?.icon,
@@ -474,6 +485,24 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                             host = currentSiteHost,
                                             enabled = !isCompatibilityMode,
                                         )
+                                        sessionState?.id?.let { id ->
+                                            components.useCases.sessionUseCases.reload.invoke(id)
+                                        }
+                                    }
+                                },
+                                showFingerprintingProtectionToggle = showSiteFppToggle,
+                                isFingerprintingProtectionEnabledForSite = isFppEnabledForSite,
+                                onFingerprintingProtectionToggleClick = {
+                                    if (siteFppDomain.isNotEmpty()) {
+                                        val updated = if (isFppEnabledForSite) {
+                                            fppExemptSites + siteFppDomain
+                                        } else {
+                                            fppExemptSites - siteFppDomain
+                                        }
+                                        components.settings.ghostEngineFppExemptSites = updated
+                                        fppExemptSites = updated
+                                        components.core.engine.settings.fingerprintingProtectionGranularOverrides =
+                                            components.settings.buildFingerprintingGranularOverridesJson()
                                         sessionState?.id?.let { id ->
                                             components.useCases.sessionUseCases.reload.invoke(id)
                                         }

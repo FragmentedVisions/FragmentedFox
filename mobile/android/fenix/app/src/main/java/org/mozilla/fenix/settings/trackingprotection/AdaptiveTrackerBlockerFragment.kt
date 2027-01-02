@@ -66,6 +66,7 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
         var fingerprinting by remember { mutableStateOf(settings.ghostEngineFingerprintingProtection) }
         var bounceTracking by remember { mutableStateOf(settings.ghostEngineBounceTrackingProtection) }
         var gpc by remember { mutableStateOf(settings.shouldEnableGlobalPrivacyControl) }
+        var fppExemptSites by remember { mutableStateOf(settings.ghostEngineFppExemptSites) }
         var geckoExceptions by remember { mutableStateOf<List<TrackingProtectionException>>(emptyList()) }
 
         LaunchedEffect(Unit) {
@@ -248,6 +249,14 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 onClearQuarantinedHosts = blocker::clearQuarantinedHosts,
                 onRemoveCompatibilitySite = { host ->
                     blocker.setSiteCompatibilityMode(host, enabled = false)
+                },
+                fppExemptSites = fppExemptSites,
+                onRemoveFppExemptSite = { domain ->
+                    val updated = fppExemptSites - domain
+                    settings.ghostEngineFppExemptSites = updated
+                    fppExemptSites = updated
+                    requireComponents.core.engine.settings.fingerprintingProtectionGranularOverrides =
+                        settings.buildFingerprintingGranularOverridesJson()
                 },
                 onRemoveSiteDomainOverride = blocker::removeSiteDomainOverride,
                 onSetOverride = blocker::setUserOverride,

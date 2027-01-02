@@ -93,6 +93,8 @@ internal fun AdaptiveTrackerBlockerScreen(
     onRemoveQuarantinedHost: (String) -> Unit,
     onClearQuarantinedHosts: () -> Unit,
     onRemoveCompatibilitySite: (String) -> Unit,
+    fppExemptSites: Set<String>,
+    onRemoveFppExemptSite: (String) -> Unit,
     onRemoveSiteDomainOverride: (String, String) -> Unit,
     onSetOverride: (String, TrackerAction) -> Unit,
     onSetSiteDomainOverride: (String, String, TrackerAction) -> Unit,
@@ -126,6 +128,9 @@ internal fun AdaptiveTrackerBlockerScreen(
     }
     val sortedCompatSites = remember(state.compatibilitySites) {
         state.compatibilitySites.sorted()
+    }
+    val sortedFppExempt = remember(fppExemptSites) {
+        fppExemptSites.sorted()
     }
     val sortedSiteOverrides = remember(state.siteOverrides) {
         buildList {
@@ -399,6 +404,53 @@ internal fun AdaptiveTrackerBlockerScreen(
                                         Icon(
                                             painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
                                             contentDescription = stringResource(R.string.adaptive_tracker_compat_site_remove),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (sortedFppExempt.isNotEmpty()) {
+                item(key = "fpp_exempt_header") {
+                    Text(
+                        text = stringResource(
+                            R.string.adaptive_tracker_fpp_exempt_header,
+                            sortedFppExempt.size,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                item(key = "fpp_exempt_card") {
+                    CardContainer {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            sortedFppExempt.forEachIndexed { index, domain ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = domain,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    IconButton(onClick = { onRemoveFppExemptSite(domain) }) {
+                                        Icon(
+                                            painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                            contentDescription = stringResource(R.string.adaptive_tracker_fpp_exempt_remove),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }

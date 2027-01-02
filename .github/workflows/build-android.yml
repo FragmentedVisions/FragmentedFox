@@ -208,17 +208,21 @@ jobs:
           cp "$SRC" "$OUT"
           TAG="nonstable-latest"
           TITLE="NonStable--test (build $GITHUB_RUN_NUMBER)"
-          SECTION=$(python3 .github/scripts/extract-release-notes.py CHANGELOG.md Unreleased || true)
+          SECTION=$(python3 .github/scripts/extract-release-notes.py fragmentedfox-docs/nonstable-changelog.md Current || true)
           {
-            echo "Rolling test APK from \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA:0:10}\` (run $GITHUB_RUN_ID)."
+            echo "> **Testing pre-release (\`NonStable--test\`, build $GITHUB_RUN_NUMBER)** — rolling test APK from commit \`${GITHUB_SHA:0:10}\` (run $GITHUB_RUN_ID)."
+            echo "> For everyday use, install the latest **Stable** release instead: https://github.com/$GITHUB_REPOSITORY/releases/latest"
             echo ""
             if [ -n "$SECTION" ]; then
-              echo "## What's new"
+              echo "## What's being tested"
               echo ""
               echo "$SECTION"
               echo ""
             fi
-            echo "Full release history: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md"
+            echo "---"
+            echo ""
+            echo "- NonStable testing changelog: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/fragmentedfox-docs/nonstable-changelog.md"
+            echo "- Stable public release notes: https://github.com/$GITHUB_REPOSITORY/blob/Stable-Main/CHANGELOG.md"
           } > "$RUNNER_TEMP/notes.md"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$OUT" --clobber --repo "$GITHUB_REPOSITORY"

@@ -10,7 +10,7 @@ FragmentedFox is a private, independent fork of the Firefox browser from [Fragme
 
 ## Status
 
-Early and experimental. The Android app builds on GitHub Actions into a signed APK that installs and runs on a phone, and has had only light testing. See [CHANGELOG.md](./CHANGELOG.md) for user-facing release notes, or the [status page](./fragmentedfox-docs/status.md) for which build is which and what is still unbuilt.
+Early and experimental. The Android app builds on GitHub Actions into a signed APK that installs and runs on a phone, and has had only light testing. See [CHANGELOG.md](./CHANGELOG.md) for Stable release notes, [nonstable-changelog.md](./fragmentedfox-docs/nonstable-changelog.md) for NonStable testing notes, or the [status page](./fragmentedfox-docs/status.md) for the build log.
 
 | Platform | Status |
 | --- | --- |

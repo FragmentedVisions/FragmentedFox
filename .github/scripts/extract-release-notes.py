@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract a release section from CHANGELOG.md by heading prefix."""
+"""Extract a release section from a changelog file by heading prefix."""
 
 import re
 import sys

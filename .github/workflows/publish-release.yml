@@ -99,7 +99,7 @@ jobs:
             )
           fi
           {
-            echo "FragmentedFox for Android (arm64 phones), build $BUILD, made from \`Stable-Main\` at commit $SHA."
+            echo "Official **Stable** release of FragmentedFox for Android (arm64), build $BUILD from \`Stable-Main\` (\`${SHA:0:10}\`)."
             echo ""
             if [ -n "$SECTION" ]; then
               echo "## What's new"
@@ -107,13 +107,13 @@ jobs:
               echo "$SECTION"
               echo ""
             fi
-            echo "Download \`$APK\` on the phone and open it. Android asks to allow installs from your browser or file manager the first time. It installs as an update over an earlier FragmentedFox that was signed with the same key."
+            echo "## Install & Verification"
             echo ""
-            echo "Full release history: https://github.com/$GITHUB_REPOSITORY/blob/Stable-Main/CHANGELOG.md"
+            echo "Download \`$APK\` on your phone and open it to install or update over an earlier FragmentedFox build signed with the same key. Android will ask to allow installs from your browser or file manager the first time."
             echo ""
-            echo "Signing certificate SHA-256: \`$CERT_SHA256\`"
-            echo ""
-            echo "APK SHA-256: \`$(cut -d' ' -f1 "$APK.sha256")\`"
+            echo "- **APK SHA-256:** \`$(cut -d' ' -f1 "$APK.sha256")\`"
+            echo "- **Signing certificate SHA-256:** \`$CERT_SHA256\`"
+            echo "- **Full Stable changelog:** https://github.com/$GITHUB_REPOSITORY/blob/Stable-Main/CHANGELOG.md"
           } > notes.md
           gh release create "$TAG" "$APK" "$APK.sha256" --repo "$GITHUB_REPOSITORY" \
             --target "Stable-Main" --title "FragmentedFox $TAG" --notes-file notes.md --latest

@@ -61,6 +61,7 @@ class TrustPanelTelemetryMiddleware : Middleware<TrustPanelState, TrustPanelActi
             is TrustPanelAction.RequestQWAC,
             is TrustPanelAction.UpdateQWAC,
             TrustPanelAction.Navigate.PrivacySecuritySettings,
+            TrustPanelAction.Navigate.GhostVisionSettings,
             is TrustPanelAction.Navigate.ManagePhoneFeature,
             -> Unit
         }

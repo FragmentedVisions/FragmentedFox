@@ -62,7 +62,8 @@ internal fun TrackerCategoryDetailsPanel(
     bucketedTrackers: TrackerBuckets,
     onBackButtonClick: () -> Unit,
     ghostVisionDomains: Map<String, GhostVisionPageDomain> = emptyMap(),
-    onGhostVisionDomainActionChange: (String, TrackerAction) -> Unit = { _, _ -> },
+    canScopeToSite: Boolean = true,
+    onGhostVisionDomainActionChange: (String, TrackerAction, Boolean) -> Unit = { _, _, _ -> },
 ) {
     var expandedDomain by remember(detailedTrackerCategory) { mutableStateOf<String?>(null) }
     var hasChangedOverride by remember(detailedTrackerCategory) { mutableStateOf(false) }
@@ -189,6 +190,11 @@ internal fun TrackerCategoryDetailsPanel(
                                 TrackerAction.BLOCK
                             }
                         val isExpanded = expandedDomain == hostKey
+                        val defaultSiteScoped = canScopeToSite &&
+                            !(gvDomain?.isUserOverride == true && !gvDomain.isSiteScopedOverride)
+                        var siteScoped by remember(hostKey, gvDomain?.isSiteScopedOverride, gvDomain?.isUserOverride, canScopeToSite) {
+                            mutableStateOf(defaultSiteScoped)
+                        }
 
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -234,43 +240,79 @@ internal fun TrackerCategoryDetailsPanel(
                             }
 
                             AnimatedVisibility(visible = isExpanded) {
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    val targetDomain = gvDomain?.domain ?: host
-                                    ActionChoiceChip(
-                                        label = stringResource(R.string.adaptive_tracker_action_allow),
-                                        selected = currentAction == TrackerAction.ALLOW,
-                                        action = TrackerAction.ALLOW,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = {
-                                            hasChangedOverride = true
-                                            onGhostVisionDomainActionChange(targetDomain, TrackerAction.ALLOW)
-                                        },
-                                    )
-                                    ActionChoiceChip(
-                                        label = stringResource(R.string.adaptive_tracker_action_cookies_short),
-                                        selected = currentAction == TrackerAction.COOKIE_BLOCK,
-                                        action = TrackerAction.COOKIE_BLOCK,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = {
-                                            hasChangedOverride = true
-                                            onGhostVisionDomainActionChange(targetDomain, TrackerAction.COOKIE_BLOCK)
-                                        },
-                                    )
-                                    ActionChoiceChip(
-                                        label = stringResource(R.string.adaptive_tracker_action_block),
-                                        selected = currentAction == TrackerAction.BLOCK,
-                                        action = TrackerAction.BLOCK,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = {
-                                            hasChangedOverride = true
-                                            onGhostVisionDomainActionChange(targetDomain, TrackerAction.BLOCK)
-                                        },
-                                    )
+                                    if (canScopeToSite) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            ScopeChoiceChip(
+                                                label = stringResource(R.string.adaptive_tracker_scope_this_site),
+                                                selected = siteScoped,
+                                                modifier = Modifier.weight(1f),
+                                                onClick = { siteScoped = true },
+                                            )
+                                            ScopeChoiceChip(
+                                                label = stringResource(R.string.adaptive_tracker_scope_all_sites),
+                                                selected = !siteScoped,
+                                                modifier = Modifier.weight(1f),
+                                                onClick = { siteScoped = false },
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        val targetDomain = gvDomain?.domain ?: host
+                                        ActionChoiceChip(
+                                            label = stringResource(R.string.adaptive_tracker_action_allow),
+                                            selected = currentAction == TrackerAction.ALLOW,
+                                            action = TrackerAction.ALLOW,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                hasChangedOverride = true
+                                                onGhostVisionDomainActionChange(
+                                                    targetDomain,
+                                                    TrackerAction.ALLOW,
+                                                    siteScoped,
+                                                )
+                                            },
+                                        )
+                                        ActionChoiceChip(
+                                            label = stringResource(R.string.adaptive_tracker_action_cookies_short),
+                                            selected = currentAction == TrackerAction.COOKIE_BLOCK,
+                                            action = TrackerAction.COOKIE_BLOCK,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                hasChangedOverride = true
+                                                onGhostVisionDomainActionChange(
+                                                    targetDomain,
+                                                    TrackerAction.COOKIE_BLOCK,
+                                                    siteScoped,
+                                                )
+                                            },
+                                        )
+                                        ActionChoiceChip(
+                                            label = stringResource(R.string.adaptive_tracker_action_block),
+                                            selected = currentAction == TrackerAction.BLOCK,
+                                            action = TrackerAction.BLOCK,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                hasChangedOverride = true
+                                                onGhostVisionDomainActionChange(
+                                                    targetDomain,
+                                                    TrackerAction.BLOCK,
+                                                    siteScoped,
+                                                )
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -301,7 +343,11 @@ internal fun TrackerCategoryDetailsPanel(
 
 @Composable
 private fun sourceLabel(entry: GhostVisionPageDomain): String = when {
+    entry.isSiteScopedOverride || entry.source.equals("SITE_USER", ignoreCase = true) ->
+        stringResource(R.string.adaptive_tracker_source_site_custom)
     entry.isUserOverride -> stringResource(R.string.adaptive_tracker_source_custom)
+    entry.source.equals("CNAME", ignoreCase = true) ->
+        stringResource(R.string.adaptive_tracker_source_cname)
     entry.source.equals("QUARANTINE", ignoreCase = true) ->
         stringResource(R.string.adaptive_tracker_source_quarantine)
     entry.source.equals("LOCKDOWN", ignoreCase = true) ->
@@ -309,6 +355,53 @@ private fun sourceLabel(entry: GhostVisionPageDomain): String = when {
     entry.source.equals("LEARNED", ignoreCase = true) ->
         stringResource(R.string.adaptive_tracker_source_learned)
     else -> stringResource(R.string.adaptive_tracker_source_seed)
+}
+
+@Composable
+private fun ScopeChoiceChip(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    }
+    val textColor = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val bgColor = if (selected) {
+        MaterialTheme.colorScheme.surfaceVariant
+    } else {
+        MaterialTheme.colorScheme.surfaceBright
+    }
+
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(8.dp),
+        color = bgColor,
+        border = BorderStroke(if (selected) 1.dp else 0.75.dp, borderColor),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = FirefoxTheme.typography.caption,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable

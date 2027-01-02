@@ -195,6 +195,7 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
             fingerprintingProtection = fingerprinting,
             bounceTrackingProtection = bounceTracking,
             globalPrivacyControl = gpc,
+            webrtcStrictProtection = state.webrtcStrictProtection,
         )
 
         FirefoxTheme {
@@ -228,13 +229,23 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                     gpc = enabled
                     applyGhostEngine(true)
                 },
+                onWebrtcStrictProtectionChange = blocker::setWebrtcStrictProtection,
                 onLearningEnabledChange = blocker::setLearningEnabled,
                 onStrictModeChange = blocker::setStrictMode,
                 onStripLinkTrackersChange = blocker::setStripLinkTrackers,
+                onCnameUncloakingChange = blocker::setCnameUncloaking,
+                onUseSurrogatesChange = blocker::setUseSurrogates,
+                onStripFirstPartyCookiesChange = blocker::setStripFirstPartyTrackingCookies,
+                onBlockThirdPartyBeaconsChange = blocker::setBlockThirdPartyBeacons,
+                onStripCrossSiteReferrersChange = blocker::setStripCrossSiteReferrers,
                 onLockdownModeChange = { active -> blocker.setLockdownMode(active = active, isPrivate = false) },
                 onAutoLockdownChange = blocker::setAutoLockdownOnRedShield,
                 onRemoveQuarantinedHost = blocker::removeQuarantinedHost,
                 onClearQuarantinedHosts = blocker::clearQuarantinedHosts,
+                onRemoveCompatibilitySite = { host ->
+                    blocker.setSiteCompatibilityMode(host, enabled = false)
+                },
+                onRemoveSiteDomainOverride = blocker::removeSiteDomainOverride,
                 onSetOverride = blocker::setUserOverride,
                 onRemoveOverride = blocker::removeUserOverride,
                 onRemoveSiteException = { host ->

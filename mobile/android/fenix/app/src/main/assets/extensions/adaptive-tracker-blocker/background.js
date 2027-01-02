@@ -84,6 +84,53 @@ const STRIP_RESPONSE_HEADERS = new Set([
   "etag"
 ]);
 
+const MAX_CNAME_CACHE = 500;
+const CNAME_TTL_MS = 10 * 60 * 1000;
+const CNAME_RESOLVE_TIMEOUT_MS = 150;
+
+const FIRST_PARTY_TRACKING_COOKIES = new Set([
+  "_fbp", "_fbc", "_ga", "_gid", "_gat",
+  "_gcl_au", "_gcl_aw", "_gcl_dc",
+  "_uetvid", "_uetsid", "_ttp", "_tt_enable_cookie",
+  "_pin_unauth", "_scid", "_rdt_uuid",
+  "hubspotutk", "__hstc", "__hssc",
+  "_clck", "_clsk", "_hjid", "ajs_anonymous_id"
+]);
+
+const FIRST_PARTY_TRACKING_COOKIE_PREFIXES = ["_ga_", "_gat_", "_hjsessionuser_"];
+
+const CLICK_REDIRECT_RULES = [
+  { hosts: ["l.facebook.com", "lm.facebook.com", "m.facebook.com"], pathPrefix: "/l.php", params: ["u"] },
+  { hosts: ["l.instagram.com"], pathPrefix: "/", params: ["u"] },
+  { hosts: ["out.reddit.com"], pathPrefix: "/", params: ["url"] },
+  { hosts: ["www.google.com", "google.com"], pathPrefix: "/url", params: ["q", "url"] },
+  { hosts: ["www.youtube.com", "youtube.com"], pathPrefix: "/redirect", params: ["q"] },
+  { hosts: ["clicks.trx-hub.com"], pathPrefix: "/", params: ["q"] },
+  { hosts: ["go.skimresources.com", "go.redirectingat.com"], pathPrefix: "/", params: ["url"] },
+  { hosts: ["click.linksynergy.com"], pathPrefix: "/", params: ["murl"] },
+  {
+    hosts: ["www.anrdoezrs.net", "www.dpbolvw.net", "www.jdoqocy.com", "www.kqzyfj.com", "www.tkqlhce.com"],
+    pathPrefix: "/",
+    params: ["url"]
+  },
+  { hosts: ["t.umblr.com"], pathPrefix: "/redirect", params: ["z"] },
+  { hosts: ["slack-redir.net"], pathPrefix: "/link", params: ["url"] },
+  { hosts: ["gate.sc"], pathPrefix: "/", params: ["url"] },
+  { hosts: ["vk.com"], pathPrefix: "/away.php", params: ["to"] },
+  { hosts: ["steamcommunity.com"], pathPrefix: "/linkfilter", params: ["u", "url"] },
+  { hosts: ["disq.us"], pathPrefix: "/url", params: ["url"] },
+  { hosts: ["safelinks.protection.outlook.com"], pathPrefix: "/", params: ["url"] }
+];
+
+const NOOP_SURROGATE_HOSTS = new Set([
+  "cdn.optimizely.com",
+  "cdn.segment.com",
+  "bat.bing.com",
+  "static.hotjar.com",
+  "js.hs-scripts.com",
+  "snap.licdn.com"
+]);
+
 const seedBlockedMap = new Map();
 const cookieOnlySet = new Set();
 const entityMap = new Map();
@@ -93,6 +140,12 @@ let config = {
   learningEnabled: true,
   strictMode: false,
   stripLinkTrackers: true,
+  cnameUncloaking: true,
+  useSurrogates: true,
+  stripFirstPartyTrackingCookies: true,
+  blockThirdPartyBeacons: true,
+  stripCrossSiteReferrers: false,
+  webrtcStrictProtection: true,
   lockdownNormal: false,
   lockdownPrivate: false,
   salt: ""
@@ -100,10 +153,14 @@ let config = {
 
 let learnedRules = new Map();
 let userOverrides = new Map();
+let siteOverrides = new Map();
 let siteExceptions = new Set();
+let compatibilitySites = new Set();
 let quarantinedNormal = new Set();
 let quarantinedPrivate = new Set();
 const sightingHashes = new Map();
+const cnameCache = new Map();
+const privateCnameCache = new Map();
 
 const tabTopUrl = new Map();
 const tabNewSightings = new Map();
@@ -278,6 +335,269 @@ function isSiteExcepted(firstPartyHost) {
     siteExceptions.has(base);
 }
 
+function isCompatibilitySite(firstPartyHost) {
+  if (!firstPartyHost) {
+    return false;
+  }
+  const base = getBaseDomain(firstPartyHost);
+  return isDomainInSet(compatibilitySites, firstPartyHost) !== null ||
+    compatibilitySites.has(base);
+}
+
+function lookupSiteOverride(firstPartyHost, reqHost) {
+  if (!firstPartyHost || !reqHost) {
+    return null;
+  }
+  const exactMap = siteOverrides.get(firstPartyHost);
+  if (exactMap) {
+    const match = lookupDomainInMap(exactMap, reqHost);
+    if (match) {
+      return match;
+    }
+  }
+  const base = getBaseDomain(firstPartyHost);
+  if (base && base !== firstPartyHost) {
+    const baseMap = siteOverrides.get(base);
+    if (baseMap) {
+      const match = lookupDomainInMap(baseMap, reqHost);
+      if (match) {
+        return match;
+      }
+    }
+  }
+  return null;
+}
+
+function isFirstPartyTrackingCookieName(name) {
+  if (!name) {
+    return false;
+  }
+  const lower = name.trim().toLowerCase();
+  if (FIRST_PARTY_TRACKING_COOKIES.has(lower)) {
+    return true;
+  }
+  for (let i = 0; i < FIRST_PARTY_TRACKING_COOKIE_PREFIXES.length; i++) {
+    if (lower.startsWith(FIRST_PARTY_TRACKING_COOKIE_PREFIXES[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function extractCookieNameFromHeader(headerValue) {
+  if (!headerValue) {
+    return "";
+  }
+  const eqIndex = headerValue.indexOf("=");
+  const semiIndex = headerValue.indexOf(";");
+  const end = eqIndex >= 0 && (semiIndex < 0 || eqIndex < semiIndex) ? eqIndex : semiIndex;
+  return (end >= 0 ? headerValue.slice(0, end) : headerValue).trim();
+}
+
+function getSurrogatePath(reqHost, pathname) {
+  const host = (reqHost || "").toLowerCase();
+  const path = (pathname || "").toLowerCase();
+  if ((host === "www.googletagmanager.com" || host === "googletagmanager.com") &&
+      (path.startsWith("/gtag/js") || path.startsWith("/gtm.js"))) {
+    return "surrogates/gtag.js";
+  }
+  if ((host === "www.google-analytics.com" || host === "google-analytics.com") &&
+      (path.startsWith("/analytics.js") || path.startsWith("/ga.js"))) {
+    return "surrogates/gtag.js";
+  }
+  if (host === "connect.facebook.net" && path.includes("fbevents.js")) {
+    return "surrogates/fbevents.js";
+  }
+  if ((host === "securepubads.g.doubleclick.net" || host === "www.googletagservices.com" ||
+       host === "googletagservices.com") && path.includes("gpt.js")) {
+    return "surrogates/gpt.js";
+  }
+  if (NOOP_SURROGATE_HOSTS.has(host)) {
+    return "surrogates/noop.js";
+  }
+  return null;
+}
+
+function unwrapClickRedirect(rawUrl) {
+  if (!config.enabled || !config.stripLinkTrackers) {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (_err) {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  const path = (parsed.pathname || "/").toLowerCase();
+  for (let i = 0; i < CLICK_REDIRECT_RULES.length; i++) {
+    const rule = CLICK_REDIRECT_RULES[i];
+    if (!rule.hosts.includes(host)) {
+      continue;
+    }
+    if (!path.startsWith(rule.pathPrefix)) {
+      continue;
+    }
+    for (let j = 0; j < rule.params.length; j++) {
+      const candidate = parsed.searchParams.get(rule.params[j]);
+      if (!candidate) {
+        continue;
+      }
+      let target;
+      try {
+        target = new URL(candidate);
+      } catch (_err) {
+        continue;
+      }
+      if (target.protocol !== "http:" && target.protocol !== "https:") {
+        continue;
+      }
+      if (target.username || target.password) {
+        continue;
+      }
+      const targetHost = target.hostname.toLowerCase();
+      if (!targetHost || isLocalOrIpHost(targetHost) || targetHost === host) {
+        continue;
+      }
+      const rawTarget = target.toString();
+      const finalUrl = stripTrackingParams(rawTarget) || rawTarget;
+      const now = Date.now();
+      const lastCleaned = recentCleanedUrls.get(finalUrl);
+      if (lastCleaned !== undefined && now - lastCleaned < RECENT_CLEANED_TTL_MS) {
+        return null;
+      }
+      setBoundedMapEntry(recentCleanedUrls, finalUrl, now, MAX_RECENT_CLEANED_URLS);
+      return finalUrl;
+    }
+  }
+  return null;
+}
+
+function getCnameCacheEntry(host, isPrivate) {
+  const cache = isPrivate ? privateCnameCache : cnameCache;
+  const entry = cache.get(host);
+  if (!entry) {
+    return undefined;
+  }
+  if (Date.now() - entry.ts > CNAME_TTL_MS) {
+    cache.delete(host);
+    return undefined;
+  }
+  return entry;
+}
+
+function evaluateCnameTarget(canonicalName, reqHost, firstPartyHost, isPrivate) {
+  if (!canonicalName) {
+    return null;
+  }
+  const cleanCname = canonicalName.trim().toLowerCase().replace(/\.$/, "");
+  if (!cleanCname || cleanCname === reqHost || isLocalOrIpHost(cleanCname)) {
+    return null;
+  }
+  if (getBaseDomain(cleanCname) === getBaseDomain(firstPartyHost) ||
+      isSameEntity(cleanCname, firstPartyHost)) {
+    return null;
+  }
+  const cookieOnlyDomain = isDomainInSet(cookieOnlySet, cleanCname) !== null;
+  const seedMatch = lookupDomainInMap(seedBlockedMap, cleanCname);
+  if (seedMatch) {
+    return {
+      action: cookieOnlyDomain ? "COOKIE_BLOCK" : "BLOCK",
+      domain: reqHost,
+      category: seedMatch.value,
+      source: "CNAME",
+      cnameTarget: cleanCname
+    };
+  }
+  const learnedMatch = lookupDomainInMap(learnedRules, cleanCname);
+  if (learnedMatch) {
+    let action = cookieOnlyDomain && learnedMatch.value.action === "BLOCK"
+      ? "COOKIE_BLOCK"
+      : learnedMatch.value.action;
+    if (isLockdownActive(isPrivate) && !cookieOnlyDomain && action === "COOKIE_BLOCK") {
+      action = "BLOCK";
+    }
+    return {
+      action,
+      domain: reqHost,
+      category: learnedMatch.value.category || "TRACKING_CONTENT",
+      source: "CNAME",
+      cnameTarget: cleanCname
+    };
+  }
+  return null;
+}
+
+function shouldCheckCnameCloak(details, reqHost, firstPartyHost) {
+  if (!config.enabled || !config.cnameUncloaking || !seedLoaded) {
+    return false;
+  }
+  if (details.type === "main_frame" || !reqHost || !firstPartyHost) {
+    return false;
+  }
+  if (reqHost === firstPartyHost || isLocalOrIpHost(reqHost)) {
+    return false;
+  }
+  if (getBaseDomain(reqHost) !== getBaseDomain(firstPartyHost)) {
+    return false;
+  }
+  if (isSiteExcepted(firstPartyHost) || isCompatibilitySite(firstPartyHost)) {
+    return false;
+  }
+  if (lookupSiteOverride(firstPartyHost, reqHost) || lookupDomainInMap(userOverrides, reqHost)) {
+    return false;
+  }
+  return true;
+}
+
+function resolveCnameAsync(reqHost, isPrivate) {
+  if (!browser.dns || typeof browser.dns.resolve !== "function") {
+    return Promise.resolve(null);
+  }
+  const cache = isPrivate ? privateCnameCache : cnameCache;
+  let timerId = null;
+  const timeoutPromise = new Promise(resolve => {
+    timerId = setTimeout(() => resolve(null), CNAME_RESOLVE_TIMEOUT_MS);
+  });
+  const resolvePromise = browser.dns.resolve(reqHost, ["canonical_name"])
+    .then(record => {
+      const canonical = record && typeof record.canonicalName === "string"
+        ? record.canonicalName.trim().toLowerCase().replace(/\.$/, "")
+        : null;
+      return canonical || null;
+    })
+    .catch(() => null);
+  return Promise.race([resolvePromise, timeoutPromise]).then(canonical => {
+    if (timerId !== null) {
+      clearTimeout(timerId);
+    }
+    setBoundedMapEntry(cache, reqHost, { canonicalName: canonical, ts: Date.now() }, MAX_CNAME_CACHE);
+    return canonical;
+  });
+}
+
+function applyWebRtcPolicy() {
+  if (!browser.privacy || !browser.privacy.network || !browser.privacy.network.webRTCIPHandlingPolicy) {
+    return;
+  }
+  try {
+    if (config.enabled && config.webrtcStrictProtection) {
+      browser.privacy.network.webRTCIPHandlingPolicy
+        .set({ value: "disable_non_proxied_udp" })
+        .catch(() => {});
+    } else {
+      browser.privacy.network.webRTCIPHandlingPolicy
+        .clear({})
+        .catch(() => {});
+    }
+  } catch (_err) {
+    // Keep browsing unaffected if privacy API is unavailable.
+  }
+}
+
 function isTrackingParamName(name, baseDomain) {
   const lower = name.toLowerCase();
   if (lower === "si" && SI_STRIP_HOSTS.has(baseDomain)) {
@@ -428,6 +748,20 @@ function decideRequest(reqHost, firstPartyHost, isPrivate = false) {
     return { action: "ALLOW" };
   }
 
+  const siteOverride = lookupSiteOverride(firstPartyHost, reqHost);
+  if (siteOverride) {
+    const knownCategory =
+      lookupDomainInMap(seedBlockedMap, reqHost)?.value ||
+      lookupDomainInMap(learnedRules, reqHost)?.value?.category ||
+      "TRACKING_CONTENT";
+    return {
+      action: siteOverride.value,
+      domain: siteOverride.domain,
+      category: knownCategory,
+      source: "SITE_USER"
+    };
+  }
+
   const override = lookupDomainInMap(userOverrides, reqHost);
   if (override) {
     const knownCategory =
@@ -442,10 +776,11 @@ function decideRequest(reqHost, firstPartyHost, isPrivate = false) {
     };
   }
 
+  const compatMode = isCompatibilitySite(firstPartyHost);
   const cookieOnlyDomain = isDomainInSet(cookieOnlySet, reqHost) !== null;
   const seedMatch = lookupDomainInMap(seedBlockedMap, reqHost);
   if (seedMatch) {
-    const action = cookieOnlyDomain ? "COOKIE_BLOCK" : "BLOCK";
+    const action = (cookieOnlyDomain || compatMode) ? "COOKIE_BLOCK" : "BLOCK";
     return {
       action,
       domain: seedMatch.domain,
@@ -456,11 +791,11 @@ function decideRequest(reqHost, firstPartyHost, isPrivate = false) {
 
   const learnedMatch = lookupDomainInMap(learnedRules, reqHost);
   if (learnedMatch) {
-    let action = cookieOnlyDomain && learnedMatch.value.action === "BLOCK"
+    let action = (cookieOnlyDomain || compatMode) && learnedMatch.value.action === "BLOCK"
       ? "COOKIE_BLOCK"
       : learnedMatch.value.action;
     let escalatedByLockdown = false;
-    if (isLockdownActive(isPrivate) && !cookieOnlyDomain && action === "COOKIE_BLOCK") {
+    if (!compatMode && isLockdownActive(isPrivate) && !cookieOnlyDomain && action === "COOKIE_BLOCK") {
       action = "BLOCK";
       escalatedByLockdown = true;
     }
@@ -644,10 +979,20 @@ function handleSyncState(msg) {
   config.learningEnabled = msg.learningEnabled !== false;
   config.strictMode = msg.strictMode === true;
   config.stripLinkTrackers = msg.stripLinkTrackers !== false;
+  config.cnameUncloaking = msg.cnameUncloaking !== false;
+  config.useSurrogates = msg.useSurrogates !== false;
+  config.stripFirstPartyTrackingCookies = msg.stripFirstPartyTrackingCookies !== false;
+  config.blockThirdPartyBeacons = msg.blockThirdPartyBeacons !== false;
+  config.stripCrossSiteReferrers = msg.stripCrossSiteReferrers === true;
+  config.webrtcStrictProtection = msg.webrtcStrictProtection !== false;
   config.lockdownNormal = msg.lockdownNormal === true;
   config.lockdownPrivate = msg.lockdownPrivate === true;
   if (typeof msg.salt === "string") {
     config.salt = msg.salt;
+  }
+
+  if (msg.clearPrivate === true) {
+    privateCnameCache.clear();
   }
 
   const nextLearned = new Map();
@@ -673,6 +1018,25 @@ function handleSyncState(msg) {
   }
   userOverrides = nextOverrides;
 
+  const nextSiteOverrides = new Map();
+  if (msg.siteOverrides && typeof msg.siteOverrides === "object") {
+    for (const [siteHost, mapObj] of Object.entries(msg.siteOverrides)) {
+      if (!siteHost || !mapObj || typeof mapObj !== "object") {
+        continue;
+      }
+      const domainMap = new Map();
+      for (const [domain, action] of Object.entries(mapObj)) {
+        if (domain && typeof action === "string") {
+          domainMap.set(domain.toLowerCase(), action);
+        }
+      }
+      if (domainMap.size > 0) {
+        nextSiteOverrides.set(siteHost.toLowerCase(), domainMap);
+      }
+    }
+  }
+  siteOverrides = nextSiteOverrides;
+
   const nextExceptions = new Set();
   if (Array.isArray(msg.siteExceptions)) {
     for (const host of msg.siteExceptions) {
@@ -682,6 +1046,16 @@ function handleSyncState(msg) {
     }
   }
   siteExceptions = nextExceptions;
+
+  const nextCompatSites = new Set();
+  if (Array.isArray(msg.compatibilitySites)) {
+    for (const host of msg.compatibilitySites) {
+      if (typeof host === "string" && host.length > 0) {
+        nextCompatSites.add(host.toLowerCase());
+      }
+    }
+  }
+  compatibilitySites = nextCompatSites;
 
   const nextQuarantinedNormal = new Set();
   if (Array.isArray(msg.quarantinedNormal)) {
@@ -718,6 +1092,8 @@ function handleSyncState(msg) {
       }
     }
   }
+
+  applyWebRtcPolicy();
 }
 
 function connectNativePort() {
@@ -806,10 +1182,24 @@ browser.webRequest.onBeforeRequest.addListener(
     if (!reqParsed) {
       return {};
     }
+    if (reqParsed.protocol !== "http:" &&
+        reqParsed.protocol !== "https:" &&
+        reqParsed.protocol !== "ws:" &&
+        reqParsed.protocol !== "wss:") {
+      return {};
+    }
     const reqHost = reqParsed.hostname.toLowerCase();
     const isPrivate = details.incognito === true;
 
     if (details.type === "main_frame") {
+      const unwrappedUrl = unwrapClickRedirect(details.url);
+      if (unwrappedUrl) {
+        postMessageSafe({
+          type: "linkCleaned",
+          isPrivate
+        });
+        return { redirectUrl: unwrappedUrl };
+      }
       const cleanedUrl = stripTrackingParams(details.url);
       if (cleanedUrl) {
         postMessageSafe({
@@ -850,9 +1240,33 @@ browser.webRequest.onBeforeRequest.addListener(
       return { cancel: true };
     }
 
+    if (config.enabled &&
+        config.blockThirdPartyBeacons &&
+        (details.type === "beacon" || details.type === "ping") &&
+        !isLocalOrIpHost(reqHost) &&
+        !isSiteExcepted(firstPartyHost) &&
+        !isCompatibilitySite(firstPartyHost) &&
+        !isSameEntity(reqHost, firstPartyHost) &&
+        isDomainInSet(cookieOnlySet, reqHost) === null &&
+        !lookupSiteOverride(firstPartyHost, reqHost) &&
+        !lookupDomainInMap(userOverrides, reqHost)) {
+      queueBlockedEvent({
+        host: firstPartyHost || reqHost,
+        url: details.url,
+        domain: getBaseDomain(reqHost) || reqHost,
+        category: "TRACKING_CONTENT",
+        action: "BLOCK",
+        source: "SEED",
+        cookiesBlocked: false,
+        isPrivate
+      });
+      return { cancel: true };
+    }
+
     if (config.enabled && isLockdownActive(isPrivate) &&
         !isLocalOrIpHost(reqHost) &&
         !isSiteExcepted(firstPartyHost) &&
+        !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost)) {
       if ((reqParsed.protocol === "http:" || reqParsed.protocol === "ws:") && isTopPageHttps(details)) {
         queueBlockedEvent({
@@ -869,6 +1283,7 @@ browser.webRequest.onBeforeRequest.addListener(
       }
       if ((details.type === "beacon" || details.type === "ping" || details.type === "websocket") &&
           isDomainInSet(cookieOnlySet, reqHost) === null &&
+          !lookupSiteOverride(firstPartyHost, reqHost) &&
           !lookupDomainInMap(userOverrides, reqHost)) {
         queueBlockedEvent({
           host: firstPartyHost || reqHost,
@@ -896,7 +1311,63 @@ browser.webRequest.onBeforeRequest.addListener(
         cookiesBlocked: false,
         isPrivate
       });
+      if (details.type === "script" && config.useSurrogates) {
+        const surrogate = getSurrogatePath(reqHost, reqParsed.pathname);
+        if (surrogate) {
+          return { redirectUrl: browser.runtime.getURL(surrogate) };
+        }
+      }
       return { cancel: true };
+    }
+
+    if (shouldCheckCnameCloak(details, reqHost, firstPartyHost)) {
+      const cached = getCnameCacheEntry(reqHost, isPrivate);
+      if (cached !== undefined) {
+        const cnameDecision = evaluateCnameTarget(cached.canonicalName, reqHost, firstPartyHost, isPrivate);
+        if (cnameDecision && cnameDecision.action === "BLOCK") {
+          queueBlockedEvent({
+            host: firstPartyHost,
+            url: details.url,
+            domain: reqHost,
+            category: cnameDecision.category,
+            action: "BLOCK",
+            source: "CNAME",
+            cookiesBlocked: false,
+            isPrivate
+          });
+          if (details.type === "script" && config.useSurrogates) {
+            const surrogate = getSurrogatePath(cnameDecision.cnameTarget, reqParsed.pathname);
+            if (surrogate) {
+              return { redirectUrl: browser.runtime.getURL(surrogate) };
+            }
+          }
+          return { cancel: true };
+        }
+        return {};
+      }
+      return resolveCnameAsync(reqHost, isPrivate).then(canonical => {
+        const cnameDecision = evaluateCnameTarget(canonical, reqHost, firstPartyHost, isPrivate);
+        if (cnameDecision && cnameDecision.action === "BLOCK") {
+          queueBlockedEvent({
+            host: firstPartyHost,
+            url: details.url,
+            domain: reqHost,
+            category: cnameDecision.category,
+            action: "BLOCK",
+            source: "CNAME",
+            cookiesBlocked: false,
+            isPrivate
+          });
+          if (details.type === "script" && config.useSurrogates) {
+            const surrogate = getSurrogatePath(cnameDecision.cnameTarget, reqParsed.pathname);
+            if (surrogate) {
+              return { redirectUrl: browser.runtime.getURL(surrogate) };
+            }
+          }
+          return { cancel: true };
+        }
+        return {};
+      });
     }
 
     if (decision.action === "ALLOW") {
@@ -936,7 +1407,16 @@ browser.webRequest.onBeforeSendHeaders.addListener(
       return {};
     }
 
-    const decision = decideRequest(reqHost, firstPartyHost, isPrivate);
+    let decision = decideRequest(reqHost, firstPartyHost, isPrivate);
+    if (decision.action === "ALLOW" && shouldCheckCnameCloak(details, reqHost, firstPartyHost)) {
+      const cached = getCnameCacheEntry(reqHost, isPrivate);
+      if (cached !== undefined) {
+        const cnameDecision = evaluateCnameTarget(cached.canonicalName, reqHost, firstPartyHost, isPrivate);
+        if (cnameDecision) {
+          decision = cnameDecision;
+        }
+      }
+    }
 
     if (decision.action === "COOKIE_BLOCK") {
       const stripReferer = isDomainInSet(cookieOnlySet, reqHost) === null;
@@ -972,7 +1452,9 @@ browser.webRequest.onBeforeSendHeaders.addListener(
         isLockdownActive(isPrivate) &&
         !isLocalOrIpHost(reqHost) &&
         !isSiteExcepted(firstPartyHost) &&
+        !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost) &&
+        !lookupSiteOverride(firstPartyHost, reqHost) &&
         !lookupDomainInMap(userOverrides, reqHost)) {
       const stripReferer = isDomainInSet(cookieOnlySet, reqHost) === null;
       const headers = details.requestHeaders || [];
@@ -1000,6 +1482,20 @@ browser.webRequest.onBeforeSendHeaders.addListener(
         return { requestHeaders: filtered };
       }
       return {};
+    }
+
+    if (config.enabled &&
+        config.stripCrossSiteReferrers &&
+        !isLocalOrIpHost(reqHost) &&
+        !isSiteExcepted(firstPartyHost) &&
+        !isCompatibilitySite(firstPartyHost) &&
+        !isSameEntity(reqHost, firstPartyHost) &&
+        isDomainInSet(cookieOnlySet, reqHost) === null) {
+      const headers = details.requestHeaders || [];
+      const filtered = headers.filter(h => !h.name || h.name.toLowerCase() !== "referer");
+      if (filtered.length !== headers.length) {
+        return { requestHeaders: filtered };
+      }
     }
 
     if (decision.action === "ALLOW" && hasTrackingSignal(details, false)) {
@@ -1014,16 +1510,38 @@ browser.webRequest.onBeforeSendHeaders.addListener(
 
 browser.webRequest.onHeadersReceived.addListener(
   details => {
-    if (details.type === "main_frame") {
-      return {};
-    }
     const reqParsed = safeParseUrl(details.url);
     if (!reqParsed) {
       return {};
     }
     const reqHost = reqParsed.hostname.toLowerCase();
-    const firstPartyHost = getFirstPartyHost(details);
+    const firstPartyHost = details.type === "main_frame" ? reqHost : getFirstPartyHost(details);
     const isPrivate = details.incognito === true;
+
+    const filterFirstPartyCookies = headers => {
+      if (!config.enabled ||
+          !config.stripFirstPartyTrackingCookies ||
+          isLocalOrIpHost(reqHost) ||
+          isSiteExcepted(firstPartyHost || reqHost) ||
+          isCompatibilitySite(firstPartyHost || reqHost)) {
+        return headers;
+      }
+      return headers.filter(h => {
+        if (!h.name || h.name.toLowerCase() !== "set-cookie") {
+          return true;
+        }
+        return !isFirstPartyTrackingCookieName(extractCookieNameFromHeader(h.value));
+      });
+    };
+
+    if (details.type === "main_frame") {
+      const headers = details.responseHeaders || [];
+      const filtered = filterFirstPartyCookies(headers);
+      if (filtered.length !== headers.length) {
+        return { responseHeaders: filtered };
+      }
+      return {};
+    }
 
     if (config.enabled && isHostQuarantined(reqHost, isPrivate)) {
       const headers = details.responseHeaders || [];
@@ -1034,7 +1552,16 @@ browser.webRequest.onHeadersReceived.addListener(
       return {};
     }
 
-    const decision = decideRequest(reqHost, firstPartyHost, isPrivate);
+    let decision = decideRequest(reqHost, firstPartyHost, isPrivate);
+    if (decision.action === "ALLOW" && shouldCheckCnameCloak(details, reqHost, firstPartyHost)) {
+      const cached = getCnameCacheEntry(reqHost, isPrivate);
+      if (cached !== undefined) {
+        const cnameDecision = evaluateCnameTarget(cached.canonicalName, reqHost, firstPartyHost, isPrivate);
+        if (cnameDecision) {
+          decision = cnameDecision;
+        }
+      }
+    }
 
     if (decision.action === "COOKIE_BLOCK") {
       const headers = details.responseHeaders || [];
@@ -1060,7 +1587,9 @@ browser.webRequest.onHeadersReceived.addListener(
         isLockdownActive(isPrivate) &&
         !isLocalOrIpHost(reqHost) &&
         !isSiteExcepted(firstPartyHost) &&
+        !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost) &&
+        !lookupSiteOverride(firstPartyHost, reqHost) &&
         !lookupDomainInMap(userOverrides, reqHost)) {
       const headers = details.responseHeaders || [];
       const filtered = headers.filter(h => !h.name || !STRIP_RESPONSE_HEADERS.has(h.name.toLowerCase()));
@@ -1080,9 +1609,16 @@ browser.webRequest.onHeadersReceived.addListener(
       return {};
     }
 
+    const headers = details.responseHeaders || [];
+    const fpFiltered = filterFirstPartyCookies(headers);
+
     if (decision.action === "ALLOW" &&
         (hasTrackingSignal(details, true) || hasEtagSupercookieSignal(details))) {
       recordTrackingSighting(details, reqHost, firstPartyHost, "CROSS_SITE_TRACKING_COOKIES");
+    }
+
+    if (fpFiltered.length !== headers.length) {
+      return { responseHeaders: fpFiltered };
     }
 
     return {};
@@ -1090,6 +1626,39 @@ browser.webRequest.onHeadersReceived.addListener(
   { urls: ["<all_urls>"] },
   ["blocking", "responseHeaders"]
 );
+
+if (browser.cookies && browser.cookies.onChanged) {
+  browser.cookies.onChanged.addListener(changeInfo => {
+    if (!changeInfo || changeInfo.removed || !changeInfo.cookie) {
+      return;
+    }
+    if (!config.enabled || !config.stripFirstPartyTrackingCookies) {
+      return;
+    }
+    const cookie = changeInfo.cookie;
+    if (!isFirstPartyTrackingCookieName(cookie.name)) {
+      return;
+    }
+    const cookieHost = (cookie.domain || "").replace(/^\./, "").toLowerCase();
+    if (!cookieHost || isLocalOrIpHost(cookieHost) ||
+        isSiteExcepted(cookieHost) || isCompatibilitySite(cookieHost)) {
+      return;
+    }
+    const details = {
+      url: (cookie.secure ? "https://" : "http://") + cookieHost + (cookie.path || "/"),
+      name: cookie.name,
+      storeId: cookie.storeId
+    };
+    if (cookie.firstPartyDomain) {
+      details.firstPartyDomain = cookie.firstPartyDomain;
+    }
+    try {
+      browser.cookies.remove(details).catch(() => {});
+    } catch (_err) {
+      // Ignore cookie removal errors.
+    }
+  });
+}
 
 loadSeedList();
 connectNativePort();

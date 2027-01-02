@@ -88,6 +88,7 @@ data class GhostVisionPageDomain(
     val action: TrackerAction,
     val source: String,
     val isUserOverride: Boolean,
+    val isSiteScopedOverride: Boolean = false,
 )
 
 /**
@@ -116,6 +117,12 @@ data class AdaptiveBlockerState(
     val strictMode: Boolean = false,
     val stripLinkTrackers: Boolean = true,
     val autoLockdownOnRedShield: Boolean = true,
+    val cnameUncloaking: Boolean = true,
+    val useSurrogates: Boolean = true,
+    val stripFirstPartyTrackingCookies: Boolean = true,
+    val blockThirdPartyBeacons: Boolean = true,
+    val stripCrossSiteReferrers: Boolean = false,
+    val webrtcStrictProtection: Boolean = true,
     val lockdownModeActive: Boolean = false,
     val privateLockdownActive: Boolean = false,
     val lockdownTriggerHost: String? = null,
@@ -124,7 +131,9 @@ data class AdaptiveBlockerState(
     val cookieOnlyProtectedCount: Int = 0,
     val learnedTrackers: List<LearnedTrackerEntry> = emptyList(),
     val userOverrides: Map<String, TrackerAction> = emptyMap(),
+    val siteOverrides: Map<String, Map<String, TrackerAction>> = emptyMap(),
     val siteExceptions: Set<String> = emptySet(),
+    val compatibilitySites: Set<String> = emptySet(),
     val sightingDomainCount: Int = 0,
     val totalBlockedCount: Long = 0L,
     val seedBlockedCount: Long = 0L,

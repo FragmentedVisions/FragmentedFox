@@ -61,6 +61,7 @@ internal data class GhostEngineState(
     val fingerprintingProtection: Boolean,
     val bounceTrackingProtection: Boolean,
     val globalPrivacyControl: Boolean,
+    val webrtcStrictProtection: Boolean,
 )
 
 @Composable
@@ -73,13 +74,21 @@ internal fun AdaptiveTrackerBlockerScreen(
     onFingerprintingProtectionChange: (Boolean) -> Unit,
     onBounceTrackingProtectionChange: (Boolean) -> Unit,
     onGlobalPrivacyControlChange: (Boolean) -> Unit,
+    onWebrtcStrictProtectionChange: (Boolean) -> Unit,
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
     onStripLinkTrackersChange: (Boolean) -> Unit,
+    onCnameUncloakingChange: (Boolean) -> Unit,
+    onUseSurrogatesChange: (Boolean) -> Unit,
+    onStripFirstPartyCookiesChange: (Boolean) -> Unit,
+    onBlockThirdPartyBeaconsChange: (Boolean) -> Unit,
+    onStripCrossSiteReferrersChange: (Boolean) -> Unit,
     onLockdownModeChange: (Boolean) -> Unit,
     onAutoLockdownChange: (Boolean) -> Unit,
     onRemoveQuarantinedHost: (String) -> Unit,
     onClearQuarantinedHosts: () -> Unit,
+    onRemoveCompatibilitySite: (String) -> Unit,
+    onRemoveSiteDomainOverride: (String, String) -> Unit,
     onSetOverride: (String, TrackerAction) -> Unit,
     onRemoveOverride: (String) -> Unit,
     onRemoveSiteException: (String) -> Unit,
@@ -103,6 +112,18 @@ internal fun AdaptiveTrackerBlockerScreen(
     }
     val sortedExceptions = remember(siteExceptions) {
         siteExceptions.sorted()
+    }
+    val sortedCompatSites = remember(state.compatibilitySites) {
+        state.compatibilitySites.sorted()
+    }
+    val sortedSiteOverrides = remember(state.siteOverrides) {
+        buildList {
+            for ((siteHost, domainMap) in state.siteOverrides.toSortedMap()) {
+                for ((domain, action) in domainMap.toSortedMap()) {
+                    add(Triple(siteHost, domain, action))
+                }
+            }
+        }
     }
     val sortedQuarantined = remember(state.quarantinedHosts) {
         state.quarantinedHosts.sorted()
@@ -156,6 +177,7 @@ internal fun AdaptiveTrackerBlockerScreen(
                     onFingerprintingProtectionChange = onFingerprintingProtectionChange,
                     onBounceTrackingProtectionChange = onBounceTrackingProtectionChange,
                     onGlobalPrivacyControlChange = onGlobalPrivacyControlChange,
+                    onWebrtcStrictProtectionChange = onWebrtcStrictProtectionChange,
                 )
             }
 
@@ -175,6 +197,11 @@ internal fun AdaptiveTrackerBlockerScreen(
                     onLearningEnabledChange = onLearningEnabledChange,
                     onStrictModeChange = onStrictModeChange,
                     onStripLinkTrackersChange = onStripLinkTrackersChange,
+                    onCnameUncloakingChange = onCnameUncloakingChange,
+                    onUseSurrogatesChange = onUseSurrogatesChange,
+                    onStripFirstPartyCookiesChange = onStripFirstPartyCookiesChange,
+                    onBlockThirdPartyBeaconsChange = onBlockThirdPartyBeaconsChange,
+                    onStripCrossSiteReferrersChange = onStripCrossSiteReferrersChange,
                     onLockdownModeChange = onLockdownModeChange,
                     onAutoLockdownChange = onAutoLockdownChange,
                 )
@@ -273,6 +300,110 @@ internal fun AdaptiveTrackerBlockerScreen(
                                         Icon(
                                             painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
                                             contentDescription = stringResource(R.string.adaptive_tracker_remove_exception),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (sortedCompatSites.isNotEmpty()) {
+                item(key = "compat_sites_header") {
+                    Text(
+                        text = stringResource(
+                            R.string.adaptive_tracker_compat_sites_header,
+                            sortedCompatSites.size,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                item(key = "compat_sites_card") {
+                    CardContainer {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            sortedCompatSites.forEachIndexed { index, host ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = host,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    IconButton(onClick = { onRemoveCompatibilitySite(host) }) {
+                                        Icon(
+                                            painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                            contentDescription = stringResource(R.string.adaptive_tracker_compat_site_remove),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (sortedSiteOverrides.isNotEmpty()) {
+                item(key = "site_overrides_header") {
+                    Text(
+                        text = stringResource(
+                            R.string.adaptive_tracker_site_rules_header,
+                            sortedSiteOverrides.size,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                item(key = "site_overrides_card") {
+                    CardContainer {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            sortedSiteOverrides.forEachIndexed { index, (siteHost, domain, action) ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = domain,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.adaptive_tracker_site_rule_subtitle, siteHost),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    ActionPill(action = action)
+                                    IconButton(onClick = { onRemoveSiteDomainOverride(siteHost, domain) }) {
+                                        Icon(
+                                            painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                            contentDescription = stringResource(R.string.adaptive_tracker_site_rule_remove),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
@@ -710,6 +841,7 @@ private fun GhostEngineCard(
     onFingerprintingProtectionChange: (Boolean) -> Unit,
     onBounceTrackingProtectionChange: (Boolean) -> Unit,
     onGlobalPrivacyControlChange: (Boolean) -> Unit,
+    onWebrtcStrictProtectionChange: (Boolean) -> Unit,
 ) {
     CardContainer {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -744,6 +876,14 @@ private fun GhostEngineCard(
                 enabled = state.enabled,
                 onCheckedChange = onGlobalPrivacyControlChange,
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_engine_webrtc_title),
+                summary = stringResource(R.string.adaptive_tracker_engine_webrtc_summary),
+                checked = state.webrtcStrictProtection,
+                enabled = state.enabled,
+                onCheckedChange = onWebrtcStrictProtectionChange,
+            )
         }
     }
 }
@@ -755,6 +895,11 @@ private fun AdaptiveControlsCard(
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
     onStripLinkTrackersChange: (Boolean) -> Unit,
+    onCnameUncloakingChange: (Boolean) -> Unit,
+    onUseSurrogatesChange: (Boolean) -> Unit,
+    onStripFirstPartyCookiesChange: (Boolean) -> Unit,
+    onBlockThirdPartyBeaconsChange: (Boolean) -> Unit,
+    onStripCrossSiteReferrersChange: (Boolean) -> Unit,
     onLockdownModeChange: (Boolean) -> Unit,
     onAutoLockdownChange: (Boolean) -> Unit,
 ) {
@@ -783,6 +928,46 @@ private fun AdaptiveControlsCard(
                 checked = state.stripLinkTrackers,
                 enabled = active,
                 onCheckedChange = onStripLinkTrackersChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_cname_title),
+                summary = stringResource(R.string.adaptive_tracker_cname_summary),
+                checked = state.cnameUncloaking,
+                enabled = active,
+                onCheckedChange = onCnameUncloakingChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_surrogates_title),
+                summary = stringResource(R.string.adaptive_tracker_surrogates_summary),
+                checked = state.useSurrogates,
+                enabled = active,
+                onCheckedChange = onUseSurrogatesChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_fp_cookies_title),
+                summary = stringResource(R.string.adaptive_tracker_fp_cookies_summary),
+                checked = state.stripFirstPartyTrackingCookies,
+                enabled = active,
+                onCheckedChange = onStripFirstPartyCookiesChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_beacons_title),
+                summary = stringResource(R.string.adaptive_tracker_beacons_summary),
+                checked = state.blockThirdPartyBeacons,
+                enabled = active,
+                onCheckedChange = onBlockThirdPartyBeaconsChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_strict_referer_title),
+                summary = stringResource(R.string.adaptive_tracker_strict_referer_summary),
+                checked = state.stripCrossSiteReferrers,
+                enabled = active,
+                onCheckedChange = onStripCrossSiteReferrersChange,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SwitchRow(

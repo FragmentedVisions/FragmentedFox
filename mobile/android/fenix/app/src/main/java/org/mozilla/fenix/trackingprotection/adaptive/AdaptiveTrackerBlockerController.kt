@@ -374,19 +374,40 @@ class AdaptiveTrackerBlockerController(
             map[cleanHost]?.values?.toList().orEmpty()
         }
         if (records.isEmpty()) return emptyList()
+        val siteMap = _state.value.siteOverrides[cleanHost]
         val overrides = _state.value.userOverrides
         return records
             .groupBy { it.domain }
             .map { (domain, entries) ->
                 val primary = entries.firstOrNull { it.action == TrackerAction.BLOCK } ?: entries.first()
+                val siteOverrideAction = siteMap?.get(domain)
                 val overrideAction = overrides[domain]
-                GhostVisionPageDomain(
-                    domain = domain,
-                    category = primary.category,
-                    action = overrideAction ?: primary.action,
-                    source = if (overrideAction != null) "USER" else primary.source,
-                    isUserOverride = overrideAction != null,
-                )
+                when {
+                    siteOverrideAction != null -> GhostVisionPageDomain(
+                        domain = domain,
+                        category = primary.category,
+                        action = siteOverrideAction,
+                        source = "SITE_USER",
+                        isUserOverride = true,
+                        isSiteScopedOverride = true,
+                    )
+                    overrideAction != null -> GhostVisionPageDomain(
+                        domain = domain,
+                        category = primary.category,
+                        action = overrideAction,
+                        source = "USER",
+                        isUserOverride = true,
+                        isSiteScopedOverride = false,
+                    )
+                    else -> GhostVisionPageDomain(
+                        domain = domain,
+                        category = primary.category,
+                        action = primary.action,
+                        source = primary.source,
+                        isUserOverride = false,
+                        isSiteScopedOverride = false,
+                    )
+                }
             }
             .sortedBy { it.domain }
     }
@@ -407,10 +428,8 @@ class AdaptiveTrackerBlockerController(
         if (hadEvents || hadPrivateSecurity) {
             bumpPageEvents()
         }
-        if (hadPrivateSecurity) {
-            refreshState()
-            pushSyncState(resetSightings = false)
-        }
+        refreshState()
+        pushSyncState(resetSightings = false, clearPrivate = true)
     }
 
     fun setSiteException(host: String?, excepted: Boolean) {
@@ -442,6 +461,69 @@ class AdaptiveTrackerBlockerController(
     fun setStripLinkTrackers(enabled: Boolean) {
         storage.setStripLinkTrackers(enabled)
         refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setCnameUncloaking(enabled: Boolean) {
+        storage.setCnameUncloaking(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setUseSurrogates(enabled: Boolean) {
+        storage.setUseSurrogates(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setStripFirstPartyTrackingCookies(enabled: Boolean) {
+        storage.setStripFirstPartyTrackingCookies(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setBlockThirdPartyBeacons(enabled: Boolean) {
+        storage.setBlockThirdPartyBeacons(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setStripCrossSiteReferrers(enabled: Boolean) {
+        storage.setStripCrossSiteReferrers(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setWebrtcStrictProtection(enabled: Boolean) {
+        storage.setWebrtcStrictProtection(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setSiteCompatibilityMode(host: String?, enabled: Boolean) {
+        val cleanHost = AdaptiveTrackerBlockerStorage.extractDomain(host)
+        if (cleanHost.isEmpty()) return
+        storage.setSiteCompatibilityMode(cleanHost, enabled)
+        refreshState()
+        bumpPageEvents()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setSiteDomainOverride(siteHost: String?, domain: String, action: TrackerAction) {
+        val cleanSite = AdaptiveTrackerBlockerStorage.extractDomain(siteHost)
+        if (cleanSite.isEmpty()) return
+        storage.setSiteDomainOverride(cleanSite, domain, action)
+        refreshState()
+        bumpPageEvents()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun removeSiteDomainOverride(siteHost: String?, domain: String) {
+        val cleanSite = AdaptiveTrackerBlockerStorage.extractDomain(siteHost)
+        if (cleanSite.isEmpty()) return
+        storage.removeSiteDomainOverride(cleanSite, domain)
+        refreshState()
+        bumpPageEvents()
         pushSyncState(resetSightings = false)
     }
 
@@ -635,7 +717,10 @@ class AdaptiveTrackerBlockerController(
         _pageEventsVersion.update { it + 1L }
     }
 
-    private fun buildSyncJson(resetSightings: Boolean): JSONObject {
+    private fun buildSyncJson(
+        resetSightings: Boolean,
+        clearPrivate: Boolean = false,
+    ): JSONObject {
         val normalLockdown: Boolean
         val privateLockdown: Boolean
         val normalQuarantine: Set<String>
@@ -648,6 +733,7 @@ class AdaptiveTrackerBlockerController(
         }
         return storage.toExtensionSyncJson(
             resetSightings = resetSightings,
+            clearPrivate = clearPrivate,
             lockdownNormal = normalLockdown,
             lockdownPrivate = privateLockdown,
             quarantinedNormal = normalQuarantine,
@@ -655,8 +741,11 @@ class AdaptiveTrackerBlockerController(
         )
     }
 
-    private fun pushSyncState(resetSightings: Boolean) {
-        val msg = buildSyncJson(resetSightings = resetSightings)
+    private fun pushSyncState(
+        resetSightings: Boolean,
+        clearPrivate: Boolean = false,
+    ) {
+        val msg = buildSyncJson(resetSightings = resetSightings, clearPrivate = clearPrivate)
         val send = {
             val port = activePort
             if (port != null) {

@@ -46,10 +46,18 @@ class AdaptiveTrackerBlockerStorage(
     private var strictMode: Boolean = false
     private var stripLinkTrackers: Boolean = true
     private var autoLockdownOnRedShield: Boolean = true
+    private var cnameUncloaking: Boolean = true
+    private var useSurrogates: Boolean = true
+    private var stripFirstPartyTrackingCookies: Boolean = true
+    private var blockThirdPartyBeacons: Boolean = true
+    private var stripCrossSiteReferrers: Boolean = false
+    private var webrtcStrictProtection: Boolean = true
     private var salt: String = generateSalt()
     private val learnedTrackers = LinkedHashMap<String, LearnedTrackerEntry>()
     private val userOverrides = LinkedHashMap<String, TrackerAction>()
+    private val siteOverrides = LinkedHashMap<String, LinkedHashMap<String, TrackerAction>>()
     private val siteExceptions = LinkedHashSet<String>()
+    private val compatibilitySites = LinkedHashSet<String>()
     private val sightings = LinkedHashMap<String, CandidateSightings>()
     private val dailyStats = LinkedHashMap<Long, EnumMapCounts>()
     private var totalBlockedCount: Long = 0L
@@ -118,6 +126,11 @@ class AdaptiveTrackerBlockerStorage(
                 .thenBy { it.domain },
         )
 
+        val siteOverridesCopy = LinkedHashMap<String, Map<String, TrackerAction>>(siteOverrides.size)
+        for ((siteHost, domainMap) in siteOverrides) {
+            siteOverridesCopy[siteHost] = domainMap.toMap()
+        }
+
         val weeklyTotal = weeklyCountsByCategoryLocked().values.sum()
         AdaptiveBlockerState(
             enabled = enabled,
@@ -125,6 +138,12 @@ class AdaptiveTrackerBlockerStorage(
             strictMode = strictMode,
             stripLinkTrackers = stripLinkTrackers,
             autoLockdownOnRedShield = autoLockdownOnRedShield,
+            cnameUncloaking = cnameUncloaking,
+            useSurrogates = useSurrogates,
+            stripFirstPartyTrackingCookies = stripFirstPartyTrackingCookies,
+            blockThirdPartyBeacons = blockThirdPartyBeacons,
+            stripCrossSiteReferrers = stripCrossSiteReferrers,
+            webrtcStrictProtection = webrtcStrictProtection,
             lockdownModeActive = lockdownModeActive,
             privateLockdownActive = privateLockdownActive,
             lockdownTriggerHost = lockdownTriggerHost,
@@ -133,7 +152,9 @@ class AdaptiveTrackerBlockerStorage(
             cookieOnlyProtectedCount = cookieOnlyProtectedCount,
             learnedTrackers = mergedList,
             userOverrides = userOverrides.toMap(),
+            siteOverrides = siteOverridesCopy,
             siteExceptions = siteExceptions.toSet(),
+            compatibilitySites = compatibilitySites.toSet(),
             sightingDomainCount = sightings.size,
             totalBlockedCount = totalBlockedCount,
             seedBlockedCount = seedBlockedCount,
@@ -200,6 +221,127 @@ class AdaptiveTrackerBlockerStorage(
                 autoLockdownOnRedShield = value
                 true
             }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setCnameUncloaking(value: Boolean) {
+        val changed = synchronized(stateLock) {
+            if (cnameUncloaking == value) false else {
+                cnameUncloaking = value
+                true
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setUseSurrogates(value: Boolean) {
+        val changed = synchronized(stateLock) {
+            if (useSurrogates == value) false else {
+                useSurrogates = value
+                true
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setStripFirstPartyTrackingCookies(value: Boolean) {
+        val changed = synchronized(stateLock) {
+            if (stripFirstPartyTrackingCookies == value) false else {
+                stripFirstPartyTrackingCookies = value
+                true
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setBlockThirdPartyBeacons(value: Boolean) {
+        val changed = synchronized(stateLock) {
+            if (blockThirdPartyBeacons == value) false else {
+                blockThirdPartyBeacons = value
+                true
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setStripCrossSiteReferrers(value: Boolean) {
+        val changed = synchronized(stateLock) {
+            if (stripCrossSiteReferrers == value) false else {
+                stripCrossSiteReferrers = value
+                true
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setWebrtcStrictProtection(value: Boolean) {
+        val changed = synchronized(stateLock) {
+            if (webrtcStrictProtection == value) false else {
+                webrtcStrictProtection = value
+                true
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setSiteCompatibilityMode(host: String, enabled: Boolean) {
+        val cleanHost = extractDomain(host)
+        if (!isValidDomain(cleanHost)) return
+        val changed = synchronized(stateLock) {
+            if (enabled) {
+                if (cleanHost !in compatibilitySites && compatibilitySites.size >= MAX_SITE_EXCEPTIONS) {
+                    val oldest = compatibilitySites.firstOrNull()
+                    if (oldest != null) {
+                        compatibilitySites.remove(oldest)
+                    }
+                }
+                compatibilitySites.add(cleanHost)
+            } else {
+                compatibilitySites.remove(cleanHost)
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setSiteDomainOverride(siteHost: String, domain: String, action: TrackerAction) {
+        val cleanSite = extractDomain(siteHost)
+        val cleanDomain = extractDomain(domain)
+        if (!isValidDomain(cleanSite) || !isValidDomain(cleanDomain)) return
+        synchronized(stateLock) {
+            var siteMap = siteOverrides[cleanSite]
+            if (siteMap == null) {
+                if (siteOverrides.size >= MAX_SITE_OVERRIDE_SITES) {
+                    val oldestSite = siteOverrides.keys.firstOrNull()
+                    if (oldestSite != null) {
+                        siteOverrides.remove(oldestSite)
+                    }
+                }
+                siteMap = LinkedHashMap()
+                siteOverrides[cleanSite] = siteMap
+            }
+            if (cleanDomain !in siteMap && siteMap.size >= MAX_OVERRIDES_PER_SITE) {
+                val oldestDomain = siteMap.keys.firstOrNull()
+                if (oldestDomain != null) {
+                    siteMap.remove(oldestDomain)
+                }
+            }
+            siteMap[cleanDomain] = action
+        }
+        schedulePersist(immediate = true)
+    }
+
+    fun removeSiteDomainOverride(siteHost: String, domain: String) {
+        val cleanSite = extractDomain(siteHost)
+        val cleanDomain = extractDomain(domain)
+        if (cleanSite.isEmpty() || cleanDomain.isEmpty()) return
+        val changed = synchronized(stateLock) {
+            val siteMap = siteOverrides[cleanSite] ?: return@synchronized false
+            val removed = siteMap.remove(cleanDomain) != null
+            if (siteMap.isEmpty()) {
+                siteOverrides.remove(cleanSite)
+            }
+            removed
         }
         if (changed) schedulePersist(immediate = true)
     }
@@ -330,7 +472,7 @@ class AdaptiveTrackerBlockerStorage(
         JSONObject().apply {
             put("app", "FragmentedFox")
             put("feature", "GhostVision")
-            put("version", 1)
+            put("version", 2)
             put("exportedAtMs", System.currentTimeMillis())
 
             val learnedObj = JSONObject()
@@ -353,11 +495,27 @@ class AdaptiveTrackerBlockerStorage(
             }
             put("userOverrides", overridesObj)
 
+            val siteOverridesObj = JSONObject()
+            for ((siteHost, domainMap) in siteOverrides) {
+                val mapObj = JSONObject()
+                for ((domain, action) in domainMap) {
+                    mapObj.put(domain, action.name)
+                }
+                siteOverridesObj.put(siteHost, mapObj)
+            }
+            put("siteOverrides", siteOverridesObj)
+
             val exceptionsArr = JSONArray()
             for (host in siteExceptions) {
                 exceptionsArr.put(host)
             }
             put("siteExceptions", exceptionsArr)
+
+            val compatArr = JSONArray()
+            for (host in compatibilitySites) {
+                compatArr.put(host)
+            }
+            put("compatibilitySites", compatArr)
         }.toString(2)
     }
 
@@ -373,7 +531,9 @@ class AdaptiveTrackerBlockerStorage(
 
         val hasAnySection = root.has("learnedTrackers") ||
             root.has("userOverrides") ||
-            root.has("siteExceptions")
+            root.has("siteOverrides") ||
+            root.has("siteExceptions") ||
+            root.has("compatibilitySites")
         if (!hasAnySection) {
             return null
         }
@@ -412,6 +572,32 @@ class AdaptiveTrackerBlockerStorage(
             }
         }
 
+        val parsedSiteOverrides = LinkedHashMap<String, LinkedHashMap<String, TrackerAction>>()
+        var parsedSiteOverrideCount = 0
+        root.optJSONObject("siteOverrides")?.let { obj ->
+            val siteKeys = obj.keys()
+            while (siteKeys.hasNext() && parsedSiteOverrides.size < MAX_SITE_OVERRIDE_SITES) {
+                val rawSite = siteKeys.next()
+                val siteHost = extractDomain(rawSite)
+                if (!isValidDomain(siteHost)) continue
+                val mapObj = obj.optJSONObject(rawSite) ?: continue
+                val domainMap = LinkedHashMap<String, TrackerAction>()
+                val domKeys = mapObj.keys()
+                while (domKeys.hasNext() && domainMap.size < MAX_OVERRIDES_PER_SITE) {
+                    val rawDomain = domKeys.next()
+                    val action = TrackerAction.fromName(mapObj.optString(rawDomain)) ?: continue
+                    val domain = extractDomain(rawDomain)
+                    if (isValidDomain(domain)) {
+                        domainMap[domain] = action
+                        parsedSiteOverrideCount++
+                    }
+                }
+                if (domainMap.isNotEmpty()) {
+                    parsedSiteOverrides[siteHost] = domainMap
+                }
+            }
+        }
+
         val parsedExceptions = LinkedHashSet<String>()
         root.optJSONArray("siteExceptions")?.let { arr ->
             for (i in 0 until arr.length()) {
@@ -423,11 +609,24 @@ class AdaptiveTrackerBlockerStorage(
             }
         }
 
+        val parsedCompatSites = LinkedHashSet<String>()
+        root.optJSONArray("compatibilitySites")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                if (parsedCompatSites.size >= MAX_SITE_EXCEPTIONS) break
+                val host = extractDomain(arr.optString(i))
+                if (isValidDomain(host)) {
+                    parsedCompatSites.add(host)
+                }
+            }
+        }
+
         synchronized(stateLock) {
             if (replaceExisting) {
                 learnedTrackers.clear()
                 userOverrides.clear()
+                siteOverrides.clear()
                 siteExceptions.clear()
+                compatibilitySites.clear()
             }
             for ((domain, entry) in parsedLearned) {
                 sightings.remove(domain)
@@ -440,13 +639,21 @@ class AdaptiveTrackerBlockerStorage(
                 learnedTrackers[domain] = entry
             }
             userOverrides.putAll(parsedOverrides)
+            for ((siteHost, incomingMap) in parsedSiteOverrides) {
+                val target = siteOverrides.getOrPut(siteHost) { LinkedHashMap() }
+                for ((domain, action) in incomingMap) {
+                    if (domain !in target && target.size >= MAX_OVERRIDES_PER_SITE) break
+                    target[domain] = action
+                }
+            }
             siteExceptions.addAll(parsedExceptions)
+            compatibilitySites.addAll(parsedCompatSites)
         }
         schedulePersist(immediate = true)
         return AdaptiveImportResult(
             learnedCount = parsedLearned.size,
-            overridesCount = parsedOverrides.size,
-            exceptionsCount = parsedExceptions.size,
+            overridesCount = parsedOverrides.size + parsedSiteOverrideCount,
+            exceptionsCount = parsedExceptions.size + parsedCompatSites.size,
         )
     }
 
@@ -465,6 +672,7 @@ class AdaptiveTrackerBlockerStorage(
 
     fun toExtensionSyncJson(
         resetSightings: Boolean = false,
+        clearPrivate: Boolean = false,
         lockdownNormal: Boolean = false,
         lockdownPrivate: Boolean = false,
         quarantinedNormal: Set<String> = emptySet(),
@@ -477,8 +685,17 @@ class AdaptiveTrackerBlockerStorage(
             put("learningEnabled", learningEnabled)
             put("strictMode", strictMode)
             put("stripLinkTrackers", stripLinkTrackers)
+            put("cnameUncloaking", cnameUncloaking)
+            put("useSurrogates", useSurrogates)
+            put("stripFirstPartyTrackingCookies", stripFirstPartyTrackingCookies)
+            put("blockThirdPartyBeacons", blockThirdPartyBeacons)
+            put("stripCrossSiteReferrers", stripCrossSiteReferrers)
+            put("webrtcStrictProtection", webrtcStrictProtection)
             put("lockdownNormal", lockdownNormal)
             put("lockdownPrivate", lockdownPrivate)
+            if (clearPrivate) {
+                put("clearPrivate", true)
+            }
             put("salt", salt)
 
             val learnedObj = JSONObject()
@@ -499,11 +716,27 @@ class AdaptiveTrackerBlockerStorage(
             }
             put("userOverrides", overridesObj)
 
+            val siteOverridesObj = JSONObject()
+            for ((siteHost, domainMap) in siteOverrides) {
+                val mapObj = JSONObject()
+                for ((domain, action) in domainMap) {
+                    mapObj.put(domain, action.name)
+                }
+                siteOverridesObj.put(siteHost, mapObj)
+            }
+            put("siteOverrides", siteOverridesObj)
+
             val exceptionsArr = JSONArray()
             for (host in siteExceptions) {
                 exceptionsArr.put(host)
             }
             put("siteExceptions", exceptionsArr)
+
+            val compatArr = JSONArray()
+            for (host in compatibilitySites) {
+                compatArr.put(host)
+            }
+            put("compatibilitySites", compatArr)
 
             val quarantinedNormalArr = JSONArray()
             for (host in quarantinedNormal) {
@@ -589,6 +822,12 @@ class AdaptiveTrackerBlockerStorage(
                 strictMode = root.optBoolean("strictMode", false)
                 stripLinkTrackers = root.optBoolean("stripLinkTrackers", true)
                 autoLockdownOnRedShield = root.optBoolean("autoLockdownOnRedShield", true)
+                cnameUncloaking = root.optBoolean("cnameUncloaking", true)
+                useSurrogates = root.optBoolean("useSurrogates", true)
+                stripFirstPartyTrackingCookies = root.optBoolean("stripFirstPartyTrackingCookies", true)
+                blockThirdPartyBeacons = root.optBoolean("blockThirdPartyBeacons", true)
+                stripCrossSiteReferrers = root.optBoolean("stripCrossSiteReferrers", false)
+                webrtcStrictProtection = root.optBoolean("webrtcStrictProtection", true)
                 val savedSalt = root.optString("salt", "")
                 if (savedSalt.isNotEmpty()) {
                     salt = savedSalt
@@ -633,12 +872,47 @@ class AdaptiveTrackerBlockerStorage(
                     }
                 }
 
+                siteOverrides.clear()
+                root.optJSONObject("siteOverrides")?.let { obj ->
+                    val siteKeys = obj.keys()
+                    while (siteKeys.hasNext() && siteOverrides.size < MAX_SITE_OVERRIDE_SITES) {
+                        val rawSite = siteKeys.next()
+                        val siteHost = normalizeDomain(rawSite)
+                        if (siteHost.isEmpty()) continue
+                        val mapObj = obj.optJSONObject(rawSite) ?: continue
+                        val domainMap = LinkedHashMap<String, TrackerAction>()
+                        val domKeys = mapObj.keys()
+                        while (domKeys.hasNext() && domainMap.size < MAX_OVERRIDES_PER_SITE) {
+                            val rawDomain = domKeys.next()
+                            val action = TrackerAction.fromName(mapObj.optString(rawDomain)) ?: continue
+                            val domain = normalizeDomain(rawDomain)
+                            if (domain.isNotEmpty()) {
+                                domainMap[domain] = action
+                            }
+                        }
+                        if (domainMap.isNotEmpty()) {
+                            siteOverrides[siteHost] = domainMap
+                        }
+                    }
+                }
+
                 siteExceptions.clear()
                 root.optJSONArray("siteExceptions")?.let { arr ->
                     for (i in 0 until arr.length()) {
                         val host = normalizeDomain(arr.optString(i))
                         if (host.isNotEmpty()) {
                             siteExceptions.add(host)
+                        }
+                    }
+                }
+
+                compatibilitySites.clear()
+                root.optJSONArray("compatibilitySites")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        if (compatibilitySites.size >= MAX_SITE_EXCEPTIONS) break
+                        val host = normalizeDomain(arr.optString(i))
+                        if (host.isNotEmpty()) {
+                            compatibilitySites.add(host)
                         }
                     }
                 }
@@ -699,12 +973,18 @@ class AdaptiveTrackerBlockerStorage(
 
     private fun serializeLocked(): String {
         val root = JSONObject().apply {
-            put("version", 3)
+            put("version", 4)
             put("enabled", enabled)
             put("learningEnabled", learningEnabled)
             put("strictMode", strictMode)
             put("stripLinkTrackers", stripLinkTrackers)
             put("autoLockdownOnRedShield", autoLockdownOnRedShield)
+            put("cnameUncloaking", cnameUncloaking)
+            put("useSurrogates", useSurrogates)
+            put("stripFirstPartyTrackingCookies", stripFirstPartyTrackingCookies)
+            put("blockThirdPartyBeacons", blockThirdPartyBeacons)
+            put("stripCrossSiteReferrers", stripCrossSiteReferrers)
+            put("webrtcStrictProtection", webrtcStrictProtection)
             put("salt", salt)
             put("totalBlockedCount", totalBlockedCount)
             put("seedBlockedCount", seedBlockedCount)
@@ -732,11 +1012,27 @@ class AdaptiveTrackerBlockerStorage(
             }
             put("userOverrides", overridesObj)
 
+            val siteOverridesObj = JSONObject()
+            for ((siteHost, domainMap) in siteOverrides) {
+                val mapObj = JSONObject()
+                for ((domain, action) in domainMap) {
+                    mapObj.put(domain, action.name)
+                }
+                siteOverridesObj.put(siteHost, mapObj)
+            }
+            put("siteOverrides", siteOverridesObj)
+
             val exceptionsArr = JSONArray()
             for (host in siteExceptions) {
                 exceptionsArr.put(host)
             }
             put("siteExceptions", exceptionsArr)
+
+            val compatArr = JSONArray()
+            for (host in compatibilitySites) {
+                compatArr.put(host)
+            }
+            put("compatibilitySites", compatArr)
 
             val sightingsObj = JSONObject()
             for ((domain, candidate) in sightings) {
@@ -817,6 +1113,8 @@ class AdaptiveTrackerBlockerStorage(
         const val STORAGE_FILE_NAME = "adaptive_tracker_blocker.json"
         const val MAX_LEARNED_TRACKERS = 2000
         const val MAX_USER_OVERRIDES = 2000
+        const val MAX_SITE_OVERRIDE_SITES = 500
+        const val MAX_OVERRIDES_PER_SITE = 100
         const val MAX_SITE_EXCEPTIONS = 1000
         const val MAX_SIGHTING_DOMAINS = 1500
         const val MAX_DAILY_DAYS = 14

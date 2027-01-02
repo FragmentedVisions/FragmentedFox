@@ -3451,8 +3451,8 @@
     <string name="adaptive_tracker_stat_seed_blocks">Seed blocks</string>
     <string name="adaptive_tracker_stat_learned_blocks">Learned blocks</string>
     <string name="adaptive_tracker_stat_links_cleaned">Links cleaned</string>
-    <string name="adaptive_tracker_strip_links_title">Strip tracking parameters from links</string>
-    <string name="adaptive_tracker_strip_links_summary">Remove tracking tags like fbclid, gclid, and utm_* locally before pages load.</string>
+    <string name="adaptive_tracker_strip_links_title">Clean tracking links &amp; redirects</string>
+    <string name="adaptive_tracker_strip_links_summary">Unwrap click-tracker redirects and remove tags like fbclid, gclid, and utm_* locally before pages load.</string>
     <string name="adaptive_tracker_privacy_note_aging">Unpromoted candidates expire after 30 days. %1$d protected CDN, login, and payment domains cap at cookie and header stripping even in strict mode.</string>
     <string name="adaptive_tracker_add_rule">Add rule</string>
     <string name="adaptive_tracker_export">Export</string>
@@ -3505,5 +3505,29 @@
     <string name="adaptive_tracker_action_allowed_short">Allowed</string>
     <string name="adaptive_tracker_summary_lockdown">Lockdown active</string>
     <string name="adaptive_tracker_trust_panel_tap_hint">Tap a domain to change how GhostVision handles it.</string>
+    <string name="adaptive_tracker_engine_webrtc_title">Strict WebRTC IP protection</string>
+    <string name="adaptive_tracker_engine_webrtc_summary">Disable non-proxied UDP in WebRTC to reduce IP leaks over VPNs.</string>
+    <string name="adaptive_tracker_cname_title">CNAME cloaking defense</string>
+    <string name="adaptive_tracker_cname_summary">Resolve same-site subdomains locally to catch trackers disguised behind first-party DNS aliases.</string>
+    <string name="adaptive_tracker_surrogates_title">Local script surrogates</string>
+    <string name="adaptive_tracker_surrogates_summary">Replace major blocked tracker scripts with local no-op shims to reduce page breakage.</string>
+    <string name="adaptive_tracker_fp_cookies_title">Clean first-party tracking cookies</string>
+    <string name="adaptive_tracker_fp_cookies_summary">Strip known analytics and ad cookies like _fbp, _ga, and _gcl_au set on first-party sites.</string>
+    <string name="adaptive_tracker_beacons_title">Block third-party beacons</string>
+    <string name="adaptive_tracker_beacons_summary">Stop background sendBeacon and ping telemetry requests to unrelated domains.</string>
+    <string name="adaptive_tracker_strict_referer_title">Strip cross-site referrers</string>
+    <string name="adaptive_tracker_strict_referer_summary">Remove the Referer header completely on cross-site requests.</string>
+    <string name="adaptive_tracker_compat_mode_label">Compatibility mode</string>
+    <string name="adaptive_tracker_compat_mode_off_description">If this site breaks, strip tracking cookies instead of blocking scripts.</string>
+    <string name="adaptive_tracker_compat_mode_on_description">Scripts are allowed on this site; tracking cookies are still stripped.</string>
+    <string name="adaptive_tracker_compat_sites_header">Compatibility mode sites (%1$d)</string>
+    <string name="adaptive_tracker_compat_site_remove">Remove from compatibility mode</string>
+    <string name="adaptive_tracker_site_rules_header">Site-specific rules (%1$d)</string>
+    <string name="adaptive_tracker_site_rule_subtitle">On %1$s</string>
+    <string name="adaptive_tracker_site_rule_remove">Remove site rule</string>
+    <string name="adaptive_tracker_scope_this_site">This site</string>
+    <string name="adaptive_tracker_scope_all_sites">All sites</string>
+    <string name="adaptive_tracker_source_site_custom">This site</string>
+    <string name="adaptive_tracker_source_cname">CNAME cloak</string>
 
 </resources>

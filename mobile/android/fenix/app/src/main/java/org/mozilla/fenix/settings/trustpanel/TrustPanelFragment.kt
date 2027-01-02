@@ -86,6 +86,7 @@ import org.mozilla.fenix.settings.trustpanel.ui.TrackersBlockedPanel
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.trackingprotection.ProtectionsDashboardContent
 import org.mozilla.fenix.trackingprotection.TrackersBlockedFeature
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerBlockerStorage
 import org.mozilla.fenix.utils.DELAY_MS_MAIN_MENU
 import org.mozilla.fenix.utils.DELAY_MS_SUB_MENU
 import org.mozilla.fenix.utils.DURATION_MS_MAIN_MENU
@@ -406,6 +407,12 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 val isPriv = sessionState?.content?.private == true
                                 !isPriv || adaptiveState.privateLockdownActive
                             }
+                            val currentSiteHost = remember(sessionState) {
+                                AdaptiveTrackerBlockerStorage.extractDomain(sessionState?.content?.url)
+                            }
+                            val isCompatibilityMode = remember(currentSiteHost, adaptiveState.compatibilitySites) {
+                                currentSiteHost.isNotEmpty() && currentSiteHost in adaptiveState.compatibilitySites
+                            }
                             ProtectionPanel(
                                 websiteInfoState = websiteInfoState,
                                 icon = sessionState?.content?.icon,
@@ -460,6 +467,18 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                         )
                                     }
                                 },
+                                isCompatibilityModeEnabled = isCompatibilityMode,
+                                onCompatibilityModeToggleClick = {
+                                    if (currentSiteHost.isNotEmpty()) {
+                                        components.core.adaptiveTrackerBlocker.setSiteCompatibilityMode(
+                                            host = currentSiteHost,
+                                            enabled = !isCompatibilityMode,
+                                        )
+                                        sessionState?.id?.let { id ->
+                                            components.useCases.sessionUseCases.reload.invoke(id)
+                                        }
+                                    }
+                                },
                             )
 
                             if (route == Route.ClearSiteDataDialog) {
@@ -499,6 +518,9 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                         }
 
                         Route.TrackerCategoryDetailsPanel -> {
+                            val currentSiteHost = remember(sessionState) {
+                                AdaptiveTrackerBlockerStorage.extractDomain(sessionState?.content?.url)
+                            }
                             val ghostVisionDomains = remember(sessionState, adaptiveVersion, adaptiveState) {
                                 components.core.adaptiveTrackerBlocker.getPageDomainsForUrl(
                                     url = sessionState?.content?.url,
@@ -513,8 +535,17 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                     contentState = Route.TrackersPanel
                                 },
                                 ghostVisionDomains = ghostVisionDomains,
-                                onGhostVisionDomainActionChange = { domain, action ->
-                                    components.core.adaptiveTrackerBlocker.setUserOverride(domain, action)
+                                canScopeToSite = currentSiteHost.isNotEmpty(),
+                                onGhostVisionDomainActionChange = { domain, action, siteScoped ->
+                                    if (siteScoped && currentSiteHost.isNotEmpty()) {
+                                        components.core.adaptiveTrackerBlocker.setSiteDomainOverride(
+                                            siteHost = currentSiteHost,
+                                            domain = domain,
+                                            action = action,
+                                        )
+                                    } else {
+                                        components.core.adaptiveTrackerBlocker.setUserOverride(domain, action)
+                                    }
                                 },
                             )
                         }

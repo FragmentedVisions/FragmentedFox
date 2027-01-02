@@ -102,6 +102,8 @@ internal fun ProtectionPanel(
     isGhostVisionLockdownActive: Boolean = false,
     canExitGhostVisionLockdown: Boolean = true,
     onExitGhostVisionLockdownClick: () -> Unit = {},
+    isCompatibilityModeEnabled: Boolean = false,
+    onCompatibilityModeToggleClick: () -> Unit = {},
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
     MenuScaffold(
@@ -136,6 +138,8 @@ internal fun ProtectionPanel(
                 isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
                 isSiteProtectionEnabled = isSiteProtectionEnabled,
                 onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
+                isCompatibilityModeEnabled = isCompatibilityModeEnabled,
+                onCompatibilityModeToggleClick = onCompatibilityModeToggleClick,
             )
         }
 
@@ -245,6 +249,8 @@ private fun TrackingProtectionMenuGroup(
     isGlobalTrackingProtectionEnabled: Boolean,
     isSiteProtectionEnabled: Boolean,
     onTrackingProtectionToggleClick: () -> Unit,
+    isCompatibilityModeEnabled: Boolean = false,
+    onCompatibilityModeToggleClick: () -> Unit = {},
 ) {
     MenuGroup {
         TrackingProtectionToggleItem(
@@ -252,6 +258,24 @@ private fun TrackingProtectionMenuGroup(
             isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
             onTrackingProtectionToggleClick = onTrackingProtectionToggleClick,
         )
+        if (isSiteProtectionEnabled) {
+            MenuBadgeItem(
+                label = stringResource(id = R.string.adaptive_tracker_compat_mode_label),
+                checked = isCompatibilityModeEnabled,
+                description = if (isCompatibilityModeEnabled) {
+                    stringResource(id = R.string.adaptive_tracker_compat_mode_on_description)
+                } else {
+                    stringResource(id = R.string.adaptive_tracker_compat_mode_off_description)
+                },
+                badgeText = if (isCompatibilityModeEnabled) {
+                    stringResource(id = R.string.protection_panel_etp_toggle_on)
+                } else {
+                    stringResource(id = R.string.protection_panel_etp_toggle_off)
+                },
+                enabled = true,
+                onClick = onCompatibilityModeToggleClick,
+            )
+        }
         TrackersBlockedMenuItem(
             isSiteProtectionEnabled = isSiteProtectionEnabled,
         )

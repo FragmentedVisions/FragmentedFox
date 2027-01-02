@@ -14,8 +14,14 @@
   "permissions": [
     "webRequest",
     "webRequestBlocking",
+    "dns",
+    "cookies",
+    "privacy",
     "nativeMessaging",
     "geckoViewAddons",
     "<all_urls>"
+  ],
+  "web_accessible_resources": [
+    "surrogates/*.js"
   ]
 }

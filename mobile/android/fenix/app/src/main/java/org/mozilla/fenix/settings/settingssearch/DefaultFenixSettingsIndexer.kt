@@ -363,7 +363,6 @@ class DefaultFenixSettingsIndexer(
             PreferenceFileInformation.SearchSettingsPreferences,
             PreferenceFileInformation.SiteSettingsPreferences,
             PreferenceFileInformation.TabsPreferences,
-            PreferenceFileInformation.TrackingProtectionPreferences,
             PreferenceFileInformation.SaveLoginsPreferences,
             PreferenceFileInformation.AIControlsPreferences,
         )

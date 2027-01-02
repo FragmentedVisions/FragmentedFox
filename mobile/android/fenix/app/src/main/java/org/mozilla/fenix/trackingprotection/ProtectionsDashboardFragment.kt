@@ -74,12 +74,12 @@ class ProtectionsDashboardFragment : BottomSheetDialogFragment() {
             state.blockedTrackersState
         }
         val settings = requireComponents.settings
+        val blockerState = requireComponents.core.adaptiveTrackerBlocker.state.value
+        val enabled = settings.shouldUseTrackingProtection && blockerState.enabled
         val protectionModeLabel = when {
-            !settings.shouldUseTrackingProtection -> getString(R.string.tracking_protection_off)
-            settings.useStandardTrackingProtection -> getString(R.string.tracking_protection_standard)
-            settings.useStrictTrackingProtection -> getString(R.string.tracking_protection_strict)
-            settings.useCustomTrackingProtection -> getString(R.string.tracking_protection_custom)
-            else -> null
+            !enabled -> getString(R.string.tracking_protection_off)
+            blockerState.lockdownModeActive -> getString(R.string.adaptive_tracker_summary_lockdown)
+            else -> getString(R.string.adaptive_tracker_title)
         }
 
         ProtectionsDashboardContent(

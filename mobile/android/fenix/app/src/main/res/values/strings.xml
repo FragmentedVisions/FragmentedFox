@@ -2957,7 +2957,7 @@
         %1$s is the app name. -->
     <string name="protection_panel_banner_heavy_tracking_description_fallback">%1$s is working hard to keep trackers at bay.</string>
     <!-- Label text for the Enhanced Tracking Protection toggle. -->
-    <string name="protection_panel_etp_toggle_label">Enhanced Tracking Protection</string>
+    <string name="protection_panel_etp_toggle_label">GhostVision</string>
     <!-- Toggle if Enhanced Tracking Protection is turned on -->
     <string name="protection_panel_etp_toggle_on">On</string>
     <!-- Toggle if Enhanced Tracking Protection is turned off -->
@@ -2965,7 +2965,7 @@
     <!-- Description text for the Enhanced Tracking Protection toggle when tracking protection is enabled. -->
     <string name="protection_panel_etp_toggle_enabled_description_2">If something looks broken on this site, try turning it off.</string>
     <!-- Description text for the Enhanced Tracking Protection toggle when tracking protection is disabled. -->
-    <string name="protection_panel_etp_toggle_disabled_description_2">Turning on tracking protection is recommended.</string>
+    <string name="protection_panel_etp_toggle_disabled_description_2">Turning on GhostVision is recommended.</string>
     <!-- Text for displaying the total number of trackers blocked in the protection panel.
         %d is a placeholder for the number of trackers blocked. -->
     <string name="protection_panel_num_trackers_blocked">Trackers blocked: %d</string>
@@ -3409,14 +3409,14 @@
     <string name="home_dashboard_import_too_large">Backup file is too large (max 512 KB).</string>
 
     <string name="adaptive_tracker_title">GhostVision</string>
-    <string name="adaptive_tracker_description">FragmentedFox\'s on-device tracker hunter. Combines a bundled local seed list with privacy-safe self-learning, works alongside Privacy Badger, and never contacts Mozilla tracker-list servers.</string>
+    <string name="adaptive_tracker_description">FragmentedFox\'s unified privacy system. Combines Ghost Engine browser defenses with a bundled local seed list and privacy-safe on-device learning, works alongside Privacy Badger, and never contacts Mozilla tracker-list servers.</string>
     <string name="adaptive_tracker_summary_off">Off</string>
     <string name="adaptive_tracker_summary_on">On - %1$d learned</string>
     <string name="adaptive_tracker_stat_seed">Seed list</string>
     <string name="adaptive_tracker_stat_learned">Learned</string>
     <string name="adaptive_tracker_stat_week">This week</string>
     <string name="adaptive_tracker_enable_title">Enable GhostVision</string>
-    <string name="adaptive_tracker_enable_summary">Apply the bundled seed list and learned rules before requests leave your device.</string>
+    <string name="adaptive_tracker_enable_summary">Run Ghost Engine browser defenses, the local seed list, and learned rules before requests leave your device.</string>
     <string name="adaptive_tracker_learning_title">On-device learning</string>
     <string name="adaptive_tracker_learning_summary">Promote third-party trackers seen sending cookies across 3 distinct sites.</string>
     <string name="adaptive_tracker_strict_title">Strict mode for learned domains</string>
@@ -3491,5 +3491,19 @@
     <string name="adaptive_tracker_quarantine_header">Quarantined hosts this session (%1$d)</string>
     <string name="adaptive_tracker_quarantine_clear_all">Clear all</string>
     <string name="adaptive_tracker_quarantine_remove">Remove from quarantine</string>
+    <string name="adaptive_tracker_engine_section_title">Ghost Engine</string>
+    <string name="adaptive_tracker_adaptive_section_title">Adaptive Blocking</string>
+    <string name="adaptive_tracker_engine_cookies_title">Cookie isolation</string>
+    <string name="adaptive_tracker_engine_cookies_summary">Keep each site\'s cookies and storage in a separate jar (Total Cookie Protection).</string>
+    <string name="adaptive_tracker_engine_fingerprinting_title">Fingerprinting protection</string>
+    <string name="adaptive_tracker_engine_fingerprinting_summary">Harden browser APIs and math against cross-site fingerprinting in all tabs.</string>
+    <string name="adaptive_tracker_engine_bounce_title">Bounce tracking protection</string>
+    <string name="adaptive_tracker_engine_bounce_summary">Automatically purge storage left behind by hidden redirect trackers.</string>
+    <string name="adaptive_tracker_engine_gpc_title">Global Privacy Control</string>
+    <string name="adaptive_tracker_engine_gpc_summary">Tell websites not to sell or share your data (Sec-GPC).</string>
+    <string name="adaptive_tracker_action_blocked_short">Blocked</string>
+    <string name="adaptive_tracker_action_allowed_short">Allowed</string>
+    <string name="adaptive_tracker_summary_lockdown">Lockdown active</string>
+    <string name="adaptive_tracker_trust_panel_tap_hint">Tap a domain to change how GhostVision handles it.</string>
 
 </resources>

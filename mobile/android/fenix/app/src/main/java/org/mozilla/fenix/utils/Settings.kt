@@ -760,6 +760,21 @@ class Settings(
         false,
     )
 
+    var ghostEngineCookieIsolation by booleanPreference(
+        appContext.getPreferenceKey(R.string.pref_key_ghost_engine_cookie_isolation),
+        default = true,
+    )
+
+    var ghostEngineFingerprintingProtection by booleanPreference(
+        appContext.getPreferenceKey(R.string.pref_key_ghost_engine_fingerprinting),
+        default = true,
+    )
+
+    var ghostEngineBounceTrackingProtection by booleanPreference(
+        appContext.getPreferenceKey(R.string.pref_key_ghost_engine_bounce_tracking),
+        default = true,
+    )
+
     var shouldUseCookieBannerPrivateMode by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_cookie_banner_private_mode),
         default = { shouldUseCookieBannerPrivateModeDefaultValue },
@@ -827,18 +842,10 @@ class Settings(
     )
 
     val fingerprintingProtectionEnabled: Boolean
-        get() = when {
-            !shouldUseTrackingProtection -> false
-            useCustomTrackingProtection -> blockSuspectedFingerprinters
-            else -> useStrictTrackingProtection
-        }
+        get() = shouldUseTrackingProtection && ghostEngineFingerprintingProtection
 
     val fingerprintingProtectionPrivateBrowsingEnabled: Boolean
-        get() = when {
-            !shouldUseTrackingProtection -> false
-            useCustomTrackingProtection -> blockSuspectedFingerprintersPrivateBrowsing
-            else -> true
-        }
+        get() = shouldUseTrackingProtection && ghostEngineFingerprintingProtection
 
     var strictAllowListBaselineTrackingProtection by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_tracking_protection_strict_allow_list_baseline),

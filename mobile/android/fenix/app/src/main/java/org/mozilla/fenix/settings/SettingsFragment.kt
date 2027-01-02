@@ -679,8 +679,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             components.core.store.state.search.selectedOrDefaultSearchEngine?.name,
         )
         setupHomepagePreference(settings)
-        setupTrackingProtectionPreference(settings)
-        setupAdaptiveTrackerBlockerPreference()
+        setupAdaptiveTrackerBlockerPreference(settings)
         setupDnsOverHttpsPreference(settings)
         setupEmailMaskPreference(settings, requireComponents)
     }
@@ -812,8 +811,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
 
     @VisibleForTesting
     internal fun setupTrackingProtectionPreference(settings: Settings) {
-        with(requirePreference<Preference>(R.string.pref_key_tracking_protection_settings)) {
-            summary = when {
+        findPreference<Preference>(getPreferenceKey(R.string.pref_key_tracking_protection_settings))?.let { pref ->
+            pref.summary = when {
                 !settings.shouldUseTrackingProtection -> getString(R.string.tracking_protection_off)
                 settings.useStandardTrackingProtection -> getString(R.string.tracking_protection_standard)
                 settings.useStrictTrackingProtection -> getString(R.string.tracking_protection_strict)
@@ -823,16 +822,18 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
         }
     }
 
-    private fun setupAdaptiveTrackerBlockerPreference() {
+    private fun setupAdaptiveTrackerBlockerPreference(settings: Settings) {
         findPreference<Preference>(getPreferenceKey(R.string.pref_key_adaptive_tracker_blocker))?.let { pref ->
             val blockerState = requireComponents.core.adaptiveTrackerBlocker.state.value
-            pref.summary = if (blockerState.enabled) {
-                getString(
+            val enabled = settings.shouldUseTrackingProtection && blockerState.enabled
+            pref.summary = when {
+                enabled && blockerState.lockdownModeActive ->
+                    getString(R.string.adaptive_tracker_summary_lockdown)
+                enabled -> getString(
                     R.string.adaptive_tracker_summary_on,
                     blockerState.learnedTrackers.count { !it.isUserOverride },
                 )
-            } else {
-                getString(R.string.adaptive_tracker_summary_off)
+                else -> getString(R.string.adaptive_tracker_summary_off)
             }
         }
     }

@@ -259,7 +259,8 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 val websitePermissions by remember {
                     store.stateFlow.map { state -> state.websitePermissionsState.values }
                 }.collectAsState(initial = store.state.websitePermissionsState.values)
-                val isGlobalTrackingProtectionEnabled = settings.shouldUseTrackingProtection
+                val isGlobalTrackingProtectionEnabled =
+                    settings.shouldUseTrackingProtection && adaptiveState.enabled
                 val headerTitle = args.title.ifBlank {
                     sessionState?.content?.url?.toUri()?.host.orEmpty()
                 }
@@ -473,12 +474,6 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                         }
 
                         Route.TrackersPanel -> {
-                            val ghostVisionDomains = remember(sessionState, adaptiveVersion, adaptiveState) {
-                                components.core.adaptiveTrackerBlocker.getPageDomainsForUrl(
-                                    url = sessionState?.content?.url,
-                                    isPrivate = sessionState?.content?.private == true,
-                                )
-                            }
                             TrackersBlockedPanel(
                                 title = headerTitle,
                                 numberOfTrackersBlocked = numberOfTrackersBlocked,
@@ -497,10 +492,6 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 onBackButtonClick = {
                                     contentState = Route.ProtectionPanel
                                 },
-                                ghostVisionDomains = ghostVisionDomains,
-                                onGhostVisionDomainActionChange = { domain, action ->
-                                    components.core.adaptiveTrackerBlocker.setUserOverride(domain, action)
-                                },
                                 onGhostVisionSettingsClick = {
                                     store.dispatch(TrustPanelAction.Navigate.GhostVisionSettings)
                                 },
@@ -508,12 +499,22 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                         }
 
                         Route.TrackerCategoryDetailsPanel -> {
+                            val ghostVisionDomains = remember(sessionState, adaptiveVersion, adaptiveState) {
+                                components.core.adaptiveTrackerBlocker.getPageDomainsForUrl(
+                                    url = sessionState?.content?.url,
+                                    isPrivate = sessionState?.content?.private == true,
+                                ).associateBy { it.domain.lowercase() }
+                            }
                             TrackerCategoryDetailsPanel(
                                 title = headerTitle,
                                 detailedTrackerCategory = detailedTrackerCategory,
                                 bucketedTrackers = bucketedTrackers,
                                 onBackButtonClick = {
                                     contentState = Route.TrackersPanel
+                                },
+                                ghostVisionDomains = ghostVisionDomains,
+                                onGhostVisionDomainActionChange = { domain, action ->
+                                    components.core.adaptiveTrackerBlocker.setUserOverride(domain, action)
                                 },
                             )
                         }

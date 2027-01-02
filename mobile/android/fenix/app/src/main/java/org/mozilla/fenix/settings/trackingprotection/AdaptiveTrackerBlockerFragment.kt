@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import androidx.fragment.compose.content
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.components.concept.engine.content.blocking.TrackingProtectionException
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.requireComponents
@@ -51,11 +53,46 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
         savedInstanceState: Bundle?,
     ) = content {
         val blocker = requireComponents.core.adaptiveTrackerBlocker
+        val settings = requireComponents.settings
         val state by blocker.state.collectAsState()
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val snackbarHostState = remember { SnackbarHostState() }
         var pendingImportJson by remember { mutableStateOf<String?>(null) }
+
+        var ghostEngineEnabled by remember { mutableStateOf(settings.shouldUseTrackingProtection) }
+        var cookieIsolation by remember { mutableStateOf(settings.ghostEngineCookieIsolation) }
+        var fingerprinting by remember { mutableStateOf(settings.ghostEngineFingerprintingProtection) }
+        var bounceTracking by remember { mutableStateOf(settings.ghostEngineBounceTrackingProtection) }
+        var gpc by remember { mutableStateOf(settings.shouldEnableGlobalPrivacyControl) }
+        var geckoExceptions by remember { mutableStateOf<List<TrackingProtectionException>>(emptyList()) }
+
+        LaunchedEffect(Unit) {
+            requireComponents.useCases.trackingProtectionUseCases.fetchExceptions { exceptions ->
+                geckoExceptions = exceptions
+            }
+        }
+
+        val mergedSiteExceptions = remember(state.siteExceptions, geckoExceptions) {
+            val geckoHosts = geckoExceptions.mapNotNull { exception ->
+                AdaptiveTrackerBlockerStorage.extractDomain(exception.url).takeIf { it.isNotEmpty() }
+            }
+            state.siteExceptions + geckoHosts
+        }
+
+        val applyGhostEngine: (Boolean) -> Unit = { reload ->
+            val policy = requireComponents.core.trackingProtectionPolicyFactory.createTrackingProtectionPolicy()
+            requireComponents.useCases.settingsUseCases.updateTrackingProtection(policy)
+            requireComponents.core.engine.settings.fingerprintingProtection =
+                settings.fingerprintingProtectionEnabled
+            requireComponents.core.engine.settings.fingerprintingProtectionPrivateBrowsing =
+                settings.fingerprintingProtectionPrivateBrowsingEnabled
+            requireComponents.core.engine.settings.globalPrivacyControlEnabled =
+                settings.shouldEnableGlobalPrivacyControl
+            if (reload) {
+                requireComponents.useCases.sessionUseCases.reload.invoke()
+            }
+        }
 
         val exportLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -152,10 +189,45 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
             }
         }
 
+        val ghostEngineState = GhostEngineState(
+            enabled = ghostEngineEnabled,
+            cookieIsolation = cookieIsolation,
+            fingerprintingProtection = fingerprinting,
+            bounceTrackingProtection = bounceTracking,
+            globalPrivacyControl = gpc,
+        )
+
         FirefoxTheme {
             AdaptiveTrackerBlockerScreen(
                 state = state,
-                onEnabledChange = blocker::setEnabled,
+                ghostEngineState = ghostEngineState,
+                siteExceptions = mergedSiteExceptions,
+                onEnabledChange = { enabled ->
+                    settings.shouldUseTrackingProtection = enabled
+                    ghostEngineEnabled = enabled
+                    blocker.setEnabled(enabled)
+                    applyGhostEngine(true)
+                },
+                onCookieIsolationChange = { enabled ->
+                    settings.ghostEngineCookieIsolation = enabled
+                    cookieIsolation = enabled
+                    applyGhostEngine(true)
+                },
+                onFingerprintingProtectionChange = { enabled ->
+                    settings.ghostEngineFingerprintingProtection = enabled
+                    fingerprinting = enabled
+                    applyGhostEngine(true)
+                },
+                onBounceTrackingProtectionChange = { enabled ->
+                    settings.ghostEngineBounceTrackingProtection = enabled
+                    bounceTracking = enabled
+                    applyGhostEngine(true)
+                },
+                onGlobalPrivacyControlChange = { enabled ->
+                    settings.shouldEnableGlobalPrivacyControl = enabled
+                    gpc = enabled
+                    applyGhostEngine(true)
+                },
                 onLearningEnabledChange = blocker::setLearningEnabled,
                 onStrictModeChange = blocker::setStrictMode,
                 onStripLinkTrackersChange = blocker::setStripLinkTrackers,
@@ -165,7 +237,20 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 onClearQuarantinedHosts = blocker::clearQuarantinedHosts,
                 onSetOverride = blocker::setUserOverride,
                 onRemoveOverride = blocker::removeUserOverride,
-                onRemoveSiteException = { host -> blocker.setSiteException(host, excepted = false) },
+                onRemoveSiteException = { host ->
+                    blocker.setSiteException(host, excepted = false)
+                    val matching = geckoExceptions.filter {
+                        AdaptiveTrackerBlockerStorage.extractDomain(it.url) == host
+                    }
+                    if (matching.isNotEmpty()) {
+                        matching.forEach { exception ->
+                            requireComponents.useCases.trackingProtectionUseCases.removeException(exception)
+                        }
+                        requireComponents.useCases.trackingProtectionUseCases.fetchExceptions { exceptions ->
+                            geckoExceptions = exceptions
+                        }
+                    }
+                },
                 onResetLearned = blocker::resetLearnedTrackers,
                 onExportRules = {
                     try {

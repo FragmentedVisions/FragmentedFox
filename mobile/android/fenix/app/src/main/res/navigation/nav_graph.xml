@@ -112,7 +112,7 @@
 
     <action
         android:id="@+id/action_global_trackingProtectionFragment"
-        app:destination="@id/trackingProtectionFragment" />
+        app:destination="@id/adaptiveTrackerBlockerFragment" />
     <action
         android:id="@+id/action_global_adaptiveTrackerBlockerFragment"
         app:destination="@id/adaptiveTrackerBlockerFragment" />
@@ -862,7 +862,13 @@
     <fragment
         android:id="@+id/adaptiveTrackerBlockerFragment"
         android:name="org.mozilla.fenix.settings.trackingprotection.AdaptiveTrackerBlockerFragment"
-        android:label="@string/adaptive_tracker_title" />
+        android:label="@string/adaptive_tracker_title">
+        <argument
+            android:name="preference_to_scroll_to"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
     <fragment
         android:id="@+id/openLinksInAppsFragment"
         android:name="org.mozilla.fenix.settings.OpenLinksInAppsFragment" >

@@ -218,6 +218,9 @@
     <string name="pref_key_etp_learn_more" translatable="false">pref_key_etp_learn_more</string>
     <string name="pref_key_tracking_protection_settings" translatable="false">pref_key_tracking_protection_settings</string>
     <string name="pref_key_adaptive_tracker_blocker" translatable="false">pref_key_adaptive_tracker_blocker</string>
+    <string name="pref_key_ghost_engine_cookie_isolation" translatable="false">pref_key_ghost_engine_cookie_isolation</string>
+    <string name="pref_key_ghost_engine_fingerprinting" translatable="false">pref_key_ghost_engine_fingerprinting</string>
+    <string name="pref_key_ghost_engine_bounce_tracking" translatable="false">pref_key_ghost_engine_bounce_tracking</string>
     <string name="pref_key_tracking_protection" translatable="false">pref_key_tracking_protection</string>
     <string name="pref_key_tracking_protection_exceptions" translatable="false">pref_key_tracking_protection_exceptions</string>
     <string name="pref_key_tracking_protection_standard_option" translatable="false">pref_key_tracking_protection_standard_option</string>

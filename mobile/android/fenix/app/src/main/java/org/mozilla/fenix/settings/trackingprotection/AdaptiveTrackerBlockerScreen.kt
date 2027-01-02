@@ -55,10 +55,24 @@ import org.mozilla.fenix.trackingprotection.adaptive.LearnedTrackerEntry
 import org.mozilla.fenix.trackingprotection.adaptive.TrackerAction
 import mozilla.components.ui.icons.R as iconsR
 
+internal data class GhostEngineState(
+    val enabled: Boolean,
+    val cookieIsolation: Boolean,
+    val fingerprintingProtection: Boolean,
+    val bounceTrackingProtection: Boolean,
+    val globalPrivacyControl: Boolean,
+)
+
 @Composable
 internal fun AdaptiveTrackerBlockerScreen(
     state: AdaptiveBlockerState,
+    ghostEngineState: GhostEngineState,
+    siteExceptions: Set<String>,
     onEnabledChange: (Boolean) -> Unit,
+    onCookieIsolationChange: (Boolean) -> Unit,
+    onFingerprintingProtectionChange: (Boolean) -> Unit,
+    onBounceTrackingProtectionChange: (Boolean) -> Unit,
+    onGlobalPrivacyControlChange: (Boolean) -> Unit,
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
     onStripLinkTrackersChange: (Boolean) -> Unit,
@@ -87,8 +101,8 @@ internal fun AdaptiveTrackerBlockerScreen(
             state.learnedTrackers.filter { it.domain.contains(query, ignoreCase = true) }
         }
     }
-    val sortedExceptions = remember(state.siteExceptions) {
-        state.siteExceptions.sorted()
+    val sortedExceptions = remember(siteExceptions) {
+        siteExceptions.sorted()
     }
     val sortedQuarantined = remember(state.quarantinedHosts) {
         state.quarantinedHosts.sorted()
@@ -100,7 +114,7 @@ internal fun AdaptiveTrackerBlockerScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (state.enabled && state.lockdownModeActive) {
+            if (ghostEngineState.enabled && state.enabled && state.lockdownModeActive) {
                 item(key = "lockdown_active") {
                     LockdownActiveCard(
                         triggerHost = state.lockdownTriggerHost,
@@ -111,23 +125,59 @@ internal fun AdaptiveTrackerBlockerScreen(
             }
 
             item(key = "overview") {
-                OverviewCard(state = state)
+                OverviewCard(state = state, enabled = ghostEngineState.enabled && state.enabled)
+            }
+
+            item(key = "master_toggle") {
+                CardContainer {
+                    SwitchRow(
+                        title = stringResource(R.string.adaptive_tracker_enable_title),
+                        summary = stringResource(R.string.adaptive_tracker_enable_summary),
+                        checked = ghostEngineState.enabled,
+                        enabled = true,
+                        onCheckedChange = onEnabledChange,
+                    )
+                }
+            }
+
+            item(key = "ghost_engine_header") {
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_engine_section_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            item(key = "ghost_engine_controls") {
+                GhostEngineCard(
+                    state = ghostEngineState,
+                    onCookieIsolationChange = onCookieIsolationChange,
+                    onFingerprintingProtectionChange = onFingerprintingProtectionChange,
+                    onBounceTrackingProtectionChange = onBounceTrackingProtectionChange,
+                    onGlobalPrivacyControlChange = onGlobalPrivacyControlChange,
+                )
+            }
+
+            item(key = "adaptive_header") {
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_adaptive_section_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
 
             item(key = "controls") {
-                ControlsCard(
+                AdaptiveControlsCard(
                     state = state,
-                    onEnabledChange = onEnabledChange,
+                    masterEnabled = ghostEngineState.enabled,
                     onLearningEnabledChange = onLearningEnabledChange,
                     onStrictModeChange = onStrictModeChange,
                     onStripLinkTrackersChange = onStripLinkTrackersChange,
                     onLockdownModeChange = onLockdownModeChange,
                     onAutoLockdownChange = onAutoLockdownChange,
                 )
-            }
-
-            item(key = "privacy_note") {
-                PrivacyNoteCard(cookieOnlyProtectedCount = state.cookieOnlyProtectedCount)
             }
 
             if (sortedQuarantined.isNotEmpty()) {
@@ -389,6 +439,10 @@ internal fun AdaptiveTrackerBlockerScreen(
                 }
             }
 
+            item(key = "privacy_note") {
+                PrivacyNoteCard(cookieOnlyProtectedCount = state.cookieOnlyProtectedCount)
+            }
+
             item(key = "bottom_spacer") {
                 Spacer(modifier = Modifier.height(56.dp))
             }
@@ -459,7 +513,10 @@ internal fun AdaptiveTrackerBlockerScreen(
 }
 
 @Composable
-private fun OverviewCard(state: AdaptiveBlockerState) {
+private fun OverviewCard(
+    state: AdaptiveBlockerState,
+    enabled: Boolean,
+) {
     CardContainer {
         Column(
             modifier = Modifier
@@ -475,7 +532,7 @@ private fun OverviewCard(state: AdaptiveBlockerState) {
                     painter = painterResource(iconsR.drawable.mozac_ic_shield_checkmark_24),
                     contentDescription = null,
                     modifier = Modifier.size(28.dp),
-                    tint = if (state.enabled) {
+                    tint = if (enabled) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -647,30 +704,68 @@ private fun LockdownActiveCard(
 }
 
 @Composable
-private fun ControlsCard(
+private fun GhostEngineCard(
+    state: GhostEngineState,
+    onCookieIsolationChange: (Boolean) -> Unit,
+    onFingerprintingProtectionChange: (Boolean) -> Unit,
+    onBounceTrackingProtectionChange: (Boolean) -> Unit,
+    onGlobalPrivacyControlChange: (Boolean) -> Unit,
+) {
+    CardContainer {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_engine_cookies_title),
+                summary = stringResource(R.string.adaptive_tracker_engine_cookies_summary),
+                checked = state.cookieIsolation,
+                enabled = state.enabled,
+                onCheckedChange = onCookieIsolationChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_engine_fingerprinting_title),
+                summary = stringResource(R.string.adaptive_tracker_engine_fingerprinting_summary),
+                checked = state.fingerprintingProtection,
+                enabled = state.enabled,
+                onCheckedChange = onFingerprintingProtectionChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_engine_bounce_title),
+                summary = stringResource(R.string.adaptive_tracker_engine_bounce_summary),
+                checked = state.bounceTrackingProtection,
+                enabled = state.enabled,
+                onCheckedChange = onBounceTrackingProtectionChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_engine_gpc_title),
+                summary = stringResource(R.string.adaptive_tracker_engine_gpc_summary),
+                checked = state.globalPrivacyControl,
+                enabled = state.enabled,
+                onCheckedChange = onGlobalPrivacyControlChange,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdaptiveControlsCard(
     state: AdaptiveBlockerState,
-    onEnabledChange: (Boolean) -> Unit,
+    masterEnabled: Boolean,
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
     onStripLinkTrackersChange: (Boolean) -> Unit,
     onLockdownModeChange: (Boolean) -> Unit,
     onAutoLockdownChange: (Boolean) -> Unit,
 ) {
+    val active = masterEnabled && state.enabled
     CardContainer {
         Column(modifier = Modifier.fillMaxWidth()) {
-            SwitchRow(
-                title = stringResource(R.string.adaptive_tracker_enable_title),
-                summary = stringResource(R.string.adaptive_tracker_enable_summary),
-                checked = state.enabled,
-                enabled = true,
-                onCheckedChange = onEnabledChange,
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SwitchRow(
                 title = stringResource(R.string.adaptive_tracker_learning_title),
                 summary = stringResource(R.string.adaptive_tracker_learning_summary),
                 checked = state.learningEnabled,
-                enabled = state.enabled,
+                enabled = active,
                 onCheckedChange = onLearningEnabledChange,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -678,7 +773,7 @@ private fun ControlsCard(
                 title = stringResource(R.string.adaptive_tracker_strict_title),
                 summary = stringResource(R.string.adaptive_tracker_strict_summary),
                 checked = state.strictMode,
-                enabled = state.enabled && state.learningEnabled,
+                enabled = active && state.learningEnabled,
                 onCheckedChange = onStrictModeChange,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -686,7 +781,7 @@ private fun ControlsCard(
                 title = stringResource(R.string.adaptive_tracker_strip_links_title),
                 summary = stringResource(R.string.adaptive_tracker_strip_links_summary),
                 checked = state.stripLinkTrackers,
-                enabled = state.enabled,
+                enabled = active,
                 onCheckedChange = onStripLinkTrackersChange,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -694,7 +789,7 @@ private fun ControlsCard(
                 title = stringResource(R.string.adaptive_tracker_lockdown_switch_title),
                 summary = stringResource(R.string.adaptive_tracker_lockdown_switch_summary),
                 checked = state.lockdownModeActive,
-                enabled = state.enabled,
+                enabled = active,
                 onCheckedChange = onLockdownModeChange,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -702,7 +797,7 @@ private fun ControlsCard(
                 title = stringResource(R.string.adaptive_tracker_auto_lockdown_title),
                 summary = stringResource(R.string.adaptive_tracker_auto_lockdown_summary),
                 checked = state.autoLockdownOnRedShield,
-                enabled = state.enabled,
+                enabled = active,
                 onCheckedChange = onAutoLockdownChange,
             )
         }

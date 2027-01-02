@@ -3378,7 +3378,7 @@
   <string name="protection_panel_banner_heavy_tracking_description_fallback">%1$s está trabajando para mantener a raya los rastreadores.</string>
   <!-- Description text for the protection panel banner when tracking protection is enabled. -->
   <!-- Label text for the Enhanced Tracking Protection toggle. -->
-  <string name="protection_panel_etp_toggle_label">Protección mejorada contra el rastreo</string>
+  <string name="protection_panel_etp_toggle_label">GhostVision</string>
   <!-- Toggle if Enhanced Tracking Protection is turned on -->
   <string name="protection_panel_etp_toggle_on">Activado</string>
   <!-- Toggle if Enhanced Tracking Protection is turned off -->
@@ -3386,7 +3386,7 @@
   <!-- Description text for the Enhanced Tracking Protection toggle when tracking protection is enabled. -->
   <string name="protection_panel_etp_toggle_enabled_description_2">Si algo parece que no funciona en este sitio, intenta desactivarla.</string>
   <!-- Description text for the Enhanced Tracking Protection toggle when tracking protection is disabled. -->
-  <string name="protection_panel_etp_toggle_disabled_description_2">Se recomienda activar la protección contra el rastreo.</string>
+  <string name="protection_panel_etp_toggle_disabled_description_2">Se recomienda activar GhostVision.</string>
   <!--
     Text for displaying the total number of trackers blocked in the protection panel.
     %d is a placeholder for the number of trackers blocked.
@@ -4165,14 +4165,14 @@
   <string name="home_dashboard_import_too_large">El archivo de copia de seguridad es demasiado grande (máx. 512 KB).</string>
 
   <string name="adaptive_tracker_title">GhostVision</string>
-  <string name="adaptive_tracker_description">El cazador de rastreadores en el dispositivo de FragmentedFox. Combina una lista semilla local incluida con autoaprendizaje seguro para tu privacidad, funciona junto con Privacy Badger y nunca se conecta a los servidores de listas de rastreadores de Mozilla.</string>
+  <string name="adaptive_tracker_description">El sistema de privacidad unificado de FragmentedFox. Combina las defensas del navegador de Motor Ghost con una lista semilla local incluida y aprendizaje seguro en el dispositivo, funciona junto con Privacy Badger y nunca se conecta a los servidores de listas de rastreadores de Mozilla.</string>
   <string name="adaptive_tracker_summary_off">Desactivado</string>
   <string name="adaptive_tracker_summary_on">Activado - %1$d aprendidos</string>
   <string name="adaptive_tracker_stat_seed">Lista semilla</string>
   <string name="adaptive_tracker_stat_learned">Aprendidos</string>
   <string name="adaptive_tracker_stat_week">Esta semana</string>
   <string name="adaptive_tracker_enable_title">Activar GhostVision</string>
-  <string name="adaptive_tracker_enable_summary">Aplica la lista semilla incluida y las reglas aprendidas antes de que las solicitudes salgan del dispositivo.</string>
+  <string name="adaptive_tracker_enable_summary">Ejecuta las defensas de Motor Ghost, la lista semilla local y las reglas aprendidas antes de que las solicitudes salgan del dispositivo.</string>
   <string name="adaptive_tracker_learning_title">Aprendizaje en el dispositivo</string>
   <string name="adaptive_tracker_learning_summary">Promueve rastreadores de terceros detectados enviando cookies en 3 sitios distintos.</string>
   <string name="adaptive_tracker_strict_title">Modo estricto para dominios aprendidos</string>
@@ -4247,4 +4247,18 @@
   <string name="adaptive_tracker_quarantine_header">Hosts en cuarentena en esta sesión (%1$d)</string>
   <string name="adaptive_tracker_quarantine_clear_all">Limpiar todo</string>
   <string name="adaptive_tracker_quarantine_remove">Quitar de cuarentena</string>
+  <string name="adaptive_tracker_engine_section_title">Motor Ghost</string>
+  <string name="adaptive_tracker_adaptive_section_title">Bloqueo adaptativo</string>
+  <string name="adaptive_tracker_engine_cookies_title">Aislamiento de cookies</string>
+  <string name="adaptive_tracker_engine_cookies_summary">Mantiene las cookies y el almacenamiento de cada sitio en un compartimento separado (Protección total contra cookies).</string>
+  <string name="adaptive_tracker_engine_fingerprinting_title">Protección contra huellas digitales</string>
+  <string name="adaptive_tracker_engine_fingerprinting_summary">Protege las APIs del navegador y los cálculos frente a huellas digitales entre sitios en todas las pestañas.</string>
+  <string name="adaptive_tracker_engine_bounce_title">Protección contra rastreo por rebote</string>
+  <string name="adaptive_tracker_engine_bounce_summary">Elimina automáticamente el almacenamiento dejado por rastreadores de redirección ocultos.</string>
+  <string name="adaptive_tracker_engine_gpc_title">Control global de privacidad</string>
+  <string name="adaptive_tracker_engine_gpc_summary">Indica a los sitios web que no vendan ni compartan tus datos (Sec-GPC).</string>
+  <string name="adaptive_tracker_action_blocked_short">Bloqueado</string>
+  <string name="adaptive_tracker_action_allowed_short">Permitido</string>
+  <string name="adaptive_tracker_summary_lockdown">Bloqueo total activo</string>
+  <string name="adaptive_tracker_trust_panel_tap_hint">Toca un dominio para cambiar cómo lo gestiona GhostVision.</string>
 </resources>

@@ -6,6 +6,7 @@ package org.mozilla.fenix.components
 
 import android.content.res.Resources
 import androidx.annotation.VisibleForTesting
+import mozilla.components.concept.engine.EngineSession.BounceTrackingProtectionMode
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.CookiePolicy
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicyForSessionTypes
@@ -37,25 +38,28 @@ class TrackingProtectionPolicyFactory(
             return TrackingProtectionPolicy.none()
         }
 
-        val trackingProtectionPolicy =
-            when {
-                settings.useStrictTrackingProtection -> TrackingProtectionPolicy.strict(
-                    getAllowBaselineTrackingProtection(),
-                    getAllowConvenienceTrackingProtection(),
-                )
-                settings.useCustomTrackingProtection -> {
-                    return createCustomTrackingProtectionPolicy(
-                        normalMode = normalMode,
-                        privateMode = privateMode,
-                    )
-                }
-                else -> TrackingProtectionPolicy.recommended()
-            }
+        val trackingProtectionPolicy = TrackingProtectionPolicy.select(
+            trackingCategories = arrayOf(TrackingProtectionPolicy.TrackingCategory.STRICT),
+            cookiePolicy = if (settings.ghostEngineCookieIsolation) {
+                CookiePolicy.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS
+            } else {
+                CookiePolicy.ACCEPT_ALL
+            },
+            strictSocialTrackingProtection = true,
+            cookiePurging = settings.ghostEngineBounceTrackingProtection,
+            bounceTrackingProtectionMode = if (settings.ghostEngineBounceTrackingProtection) {
+                BounceTrackingProtectionMode.ENABLED
+            } else {
+                BounceTrackingProtectionMode.DISABLED
+            },
+            allowListBaselineTrackingProtection = settings.strictAllowListBaselineTrackingProtection,
+            allowListConvenienceTrackingProtection = settings.strictAllowListConvenienceTrackingProtection,
+        )
 
         return when {
-            normalMode && privateMode -> trackingProtectionPolicy.applyTCPIfNeeded()
-            normalMode && !privateMode -> trackingProtectionPolicy.applyTCPIfNeeded().forRegularSessionsOnly()
-            else -> trackingProtectionPolicy.applyTCPIfNeeded().forPrivateSessionsOnly()
+            normalMode && privateMode -> trackingProtectionPolicy
+            normalMode && !privateMode -> trackingProtectionPolicy.forRegularSessionsOnly()
+            else -> trackingProtectionPolicy.forPrivateSessionsOnly()
         }
     }
 

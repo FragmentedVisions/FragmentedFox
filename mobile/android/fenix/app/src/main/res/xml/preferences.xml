@@ -131,11 +131,6 @@
         android:title="@string/preferences_category_privacy_security">
 
         <androidx.preference.Preference
-            android:icon="@drawable/mozac_ic_shield_24"
-            android:key="@string/pref_key_tracking_protection_settings"
-            android:title="@string/preference_enhanced_tracking_protection" />
-
-        <androidx.preference.Preference
             android:icon="@drawable/mozac_ic_shield_checkmark_24"
             android:key="@string/pref_key_adaptive_tracker_blocker"
             android:title="@string/adaptive_tracker_title" />

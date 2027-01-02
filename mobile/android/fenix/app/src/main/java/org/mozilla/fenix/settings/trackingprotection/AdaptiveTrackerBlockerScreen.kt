@@ -1,0 +1,647 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+package org.mozilla.fenix.settings.trackingprotection
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.mozilla.fenix.R
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveBlockerState
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerCategory
+import org.mozilla.fenix.trackingprotection.adaptive.LearnedTrackerEntry
+import org.mozilla.fenix.trackingprotection.adaptive.TrackerAction
+import mozilla.components.ui.icons.R as iconsR
+
+@Composable
+internal fun AdaptiveTrackerBlockerScreen(
+    state: AdaptiveBlockerState,
+    onEnabledChange: (Boolean) -> Unit,
+    onLearningEnabledChange: (Boolean) -> Unit,
+    onStrictModeChange: (Boolean) -> Unit,
+    onSetOverride: (String, TrackerAction) -> Unit,
+    onRemoveOverride: (String) -> Unit,
+    onRemoveSiteException: (String) -> Unit,
+    onResetLearned: () -> Unit,
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedRule by remember { mutableStateOf<LearnedTrackerEntry?>(null) }
+    var showResetDialog by remember { mutableStateOf(false) }
+
+    val filteredRules = remember(state.learnedTrackers, searchQuery) {
+        val query = searchQuery.trim().lowercase()
+        if (query.isEmpty()) {
+            state.learnedTrackers
+        } else {
+            state.learnedTrackers.filter { it.domain.contains(query, ignoreCase = true) }
+        }
+    }
+    val sortedExceptions = remember(state.siteExceptions) {
+        state.siteExceptions.sorted()
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item(key = "overview") {
+            OverviewCard(state = state)
+        }
+
+        item(key = "controls") {
+            ControlsCard(
+                state = state,
+                onEnabledChange = onEnabledChange,
+                onLearningEnabledChange = onLearningEnabledChange,
+                onStrictModeChange = onStrictModeChange,
+            )
+        }
+
+        item(key = "privacy_note") {
+            PrivacyNoteCard()
+        }
+
+        if (sortedExceptions.isNotEmpty()) {
+            item(key = "exceptions_header") {
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_exceptions_header),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            item(key = "exceptions_card") {
+                CardContainer {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        sortedExceptions.forEachIndexed { index, host ->
+                            if (index > 0) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = host,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                IconButton(onClick = { onRemoveSiteException(host) }) {
+                                    Icon(
+                                        painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                        contentDescription = stringResource(R.string.adaptive_tracker_remove_exception),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "rules_header") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.adaptive_tracker_rules_header,
+                            state.learnedTrackers.size,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    OutlinedButton(
+                        onClick = { showResetDialog = true },
+                        enabled = state.learnedTrackers.any { !it.isUserOverride } || state.sightingDomainCount > 0,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.adaptive_tracker_reset_button),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+
+                if (state.learnedTrackers.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        placeholder = {
+                            Text(stringResource(R.string.adaptive_tracker_search_hint))
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(
+                                        painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                        contentDescription = stringResource(R.string.adaptive_tracker_clear_search),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        if (filteredRules.isEmpty()) {
+            item(key = "rules_empty") {
+                CardContainer {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (searchQuery.isBlank()) {
+                                    R.string.adaptive_tracker_empty_title
+                                } else {
+                                    R.string.adaptive_tracker_search_empty
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (searchQuery.isBlank()) {
+                            Text(
+                                text = stringResource(
+                                    R.string.adaptive_tracker_empty_description,
+                                    state.sightingDomainCount,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            items(
+                items = filteredRules,
+                key = { it.domain },
+            ) { rule ->
+                LearnedRuleRow(
+                    rule = rule,
+                    onClick = { selectedRule = rule },
+                )
+            }
+        }
+
+        item(key = "bottom_spacer") {
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+
+    selectedRule?.let { rule ->
+        RuleOverrideDialog(
+            rule = rule,
+            onDismiss = { selectedRule = null },
+            onSelectAction = { action ->
+                onSetOverride(rule.domain, action)
+                selectedRule = null
+            },
+            onRemoveOverride = {
+                onRemoveOverride(rule.domain)
+                selectedRule = null
+            },
+        )
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = {
+                Text(stringResource(R.string.adaptive_tracker_reset_dialog_title))
+            },
+            text = {
+                Text(stringResource(R.string.adaptive_tracker_reset_dialog_body))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onResetLearned()
+                        showResetDialog = false
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.adaptive_tracker_reset_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text(stringResource(R.string.adaptive_tracker_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun OverviewCard(state: AdaptiveBlockerState) {
+    CardContainer {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    painter = painterResource(iconsR.drawable.mozac_ic_shield_checkmark_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = if (state.enabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.adaptive_tracker_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.adaptive_tracker_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                StatColumn(
+                    value = state.seedTrackerCount.toString(),
+                    label = stringResource(R.string.adaptive_tracker_stat_seed),
+                    modifier = Modifier.weight(1f),
+                )
+                StatColumn(
+                    value = state.learnedTrackers.count { !it.isUserOverride }.toString(),
+                    label = stringResource(R.string.adaptive_tracker_stat_learned),
+                    modifier = Modifier.weight(1f),
+                )
+                StatColumn(
+                    value = state.weeklyBlockedCount.toString(),
+                    label = stringResource(R.string.adaptive_tracker_stat_week),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatColumn(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ControlsCard(
+    state: AdaptiveBlockerState,
+    onEnabledChange: (Boolean) -> Unit,
+    onLearningEnabledChange: (Boolean) -> Unit,
+    onStrictModeChange: (Boolean) -> Unit,
+) {
+    CardContainer {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_enable_title),
+                summary = stringResource(R.string.adaptive_tracker_enable_summary),
+                checked = state.enabled,
+                enabled = true,
+                onCheckedChange = onEnabledChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_learning_title),
+                summary = stringResource(R.string.adaptive_tracker_learning_summary),
+                checked = state.learningEnabled,
+                enabled = state.enabled,
+                onCheckedChange = onLearningEnabledChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_strict_title),
+                summary = stringResource(R.string.adaptive_tracker_strict_summary),
+                checked = state.strictMode,
+                enabled = state.enabled && state.learningEnabled,
+                onCheckedChange = onStrictModeChange,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange,
+        )
+    }
+}
+
+@Composable
+private fun PrivacyNoteCard() {
+    CardContainer {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.adaptive_tracker_privacy_note_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.adaptive_tracker_privacy_note_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LearnedRuleRow(
+    rule: LearnedTrackerEntry,
+    onClick: () -> Unit,
+) {
+    CardContainer {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = rule.domain,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val subtitle = if (rule.isUserOverride) {
+                    stringResource(R.string.adaptive_tracker_rule_custom_override)
+                } else {
+                    stringResource(
+                        R.string.adaptive_tracker_rule_subtitle,
+                        categoryLabel(rule.category),
+                        rule.distinctSites,
+                    )
+                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            ActionPill(action = rule.action)
+        }
+    }
+}
+
+@Composable
+private fun ActionPill(action: TrackerAction) {
+    val label = actionLabel(action)
+    val borderColor = when (action) {
+        TrackerAction.BLOCK -> MaterialTheme.colorScheme.error
+        TrackerAction.COOKIE_BLOCK -> MaterialTheme.colorScheme.primary
+        TrackerAction.ALLOW -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val textColor = when (action) {
+        TrackerAction.BLOCK -> MaterialTheme.colorScheme.error
+        TrackerAction.COOKIE_BLOCK -> MaterialTheme.colorScheme.onSurface
+        TrackerAction.ALLOW -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = textColor,
+        )
+    }
+}
+
+@Composable
+private fun RuleOverrideDialog(
+    rule: LearnedTrackerEntry,
+    onDismiss: () -> Unit,
+    onSelectAction: (TrackerAction) -> Unit,
+    onRemoveOverride: () -> Unit,
+) {
+    var pendingAction by remember(rule.domain) { mutableStateOf(rule.action) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = rule.domain,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TrackerAction.entries.forEach { action ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { pendingAction = action }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = pendingAction == action,
+                            onClick = { pendingAction = action },
+                        )
+                        Text(
+                            text = actionLabel(action),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSelectAction(pendingAction) }) {
+                Text(stringResource(R.string.adaptive_tracker_save))
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (rule.isUserOverride) {
+                    TextButton(onClick = onRemoveOverride) {
+                        Text(stringResource(R.string.adaptive_tracker_remove_override))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.adaptive_tracker_cancel))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun CardContainer(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        content = content,
+    )
+}
+
+@Composable
+private fun actionLabel(action: TrackerAction): String = when (action) {
+    TrackerAction.ALLOW -> stringResource(R.string.adaptive_tracker_action_allow)
+    TrackerAction.COOKIE_BLOCK -> stringResource(R.string.adaptive_tracker_action_cookie_block)
+    TrackerAction.BLOCK -> stringResource(R.string.adaptive_tracker_action_block)
+}
+
+@Composable
+private fun categoryLabel(category: AdaptiveTrackerCategory): String = when (category) {
+    AdaptiveTrackerCategory.TRACKING_CONTENT -> stringResource(R.string.adaptive_tracker_category_content)
+    AdaptiveTrackerCategory.CROSS_SITE_TRACKING_COOKIES -> stringResource(R.string.adaptive_tracker_category_cookies)
+    AdaptiveTrackerCategory.SOCIAL_MEDIA_TRACKERS -> stringResource(R.string.adaptive_tracker_category_social)
+    AdaptiveTrackerCategory.FINGERPRINTERS -> stringResource(R.string.adaptive_tracker_category_fingerprinters)
+    AdaptiveTrackerCategory.CRYPTOMINERS -> stringResource(R.string.adaptive_tracker_category_cryptominers)
+}

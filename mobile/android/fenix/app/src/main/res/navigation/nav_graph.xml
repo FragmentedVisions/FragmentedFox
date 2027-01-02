@@ -505,6 +505,13 @@
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
         <action
+            android:id="@+id/action_settingsFragment_to_adaptiveTrackerBlockerFragment"
+            app:destination="@id/adaptiveTrackerBlockerFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
+        <action
             android:id="@+id/action_settingsFragment_to_deleteBrowsingDataFragment"
             app:destination="@id/deleteBrowsingDataFragment"
             app:enterAnim="@anim/slide_in_right"
@@ -849,6 +856,10 @@
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
     </fragment>
+    <fragment
+        android:id="@+id/adaptiveTrackerBlockerFragment"
+        android:name="org.mozilla.fenix.settings.trackingprotection.AdaptiveTrackerBlockerFragment"
+        android:label="@string/adaptive_tracker_title" />
     <fragment
         android:id="@+id/openLinksInAppsFragment"
         android:name="org.mozilla.fenix.settings.OpenLinksInAppsFragment" >

@@ -637,6 +637,9 @@ abstract class BaseBrowserFragment :
                 }
                 val hasPrivate = state.tabs.any { it.content.private } || state.customTabs.any { it.content.private }
                 interceptor.pruneClosedSessions(activeIds, hasPrivate)
+                if (!hasPrivate) {
+                    requireComponents.core.adaptiveTrackerBlocker.clearPrivateEvents()
+                }
                 state.findCustomTabOrSelectedTab(customTabSessionId)
             }
                 .distinctUntilChangedBy { tab ->
@@ -653,7 +656,9 @@ abstract class BaseBrowserFragment :
                     val url = tab.content.url
                     val isBlocked = interceptor.isSecurityBlocked(tab.id, url)
                     val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(tab.id, url)
-                    val inspection = inspectSiteSecurity(tab, isBlocked, isHttpsOnlyWarning)
+                    val extraBlocked = requireComponents.core.adaptiveTrackerBlocker
+                        .getBlockedLogsForUrl(url, isPrivate = tab.content.private)
+                    val inspection = inspectSiteSecurity(tab, isBlocked, isHttpsOnlyWarning, extraBlocked)
                     if (securityInfo.isSecure && !securityInfo.isException && !inspection.shouldHardBlock) {
                         interceptor.clearSecurityBlocked(tab.id)
                         interceptor.clearHttpsOnlyWarning(tab.id)

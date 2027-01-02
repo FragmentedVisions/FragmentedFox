@@ -1,0 +1,645 @@
+"use strict";
+
+const PORT_NAME = "fragmentedfoxAdaptiveBlocker";
+const PROMOTION_THRESHOLD = 3;
+const MAX_NEW_SIGHTINGS_PER_PAGE = 12;
+const EVENT_FLUSH_INTERVAL_MS = 250;
+const EVENT_BATCH_LIMIT = 50;
+const MAX_RECONNECT_DELAY_MS = 5000;
+
+const MULTI_PART_PUBLIC_SUFFIXES = new Set([
+  "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "net.uk",
+  "com.au", "net.au", "org.au", "edu.au", "gov.au",
+  "co.jp", "ne.jp", "or.jp", "ac.jp", "go.jp",
+  "co.nz", "net.nz", "org.nz", "govt.nz",
+  "co.in", "net.in", "org.in", "gov.in",
+  "com.br", "net.br", "org.br", "gov.br",
+  "com.mx", "org.mx", "gob.mx",
+  "co.za", "org.za", "gov.za",
+  "com.cn", "net.cn", "org.cn", "gov.cn",
+  "co.kr", "ne.kr", "or.kr",
+  "com.tw", "org.tw", "gov.tw",
+  "com.sg", "org.sg", "gov.sg",
+  "com.hk", "org.hk", "gov.hk",
+  "com.ar", "com.tr", "com.pl", "com.es", "com.ru",
+  "co.il", "co.id", "co.th",
+  "eu.org", "github.io", "gitlab.io", "pages.dev", "vercel.app", "netlify.app",
+  "herokuapp.com", "cloudfront.net", "appspot.com", "azurewebsites.net", "blogspot.com"
+]);
+
+const seedBlockedMap = new Map();
+const cookieOnlySet = new Set();
+const entityMap = new Map();
+
+let config = {
+  enabled: true,
+  learningEnabled: true,
+  strictMode: false,
+  salt: ""
+};
+
+let learnedRules = new Map();
+let userOverrides = new Map();
+let siteExceptions = new Set();
+const sightingHashes = new Map();
+
+const tabTopUrl = new Map();
+const tabNewSightings = new Map();
+const pendingEvents = [];
+const pendingEventKeys = new Set();
+let flushTimer = null;
+
+let port = null;
+let reconnectDelayMs = 250;
+let reconnectTimer = null;
+let seedLoaded = false;
+
+function isLocalOrIpHost(hostname) {
+  if (!hostname) {
+    return true;
+  }
+  const h = hostname.toLowerCase();
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) {
+    return true;
+  }
+  if (!h.includes(".")) {
+    return true;
+  }
+  if (h.includes(":")) {
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (ipv4) {
+    return true;
+  }
+  return false;
+}
+
+function getBaseDomain(hostname) {
+  if (!hostname) {
+    return "";
+  }
+  const clean = hostname.toLowerCase().replace(/\.$/, "");
+  if (isLocalOrIpHost(clean)) {
+    return clean;
+  }
+  const parts = clean.split(".");
+  if (parts.length <= 2) {
+    return clean;
+  }
+  const lastTwo = parts.slice(-2).join(".");
+  if (MULTI_PART_PUBLIC_SUFFIXES.has(lastTwo) && parts.length >= 3) {
+    return parts.slice(-3).join(".");
+  }
+  return lastTwo;
+}
+
+function safeParseUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") {
+    return null;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    const p = parsed.protocol;
+    if (p !== "http:" && p !== "https:" && p !== "ws:" && p !== "wss:") {
+      return null;
+    }
+    return parsed;
+  } catch (_err) {
+    return null;
+  }
+}
+
+function lookupDomainInMap(map, hostname) {
+  let cur = hostname;
+  while (cur) {
+    if (map.has(cur)) {
+      return { domain: cur, value: map.get(cur) };
+    }
+    const idx = cur.indexOf(".");
+    if (idx === -1) {
+      break;
+    }
+    cur = cur.slice(idx + 1);
+  }
+  return null;
+}
+
+function isDomainInSet(set, hostname) {
+  let cur = hostname;
+  while (cur) {
+    if (set.has(cur)) {
+      return cur;
+    }
+    const idx = cur.indexOf(".");
+    if (idx === -1) {
+      break;
+    }
+    cur = cur.slice(idx + 1);
+  }
+  return null;
+}
+
+function isSameEntity(hostA, hostB) {
+  const baseA = getBaseDomain(hostA);
+  const baseB = getBaseDomain(hostB);
+  if (!baseA || !baseB) {
+    return true;
+  }
+  if (baseA === baseB) {
+    return true;
+  }
+  const groupA = entityMap.get(baseA);
+  const groupB = entityMap.get(baseB);
+  return groupA !== undefined && groupA === groupB;
+}
+
+function getFirstPartyHost(details) {
+  if (details.tabId !== undefined && details.tabId >= 0) {
+    const top = tabTopUrl.get(details.tabId);
+    if (top) {
+      const topParsed = safeParseUrl(top);
+      if (topParsed) {
+        return topParsed.hostname.toLowerCase();
+      }
+    }
+  }
+  const fallback = details.documentUrl || details.originUrl || "";
+  const parsed = safeParseUrl(fallback);
+  return parsed ? parsed.hostname.toLowerCase() : "";
+}
+
+function isSiteExcepted(firstPartyHost) {
+  if (!firstPartyHost) {
+    return false;
+  }
+  const base = getBaseDomain(firstPartyHost);
+  return isDomainInSet(siteExceptions, firstPartyHost) !== null ||
+    siteExceptions.has(base);
+}
+
+function decideRequest(reqHost, firstPartyHost) {
+  if (!config.enabled || !seedLoaded) {
+    return { action: "ALLOW" };
+  }
+  if (!reqHost || !firstPartyHost || isLocalOrIpHost(reqHost)) {
+    return { action: "ALLOW" };
+  }
+  if (isSiteExcepted(firstPartyHost)) {
+    return { action: "ALLOW" };
+  }
+  if (isSameEntity(reqHost, firstPartyHost)) {
+    return { action: "ALLOW" };
+  }
+
+  const override = lookupDomainInMap(userOverrides, reqHost);
+  if (override) {
+    return {
+      action: override.value,
+      domain: override.domain,
+      category: "TRACKING_CONTENT",
+      source: "USER"
+    };
+  }
+
+  const cookieOnlyDomain = isDomainInSet(cookieOnlySet, reqHost);
+  const seedMatch = lookupDomainInMap(seedBlockedMap, reqHost);
+  if (seedMatch) {
+    const action = cookieOnlyDomain ? "COOKIE_BLOCK" : "BLOCK";
+    return {
+      action,
+      domain: seedMatch.domain,
+      category: seedMatch.value,
+      source: "SEED"
+    };
+  }
+
+  const learnedMatch = lookupDomainInMap(learnedRules, reqHost);
+  if (learnedMatch) {
+    const action = cookieOnlyDomain && learnedMatch.value.action === "BLOCK"
+      ? "COOKIE_BLOCK"
+      : learnedMatch.value.action;
+    return {
+      action,
+      domain: learnedMatch.domain,
+      category: learnedMatch.value.category || "TRACKING_CONTENT",
+      source: "LEARNED"
+    };
+  }
+
+  return { action: "ALLOW" };
+}
+
+function postMessageSafe(msg) {
+  if (!port) {
+    return false;
+  }
+  try {
+    port.postMessage(msg);
+    return true;
+  } catch (_err) {
+    return false;
+  }
+}
+
+function queueBlockedEvent(event) {
+  const key = `${event.isPrivate ? "P" : "N"}|${event.host}|${event.domain}|${event.action}|${event.cookiesBlocked ? 1 : 0}`;
+  if (pendingEventKeys.has(key)) {
+    return;
+  }
+  pendingEventKeys.add(key);
+  pendingEvents.push(event);
+  if (pendingEvents.length >= EVENT_BATCH_LIMIT) {
+    flushBlockedEvents();
+  } else if (flushTimer === null) {
+    flushTimer = setTimeout(flushBlockedEvents, EVENT_FLUSH_INTERVAL_MS);
+  }
+}
+
+function flushBlockedEvents() {
+  if (flushTimer !== null) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  if (pendingEvents.length === 0 || !port) {
+    if (pendingEvents.length > EVENT_BATCH_LIMIT * 4) {
+      pendingEvents.length = 0;
+      pendingEventKeys.clear();
+    }
+    return;
+  }
+  const batch = pendingEvents.splice(0, EVENT_BATCH_LIMIT);
+  pendingEventKeys.clear();
+  postMessageSafe({ type: "blockedBatch", events: batch });
+  if (pendingEvents.length > 0) {
+    flushTimer = setTimeout(flushBlockedEvents, EVENT_FLUSH_INTERVAL_MS);
+  }
+}
+
+async function hashFirstPartyDomain(firstPartyBase) {
+  const input = `${config.salt}:${firstPartyBase}`;
+  const encoded = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", encoded);
+  const bytes = new Uint8Array(digest);
+  let hex = "";
+  for (let i = 0; i < 12; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+function hasTrackingSignal(details, isResponse) {
+  const headers = isResponse ? details.responseHeaders : details.requestHeaders;
+  if (!headers) {
+    return false;
+  }
+  const target = isResponse ? "set-cookie" : "cookie";
+  for (let i = 0; i < headers.length; i++) {
+    if (headers[i].name && headers[i].name.toLowerCase() === target && headers[i].value) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function recordTrackingSighting(details, reqHost, firstPartyHost) {
+  if (!config.enabled || !config.learningEnabled || !config.salt || !seedLoaded) {
+    return;
+  }
+  if (details.incognito === true) {
+    return;
+  }
+  if (isLocalOrIpHost(reqHost) || isLocalOrIpHost(firstPartyHost)) {
+    return;
+  }
+  if (isSiteExcepted(firstPartyHost) || isSameEntity(reqHost, firstPartyHost)) {
+    return;
+  }
+
+  const trackerBase = getBaseDomain(reqHost);
+  const firstPartyBase = getBaseDomain(firstPartyHost);
+  if (!trackerBase || !firstPartyBase || trackerBase === firstPartyBase) {
+    return;
+  }
+  if (lookupDomainInMap(userOverrides, reqHost) ||
+      lookupDomainInMap(seedBlockedMap, reqHost) ||
+      lookupDomainInMap(learnedRules, reqHost)) {
+    return;
+  }
+
+  const tabId = details.tabId;
+  if (tabId !== undefined && tabId >= 0) {
+    let seenOnPage = tabNewSightings.get(tabId);
+    if (!seenOnPage) {
+      seenOnPage = new Set();
+      tabNewSightings.set(tabId, seenOnPage);
+    }
+    if (seenOnPage.has(trackerBase)) {
+      return;
+    }
+    if (seenOnPage.size >= MAX_NEW_SIGHTINGS_PER_PAGE) {
+      return;
+    }
+    seenOnPage.add(trackerBase);
+  }
+
+  try {
+    const hash = await hashFirstPartyDomain(firstPartyBase);
+    let hashes = sightingHashes.get(trackerBase);
+    if (!hashes) {
+      hashes = new Set();
+      sightingHashes.set(trackerBase, hashes);
+    }
+    if (hashes.has(hash)) {
+      return;
+    }
+    hashes.add(hash);
+
+    const category = "CROSS_SITE_TRACKING_COOKIES";
+    postMessageSafe({
+      type: "sighting",
+      domain: trackerBase,
+      category,
+      hash,
+      count: hashes.size
+    });
+
+    if (hashes.size >= PROMOTION_THRESHOLD) {
+      const inCookieOnly = isDomainInSet(cookieOnlySet, trackerBase) !== null;
+      const action = (inCookieOnly || !config.strictMode) ? "COOKIE_BLOCK" : "BLOCK";
+      learnedRules.set(trackerBase, { action, category });
+      postMessageSafe({
+        type: "learned",
+        domain: trackerBase,
+        category,
+        action,
+        distinctSites: hashes.size
+      });
+    }
+  } catch (_err) {
+    // Keep browsing unaffected if WebCrypto fails.
+  }
+}
+
+function handleSyncState(msg) {
+  config.enabled = msg.enabled !== false;
+  config.learningEnabled = msg.learningEnabled !== false;
+  config.strictMode = msg.strictMode === true;
+  if (typeof msg.salt === "string") {
+    config.salt = msg.salt;
+  }
+
+  const nextLearned = new Map();
+  if (msg.learnedRules && typeof msg.learnedRules === "object") {
+    for (const [domain, rule] of Object.entries(msg.learnedRules)) {
+      if (domain && rule && typeof rule.action === "string") {
+        nextLearned.set(domain.toLowerCase(), {
+          action: rule.action,
+          category: rule.category || "TRACKING_CONTENT"
+        });
+      }
+    }
+  }
+  learnedRules = nextLearned;
+
+  const nextOverrides = new Map();
+  if (msg.userOverrides && typeof msg.userOverrides === "object") {
+    for (const [domain, action] of Object.entries(msg.userOverrides)) {
+      if (domain && typeof action === "string") {
+        nextOverrides.set(domain.toLowerCase(), action);
+      }
+    }
+  }
+  userOverrides = nextOverrides;
+
+  const nextExceptions = new Set();
+  if (Array.isArray(msg.siteExceptions)) {
+    for (const host of msg.siteExceptions) {
+      if (typeof host === "string" && host.length > 0) {
+        nextExceptions.add(host.toLowerCase());
+      }
+    }
+  }
+  siteExceptions = nextExceptions;
+
+  if (msg.resetSightings === true) {
+    sightingHashes.clear();
+  } else if (msg.sightings && typeof msg.sightings === "object") {
+    sightingHashes.clear();
+    for (const [domain, list] of Object.entries(msg.sightings)) {
+      if (domain && Array.isArray(list)) {
+        sightingHashes.set(domain.toLowerCase(), new Set(list));
+      }
+    }
+  }
+}
+
+function connectNativePort() {
+  if (reconnectTimer !== null) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  try {
+    const nextPort = browser.runtime.connectNative(PORT_NAME);
+    port = nextPort;
+    reconnectDelayMs = 250;
+
+    nextPort.onMessage.addListener(msg => {
+      if (msg && msg.type === "syncState") {
+        handleSyncState(msg);
+      }
+    });
+
+    nextPort.onDisconnect.addListener(() => {
+      if (port === nextPort) {
+        port = null;
+      }
+      scheduleReconnect();
+    });
+
+    if (pendingEvents.length > 0) {
+      flushBlockedEvents();
+    }
+  } catch (_err) {
+    port = null;
+    scheduleReconnect();
+  }
+}
+
+function scheduleReconnect() {
+  if (reconnectTimer !== null) {
+    return;
+  }
+  const delay = reconnectDelayMs;
+  reconnectDelayMs = Math.min(reconnectDelayMs * 2, MAX_RECONNECT_DELAY_MS);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connectNativePort();
+  }, delay);
+}
+
+async function loadSeedList() {
+  try {
+    const res = await fetch(browser.runtime.getURL("seed-trackers.json"));
+    const data = await res.json();
+    if (data.blocked && typeof data.blocked === "object") {
+      for (const [domain, category] of Object.entries(data.blocked)) {
+        seedBlockedMap.set(domain.toLowerCase(), category);
+      }
+    }
+    if (Array.isArray(data.cookieOnly)) {
+      for (const domain of data.cookieOnly) {
+        cookieOnlySet.add(domain.toLowerCase());
+      }
+    }
+    if (Array.isArray(data.entityGroups)) {
+      data.entityGroups.forEach((group, idx) => {
+        if (Array.isArray(group)) {
+          for (const domain of group) {
+            entityMap.set(getBaseDomain(domain), idx);
+          }
+        }
+      });
+    }
+    seedLoaded = true;
+  } catch (_err) {
+    seedLoaded = true;
+  }
+}
+
+if (browser.tabs && browser.tabs.onRemoved) {
+  browser.tabs.onRemoved.addListener(tabId => {
+    tabTopUrl.delete(tabId);
+    tabNewSightings.delete(tabId);
+  });
+}
+
+browser.webRequest.onBeforeRequest.addListener(
+  details => {
+    const reqParsed = safeParseUrl(details.url);
+    if (!reqParsed) {
+      return {};
+    }
+    const reqHost = reqParsed.hostname.toLowerCase();
+
+    if (details.type === "main_frame") {
+      if (details.tabId !== undefined && details.tabId >= 0) {
+        tabTopUrl.set(details.tabId, details.url);
+        tabNewSightings.delete(details.tabId);
+      }
+      postMessageSafe({
+        type: "pageNavigation",
+        host: reqHost,
+        isPrivate: details.incognito === true
+      });
+      return {};
+    }
+
+    const firstPartyHost = getFirstPartyHost(details);
+    const decision = decideRequest(reqHost, firstPartyHost);
+    if (decision.action === "BLOCK") {
+      queueBlockedEvent({
+        host: firstPartyHost,
+        url: details.url,
+        domain: decision.domain,
+        category: decision.category,
+        action: "BLOCK",
+        source: decision.source,
+        cookiesBlocked: false,
+        isPrivate: details.incognito === true
+      });
+      return { cancel: true };
+    }
+
+    return {};
+  },
+  { urls: ["<all_urls>"] },
+  ["blocking"]
+);
+
+browser.webRequest.onBeforeSendHeaders.addListener(
+  details => {
+    if (details.type === "main_frame") {
+      return {};
+    }
+    const reqParsed = safeParseUrl(details.url);
+    if (!reqParsed) {
+      return {};
+    }
+    const reqHost = reqParsed.hostname.toLowerCase();
+    const firstPartyHost = getFirstPartyHost(details);
+    const decision = decideRequest(reqHost, firstPartyHost);
+
+    if (decision.action === "COOKIE_BLOCK") {
+      const headers = details.requestHeaders || [];
+      const filtered = headers.filter(h => !h.name || h.name.toLowerCase() !== "cookie");
+      if (filtered.length !== headers.length) {
+        queueBlockedEvent({
+          host: firstPartyHost,
+          url: details.url,
+          domain: decision.domain,
+          category: decision.category,
+          action: "COOKIE_BLOCK",
+          source: decision.source,
+          cookiesBlocked: true,
+          isPrivate: details.incognito === true
+        });
+        return { requestHeaders: filtered };
+      }
+      return {};
+    }
+
+    if (decision.action === "ALLOW" && hasTrackingSignal(details, false)) {
+      recordTrackingSighting(details, reqHost, firstPartyHost);
+    }
+
+    return {};
+  },
+  { urls: ["<all_urls>"] },
+  ["blocking", "requestHeaders"]
+);
+
+browser.webRequest.onHeadersReceived.addListener(
+  details => {
+    if (details.type === "main_frame") {
+      return {};
+    }
+    const reqParsed = safeParseUrl(details.url);
+    if (!reqParsed) {
+      return {};
+    }
+    const reqHost = reqParsed.hostname.toLowerCase();
+    const firstPartyHost = getFirstPartyHost(details);
+    const decision = decideRequest(reqHost, firstPartyHost);
+
+    if (decision.action === "COOKIE_BLOCK") {
+      const headers = details.responseHeaders || [];
+      const filtered = headers.filter(h => !h.name || h.name.toLowerCase() !== "set-cookie");
+      if (filtered.length !== headers.length) {
+        queueBlockedEvent({
+          host: firstPartyHost,
+          url: details.url,
+          domain: decision.domain,
+          category: decision.category,
+          action: "COOKIE_BLOCK",
+          source: decision.source,
+          cookiesBlocked: true,
+          isPrivate: details.incognito === true
+        });
+        return { responseHeaders: filtered };
+      }
+      return {};
+    }
+
+    if (decision.action === "ALLOW" && hasTrackingSignal(details, true)) {
+      recordTrackingSighting(details, reqHost, firstPartyHost);
+    }
+
+    return {};
+  },
+  { urls: ["<all_urls>"] },
+  ["blocking", "responseHeaders"]
+);
+
+loadSeedList();
+connectNativePort();

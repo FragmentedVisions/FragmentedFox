@@ -1,0 +1,406 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+package org.mozilla.fenix.trackingprotection.adaptive
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.core.net.toUri
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import mozilla.components.concept.engine.content.blocking.TrackerLog
+import mozilla.components.concept.engine.webextension.MessageHandler
+import mozilla.components.concept.engine.webextension.Port
+import mozilla.components.concept.engine.webextension.WebExtensionRuntime
+import mozilla.components.feature.protection.dashboard.TrackersBlockedCategory
+import mozilla.components.support.base.log.logger.Logger
+import mozilla.components.support.webextensions.BuiltInWebExtensionController
+import org.json.JSONObject
+import org.mozilla.fenix.R
+import java.util.Locale
+import mozilla.components.ui.icons.R as iconsR
+
+/**
+ * Coordinates the built-in local adaptive tracker blocker WebExtension, persistent
+ * storage, isolated private-mode runtime logs, and observable state flows for Fenix UI.
+ */
+class AdaptiveTrackerBlockerController(
+    private val context: Context,
+    private val storage: AdaptiveTrackerBlockerStorage = AdaptiveTrackerBlockerStorage(context),
+) {
+    private val logger = Logger("AdaptiveTrackerBlocker")
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val extensionController = BuiltInWebExtensionController(
+        extensionId = EXTENSION_ID,
+        extensionUrl = EXTENSION_URL,
+        defaultPort = PORT_NAME,
+    )
+
+    private val recordsLock = Any()
+    private val normalBlockedByHost = LinkedHashMap<String, LinkedHashMap<String, BlockedTrackerRecord>>()
+    private val privateBlockedByHost = LinkedHashMap<String, LinkedHashMap<String, BlockedTrackerRecord>>()
+
+    @Volatile
+    private var seedTrackerCount: Int = 0
+
+    @Volatile
+    private var installed: Boolean = false
+
+    @Volatile
+    private var activePort: Port? = null
+
+    private val _state = MutableStateFlow(AdaptiveBlockerState())
+    val state: StateFlow<AdaptiveBlockerState> = _state.asStateFlow()
+
+    private val _pageEventsVersion = MutableStateFlow(0L)
+    val pageEventsVersion: StateFlow<Long> = _pageEventsVersion.asStateFlow()
+
+    private val messageHandler = object : MessageHandler {
+        override fun onPortConnected(port: Port) {
+            activePort = port
+            val msg = storage.toExtensionSyncJson(resetSightings = false)
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                port.postMessage(msg)
+            } else {
+                mainHandler.post { port.postMessage(msg) }
+            }
+        }
+
+        override fun onPortDisconnected(port: Port) {
+            if (activePort == port) {
+                activePort = null
+            }
+        }
+
+        override fun onPortMessage(message: Any, port: Port) {
+            val payload = message as? JSONObject ?: return
+            when (payload.optString("type")) {
+                "blockedEvent" -> handleBlockedEvent(payload)
+                "blockedBatch" -> {
+                    val events = payload.optJSONArray("events") ?: return
+                    var updated = false
+                    for (i in 0 until events.length()) {
+                        val item = events.optJSONObject(i) ?: continue
+                        if (recordBlockedEvent(item)) {
+                            updated = true
+                        }
+                    }
+                    if (updated) {
+                        bumpPageEvents()
+                        refreshState()
+                    }
+                }
+                "pageNavigation" -> handlePageNavigation(payload)
+                "sighting" -> handleSighting(payload)
+                "learned" -> handleLearned(payload)
+            }
+        }
+    }
+
+    init {
+        loadSeedCountAsync()
+        storage.loadAsync {
+            refreshState()
+            pushSyncState(resetSightings = false)
+        }
+    }
+
+    fun install(runtime: WebExtensionRuntime) {
+        if (installed) return
+        installed = true
+        extensionController.registerBackgroundMessageHandler(messageHandler)
+        extensionController.install(
+            runtime = runtime,
+            onSuccess = {
+                logger.info("Installed local adaptive tracker blocker extension")
+                pushSyncState(resetSightings = false)
+            },
+            onError = { throwable ->
+                installed = false
+                logger.error("Failed to install adaptive tracker blocker extension", throwable)
+            },
+        )
+    }
+
+    fun getBlockedLogsForHost(host: String?, isPrivate: Boolean): List<TrackerLog> {
+        val cleanHost = normalizeHost(host)
+        if (cleanHost.isEmpty()) return emptyList()
+        val records = synchronized(recordsLock) {
+            val map = if (isPrivate) privateBlockedByHost else normalBlockedByHost
+            map[cleanHost]?.values?.toList().orEmpty()
+        }
+        return records.map { record ->
+            if (record.action == TrackerAction.COOKIE_BLOCK ||
+                record.category == AdaptiveTrackerCategory.CROSS_SITE_TRACKING_COOKIES
+            ) {
+                TrackerLog(
+                    url = record.url,
+                    blockedCategories = emptyList(),
+                    cookiesHasBeenBlocked = true,
+                )
+            } else {
+                TrackerLog(
+                    url = record.url,
+                    blockedCategories = listOf(record.category.toTrackingCategory()),
+                    cookiesHasBeenBlocked = record.cookiesBlocked,
+                )
+            }
+        }
+    }
+
+    fun getBlockedLogsForUrl(url: String?, isPrivate: Boolean): List<TrackerLog> {
+        if (url.isNullOrBlank()) return emptyList()
+        val host = runCatching { url.toUri().host }.getOrNull()
+        return getBlockedLogsForHost(host, isPrivate)
+    }
+
+    fun clearPrivateEvents() {
+        val hadEntries = synchronized(recordsLock) {
+            val nonEmpty = privateBlockedByHost.isNotEmpty()
+            privateBlockedByHost.clear()
+            nonEmpty
+        }
+        if (hadEntries) {
+            bumpPageEvents()
+        }
+    }
+
+    fun setSiteException(host: String?, excepted: Boolean) {
+        val cleanHost = normalizeHost(host)
+        if (cleanHost.isEmpty()) return
+        storage.setSiteException(cleanHost, excepted)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setEnabled(enabled: Boolean) {
+        storage.setEnabled(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setLearningEnabled(enabled: Boolean) {
+        storage.setLearningEnabled(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setStrictMode(strict: Boolean) {
+        storage.setStrictMode(strict)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setUserOverride(domain: String, action: TrackerAction) {
+        storage.setUserOverride(domain, action)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun removeUserOverride(domain: String) {
+        storage.removeUserOverride(domain)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun resetLearnedTrackers() {
+        storage.resetLearnedTrackers()
+        refreshState()
+        pushSyncState(resetSightings = true)
+    }
+
+    fun weeklyTrackerCategories(): List<TrackersBlockedCategory> {
+        val counts = storage.weeklyCountsByCategory()
+        return listOf(
+            TrackersBlockedCategory(
+                icon = iconsR.drawable.mozac_ic_cookies_24,
+                name = R.plurals.trackers_blocked_panel_num_cross_site_cookies,
+                count = counts[AdaptiveTrackerCategory.CROSS_SITE_TRACKING_COOKIES] ?: 0,
+                category = AdaptiveTrackerCategory.CROSS_SITE_TRACKING_COOKIES.toDashboardCategory(),
+            ),
+            TrackersBlockedCategory(
+                icon = iconsR.drawable.mozac_ic_social_tracker_24,
+                name = R.plurals.trackers_blocked_panel_num_social_media_trackers,
+                count = counts[AdaptiveTrackerCategory.SOCIAL_MEDIA_TRACKERS] ?: 0,
+                category = AdaptiveTrackerCategory.SOCIAL_MEDIA_TRACKERS.toDashboardCategory(),
+            ),
+            TrackersBlockedCategory(
+                icon = iconsR.drawable.mozac_ic_cryptominer_24,
+                name = R.plurals.trackers_blocked_panel_num_cryptominers,
+                count = counts[AdaptiveTrackerCategory.CRYPTOMINERS] ?: 0,
+                category = AdaptiveTrackerCategory.CRYPTOMINERS.toDashboardCategory(),
+            ),
+            TrackersBlockedCategory(
+                icon = iconsR.drawable.mozac_ic_fingerprinter_24,
+                name = R.plurals.trackers_blocked_panel_num_fingerprinters,
+                count = counts[AdaptiveTrackerCategory.FINGERPRINTERS] ?: 0,
+                category = AdaptiveTrackerCategory.FINGERPRINTERS.toDashboardCategory(),
+            ),
+            TrackersBlockedCategory(
+                icon = iconsR.drawable.mozac_ic_image_24,
+                name = R.plurals.trackers_blocked_panel_num_trackers_2,
+                count = counts[AdaptiveTrackerCategory.TRACKING_CONTENT] ?: 0,
+                category = AdaptiveTrackerCategory.TRACKING_CONTENT.toDashboardCategory(),
+            ),
+        )
+    }
+
+    fun totalBlockedCount(): Long = storage.totalBlocked()
+
+    fun earliestTrackingDate(): Long? = storage.earliestTrackingDateMs()
+
+    private fun handleBlockedEvent(payload: JSONObject) {
+        if (recordBlockedEvent(payload)) {
+            bumpPageEvents()
+            refreshState()
+        }
+    }
+
+    private fun recordBlockedEvent(payload: JSONObject): Boolean {
+        val host = normalizeHost(payload.optString("host"))
+        val url = payload.optString("url")
+        val domain = normalizeHost(payload.optString("domain"))
+        if (host.isEmpty() || url.isEmpty() || domain.isEmpty()) {
+            return false
+        }
+        val category = AdaptiveTrackerCategory.fromName(payload.optString("category"))
+        val action = TrackerAction.fromName(payload.optString("action")) ?: TrackerAction.BLOCK
+        val source = payload.optString("source", "SEED")
+        val cookiesBlocked = payload.optBoolean("cookiesBlocked", false)
+        val isPrivate = payload.optBoolean("isPrivate", false)
+
+        val record = BlockedTrackerRecord(
+            url = url,
+            domain = domain,
+            category = category,
+            action = action,
+            source = source,
+            cookiesBlocked = cookiesBlocked,
+        )
+
+        val isNewForHost = synchronized(recordsLock) {
+            val map = if (isPrivate) privateBlockedByHost else normalBlockedByHost
+            val maxHosts = if (isPrivate) MAX_PRIVATE_HOSTS else MAX_NORMAL_HOSTS
+            var hostBucket = map.remove(host)
+            if (hostBucket == null) {
+                if (map.size >= maxHosts) {
+                    val oldestHost = map.keys.firstOrNull()
+                    if (oldestHost != null) {
+                        map.remove(oldestHost)
+                    }
+                }
+                hostBucket = LinkedHashMap()
+            }
+            map[host] = hostBucket
+            val key = "${record.domain}|${record.action.name}"
+            val existed = hostBucket.containsKey(key)
+            if (!existed && hostBucket.size >= MAX_RECORDS_PER_HOST) {
+                val oldestRecord = hostBucket.keys.firstOrNull()
+                if (oldestRecord != null) {
+                    hostBucket.remove(oldestRecord)
+                }
+            }
+            hostBucket[key] = record
+            !existed
+        }
+
+        if (isNewForHost) {
+            storage.recordBlockedStat(category = category, isPrivate = isPrivate)
+        }
+        return isNewForHost
+    }
+
+    private fun handlePageNavigation(payload: JSONObject) {
+        val host = normalizeHost(payload.optString("host"))
+        if (host.isEmpty()) return
+        val isPrivate = payload.optBoolean("isPrivate", false)
+        val removed = synchronized(recordsLock) {
+            val map = if (isPrivate) privateBlockedByHost else normalBlockedByHost
+            map.remove(host) != null
+        }
+        if (removed) {
+            bumpPageEvents()
+        }
+    }
+
+    private fun handleSighting(payload: JSONObject) {
+        val domain = payload.optString("domain")
+        val hash = payload.optString("hash")
+        storage.recordSighting(domain = domain, hash = hash)
+        refreshState()
+    }
+
+    private fun handleLearned(payload: JSONObject) {
+        val domain = payload.optString("domain")
+        val category = AdaptiveTrackerCategory.fromName(payload.optString("category"))
+        val action = TrackerAction.fromName(payload.optString("action")) ?: TrackerAction.COOKIE_BLOCK
+        val distinctSites = payload.optInt("distinctSites", 3)
+        storage.recordLearned(
+            domain = domain,
+            category = category,
+            action = action,
+            distinctSites = distinctSites,
+        )
+        refreshState()
+    }
+
+    private fun refreshState() {
+        _state.value = storage.snapshotState(seedTrackerCount)
+    }
+
+    private fun bumpPageEvents() {
+        _pageEventsVersion.update { it + 1L }
+    }
+
+    private fun pushSyncState(resetSightings: Boolean) {
+        val msg = storage.toExtensionSyncJson(resetSightings = resetSightings)
+        val send = {
+            val port = activePort
+            if (port != null) {
+                port.postMessage(msg)
+            } else if (extensionController.portConnected(null)) {
+                extensionController.sendBackgroundMessage(msg)
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            send()
+        } else {
+            mainHandler.post(send)
+        }
+    }
+
+    private fun loadSeedCountAsync() {
+        ioScope.launch {
+            val count = try {
+                val raw = context.assets.open(SEED_ASSET_PATH).bufferedReader().use { it.readText() }
+                JSONObject(raw).optJSONObject("blocked")?.length() ?: 0
+            } catch (_: Exception) {
+                0
+            }
+            seedTrackerCount = count
+            refreshState()
+        }
+    }
+
+    private fun normalizeHost(raw: String?): String =
+        raw?.trim()?.lowercase(Locale.ROOT)?.trimEnd('.').orEmpty()
+
+    companion object {
+        const val EXTENSION_ID = "adaptive-tracker-blocker@fragmentedfox.org"
+        const val EXTENSION_URL = "resource://android/assets/extensions/adaptive-tracker-blocker/"
+        const val PORT_NAME = "fragmentedfoxAdaptiveBlocker"
+        private const val SEED_ASSET_PATH = "extensions/adaptive-tracker-blocker/seed-trackers.json"
+        private const val MAX_NORMAL_HOSTS = 48
+        private const val MAX_PRIVATE_HOSTS = 32
+        private const val MAX_RECORDS_PER_HOST = 128
+    }
+}

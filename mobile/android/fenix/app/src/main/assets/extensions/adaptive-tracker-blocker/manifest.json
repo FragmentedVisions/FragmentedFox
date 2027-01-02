@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "adaptive-tracker-blocker@fragmentedfox.org"
+    }
+  },
+  "name": "FragmentedFox Adaptive Tracker Blocker",
+  "version": "1.0.0",
+  "incognito": "spanning",
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "nativeMessaging",
+    "geckoViewAddons",
+    "<all_urls>"
+  ]
+}

@@ -437,7 +437,9 @@ class CustomTabBrowserToolbarMiddleware(
         val interceptor = uiContext.components.core.requestInterceptor
         val isSecurityBlocked = interceptor.isSecurityBlocked(customTab?.id, customTab?.content?.url)
         val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(customTab?.id, customTab?.content?.url)
-        val indicator = resolveSiteSecurityIndicator(customTab, isSecurityBlocked, isHttpsOnlyWarning)
+        val extraBlocked = uiContext.components.core.adaptiveTrackerBlocker
+            .getBlockedLogsForUrl(customTab?.content?.url, isPrivate = customTab?.content?.private == true)
+        val indicator = resolveSiteSecurityIndicator(customTab, isSecurityBlocked, isHttpsOnlyWarning, extraBlocked)
         add(
             buildSiteInfoAction(
                 drawableResId = indicator.drawableResId,

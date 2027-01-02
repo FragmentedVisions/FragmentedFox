@@ -958,6 +958,12 @@ class BrowserToolbarMiddleware(
                     updateStartPageActions(store)
                 }
         }
+        browserStore.observeWhileActive {
+            uiContext.components.core.adaptiveTrackerBlocker.pageEventsVersion
+                .collect {
+                    updateStartPageActions(store)
+                }
+        }
     }
 
     private fun observeAcceptingCancellingPrivateDownloads(
@@ -1221,7 +1227,9 @@ class BrowserToolbarMiddleware(
             val interceptor = uiContext.components.core.requestInterceptor
             val isSecurityBlocked = interceptor.isSecurityBlocked(selectedTab?.id, selectedTab?.content?.url)
             val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(selectedTab?.id, selectedTab?.content?.url)
-            val indicator = resolveSiteSecurityIndicator(selectedTab, isSecurityBlocked, isHttpsOnlyWarning)
+            val extraBlocked = uiContext.components.core.adaptiveTrackerBlocker
+                .getBlockedLogsForUrl(selectedTab?.content?.url, isPrivate = selectedTab?.content?.private == true)
+            val indicator = resolveSiteSecurityIndicator(selectedTab, isSecurityBlocked, isHttpsOnlyWarning, extraBlocked)
             buildSiteInfoAction(
                 drawableResId = indicator.drawableResId,
                 contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,

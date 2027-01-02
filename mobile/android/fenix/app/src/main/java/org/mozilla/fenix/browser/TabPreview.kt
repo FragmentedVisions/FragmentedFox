@@ -189,7 +189,9 @@ class TabPreview @JvmOverloads constructor(
                 val interceptor = context.components.core.requestInterceptor
                 val isSecurityBlocked = interceptor.isSecurityBlocked(tab?.id, tab?.content?.url)
                 val isHttpsOnlyWarning = interceptor.isHttpsOnlyWarning(tab?.id, tab?.content?.url)
-                val indicator = resolveSiteSecurityIndicator(tab, isSecurityBlocked, isHttpsOnlyWarning)
+                val extraBlocked = context.components.core.adaptiveTrackerBlocker
+                    .getBlockedLogsForUrl(tab?.content?.url, isPrivate = tab?.content?.private == true)
+                val indicator = resolveSiteSecurityIndicator(tab, isSecurityBlocked, isHttpsOnlyWarning, extraBlocked)
                 ActionButtonRes(
                     drawableResId = indicator.drawableResId,
                     contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,

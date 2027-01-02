@@ -156,6 +156,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                             this@TrustPanelFragment.dismiss()
                         }
                     },
+                    adaptiveTrackerBlocker = requireComponents.core.adaptiveTrackerBlocker,
                     scope = lifecycleScope,
                 ),
                 TrustPanelNavigationMiddleware(
@@ -253,6 +254,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                     store.stateFlow.map { state -> state.sessionState }
                 }.collectAsState(initial = store.state.sessionState)
                 val interceptorVersion by components.core.requestInterceptor.stateVersion.collectAsState()
+                val adaptiveVersion by components.core.adaptiveTrackerBlocker.pageEventsVersion.collectAsState()
                 val websitePermissions by remember {
                     store.stateFlow.map { state -> state.websitePermissionsState.values }
                 }.collectAsState(initial = store.state.websitePermissionsState.values)
@@ -303,18 +305,42 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                     }
                 }
 
-                LaunchedEffect(Unit) {
-                    observeTrackersChange(components.core.store) {
+                val fetchAndMergeTrackers = remember {
+                    {
                         components.useCases.trackingProtectionUseCases.fetchTrackingLogs(
                             tabId = args.sessionId,
                             onSuccess = { trackerLogs ->
-                                store.dispatch(TrustPanelAction.UpdateTrackersBlocked(trackerLogs))
+                                val activeTab = components.core.store.state.findTabOrCustomTab(args.sessionId)
+                                val adaptiveLogs = components.core.adaptiveTrackerBlocker.getBlockedLogsForUrl(
+                                    url = activeTab?.content?.url,
+                                    isPrivate = activeTab?.content?.private == true,
+                                )
+                                val merged = (trackerLogs + adaptiveLogs).distinctBy { it.url }
+                                store.dispatch(TrustPanelAction.UpdateTrackersBlocked(merged))
                             },
                             onError = {
                                 Logger.error("TrackingProtectionUseCases - fetchTrackingLogs onError", it)
+                                val activeTab = components.core.store.state.findTabOrCustomTab(args.sessionId)
+                                val adaptiveLogs = components.core.adaptiveTrackerBlocker.getBlockedLogsForUrl(
+                                    url = activeTab?.content?.url,
+                                    isPrivate = activeTab?.content?.private == true,
+                                )
+                                if (adaptiveLogs.isNotEmpty()) {
+                                    store.dispatch(TrustPanelAction.UpdateTrackersBlocked(adaptiveLogs))
+                                }
                             },
                         )
                     }
+                }
+
+                LaunchedEffect(Unit) {
+                    observeTrackersChange(components.core.store) {
+                        fetchAndMergeTrackers()
+                    }
+                }
+
+                LaunchedEffect(adaptiveVersion) {
+                    fetchAndMergeTrackers()
                 }
 
                 LaunchedEffect(Unit) {
@@ -337,8 +363,14 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 components.core.requestInterceptor
                                     .isHttpsOnlyWarning(sessionState?.id, sessionState?.content?.url)
                             }
-                            val inspection = remember(sessionState, isSecurityBlocked, isHttpsOnlyWarning) {
-                                inspectSiteSecurity(sessionState, isSecurityBlocked, isHttpsOnlyWarning)
+                            val extraBlocked = remember(sessionState, adaptiveVersion) {
+                                components.core.adaptiveTrackerBlocker.getBlockedLogsForUrl(
+                                    url = sessionState?.content?.url,
+                                    isPrivate = sessionState?.content?.private == true,
+                                )
+                            }
+                            val inspection = remember(sessionState, isSecurityBlocked, isHttpsOnlyWarning, extraBlocked) {
+                                inspectSiteSecurity(sessionState, isSecurityBlocked, isHttpsOnlyWarning, extraBlocked)
                             }
                             val securityIssues = remember(sessionState, isSecurityBlocked, inspection, interceptorVersion) {
                                 val stored = components.core.requestInterceptor.getBlockedReasons(
@@ -474,6 +506,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 appStore = requireComponents.appStore,
                 currentSessionId = args.sessionId,
                 trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
+                adaptiveTrackerBlocker = requireComponents.core.adaptiveTrackerBlocker,
             ),
             owner = viewLifecycleOwner,
             view = view,

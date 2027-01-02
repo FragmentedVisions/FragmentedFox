@@ -8,9 +8,11 @@ import androidx.annotation.MainThread
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.BrowserState
@@ -33,6 +35,7 @@ import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateEarliestTrackingDate
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedCount
 import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction.UpdateTrackersBlockedThisWeek
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerBlockerController
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import mozilla.components.ui.icons.R as iconsR
@@ -46,6 +49,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param currentSessionId Optional id of a session to observe for tracker related updates.
  * which will trigger querying the blocked trackers database for new details.
  * @param trackingProtectionUseCases Use case to fetch details about blocked trackers.
+ * @param adaptiveTrackerBlocker Optional local adaptive tracker blocker to merge into stats.
  * @param ioDispatcher The [CoroutineDispatcher] for database operations. Defaults to [Dispatchers.IO].
  */
 class TrackersBlockedFeature(
@@ -53,9 +57,11 @@ class TrackersBlockedFeature(
     private val appStore: AppStore,
     private val currentSessionId: String?,
     private val trackingProtectionUseCases: TrackingProtectionUseCases,
+    private val adaptiveTrackerBlocker: AdaptiveTrackerBlockerController? = null,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AbstractBinding<BrowserState>(browserStore, ioDispatcher) {
 
+    @OptIn(FlowPreview::class)
     override suspend fun onState(flow: Flow<BrowserState>) {
         // The tracker counts are read from Gecko's DB, not the tab state, so we always
         // perform one initial sync when the feature starts.
@@ -68,16 +74,31 @@ class TrackersBlockedFeature(
         // The number of blocked trackers can change while a tab is being loaded in background.
         // Re-fetching this data whenever the blocked trackers callback fires (not always accurate)
         // allows for a dynamic update of the trackers blocked numbers.
-        currentSessionId?.let {
-            @OptIn(FlowPreview::class)
-            flow.mapNotNull { state -> state.findTabOrCustomTab(it) }
-                .ifAnyChanged { tab -> arrayOf(tab.trackingProtection.blockedTrackers) }
-                .debounce(1.seconds)
-                .collect {
-                    withContext(Dispatchers.Main) {
-                        syncTrackersBlockedDetails()
-                    }
+        coroutineScope {
+            currentSessionId?.let {
+                launch {
+                    flow.mapNotNull { state -> state.findTabOrCustomTab(it) }
+                        .ifAnyChanged { tab -> arrayOf(tab.trackingProtection.blockedTrackers) }
+                        .debounce(1.seconds)
+                        .collect {
+                            withContext(Dispatchers.Main) {
+                                syncTrackersBlockedDetails()
+                            }
+                        }
                 }
+            }
+            adaptiveTrackerBlocker?.let { blocker ->
+                launch {
+                    blocker.pageEventsVersion
+                        .debounce(1.seconds)
+                        .collect {
+                            withContext(Dispatchers.Main) {
+                                syncTrackersBlockedDetails()
+                                syncEarliestData()
+                            }
+                        }
+                }
+            }
         }
     }
 
@@ -92,10 +113,11 @@ class TrackersBlockedFeature(
             dateFrom = 0L,
             dateTo = DefaultDateTimeProvider().currentTimeMillis(),
             onSuccess = { events ->
-                val total = events.orEmpty()
+                val geckoTotal = events.orEmpty()
                     .filter { it.type in countedTypes }
                     .sumOf { it.count }
-                appStore.dispatch(UpdateTrackersBlockedCount(total))
+                val adaptiveTotal = adaptiveTrackerBlocker?.totalBlockedCount()?.toInt() ?: 0
+                appStore.dispatch(UpdateTrackersBlockedCount(geckoTotal + adaptiveTotal))
             },
         )
     }
@@ -107,15 +129,32 @@ class TrackersBlockedFeature(
             dateFrom = oneWeekAgo,
             dateTo = now,
             onSuccess = {
-                appStore.dispatch(UpdateTrackersBlockedThisWeek(it.blockedTrackersCategories))
+                val geckoCategories = it.blockedTrackersCategories
+                val adaptiveCounts = adaptiveTrackerBlocker?.weeklyTrackerCategories()
+                    ?.associateBy { item -> item.category }
+                    .orEmpty()
+                val merged = if (geckoCategories.isEmpty()) {
+                    adaptiveTrackerBlocker?.weeklyTrackerCategories().orEmpty()
+                } else {
+                    geckoCategories.map { item ->
+                        val extra = adaptiveCounts[item.category]?.count ?: 0
+                        if (extra > 0) item.copy(count = item.count + extra) else item
+                    }
+                }
+                appStore.dispatch(UpdateTrackersBlockedThisWeek(merged))
             },
         )
     }
 
     private fun syncEarliestData() {
         trackingProtectionUseCases.fetchEarliestTrackingDate(
-            onSuccess = {
-                appStore.dispatch(UpdateEarliestTrackingDate(it))
+            onSuccess = { geckoDate ->
+                val adaptiveDate = adaptiveTrackerBlocker?.earliestTrackingDate()
+                val earliest = listOfNotNull(
+                    geckoDate?.takeIf { it > 0L },
+                    adaptiveDate?.takeIf { it > 0L },
+                ).minOrNull()
+                appStore.dispatch(UpdateEarliestTrackingDate(earliest))
             },
         )
     }

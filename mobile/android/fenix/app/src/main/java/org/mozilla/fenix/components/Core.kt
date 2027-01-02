@@ -107,6 +107,7 @@ import org.mozilla.fenix.settings.downloads.DownloadLocationManager
 import org.mozilla.fenix.share.SaveToPDFMiddleware
 import org.mozilla.fenix.tabgroups.storage.redux.middleware.TabGroupMiddleware
 import org.mozilla.fenix.tabgroups.storage.repository.DefaultTabGroupRepository
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerBlockerController
 import org.mozilla.fenix.translations.TranslationsEnabledSettings
 import org.mozilla.fenix.utils.Settings.DeleteDownloadBehavior
 import org.mozilla.fenix.utils.getUndoDelay
@@ -374,6 +375,10 @@ class Core(
 
     var webNotificationFeature: WebNotificationFeature? = null
         private set
+
+    val adaptiveTrackerBlocker: AdaptiveTrackerBlockerController by lazyMonitored {
+        AdaptiveTrackerBlockerController(context)
+    }
 
     /**
      * The [CustomTabsServiceStore] holds global custom tabs related data.

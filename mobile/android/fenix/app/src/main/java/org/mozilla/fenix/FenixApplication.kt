@@ -705,6 +705,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                 },
                 onUpdatePermissionRequest = components.addonUpdater::onUpdatePermissionRequest,
             )
+            components.core.adaptiveTrackerBlocker.install(components.core.engine)
         } catch (e: UnsupportedOperationException) {
             logger.error("Failed to initialize web extension support", e)
         }

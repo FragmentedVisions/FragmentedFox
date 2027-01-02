@@ -105,12 +105,14 @@ pref("browser.meta_refresh_when_inactive.disabled", true);
 pref("browser.safebrowsing.downloads.enabled", false);
 
 pref("browser.safebrowsing.features.harmfuladdon.update", false);
-pref("browser.safebrowsing.features.cryptomining.update", true);
-pref("browser.safebrowsing.features.fingerprinting.update", true);
+pref("browser.safebrowsing.features.cryptomining.update", false);
+pref("browser.safebrowsing.features.fingerprinting.update", false);
 pref("browser.safebrowsing.features.malware.update", false);
 pref("browser.safebrowsing.features.phishing.update", false);
-pref("browser.safebrowsing.features.trackingAnnotation.update", true);
-pref("browser.safebrowsing.features.trackingProtection.update", true);
+pref("browser.safebrowsing.features.trackingAnnotation.update", false);
+pref("browser.safebrowsing.features.trackingProtection.update", false);
+pref("browser.safebrowsing.provider.mozilla.updateURL", "");
+pref("browser.safebrowsing.provider.mozilla.gethashURL", "");
 
 // Disable search suggestions by default (bug 784104)
 pref("browser.search.suggest.enabled", false);

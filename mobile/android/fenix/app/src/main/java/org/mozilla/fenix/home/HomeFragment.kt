@@ -618,6 +618,7 @@ class HomeFragment : Fragment() {
                     appStore = requireComponents.appStore,
                     currentSessionId = requireComponents.core.store.state.selectedTabId,
                     trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
+                    adaptiveTrackerBlocker = requireComponents.core.adaptiveTrackerBlocker,
                 ),
                 owner = viewLifecycleOwner,
                 view = view,

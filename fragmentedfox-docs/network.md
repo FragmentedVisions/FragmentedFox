@@ -23,6 +23,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | WebRTC | disabled at build time and by pref |
 | Oblivious HTTP gateway and relay | `network.ohttp.configURL` and `relayURL` are empty in `geckoview-prefs.js`, so the engine cannot reach Mozilla's gateway (`mozgcp.net`) or relay (`fastly-edge.com`) |
 | Mozilla VPN (IP Protection) | engine code is not built for Android, and the `vpn.mozilla.org` endpoint pref is gone |
+| Mozilla tracker-list server (`shavar.services.mozilla.com`) | `browser.safebrowsing.features.{cryptomining,fingerprinting,trackingAnnotation,trackingProtection}.update` are false and `browser.safebrowsing.provider.mozilla.{updateURL,gethashURL}` are empty in `geckoview-prefs.js`. Replaced by FragmentedFox's local adaptive tracker blocker (bundled seed list + on-device salted SHA-256 learner) |
 | Intermediate certificate preload | `security.remote_settings.intermediates.enabled` is false, so up to 5000 certificates per sync are no longer downloaded. CRLite revocation filters stay on |
 | Wi-Fi tickle | `network.tickle-wifi.enabled` is false, so no empty UDP packets go to the local network |
 | `navigator.sendBeacon` | `beacon.enabled` is false in `geckoview-prefs.js`, so pages cannot send background beacon pings on tab close or navigation |
@@ -34,7 +35,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | --- | --- |
 | Your search engine (DuckDuckGo by default) | search suggestions are on by default (`shouldShowSearchSuggestions`), so typed text is sent to the engine as you type. This is left on on purpose, and the user can turn it off in settings |
 | Quad9 (`dns.quad9.net`) | encrypted DNS, the default resolver |
-| Mozilla Remote Settings (sync every 2 hours, `Components.kt`) | tracker lists, certificate revocation filters (CRLite; the intermediate certificate preload is off), add-on blocklist and the list of tracking link parameters to strip (`query-stripping`) and the list of sites exempted from fingerprinting protection (`fingerprinting-protection-overrides`, `privacy.fingerprintingProtection.remoteOverrides.enabled` stays on so protected sites that would break are exempted), polled daily |
+| Mozilla Remote Settings (sync every 2 hours, `Components.kt`) | certificate revocation filters (CRLite; the intermediate certificate preload is off), add-on blocklist, the list of tracking link parameters to strip (`query-stripping`), and the list of sites exempted from fingerprinting protection (`fingerprinting-protection-overrides`, `privacy.fingerprintingProtection.remoteOverrides.enabled` stays on so protected sites that would break are exempted), polled daily |
 | addons.mozilla.org | add-on search, install and update checks |
 | Mozilla account servers | only if you sign in to sync |
 | Mozilla Remote Settings attachments | the language data for on-device translation, downloaded the first time you translate a page between a pair of languages (the `translations-models-v2` and `translations-wasm-v2` collections). Translation is on in the toolbar and menu by default |

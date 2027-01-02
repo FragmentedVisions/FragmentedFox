@@ -505,6 +505,10 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 SettingsFragmentDirections.actionSettingsFragmentToTrackingProtectionFragment()
             }
 
+            resources.getString(R.string.pref_key_adaptive_tracker_blocker) -> {
+                SettingsFragmentDirections.actionSettingsFragmentToAdaptiveTrackerBlockerFragment()
+            }
+
             resources.getString(R.string.pref_key_doh_settings) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToDohSettingsFragment()
             }
@@ -676,6 +680,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
         )
         setupHomepagePreference(settings)
         setupTrackingProtectionPreference(settings)
+        setupAdaptiveTrackerBlockerPreference()
         setupDnsOverHttpsPreference(settings)
         setupEmailMaskPreference(settings, requireComponents)
     }
@@ -814,6 +819,20 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 settings.useStrictTrackingProtection -> getString(R.string.tracking_protection_strict)
                 settings.useCustomTrackingProtection -> getString(R.string.tracking_protection_custom)
                 else -> null
+            }
+        }
+    }
+
+    private fun setupAdaptiveTrackerBlockerPreference() {
+        findPreference<Preference>(getPreferenceKey(R.string.pref_key_adaptive_tracker_blocker))?.let { pref ->
+            val blockerState = requireComponents.core.adaptiveTrackerBlocker.state.value
+            pref.summary = if (blockerState.enabled) {
+                getString(
+                    R.string.adaptive_tracker_summary_on,
+                    blockerState.learnedTrackers.count { !it.isUserOverride },
+                )
+            } else {
+                getString(R.string.adaptive_tracker_summary_off)
             }
         }
     }

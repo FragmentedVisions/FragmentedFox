@@ -11,6 +11,7 @@ import mozilla.components.browser.state.state.SecurityInfo
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton.IconTint
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.TrackingCategory
+import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.support.ktx.kotlin.isContentUrl
 import org.mozilla.fenix.R
 import java.security.interfaces.ECPublicKey
@@ -108,9 +109,13 @@ internal fun isLocalNetworkUrl(url: String?): Boolean {
     return isLocalNetworkHost(host)
 }
 
-private fun hasAggressiveTrackingBlocks(session: SessionState): Boolean {
+private fun hasAggressiveTrackingBlocks(
+    session: SessionState,
+    extraBlockedTrackers: List<TrackerLog> = emptyList(),
+): Boolean {
     val blocked = session.trackingProtection.blockedTrackers
-    if (blocked.size >= AGGRESSIVE_TRACKER_COUNT_THRESHOLD) {
+    val totalCount = blocked.size + extraBlockedTrackers.size
+    if (totalCount >= AGGRESSIVE_TRACKER_COUNT_THRESHOLD) {
         return true
     }
 
@@ -118,13 +123,18 @@ private fun hasAggressiveTrackingBlocks(session: SessionState): Boolean {
         tracker.trackingCategories.any { category ->
             category == TrackingCategory.CRYPTOMINING || category == TrackingCategory.FINGERPRINTING
         }
+    } || extraBlockedTrackers.any { tracker ->
+        tracker.blockedCategories.any { category ->
+            category == TrackingCategory.CRYPTOMINING || category == TrackingCategory.FINGERPRINTING
+        }
     }
     if (hasHighRiskCategory) {
         return true
     }
 
-    val distinctHostCount = blocked.map { tracker ->
-        runCatching { tracker.url.toUri().host }.getOrNull()?.takeIf { it.isNotBlank() } ?: tracker.url
+    val allUrls = blocked.map { it.url } + extraBlockedTrackers.map { it.url }
+    val distinctHostCount = allUrls.map { url ->
+        runCatching { url.toUri().host }.getOrNull()?.takeIf { it.isNotBlank() } ?: url
     }.distinct().size
     return distinctHostCount >= AGGRESSIVE_TRACKER_HOST_THRESHOLD
 }
@@ -155,6 +165,7 @@ internal fun inspectSiteSecurity(
     session: SessionState?,
     isSecurityBlocked: Boolean,
     isHttpsOnlyWarning: Boolean = false,
+    extraBlockedTrackers: List<TrackerLog> = emptyList(),
 ): SiteSecurityInspection {
     val url = session?.content?.url.orEmpty()
     val securityInfo = session?.content?.securityInfo
@@ -231,7 +242,7 @@ internal fun inspectSiteSecurity(
                 failedLayers.add(SiteSecurityLayerFailure.WEAK_OR_INVALID_CERT)
             }
         }
-        if (hasAggressiveTrackingBlocks(session)) {
+        if (hasAggressiveTrackingBlocks(session, extraBlockedTrackers)) {
             failedLayers.add(SiteSecurityLayerFailure.AGGRESSIVE_TRACKING)
         }
         if (!isLocalNetwork && hasSuspiciousUrlSpoofing(url)) {
@@ -295,4 +306,10 @@ internal fun resolveSiteSecurityIndicator(
     session: SessionState?,
     isSecurityBlocked: Boolean,
     isHttpsOnlyWarning: Boolean = false,
-): SiteSecurityIndicator = inspectSiteSecurity(session, isSecurityBlocked, isHttpsOnlyWarning).indicator
+    extraBlockedTrackers: List<TrackerLog> = emptyList(),
+): SiteSecurityIndicator = inspectSiteSecurity(
+    session = session,
+    isSecurityBlocked = isSecurityBlocked,
+    isHttpsOnlyWarning = isHttpsOnlyWarning,
+    extraBlockedTrackers = extraBlockedTrackers,
+).indicator

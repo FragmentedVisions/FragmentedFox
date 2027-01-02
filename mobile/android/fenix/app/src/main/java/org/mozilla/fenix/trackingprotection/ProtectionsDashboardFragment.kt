@@ -105,6 +105,7 @@ class ProtectionsDashboardFragment : BottomSheetDialogFragment() {
                 appStore = requireComponents.appStore,
                 currentSessionId = args.customTabSessionId,
                 trackingProtectionUseCases = requireComponents.useCases.trackingProtectionUseCases,
+                adaptiveTrackerBlocker = requireComponents.core.adaptiveTrackerBlocker,
             ),
             owner = viewLifecycleOwner,
             view = view,

@@ -27,6 +27,7 @@ import org.mozilla.fenix.settings.trustpanel.store.WebsitePermission
 import org.mozilla.fenix.settings.trustpanel.store.WebsitePermissionsState
 import org.mozilla.fenix.trackingprotection.TrackerBuckets
 import org.mozilla.fenix.trackingprotection.TrackingProtectionCategory
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerBlockerController
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -55,6 +56,7 @@ class TrustPanelMiddleware(
     private val permissionStorage: PermissionStorage,
     private val requestPermissionsLauncher: ActivityResultLauncher<Array<String>>,
     private val onDismiss: suspend () -> Unit,
+    private val adaptiveTrackerBlocker: AdaptiveTrackerBlockerController? = null,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
 ) : Middleware<TrustPanelState, TrustPanelAction> {
 
@@ -95,10 +97,13 @@ class TrustPanelMiddleware(
         currentState: TrustPanelState,
     ) = scope.launch {
         currentState.sessionState?.let { session ->
+            val host = session.content.url.toUri().host
             if (currentState.isTrackingProtectionEnabled) {
                 trackingProtectionUseCases.addException(session.id)
+                adaptiveTrackerBlocker?.setSiteException(host, excepted = true)
             } else {
                 trackingProtectionUseCases.removeException(session.id)
+                adaptiveTrackerBlocker?.setSiteException(host, excepted = false)
             }
 
             sessionUseCases.reload.invoke(session.id)

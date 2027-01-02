@@ -92,6 +92,8 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 settings.fingerprintingProtectionEnabled
             requireComponents.core.engine.settings.fingerprintingProtectionPrivateBrowsing =
                 settings.fingerprintingProtectionPrivateBrowsingEnabled
+            requireComponents.core.engine.settings.baselineFingerprintingProtection =
+                settings.fingerprintingProtectionEnabled
             requireComponents.core.engine.settings.globalPrivacyControlEnabled =
                 settings.shouldEnableGlobalPrivacyControl
             if (reload) {

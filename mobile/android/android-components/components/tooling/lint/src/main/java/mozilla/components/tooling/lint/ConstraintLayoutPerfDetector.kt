@@ -36,7 +36,6 @@ private val CUSTOM_VIEW_ELEMENTS = setOf(
     "$FENIX_PREFIX.library.LibrarySiteItemView",
     "$FENIX_PREFIX.settings.deletebrowsingdata.DeleteBrowsingDataItem",
     "$FENIX_PREFIX.trackingprotection.SwitchWithDescription",
-    "$FENIX_PREFIX.trackingprotection.TrackingProtectionCategoryItem",
     "$AC_PREFIX.feature.readerview.view.ReaderViewControlsBar",
     "$AC_PREFIX.feature.findinpage.view.FindInPageBar",
     "$AC_PREFIX.feature.prompts.login.LoginSelectBar",

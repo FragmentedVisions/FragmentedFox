@@ -284,24 +284,24 @@ private fun TrackingProtectionMenuGroup(
                 enabled = true,
                 onClick = onCompatibilityModeToggleClick,
             )
-            if (showFingerprintingProtectionToggle) {
-                MenuBadgeItem(
-                    label = stringResource(id = R.string.adaptive_tracker_site_fpp_label),
-                    checked = isFingerprintingProtectionEnabledForSite,
-                    description = if (isFingerprintingProtectionEnabledForSite) {
-                        stringResource(id = R.string.adaptive_tracker_site_fpp_on_description)
-                    } else {
-                        stringResource(id = R.string.adaptive_tracker_site_fpp_off_description)
-                    },
-                    badgeText = if (isFingerprintingProtectionEnabledForSite) {
-                        stringResource(id = R.string.protection_panel_etp_toggle_on)
-                    } else {
-                        stringResource(id = R.string.protection_panel_etp_toggle_off)
-                    },
-                    enabled = true,
-                    onClick = onFingerprintingProtectionToggleClick,
-                )
-            }
+        }
+        if (showFingerprintingProtectionToggle) {
+            MenuBadgeItem(
+                label = stringResource(id = R.string.adaptive_tracker_site_fpp_label),
+                checked = isFingerprintingProtectionEnabledForSite,
+                description = if (isFingerprintingProtectionEnabledForSite) {
+                    stringResource(id = R.string.adaptive_tracker_site_fpp_on_description)
+                } else {
+                    stringResource(id = R.string.adaptive_tracker_site_fpp_off_description)
+                },
+                badgeText = if (isFingerprintingProtectionEnabledForSite) {
+                    stringResource(id = R.string.protection_panel_etp_toggle_on)
+                } else {
+                    stringResource(id = R.string.protection_panel_etp_toggle_off)
+                },
+                enabled = true,
+                onClick = onFingerprintingProtectionToggleClick,
+            )
         }
         TrackersBlockedMenuItem(
             isSiteProtectionEnabled = isSiteProtectionEnabled,

@@ -829,10 +829,13 @@ function decideRequest(reqHost, firstPartyHost, isPrivate = false) {
   }
 
   const compatMode = isCompatibilitySite(firstPartyHost);
-  const cookieOnlyDomain = isDomainInSet(cookieOnlySet, reqHost) !== null;
+  const cookieOnlyMatch = isDomainInSet(cookieOnlySet, reqHost);
+  const cookieOnlyDomain = cookieOnlyMatch !== null;
   const seedMatch = lookupDomainInMap(seedBlockedMap, reqHost);
   if (seedMatch) {
-    const action = (cookieOnlyDomain || compatMode) ? "COOKIE_BLOCK" : "BLOCK";
+    const cookieOnlyOverridesSeed =
+      cookieOnlyMatch !== null && cookieOnlyMatch.length >= seedMatch.domain.length;
+    const action = (cookieOnlyOverridesSeed || compatMode) ? "COOKIE_BLOCK" : "BLOCK";
     return {
       action,
       domain: seedMatch.domain,

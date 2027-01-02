@@ -102,7 +102,7 @@ class Settings(
         internal var searchGroupMinimumSites: Int = 2
 
         private val FPP_DOMAIN_REGEX =
-            Regex("^(?!-)[a-z0-9-]{1,63}(?<!-)(\\.(?!-)[a-z0-9-]{1,63}(?<!-))*\\.[a-z]{2,6}$")
+            Regex("^(?!-)[a-z0-9-]{1,63}(?<!-)(\\.(?!-)[a-z0-9-]{1,63}(?<!-))*\\.[a-z]{2,63}$")
 
         private val FPP_MULTI_PART_SUFFIXES = setOf(
             "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "net.uk",

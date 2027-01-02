@@ -100,6 +100,7 @@ internal fun ProtectionPanel(
     hasConnectionSecurityIssues: Boolean = false,
     hasHeavyTrackingWarning: Boolean = false,
     isGhostVisionLockdownActive: Boolean = false,
+    canExitGhostVisionLockdown: Boolean = true,
     onExitGhostVisionLockdownClick: () -> Unit = {},
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
@@ -124,7 +125,10 @@ internal fun ProtectionPanel(
         )
 
         if (isGhostVisionLockdownActive) {
-            GhostVisionLockdownBanner(onExitClick = onExitGhostVisionLockdownClick)
+            GhostVisionLockdownBanner(
+                canExit = canExitGhostVisionLockdown,
+                onExitClick = onExitGhostVisionLockdownClick,
+            )
         }
 
         if (!isLocalPdf) {
@@ -712,6 +716,7 @@ private fun AutoplayDropdownMenu(
 
 @Composable
 private fun GhostVisionLockdownBanner(
+    canExit: Boolean,
     onExitClick: () -> Unit,
 ) {
     Column(
@@ -749,19 +754,21 @@ private fun GhostVisionLockdownBanner(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = FirefoxTheme.typography.caption,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            Text(
-                text = stringResource(id = R.string.adaptive_tracker_lockdown_exit),
-                modifier = Modifier
-                    .clip(PANEL_BADGE_SHAPE)
-                    .clickable(onClick = onExitClick)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                color = MaterialTheme.colorScheme.error,
-                style = FirefoxTheme.typography.button,
-            )
+        if (canExit) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Text(
+                    text = stringResource(id = R.string.adaptive_tracker_lockdown_exit),
+                    modifier = Modifier
+                        .clip(PANEL_BADGE_SHAPE)
+                        .clickable(onClick = onExitClick)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = FirefoxTheme.typography.button,
+                )
+            }
         }
     }
 }

@@ -459,14 +459,16 @@ function decideRequest(reqHost, firstPartyHost, isPrivate = false) {
     let action = cookieOnlyDomain && learnedMatch.value.action === "BLOCK"
       ? "COOKIE_BLOCK"
       : learnedMatch.value.action;
+    let escalatedByLockdown = false;
     if (isLockdownActive(isPrivate) && !cookieOnlyDomain && action === "COOKIE_BLOCK") {
       action = "BLOCK";
+      escalatedByLockdown = true;
     }
     return {
       action,
       domain: learnedMatch.domain,
       category: learnedMatch.value.category || "TRACKING_CONTENT",
-      source: "LEARNED"
+      source: escalatedByLockdown ? "LOCKDOWN" : "LEARNED"
     };
   }
 
@@ -595,6 +597,9 @@ async function recordTrackingSighting(
 
   try {
     const hash = await hashFirstPartyDomain(firstPartyBase);
+    if (!config.enabled || !config.learningEnabled) {
+      return;
+    }
     if (learnedRules.has(trackerBase) || userOverrides.has(trackerBase)) {
       return;
     }
@@ -849,7 +854,7 @@ browser.webRequest.onBeforeRequest.addListener(
         !isLocalOrIpHost(reqHost) &&
         !isSiteExcepted(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost)) {
-      if (reqParsed.protocol === "http:" && isTopPageHttps(details)) {
+      if ((reqParsed.protocol === "http:" || reqParsed.protocol === "ws:") && isTopPageHttps(details)) {
         queueBlockedEvent({
           host: firstPartyHost || reqHost,
           url: details.url,

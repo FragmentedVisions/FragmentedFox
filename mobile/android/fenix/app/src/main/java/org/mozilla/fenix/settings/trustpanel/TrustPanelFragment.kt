@@ -395,11 +395,15 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                             }
                             val isLockdownActive = remember(sessionState, adaptiveState) {
                                 val isPriv = sessionState?.content?.private == true
-                                if (isPriv) {
+                                adaptiveState.enabled && if (isPriv) {
                                     adaptiveState.privateLockdownActive || adaptiveState.lockdownModeActive
                                 } else {
                                     adaptiveState.lockdownModeActive
                                 }
+                            }
+                            val canExitLockdown = remember(sessionState, adaptiveState) {
+                                val isPriv = sessionState?.content?.private == true
+                                !isPriv || adaptiveState.privateLockdownActive
                             }
                             ProtectionPanel(
                                 websiteInfoState = websiteInfoState,
@@ -440,6 +444,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 hasConnectionSecurityIssues = hasConnectionSecurityIssues,
                                 hasHeavyTrackingWarning = hasHeavyTrackingWarning,
                                 isGhostVisionLockdownActive = isLockdownActive,
+                                canExitGhostVisionLockdown = canExitLockdown,
                                 onExitGhostVisionLockdownClick = {
                                     val isPriv = sessionState?.content?.private == true
                                     if (isPriv && adaptiveState.privateLockdownActive) {

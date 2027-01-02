@@ -256,7 +256,29 @@ class AdaptiveTrackerBlockerController(
 
     fun setAutoLockdownOnRedShield(enabled: Boolean) {
         storage.setAutoLockdownOnRedShield(enabled)
+        var cleared = false
+        if (!enabled) {
+            synchronized(lockdownLock) {
+                if (autoNormalLockdownActive) {
+                    autoNormalLockdownActive = false
+                    autoNormalLockdownSessionId = null
+                    if (!manualLockdownActive) {
+                        normalLockdownTriggerHost = null
+                    }
+                    cleared = true
+                }
+                if (autoPrivateLockdownActive) {
+                    autoPrivateLockdownActive = false
+                    autoPrivateLockdownSessionId = null
+                    cleared = true
+                }
+            }
+        }
         refreshState()
+        if (cleared) {
+            bumpPageEvents()
+            pushSyncState(resetSightings = false)
+        }
     }
 
     fun setLockdownMode(active: Boolean, isPrivate: Boolean = false) {
@@ -313,23 +335,28 @@ class AdaptiveTrackerBlockerController(
             val map = if (isPrivate) privateBlockedByHost else normalBlockedByHost
             map[cleanHost]?.values?.toList().orEmpty()
         }
-        return records.map { record ->
-            if (record.action == TrackerAction.COOKIE_BLOCK ||
-                record.category == AdaptiveTrackerCategory.CROSS_SITE_TRACKING_COOKIES
-            ) {
-                TrackerLog(
-                    url = record.url,
-                    blockedCategories = emptyList(),
-                    cookiesHasBeenBlocked = true,
-                )
-            } else {
-                TrackerLog(
-                    url = record.url,
-                    blockedCategories = listOf(record.category.toTrackingCategory()),
-                    cookiesHasBeenBlocked = record.cookiesBlocked,
-                )
+        return records
+            .filterNot { record ->
+                record.source.equals("LOCKDOWN", ignoreCase = true) &&
+                    record.action == TrackerAction.COOKIE_BLOCK
             }
-        }
+            .map { record ->
+                if (record.action == TrackerAction.COOKIE_BLOCK ||
+                    record.category == AdaptiveTrackerCategory.CROSS_SITE_TRACKING_COOKIES
+                ) {
+                    TrackerLog(
+                        url = record.url,
+                        blockedCategories = emptyList(),
+                        cookiesHasBeenBlocked = true,
+                    )
+                } else {
+                    TrackerLog(
+                        url = record.url,
+                        blockedCategories = listOf(record.category.toTrackingCategory()),
+                        cookiesHasBeenBlocked = record.cookiesBlocked,
+                    )
+                }
+            }
     }
 
     fun getBlockedLogsForUrl(url: String?, isPrivate: Boolean): List<TrackerLog> {

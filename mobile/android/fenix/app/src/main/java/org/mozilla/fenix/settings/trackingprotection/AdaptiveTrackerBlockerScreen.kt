@@ -100,7 +100,7 @@ internal fun AdaptiveTrackerBlockerScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (state.lockdownModeActive) {
+            if (state.enabled && state.lockdownModeActive) {
                 item(key = "lockdown_active") {
                     LockdownActiveCard(
                         triggerHost = state.lockdownTriggerHost,

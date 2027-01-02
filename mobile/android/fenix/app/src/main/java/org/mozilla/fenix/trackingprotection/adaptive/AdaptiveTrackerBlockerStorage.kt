@@ -384,7 +384,7 @@ class AdaptiveTrackerBlockerStorage(
             while (keys.hasNext() && parsedLearned.size < MAX_LEARNED_TRACKERS) {
                 val rawKey = keys.next()
                 val entryObj = obj.optJSONObject(rawKey) ?: continue
-                val domain = normalizeDomain(rawKey)
+                val domain = extractDomain(rawKey)
                 if (!isValidDomain(domain)) continue
                 val action = TrackerAction.fromName(entryObj.optString("action")) ?: continue
                 val category = AdaptiveTrackerCategory.fromName(entryObj.optString("category"))
@@ -402,10 +402,10 @@ class AdaptiveTrackerBlockerStorage(
         val parsedOverrides = LinkedHashMap<String, TrackerAction>()
         root.optJSONObject("userOverrides")?.let { obj ->
             val keys = obj.keys()
-            while (keys.hasNext()) {
+            while (keys.hasNext() && parsedOverrides.size < MAX_USER_OVERRIDES) {
                 val rawKey = keys.next()
                 val action = TrackerAction.fromName(obj.optString(rawKey)) ?: continue
-                val domain = normalizeDomain(rawKey)
+                val domain = extractDomain(rawKey)
                 if (isValidDomain(domain)) {
                     parsedOverrides[domain] = action
                 }
@@ -415,7 +415,8 @@ class AdaptiveTrackerBlockerStorage(
         val parsedExceptions = LinkedHashSet<String>()
         root.optJSONArray("siteExceptions")?.let { arr ->
             for (i in 0 until arr.length()) {
-                val host = normalizeDomain(arr.optString(i))
+                if (parsedExceptions.size >= MAX_SITE_EXCEPTIONS) break
+                val host = extractDomain(arr.optString(i))
                 if (isValidDomain(host)) {
                     parsedExceptions.add(host)
                 }
@@ -815,6 +816,8 @@ class AdaptiveTrackerBlockerStorage(
     companion object {
         const val STORAGE_FILE_NAME = "adaptive_tracker_blocker.json"
         const val MAX_LEARNED_TRACKERS = 2000
+        const val MAX_USER_OVERRIDES = 2000
+        const val MAX_SITE_EXCEPTIONS = 1000
         const val MAX_SIGHTING_DOMAINS = 1500
         const val MAX_DAILY_DAYS = 14
         const val MAX_IMPORT_BYTES = 512 * 1024

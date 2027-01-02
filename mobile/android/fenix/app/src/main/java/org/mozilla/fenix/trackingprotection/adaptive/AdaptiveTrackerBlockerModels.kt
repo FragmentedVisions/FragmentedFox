@@ -92,6 +92,33 @@ data class GhostVisionPageDomain(
 )
 
 /**
+ * Category of event shown in the live GhostVision activity feed.
+ */
+enum class GhostActivityType {
+    BLOCKED,
+    COOKIE_STRIPPED,
+    SURROGATE,
+    CNAME_UNCLOAKED,
+    REDIRECT_UNWRAPPED,
+    LINK_CLEANED,
+    LOCKDOWN_BLOCKED,
+}
+
+/**
+ * Ephemeral in-memory entry for the live GhostVision activity feed (never recorded for private tabs).
+ */
+data class GhostActivityEntry(
+    val id: Long,
+    val timestampMs: Long,
+    val pageHost: String,
+    val targetDomain: String,
+    val action: TrackerAction,
+    val source: String,
+    val category: AdaptiveTrackerCategory,
+    val type: GhostActivityType,
+)
+
+/**
  * Summary counts returned after importing a GhostVision rules backup.
  */
 data class AdaptiveImportResult(

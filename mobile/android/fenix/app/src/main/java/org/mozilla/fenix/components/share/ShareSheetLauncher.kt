@@ -27,6 +27,8 @@ import mozilla.components.support.ktx.android.content.shareWithChooserActions
 import mozilla.components.support.ktx.kotlin.trimmed
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.share.QRCodeGenerator
+import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.trackingprotection.adaptive.GhostUrlCleaner
 import java.util.UUID
 import mozilla.components.ui.icons.R as iconsR
 
@@ -167,7 +169,12 @@ class DefaultShareSheetLauncher(
         isPrivate: Boolean,
         isCustomTab: Boolean,
     ) {
-        val displayUrl = url.trimmed()
+        val cleanedUrl = GhostUrlCleaner.cleanIfEnabled(
+            rawUrl = url,
+            blocker = applicationContext.components.core.adaptiveTrackerBlocker,
+            isPrivate = isPrivate,
+        ) ?: url
+        val displayUrl = cleanedUrl.trimmed()
         if (id != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             scope.launch {
                 val qrCodeAction = if (!isPrivate) {
@@ -183,7 +190,7 @@ class DefaultShareSheetLauncher(
                     actions = listOfNotNull(
                         savePDFChooserAction(applicationContext, id),
                         printAction(applicationContext, id),
-                        sendToDevicesAction(applicationContext, id, url, title, isPrivate),
+                        sendToDevicesAction(applicationContext, id, cleanedUrl, title, isPrivate),
                         qrCodeAction,
                     ).toTypedArray(),
                 )
@@ -198,7 +205,14 @@ class DefaultShareSheetLauncher(
         isPrivate: Boolean,
         subject: String?,
     ) {
-        val text = items.mapNotNull { it.url }.joinToString("\n")
+        val blocker = applicationContext.components.core.adaptiveTrackerBlocker
+        val text = items.mapNotNull { data ->
+            GhostUrlCleaner.cleanIfEnabled(
+                rawUrl = data.url,
+                blocker = blocker,
+                isPrivate = isPrivate,
+            )
+        }.joinToString("\n")
         shareDelegate.share(
             text = text,
             subject = subject ?: items.firstOrNull()?.title ?: "",

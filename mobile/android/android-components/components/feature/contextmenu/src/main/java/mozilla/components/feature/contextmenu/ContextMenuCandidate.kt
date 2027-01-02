@@ -65,6 +65,7 @@ data class ContextMenuCandidate(
             snackBarParentView: View,
             snackbarDelegate: SnackbarDelegate = DefaultSnackbarDelegate(),
             downloadsLocation: () -> String,
+            urlTransformer: (SessionState, String) -> String = { _, url -> url },
         ): List<ContextMenuCandidate> = listOf(
             createOpenInNewTabCandidate(
                 context,
@@ -78,10 +79,18 @@ data class ContextMenuCandidate(
                 snackBarParentView,
                 snackbarDelegate,
             ),
-            createCopyLinkCandidate(context, snackBarParentView, snackbarDelegate),
+            createCopyLinkCandidate(
+                context = context,
+                snackBarParentView = snackBarParentView,
+                snackbarDelegate = snackbarDelegate,
+                urlTransformer = urlTransformer,
+            ),
             createCopyLinkTextCandidate(context, snackBarParentView, snackbarDelegate),
             createDownloadLinkCandidate(context, contextMenuUseCases, downloadsLocation),
-            createShareLinkCandidate(context),
+            createShareLinkCandidate(
+                context = context,
+                urlTransformer = urlTransformer,
+            ),
             createShareImageCandidate(context, contextMenuUseCases),
             createOpenImageInNewTabCandidate(
                 context,
@@ -496,6 +505,7 @@ data class ContextMenuCandidate(
         fun createShareLinkCandidate(
             context: Context,
             additionalValidation: (SessionState, HitResult) -> Boolean = { _, _ -> true },
+            urlTransformer: (SessionState, String) -> String = { _, url -> url },
         ) = ContextMenuCandidate(
             id = "mozac.feature.contextmenu.share_link",
             label = context.getString(R.string.mozac_feature_contextmenu_share_link),
@@ -504,11 +514,11 @@ data class ContextMenuCandidate(
                     (hitResult.isUri() || hitResult.isImage() || hitResult.isVideoAudio()) &&
                     additionalValidation(tab, hitResult)
             },
-            action = { _, hitResult ->
+            action = { tab, hitResult ->
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    putExtra(Intent.EXTRA_TEXT, hitResult.getUrl())
+                    putExtra(Intent.EXTRA_TEXT, urlTransformer(tab, hitResult.getUrl()))
                 }
 
                 try {
@@ -575,6 +585,7 @@ data class ContextMenuCandidate(
             snackBarParentView: View,
             snackbarDelegate: SnackbarDelegate = DefaultSnackbarDelegate(),
             additionalValidation: (SessionState, HitResult) -> Boolean = { _, _ -> true },
+            urlTransformer: (SessionState, String) -> String = { _, url -> url },
         ) = ContextMenuCandidate(
             id = "mozac.feature.contextmenu.copy_link",
             label = context.getString(R.string.mozac_feature_contextmenu_copy_link),
@@ -587,7 +598,7 @@ data class ContextMenuCandidate(
                 clipPlainText(
                     context,
                     hitResult.getLink(),
-                    hitResult.getUrl(),
+                    urlTransformer(tab, hitResult.getUrl()),
                     R.string.mozac_feature_contextmenu_snackbar_link_copied,
                     snackBarParentView,
                     snackbarDelegate,

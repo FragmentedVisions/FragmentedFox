@@ -423,8 +423,8 @@
     <string name="fragmentedfox_about_url" translatable="false">https://github.com/FragmentedVisions/FragmentedFox#readme</string>
 
     <string name="default_extensions_title">Block ads and trackers?</string>
-    <string name="default_extensions_message">FragmentedFox recommends uBlock Origin and Privacy Badger. They block ads and trackers on the sites you visit. To do that, each can read and change the data on every website you open. They are installed from Mozilla’s add-ons site, update automatically, and can be removed at any time in Add-ons.</string>
-    <string name="default_extensions_install">Install both</string>
+    <string name="default_extensions_message">FragmentedFox recommends uBlock Origin. It blocks ads and trackers on the sites you visit. To do that, it can read and change the data on every website you open. It is installed from Mozilla’s add-ons site, updates automatically, and can be removed at any time in Add-ons.</string>
+    <string name="default_extensions_install">Install</string>
     <string name="default_extensions_not_now">Not now</string>
 
     <!-- "Set to default" onboarding title. -->
@@ -3409,7 +3409,7 @@
     <string name="home_dashboard_import_too_large">Backup file is too large (max 512 KB).</string>
 
     <string name="adaptive_tracker_title">GhostVision</string>
-    <string name="adaptive_tracker_description">FragmentedFox\'s unified privacy system. Combines Ghost Engine browser defenses with a bundled local seed list and privacy-safe on-device learning, works alongside Privacy Badger, and never contacts Mozilla tracker-list servers.</string>
+    <string name="adaptive_tracker_description">FragmentedFox\'s unified privacy system. Combines Ghost Engine browser defenses with a bundled local seed list and privacy-safe on-device learning, works alongside uBlock Origin, and never contacts Mozilla tracker-list servers.</string>
     <string name="adaptive_tracker_summary_off">Off</string>
     <string name="adaptive_tracker_summary_on">On - %1$d learned</string>
     <string name="adaptive_tracker_stat_seed">Seed list</string>
@@ -3452,7 +3452,7 @@
     <string name="adaptive_tracker_stat_learned_blocks">Learned blocks</string>
     <string name="adaptive_tracker_stat_links_cleaned">Links cleaned</string>
     <string name="adaptive_tracker_strip_links_title">Clean tracking links &amp; redirects</string>
-    <string name="adaptive_tracker_strip_links_summary">Unwrap click-tracker redirects and remove tags like fbclid, gclid, and utm_* locally before pages load.</string>
+    <string name="adaptive_tracker_strip_links_summary">Unwrap click-tracker redirects and remove tags like fbclid, gclid, and utm_* locally when loading, copying, or sharing links.</string>
     <string name="adaptive_tracker_privacy_note_aging">Unpromoted candidates expire after 30 days. %1$d protected CDN, login, and payment domains cap at cookie and header stripping even in strict mode.</string>
     <string name="adaptive_tracker_add_rule">Add rule</string>
     <string name="adaptive_tracker_export">Export</string>
@@ -3529,5 +3529,26 @@
     <string name="adaptive_tracker_scope_all_sites">All sites</string>
     <string name="adaptive_tracker_source_site_custom">This site</string>
     <string name="adaptive_tracker_source_cname">CNAME cloak</string>
+    <string name="adaptive_tracker_activity_header">Live activity (%1$d)</string>
+    <string name="adaptive_tracker_activity_clear">Clear</string>
+    <string name="adaptive_tracker_activity_empty">No recent activity yet. Private tabs are never logged here.</string>
+    <string name="adaptive_tracker_activity_unknown_host">Unknown host</string>
+    <string name="adaptive_tracker_activity_on_host">on %1$s</string>
+    <string name="adaptive_tracker_activity_show_all">Show all (%1$d)</string>
+    <string name="adaptive_tracker_activity_show_less">Show less</string>
+    <string name="adaptive_tracker_activity_filter_all">All</string>
+    <string name="adaptive_tracker_activity_filter_blocked">Blocked</string>
+    <string name="adaptive_tracker_activity_filter_cookies">Cookies</string>
+    <string name="adaptive_tracker_activity_filter_links">Links</string>
+    <string name="adaptive_tracker_activity_type_blocked">Blocked</string>
+    <string name="adaptive_tracker_activity_type_cookie">Cookies stripped</string>
+    <string name="adaptive_tracker_activity_type_surrogate">Surrogate</string>
+    <string name="adaptive_tracker_activity_type_cname">CNAME cloak</string>
+    <string name="adaptive_tracker_activity_type_redirect">Redirect unwrapped</string>
+    <string name="adaptive_tracker_activity_type_link">Link cleaned</string>
+    <string name="adaptive_tracker_activity_type_lockdown">Lockdown</string>
+    <string name="adaptive_tracker_activity_just_now">Just now</string>
+    <string name="adaptive_tracker_activity_minutes_ago">%1$dm ago</string>
+    <string name="adaptive_tracker_activity_hours_ago">%1$dh ago</string>
 
 </resources>

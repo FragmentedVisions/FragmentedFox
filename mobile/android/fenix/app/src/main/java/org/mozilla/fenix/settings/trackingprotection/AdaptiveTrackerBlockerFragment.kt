@@ -55,6 +55,7 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
         val blocker = requireComponents.core.adaptiveTrackerBlocker
         val settings = requireComponents.settings
         val state by blocker.state.collectAsState()
+        val activityLog by blocker.activityLog.collectAsState()
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val snackbarHostState = remember { SnackbarHostState() }
@@ -250,7 +251,10 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 },
                 onRemoveSiteDomainOverride = blocker::removeSiteDomainOverride,
                 onSetOverride = blocker::setUserOverride,
+                onSetSiteDomainOverride = blocker::setSiteDomainOverride,
                 onRemoveOverride = blocker::removeUserOverride,
+                activityLog = activityLog,
+                onClearActivityLog = blocker::clearActivityLog,
                 onRemoveSiteException = { host ->
                     blocker.setSiteException(host, excepted = false)
                     val matching = geckoExceptions.filter {

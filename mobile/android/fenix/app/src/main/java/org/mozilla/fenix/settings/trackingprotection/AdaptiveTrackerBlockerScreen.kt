@@ -6,6 +6,7 @@ package org.mozilla.fenix.settings.trackingprotection
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +54,8 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveBlockerState
 import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerBlockerStorage
 import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerCategory
+import org.mozilla.fenix.trackingprotection.adaptive.GhostActivityEntry
+import org.mozilla.fenix.trackingprotection.adaptive.GhostActivityType
 import org.mozilla.fenix.trackingprotection.adaptive.LearnedTrackerEntry
 import org.mozilla.fenix.trackingprotection.adaptive.TrackerAction
 import mozilla.components.ui.icons.R as iconsR
@@ -90,7 +95,10 @@ internal fun AdaptiveTrackerBlockerScreen(
     onRemoveCompatibilitySite: (String) -> Unit,
     onRemoveSiteDomainOverride: (String, String) -> Unit,
     onSetOverride: (String, TrackerAction) -> Unit,
+    onSetSiteDomainOverride: (String, String, TrackerAction) -> Unit,
     onRemoveOverride: (String) -> Unit,
+    activityLog: List<GhostActivityEntry>,
+    onClearActivityLog: () -> Unit,
     onRemoveSiteException: (String) -> Unit,
     onResetLearned: () -> Unit,
     onExportRules: () -> Unit,
@@ -99,6 +107,9 @@ internal fun AdaptiveTrackerBlockerScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedRule by remember { mutableStateOf<LearnedTrackerEntry?>(null) }
+    var selectedActivity by remember { mutableStateOf<GhostActivityEntry?>(null) }
+    var activityFilter by remember { mutableStateOf(ActivityFilter.ALL) }
+    var activityExpanded by remember { mutableStateOf(false) }
     var showAddRuleDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -204,6 +215,47 @@ internal fun AdaptiveTrackerBlockerScreen(
                     onStripCrossSiteReferrersChange = onStripCrossSiteReferrersChange,
                     onLockdownModeChange = onLockdownModeChange,
                     onAutoLockdownChange = onAutoLockdownChange,
+                )
+            }
+
+            item(key = "live_activity_header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.adaptive_tracker_activity_header,
+                            activityLog.size,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    if (activityLog.isNotEmpty()) {
+                        TextButton(onClick = onClearActivityLog) {
+                            Text(
+                                text = stringResource(R.string.adaptive_tracker_activity_clear),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "live_activity_card") {
+                LiveActivityCard(
+                    entries = activityLog,
+                    selectedFilter = activityFilter,
+                    expanded = activityExpanded,
+                    onFilterSelected = { activityFilter = it },
+                    onToggleExpanded = { activityExpanded = !activityExpanded },
+                    onEntryClick = { entry ->
+                        if (isRuleEditableActivity(entry.type) && entry.targetDomain.isNotEmpty()) {
+                            selectedActivity = entry
+                        }
+                    },
                 )
             }
 
@@ -598,6 +650,21 @@ internal fun AdaptiveTrackerBlockerScreen(
             onRemoveOverride = {
                 onRemoveOverride(rule.domain)
                 selectedRule = null
+            },
+        )
+    }
+
+    selectedActivity?.let { entry ->
+        ActivityRuleDialog(
+            entry = entry,
+            onDismiss = { selectedActivity = null },
+            onSelectAction = { action, siteScoped ->
+                if (siteScoped && entry.pageHost.isNotEmpty()) {
+                    onSetSiteDomainOverride(entry.pageHost, entry.targetDomain, action)
+                } else {
+                    onSetOverride(entry.targetDomain, action)
+                }
+                selectedActivity = null
             },
         )
     }
@@ -1303,4 +1370,288 @@ private fun categoryLabel(category: AdaptiveTrackerCategory): String = when (cat
     AdaptiveTrackerCategory.SOCIAL_MEDIA_TRACKERS -> stringResource(R.string.adaptive_tracker_category_social)
     AdaptiveTrackerCategory.FINGERPRINTERS -> stringResource(R.string.adaptive_tracker_category_fingerprinters)
     AdaptiveTrackerCategory.CRYPTOMINERS -> stringResource(R.string.adaptive_tracker_category_cryptominers)
+}
+
+private enum class ActivityFilter {
+    ALL,
+    BLOCKED,
+    COOKIES,
+    LINKS,
+}
+
+private const val DEFAULT_VISIBLE_ACTIVITY_COUNT = 10
+
+private fun isRuleEditableActivity(type: GhostActivityType): Boolean = when (type) {
+    GhostActivityType.BLOCKED,
+    GhostActivityType.COOKIE_STRIPPED,
+    GhostActivityType.SURROGATE,
+    GhostActivityType.CNAME_UNCLOAKED,
+    GhostActivityType.LOCKDOWN_BLOCKED,
+    -> true
+    GhostActivityType.REDIRECT_UNWRAPPED,
+    GhostActivityType.LINK_CLEANED,
+    -> false
+}
+
+private fun matchesActivityFilter(entry: GhostActivityEntry, filter: ActivityFilter): Boolean = when (filter) {
+    ActivityFilter.ALL -> true
+    ActivityFilter.BLOCKED -> entry.type == GhostActivityType.BLOCKED ||
+        entry.type == GhostActivityType.SURROGATE ||
+        entry.type == GhostActivityType.CNAME_UNCLOAKED ||
+        entry.type == GhostActivityType.LOCKDOWN_BLOCKED
+    ActivityFilter.COOKIES -> entry.type == GhostActivityType.COOKIE_STRIPPED
+    ActivityFilter.LINKS -> entry.type == GhostActivityType.LINK_CLEANED ||
+        entry.type == GhostActivityType.REDIRECT_UNWRAPPED
+}
+
+@Composable
+private fun LiveActivityCard(
+    entries: List<GhostActivityEntry>,
+    selectedFilter: ActivityFilter,
+    expanded: Boolean,
+    onFilterSelected: (ActivityFilter) -> Unit,
+    onToggleExpanded: () -> Unit,
+    onEntryClick: (GhostActivityEntry) -> Unit,
+) {
+    val filtered = remember(entries, selectedFilter) {
+        entries.filter { matchesActivityFilter(it, selectedFilter) }
+    }
+    val visibleEntries = if (expanded || filtered.size <= DEFAULT_VISIBLE_ACTIVITY_COUNT) {
+        filtered
+    } else {
+        filtered.take(DEFAULT_VISIBLE_ACTIVITY_COUNT)
+    }
+
+    CardContainer {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ActivityFilter.entries.forEach { filter ->
+                    val label = when (filter) {
+                        ActivityFilter.ALL -> stringResource(R.string.adaptive_tracker_activity_filter_all)
+                        ActivityFilter.BLOCKED -> stringResource(R.string.adaptive_tracker_activity_filter_blocked)
+                        ActivityFilter.COOKIES -> stringResource(R.string.adaptive_tracker_activity_filter_cookies)
+                        ActivityFilter.LINKS -> stringResource(R.string.adaptive_tracker_activity_filter_links)
+                    }
+                    FilterChip(
+                        selected = selectedFilter == filter,
+                        onClick = { onFilterSelected(filter) },
+                        label = { Text(text = label, style = MaterialTheme.typography.labelSmall) },
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            if (filtered.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_activity_empty),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                visibleEntries.forEachIndexed { index, entry ->
+                    if (index > 0) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    val editable = isRuleEditableActivity(entry.type) && entry.targetDomain.isNotEmpty()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = editable) { onEntryClick(entry) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = entry.targetDomain.ifEmpty {
+                                    stringResource(R.string.adaptive_tracker_activity_unknown_host)
+                                },
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Text(
+                                text = formatRelativeTime(entry.timestampMs),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            val badgeColors = when (entry.type) {
+                                GhostActivityType.LOCKDOWN_BLOCKED ->
+                                    MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                                GhostActivityType.CNAME_UNCLOAKED,
+                                GhostActivityType.BLOCKED,
+                                GhostActivityType.SURROGATE,
+                                -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                                GhostActivityType.COOKIE_STRIPPED,
+                                GhostActivityType.REDIRECT_UNWRAPPED,
+                                GhostActivityType.LINK_CLEANED,
+                                -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = badgeColors.first,
+                            ) {
+                                Text(
+                                    text = activityTypeLabel(entry.type),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = badgeColors.second,
+                                )
+                            }
+                            if (entry.pageHost.isNotEmpty() && entry.pageHost != entry.targetDomain) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.adaptive_tracker_activity_on_host,
+                                        entry.pageHost,
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (filtered.size > DEFAULT_VISIBLE_ACTIVITY_COUNT) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TextButton(
+                        onClick = onToggleExpanded,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = if (expanded) {
+                                stringResource(R.string.adaptive_tracker_activity_show_less)
+                            } else {
+                                stringResource(R.string.adaptive_tracker_activity_show_all, filtered.size)
+                            },
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityRuleDialog(
+    entry: GhostActivityEntry,
+    onDismiss: () -> Unit,
+    onSelectAction: (TrackerAction, Boolean) -> Unit,
+) {
+    var pendingAction by remember(entry.id) { mutableStateOf(entry.action) }
+    var siteScoped by remember(entry.id) { mutableStateOf(entry.pageHost.isNotEmpty()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = entry.targetDomain,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (entry.pageHost.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = siteScoped,
+                            onClick = { siteScoped = true },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.adaptive_tracker_scope_this_site),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            },
+                        )
+                        FilterChip(
+                            selected = !siteScoped,
+                            onClick = { siteScoped = false },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.adaptive_tracker_scope_all_sites),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            },
+                        )
+                    }
+                }
+                TrackerAction.entries.forEach { action ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { pendingAction = action }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = pendingAction == action,
+                            onClick = { pendingAction = action },
+                        )
+                        Text(
+                            text = actionLabel(action),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSelectAction(pendingAction, siteScoped) }) {
+                Text(stringResource(R.string.adaptive_tracker_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.adaptive_tracker_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun activityTypeLabel(type: GhostActivityType): String = when (type) {
+    GhostActivityType.BLOCKED -> stringResource(R.string.adaptive_tracker_activity_type_blocked)
+    GhostActivityType.COOKIE_STRIPPED -> stringResource(R.string.adaptive_tracker_activity_type_cookie)
+    GhostActivityType.SURROGATE -> stringResource(R.string.adaptive_tracker_activity_type_surrogate)
+    GhostActivityType.CNAME_UNCLOAKED -> stringResource(R.string.adaptive_tracker_activity_type_cname)
+    GhostActivityType.REDIRECT_UNWRAPPED -> stringResource(R.string.adaptive_tracker_activity_type_redirect)
+    GhostActivityType.LINK_CLEANED -> stringResource(R.string.adaptive_tracker_activity_type_link)
+    GhostActivityType.LOCKDOWN_BLOCKED -> stringResource(R.string.adaptive_tracker_activity_type_lockdown)
+}
+
+@Composable
+private fun formatRelativeTime(timestampMs: Long): String {
+    val diffSec = ((System.currentTimeMillis() - timestampMs) / 1000L).coerceAtLeast(0L)
+    return when {
+        diffSec < 60L -> stringResource(R.string.adaptive_tracker_activity_just_now)
+        diffSec < 3600L -> stringResource(R.string.adaptive_tracker_activity_minutes_ago, (diffSec / 60L).toInt())
+        else -> stringResource(R.string.adaptive_tracker_activity_hours_ago, (diffSec / 3600L).toInt())
+    }
 }

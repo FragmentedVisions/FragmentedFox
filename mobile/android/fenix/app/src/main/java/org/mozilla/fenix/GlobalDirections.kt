@@ -58,7 +58,7 @@ enum class GlobalDirections(val navDirections: NavDirections, val destinationId:
     ),
     SettingsTrackingProtection(
         NavGraphDirections.actionGlobalTrackingProtectionFragment(),
-        R.id.trackingProtectionFragment,
+        R.id.adaptiveTrackerBlockerFragment,
     ),
     SettingsPrivateBrowsing(
         NavGraphDirections.actionGlobalPrivateBrowsingFragment(),

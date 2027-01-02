@@ -49,6 +49,8 @@ class AdaptiveTrackerBlockerController(
     private val recordsLock = Any()
     private val normalBlockedByHost = LinkedHashMap<String, LinkedHashMap<String, BlockedTrackerRecord>>()
     private val privateBlockedByHost = LinkedHashMap<String, LinkedHashMap<String, BlockedTrackerRecord>>()
+    private val activityLogDeque = ArrayDeque<GhostActivityEntry>()
+    private var nextActivityId: Long = 1L
 
     private val lockdownLock = Any()
     private var manualLockdownActive: Boolean = false
@@ -77,6 +79,9 @@ class AdaptiveTrackerBlockerController(
 
     private val _pageEventsVersion = MutableStateFlow(0L)
     val pageEventsVersion: StateFlow<Long> = _pageEventsVersion.asStateFlow()
+
+    private val _activityLog = MutableStateFlow<List<GhostActivityEntry>>(emptyList())
+    val activityLog: StateFlow<List<GhostActivityEntry>> = _activityLog.asStateFlow()
 
     private val messageHandler = object : MessageHandler {
         override fun onPortConnected(port: Port) {
@@ -117,7 +122,25 @@ class AdaptiveTrackerBlockerController(
                     }
                 }
                 "linkCleaned" -> {
-                    storage.recordLinkCleaned(isPrivate = payload.optBoolean("isPrivate", false))
+                    val isPrivate = payload.optBoolean("isPrivate", false)
+                    storage.recordLinkCleaned(isPrivate = isPrivate)
+                    if (!isPrivate) {
+                        val kind = payload.optString("kind", "params")
+                        val host = normalizeHost(payload.optString("host"))
+                        val activityType = if (kind == "redirect") {
+                            GhostActivityType.REDIRECT_UNWRAPPED
+                        } else {
+                            GhostActivityType.LINK_CLEANED
+                        }
+                        appendActivityEntry(
+                            pageHost = host,
+                            targetDomain = host,
+                            action = TrackerAction.ALLOW,
+                            source = if (kind == "redirect") "REDIRECT" else "LINK",
+                            category = AdaptiveTrackerCategory.TRACKING_CONTENT,
+                            type = activityType,
+                        )
+                    }
                     refreshState()
                 }
                 "pageNavigation" -> handlePageNavigation(payload)
@@ -597,6 +620,70 @@ class AdaptiveTrackerBlockerController(
 
     fun earliestTrackingDate(): Long? = storage.earliestTrackingDateMs()
 
+    /**
+     * Records a link cleaned outside the WebExtension (copy or share).
+     * Private tabs only update aggregate-free state and never append to the live activity log.
+     */
+    fun recordExternalLinkCleaned(cleanedUrl: String, isPrivate: Boolean) {
+        storage.recordLinkCleaned(isPrivate = isPrivate)
+        if (!isPrivate) {
+            val host = normalizeHost(
+                try {
+                    cleanedUrl.toUri().host
+                } catch (_: Exception) {
+                    null
+                },
+            )
+            appendActivityEntry(
+                pageHost = host,
+                targetDomain = host,
+                action = TrackerAction.ALLOW,
+                source = "COPY_SHARE",
+                category = AdaptiveTrackerCategory.TRACKING_CONTENT,
+                type = GhostActivityType.LINK_CLEANED,
+            )
+        }
+        refreshState()
+    }
+
+    /**
+     * Clears the ephemeral in-memory GhostVision activity log.
+     */
+    fun clearActivityLog() {
+        synchronized(recordsLock) {
+            activityLogDeque.clear()
+        }
+        _activityLog.value = emptyList()
+    }
+
+    private fun appendActivityEntry(
+        pageHost: String,
+        targetDomain: String,
+        action: TrackerAction,
+        source: String,
+        category: AdaptiveTrackerCategory,
+        type: GhostActivityType,
+    ) {
+        val snapshot = synchronized(recordsLock) {
+            val entry = GhostActivityEntry(
+                id = nextActivityId++,
+                timestampMs = System.currentTimeMillis(),
+                pageHost = pageHost,
+                targetDomain = targetDomain,
+                action = action,
+                source = source,
+                category = category,
+                type = type,
+            )
+            activityLogDeque.addFirst(entry)
+            while (activityLogDeque.size > MAX_ACTIVITY_LOG_ENTRIES) {
+                activityLogDeque.removeLast()
+            }
+            activityLogDeque.toList()
+        }
+        _activityLog.value = snapshot
+    }
+
     private fun handleBlockedEvent(payload: JSONObject) {
         if (recordBlockedEvent(payload)) {
             bumpPageEvents()
@@ -654,6 +741,23 @@ class AdaptiveTrackerBlockerController(
 
         if (isNewForHost) {
             storage.recordBlockedStat(category = category, source = source, isPrivate = isPrivate)
+            if (!isPrivate) {
+                val activityType = when {
+                    source == "CNAME" -> GhostActivityType.CNAME_UNCLOAKED
+                    source == "SURROGATE" -> GhostActivityType.SURROGATE
+                    source == "LOCKDOWN" -> GhostActivityType.LOCKDOWN_BLOCKED
+                    action == TrackerAction.COOKIE_BLOCK -> GhostActivityType.COOKIE_STRIPPED
+                    else -> GhostActivityType.BLOCKED
+                }
+                appendActivityEntry(
+                    pageHost = host,
+                    targetDomain = domain,
+                    action = action,
+                    source = source,
+                    category = category,
+                    type = activityType,
+                )
+            }
         }
         return isNewForHost
     }
@@ -793,5 +897,6 @@ class AdaptiveTrackerBlockerController(
         private const val MAX_RECORDS_PER_HOST = 128
         private const val MAX_NORMAL_QUARANTINED_HOSTS = 128
         private const val MAX_PRIVATE_QUARANTINED_HOSTS = 64
+        private const val MAX_ACTIVITY_LOG_ENTRIES = 100
     }
 }

@@ -501,13 +501,6 @@
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
         <action
-            android:id="@+id/action_settingsFragment_to_trackingProtectionFragment"
-            app:destination="@id/trackingProtectionFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
             android:id="@+id/action_settingsFragment_to_adaptiveTrackerBlockerFragment"
             app:destination="@id/adaptiveTrackerBlockerFragment"
             app:enterAnim="@anim/slide_in_right"
@@ -837,29 +830,6 @@
         android:name="org.mozilla.fenix.settings.HttpsOnlyFragment"
         android:label="@string/preferences_https_only_title" />
     <fragment
-        android:id="@+id/trackingProtectionFragment"
-        android:name="org.mozilla.fenix.settings.TrackingProtectionFragment">
-        <argument
-            android:name="preference_to_scroll_to"
-            android:defaultValue="@null"
-            app:argType="string"
-            app:nullable="true" />
-        <action
-            android:id="@+id/action_trackingProtectionFragment_to_exceptionsFragment"
-            app:destination="@id/trackingProtectionExceptionsFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-        <action
-            android:id="@+id/action_trackingProtectionFragment_to_trackingProtectionBlockingFragment"
-            app:destination="@id/trackingProtectionBlockingFragment"
-            app:enterAnim="@anim/slide_in_right"
-            app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left"
-            app:popExitAnim="@anim/slide_out_right" />
-    </fragment>
-    <fragment
         android:id="@+id/adaptiveTrackerBlockerFragment"
         android:name="org.mozilla.fenix.settings.trackingprotection.AdaptiveTrackerBlockerFragment"
         android:label="@string/adaptive_tracker_title">
@@ -1074,14 +1044,6 @@
             app:nullable="true" />
 
     </dialog>
-    <fragment
-        android:id="@+id/trackingProtectionBlockingFragment"
-        android:name="org.mozilla.fenix.trackingprotection.TrackingProtectionBlockingFragment"
-        tools:layout="@layout/fragment_tracking_protection_blocking">
-        <argument
-            android:name="protectionMode"
-            app:argType="org.mozilla.fenix.trackingprotection.TrackingProtectionMode" />
-    </fragment>
     <fragment
         android:id="@+id/deleteBrowsingDataOnQuitFragment"
         android:name="org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataOnQuitFragment" />

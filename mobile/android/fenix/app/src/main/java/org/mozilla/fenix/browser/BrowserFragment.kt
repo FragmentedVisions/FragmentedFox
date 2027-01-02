@@ -51,6 +51,7 @@ import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
 import org.mozilla.fenix.settings.quicksettings.protections.cookiebanners.getCookieBannerUIMode
 import org.mozilla.fenix.shortcut.PwaOnboardingObserver
+import org.mozilla.fenix.trackingprotection.adaptive.GhostUrlCleaner
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -281,6 +282,13 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
                     requireComponents.settings,
                     requireContext().contentResolver,
                 ).defaultLocation
+            },
+            urlTransformer = { tab, url ->
+                GhostUrlCleaner.cleanIfEnabled(
+                    rawUrl = url,
+                    blocker = context.components.core.adaptiveTrackerBlocker,
+                    isPrivate = tab.content.private,
+                ) ?: url
             },
         ) + ContextMenuCandidate.createOpenInExternalAppCandidate(
             requireContext(),

@@ -38,7 +38,6 @@ private const val DEFAULT_BOTTOM_PADDING_DP = 16
 private val NON_CARD_LAYOUTS = setOf(
     R.layout.preference_divider,
     R.layout.preference_spacer,
-    R.layout.tracking_protection_learn_more_preference,
 )
 
 private val NO_CHEVRON_LAYOUTS = NON_CARD_LAYOUTS + R.layout.preference_no_widget

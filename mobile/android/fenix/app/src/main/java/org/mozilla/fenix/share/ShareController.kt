@@ -47,8 +47,10 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction.ShareAction
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.share.listadapters.AppShareOption
+import org.mozilla.fenix.trackingprotection.adaptive.GhostUrlCleaner
 
 /**
  * [ShareFragment] controller.
@@ -260,7 +262,7 @@ class DefaultShareController(
     fun getShareText() = shareData.joinToString("\n\n") { data ->
         val url = data.url.orEmpty()
         val text = data.text.orEmpty()
-        val shareUrl = if (url.isExtensionUrl()) {
+        val resolvedUrl = if (url.isExtensionUrl()) {
             // Sharing moz-extension:// URLs is not practical in general, as
             // they will only work on the current device.
 
@@ -273,6 +275,11 @@ class DefaultShareController(
         } else {
             url
         }
+        val shareUrl = GhostUrlCleaner.cleanIfEnabled(
+            rawUrl = resolvedUrl,
+            blocker = context.components.core.adaptiveTrackerBlocker,
+            isPrivate = isPrivate,
+        ).orEmpty()
         listOfNotNull(text, shareUrl).filter { it.isNotEmpty() }.joinToString("\n")
     }
 

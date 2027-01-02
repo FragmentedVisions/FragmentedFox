@@ -84,6 +84,7 @@ import org.mozilla.fenix.telemetry.ACTION_SECURITY_INDICATOR_CLICKED
 import org.mozilla.fenix.telemetry.ACTION_SHARE_CLICKED
 import org.mozilla.fenix.telemetry.ACTION_SITE_CUSTOM_CLICKED
 import org.mozilla.fenix.telemetry.SOURCE_CUSTOM_BAR
+import org.mozilla.fenix.trackingprotection.adaptive.GhostUrlCleaner
 import org.mozilla.fenix.utils.Settings
 import mozilla.components.browser.toolbar.R as toolbarR
 import mozilla.components.feature.customtabs.R as customtabsR
@@ -289,10 +290,15 @@ class CustomTabBrowserToolbarMiddleware(
     private fun handleCopyToClipboard() {
         Events.copyUrlTapped.record(NoExtras())
         val currentTab = customTab
-        val url = currentTab?.content?.url
+        val isPrivate = currentTab?.content?.private != false
+        val url = GhostUrlCleaner.cleanIfEnabled(
+            rawUrl = currentTab?.content?.url,
+            blocker = uiContext.components.core.adaptiveTrackerBlocker,
+            isPrivate = isPrivate,
+        )
         // For added safety unless the current tab is explicitly set to non-private,
         // fall back to sensitiveText even if the check comes back as null.
-        if (currentTab?.content?.private == false) {
+        if (!isPrivate) {
             clipboard.text = url
         } else {
             clipboard.sensitiveText = url

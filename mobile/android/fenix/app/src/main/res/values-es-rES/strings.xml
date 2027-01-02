@@ -3969,8 +3969,8 @@
   <!-- Text displayed on the Firefox Labs screen when there are no Labs experimental features present. -->
   <string name="startup_crash_body">Hubo un problema al abrir %s.</string>
   <string name="default_extensions_title">¿Bloquear anuncios y rastreadores?</string>
-  <string name="default_extensions_message">FragmentedFox recomienda uBlock Origin y Privacy Badger. Bloquean anuncios y rastreadores en los sitios que visitas. Para hacerlo, cada uno puede leer y modificar datos en los sitios web que abras. Se instalan desde el sitio de complementos de Mozilla, se actualizan automáticamente y se pueden quitar en cualquier momento en Complementos.</string>
-  <string name="default_extensions_install">Instalar ambos</string>
+  <string name="default_extensions_message">FragmentedFox recomienda uBlock Origin. Bloquea anuncios y rastreadores en los sitios que visitas. Para hacerlo, puede leer y modificar datos en los sitios web que abras. Se instala desde el sitio de complementos de Mozilla, se actualiza automáticamente y se puede quitar en cualquier momento en Complementos.</string>
+  <string name="default_extensions_install">Instalar</string>
   <string name="default_extensions_not_now">Ahora no</string>
   <string name="preference_search_address_bar_fx_suggest">Sugerencias de la barra de direcciones</string>
   <string name="preferences_background_tabs">Pestañas en segundo plano</string>

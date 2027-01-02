@@ -63,7 +63,6 @@ import org.mozilla.fenix.GleanMetrics.Addons
 import org.mozilla.fenix.GleanMetrics.CookieBanners
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.SettingsSearch
-import org.mozilla.fenix.GleanMetrics.TrackingProtection
 import org.mozilla.fenix.GleanMetrics.Translations
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
@@ -500,11 +499,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
                 SettingsFragmentDirections.actionSettingsFragmentToHttpsOnlyFragment()
             }
 
-            resources.getString(R.string.pref_key_tracking_protection_settings) -> {
-                TrackingProtection.etpSettings.record(NoExtras())
-                SettingsFragmentDirections.actionSettingsFragmentToTrackingProtectionFragment()
-            }
-
             resources.getString(R.string.pref_key_adaptive_tracker_blocker) -> {
                 SettingsFragmentDirections.actionSettingsFragmentToAdaptiveTrackerBlockerFragment()
             }
@@ -806,19 +800,6 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     internal fun setupSearchPreference(selectedOrDefaultSearchEngineName: String?) {
         with(requirePreference<Preference>(R.string.pref_key_search_settings)) {
             summary = selectedOrDefaultSearchEngineName
-        }
-    }
-
-    @VisibleForTesting
-    internal fun setupTrackingProtectionPreference(settings: Settings) {
-        findPreference<Preference>(getPreferenceKey(R.string.pref_key_tracking_protection_settings))?.let { pref ->
-            pref.summary = when {
-                !settings.shouldUseTrackingProtection -> getString(R.string.tracking_protection_off)
-                settings.useStandardTrackingProtection -> getString(R.string.tracking_protection_standard)
-                settings.useStrictTrackingProtection -> getString(R.string.tracking_protection_strict)
-                settings.useCustomTrackingProtection -> getString(R.string.tracking_protection_custom)
-                else -> null
-            }
         }
     }
 

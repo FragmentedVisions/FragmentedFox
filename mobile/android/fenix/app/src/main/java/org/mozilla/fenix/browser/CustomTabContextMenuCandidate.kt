@@ -12,6 +12,7 @@ import mozilla.components.ui.widgets.DefaultSnackbarDelegate
 import mozilla.components.ui.widgets.SnackbarDelegate
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
+import org.mozilla.fenix.trackingprotection.adaptive.GhostUrlCleaner
 
 object CustomTabContextMenuCandidate {
     /**
@@ -23,13 +24,25 @@ object CustomTabContextMenuCandidate {
         contextMenuUseCases: ContextMenuUseCases,
         snackBarParentView: View,
         snackbarDelegate: SnackbarDelegate = DefaultSnackbarDelegate(),
-    ): List<ContextMenuCandidate> = listOf(
-        ContextMenuCandidate.createCopyLinkCandidate(
-            context,
-            snackBarParentView,
-            snackbarDelegate,
-        ),
-        ContextMenuCandidate.createShareLinkCandidate(context),
+    ): List<ContextMenuCandidate> {
+        val urlTransformer: (mozilla.components.browser.state.state.SessionState, String) -> String = { tab, url ->
+            GhostUrlCleaner.cleanIfEnabled(
+                rawUrl = url,
+                blocker = context.components.core.adaptiveTrackerBlocker,
+                isPrivate = tab.content.private,
+            ) ?: url
+        }
+        return listOf(
+            ContextMenuCandidate.createCopyLinkCandidate(
+                context = context,
+                snackBarParentView = snackBarParentView,
+                snackbarDelegate = snackbarDelegate,
+                urlTransformer = urlTransformer,
+            ),
+            ContextMenuCandidate.createShareLinkCandidate(
+                context = context,
+                urlTransformer = urlTransformer,
+            ),
         ContextMenuCandidate.createSaveImageCandidate(
             context = context,
             contextMenuUseCases = contextMenuUseCases,
@@ -44,10 +57,11 @@ object CustomTabContextMenuCandidate {
                 DownloadLocationManager(context.components.settings, context.contentResolver).defaultLocation
             },
         ),
-        ContextMenuCandidate.createCopyImageLocationCandidate(
-            context,
-            snackBarParentView,
-            snackbarDelegate,
-        ),
-    )
+            ContextMenuCandidate.createCopyImageLocationCandidate(
+                context,
+                snackBarParentView,
+                snackbarDelegate,
+            ),
+        )
+    }
 }

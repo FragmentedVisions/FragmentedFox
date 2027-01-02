@@ -4030,8 +4030,8 @@
   <!-- Text displayed on the Firefox Labs screen when there are no Labs experimental features present. -->
   <string name="startup_crash_body">Hubo un problema al abrir %s.</string>
   <string name="default_extensions_title">¿Bloquear anuncios y rastreadores?</string>
-  <string name="default_extensions_message">FragmentedFox recomienda uBlock Origin y Privacy Badger. Bloquean anuncios y rastreadores en los sitios que visitas. Para hacerlo, cada uno puede leer y modificar datos en los sitios web que abras. Se instalan desde el sitio de complementos de Mozilla, se actualizan automáticamente y se pueden quitar en cualquier momento en Complementos.</string>
-  <string name="default_extensions_install">Instalar ambos</string>
+  <string name="default_extensions_message">FragmentedFox recomienda uBlock Origin. Bloquea anuncios y rastreadores en los sitios que visitas. Para hacerlo, puede leer y modificar datos en los sitios web que abras. Se instala desde el sitio de complementos de Mozilla, se actualiza automáticamente y se puede quitar en cualquier momento en Complementos.</string>
+  <string name="default_extensions_install">Instalar</string>
   <string name="default_extensions_not_now">Ahora no</string>
   <string name="preference_search_address_bar_fx_suggest">Sugerencias de la barra de direcciones</string>
   <string name="preferences_background_tabs">Pestañas en segundo plano</string>
@@ -4165,7 +4165,7 @@
   <string name="home_dashboard_import_too_large">El archivo de copia de seguridad es demasiado grande (máx. 512 KB).</string>
 
   <string name="adaptive_tracker_title">GhostVision</string>
-  <string name="adaptive_tracker_description">El sistema de privacidad unificado de FragmentedFox. Combina las defensas del navegador de Motor Ghost con una lista semilla local incluida y aprendizaje seguro en el dispositivo, funciona junto con Privacy Badger y nunca se conecta a los servidores de listas de rastreadores de Mozilla.</string>
+  <string name="adaptive_tracker_description">El sistema de privacidad unificado de FragmentedFox. Combina las defensas del navegador de Motor Ghost con una lista semilla local incluida y aprendizaje seguro en el dispositivo, funciona junto con uBlock Origin y nunca se conecta a los servidores de listas de rastreadores de Mozilla.</string>
   <string name="adaptive_tracker_summary_off">Desactivado</string>
   <string name="adaptive_tracker_summary_on">Activado - %1$d aprendidos</string>
   <string name="adaptive_tracker_stat_seed">Lista semilla</string>
@@ -4208,7 +4208,7 @@
   <string name="adaptive_tracker_stat_learned_blocks">Bloq. aprend.</string>
   <string name="adaptive_tracker_stat_links_cleaned">Enlaces limp.</string>
   <string name="adaptive_tracker_strip_links_title">Limpiar enlaces y redirecciones de rastreo</string>
-  <string name="adaptive_tracker_strip_links_summary">Desenvuelve redirecciones de rastreo y elimina etiquetas como fbclid, gclid y utm_* localmente antes de cargar la página.</string>
+  <string name="adaptive_tracker_strip_links_summary">Desenvuelve redirecciones de rastreo y elimina etiquetas como fbclid, gclid y utm_* localmente al cargar, copiar o compartir enlaces.</string>
   <string name="adaptive_tracker_privacy_note_aging">Los candidatos no promovidos caducan tras 30 días. %1$d dominios protegidos de CDN, inicio de sesión y pagos se limitan a eliminar cookies y cabeceras incluso en modo estricto.</string>
   <string name="adaptive_tracker_add_rule">Añadir regla</string>
   <string name="adaptive_tracker_export">Exportar</string>
@@ -4285,4 +4285,25 @@
   <string name="adaptive_tracker_scope_all_sites">Todos los sitios</string>
   <string name="adaptive_tracker_source_site_custom">Este sitio</string>
   <string name="adaptive_tracker_source_cname">CNAME oculto</string>
+  <string name="adaptive_tracker_activity_header">Actividad en vivo (%1$d)</string>
+  <string name="adaptive_tracker_activity_clear">Limpiar</string>
+  <string name="adaptive_tracker_activity_empty">Aún no hay actividad reciente. Las pestañas privadas nunca se registran aquí.</string>
+  <string name="adaptive_tracker_activity_unknown_host">Host desconocido</string>
+  <string name="adaptive_tracker_activity_on_host">en %1$s</string>
+  <string name="adaptive_tracker_activity_show_all">Ver todo (%1$d)</string>
+  <string name="adaptive_tracker_activity_show_less">Ver menos</string>
+  <string name="adaptive_tracker_activity_filter_all">Todo</string>
+  <string name="adaptive_tracker_activity_filter_blocked">Bloqueados</string>
+  <string name="adaptive_tracker_activity_filter_cookies">Cookies</string>
+  <string name="adaptive_tracker_activity_filter_links">Enlaces</string>
+  <string name="adaptive_tracker_activity_type_blocked">Bloqueado</string>
+  <string name="adaptive_tracker_activity_type_cookie">Cookies eliminadas</string>
+  <string name="adaptive_tracker_activity_type_surrogate">Sustituto</string>
+  <string name="adaptive_tracker_activity_type_cname">CNAME oculto</string>
+  <string name="adaptive_tracker_activity_type_redirect">Redirección limpia</string>
+  <string name="adaptive_tracker_activity_type_link">Enlace limpio</string>
+  <string name="adaptive_tracker_activity_type_lockdown">Bloqueo total</string>
+  <string name="adaptive_tracker_activity_just_now">Ahora</string>
+  <string name="adaptive_tracker_activity_minutes_ago">hace %1$d min</string>
+  <string name="adaptive_tracker_activity_hours_ago">hace %1$d h</string>
 </resources>

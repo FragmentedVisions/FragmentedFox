@@ -78,7 +78,6 @@ class DefaultExtensionsPrompt(
         const val AMO_DOWNLOADS = "https://addons.mozilla.org/firefox/downloads/latest"
         val EXTENSION_URLS = listOf(
             "$AMO_DOWNLOADS/ublock-origin/latest.xpi",
-            "$AMO_DOWNLOADS/privacy-badger17/latest.xpi",
         )
     }
 }

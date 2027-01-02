@@ -1233,16 +1233,22 @@ browser.webRequest.onBeforeRequest.addListener(
     if (details.type === "main_frame") {
       const unwrappedUrl = unwrapClickRedirect(details.url);
       if (unwrappedUrl) {
+        const targetParsed = safeParseUrl(unwrappedUrl);
         postMessageSafe({
           type: "linkCleaned",
+          host: targetParsed ? targetParsed.hostname.toLowerCase() : reqHost,
+          kind: "redirect",
           isPrivate
         });
         return { redirectUrl: unwrappedUrl };
       }
       const cleanedUrl = stripTrackingParams(details.url);
       if (cleanedUrl) {
+        const cleanedParsed = safeParseUrl(cleanedUrl);
         postMessageSafe({
           type: "linkCleaned",
+          host: cleanedParsed ? cleanedParsed.hostname.toLowerCase() : reqHost,
+          kind: "params",
           isPrivate
         });
         return { redirectUrl: cleanedUrl };

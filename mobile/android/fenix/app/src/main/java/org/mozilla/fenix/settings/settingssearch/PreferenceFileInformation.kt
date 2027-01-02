@@ -154,16 +154,6 @@ sealed class PreferenceFileInformation(
     )
 
     /**
-     * Represents the "Tracking Protection" settings screen.
-     */
-    object TrackingProtectionPreferences : PreferenceFileInformation(
-        xmlResourceId = R.xml.tracking_protection_preferences,
-        topBreadcrumbResourceId = R.string.preference_enhanced_tracking_protection,
-        categoryHeaderResourceId = R.string.preferences_category_privacy_security,
-        fragmentId = R.id.trackingProtectionFragment,
-    )
-
-    /**
      * Represents the Secret Settings screen.
      */
     object SecretSettingsPreferences : PreferenceFileInformation(

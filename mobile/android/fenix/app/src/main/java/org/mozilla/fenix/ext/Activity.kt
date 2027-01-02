@@ -46,7 +46,6 @@ import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentDir
 import org.mozilla.fenix.settings.HttpsOnlyFragmentDirections
 import org.mozilla.fenix.settings.SettingsFragmentDirections
 import org.mozilla.fenix.settings.SupportUtils
-import org.mozilla.fenix.settings.TrackingProtectionFragmentDirections
 import org.mozilla.fenix.settings.about.AboutFragmentDirections
 import org.mozilla.fenix.settings.doh.DohSettingsFragmentDirections
 import org.mozilla.fenix.settings.logins.fragment.SavedLoginsAuthFragmentDirections
@@ -297,8 +296,6 @@ private fun getHomeNavDirections(
     BrowserDirection.FromDnsOverHttps -> DohSettingsFragmentDirections.actionGlobalBrowser()
 
     BrowserDirection.FromAbout -> AboutFragmentDirections.actionGlobalBrowser()
-
-    BrowserDirection.FromTrackingProtection -> TrackingProtectionFragmentDirections.actionGlobalBrowser()
 
     BrowserDirection.FromTrackingProtectionDialog ->
         TrackingProtectionPanelDialogFragmentDirections.actionGlobalBrowser()

@@ -24,7 +24,6 @@ enum class BrowserDirection(
     FromHistoryMetadataGroup(R.id.historyMetadataGroupFragment),
     FromTrackingProtectionExceptions(R.id.trackingProtectionExceptionsFragment),
     FromAbout(R.id.aboutFragment),
-    FromTrackingProtection(R.id.trackingProtectionFragment),
     FromHttpsOnlyMode(R.id.httpsOnlyFragment),
     FromDnsOverHttps(R.id.dohSettingsFragment),
     FromTrackingProtectionDialog(R.id.trackingProtectionPanelDialogFragment),

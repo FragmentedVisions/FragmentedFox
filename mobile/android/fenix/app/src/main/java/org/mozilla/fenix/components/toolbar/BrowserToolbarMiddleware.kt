@@ -129,6 +129,7 @@ import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.settings.quicksettings.protections.cookiebanners.getCookieBannerUIMode
 import org.mozilla.fenix.tabstray.ext.isActiveDownload
 import org.mozilla.fenix.tabstray.redux.state.Page
+import org.mozilla.fenix.trackingprotection.adaptive.GhostUrlCleaner
 import org.mozilla.fenix.utils.Settings
 import mozilla.components.browser.toolbar.R as toolbarR
 import mozilla.components.lib.state.Action as MVIAction
@@ -370,8 +371,13 @@ class BrowserToolbarMiddleware(
                 Events.copyUrlTapped.record(NoExtras())
 
                 val selectedTab = browserStore.state.selectedTab
-                val url = selectedTab?.readerState?.activeUrl ?: selectedTab?.content?.url
+                val rawUrl = selectedTab?.readerState?.activeUrl ?: selectedTab?.content?.url
                 val isPrivate = selectedTab?.content?.private ?: true
+                val url = GhostUrlCleaner.cleanIfEnabled(
+                    rawUrl = rawUrl,
+                    blocker = uiContext.components.core.adaptiveTrackerBlocker,
+                    isPrivate = isPrivate,
+                )
 
                 if (isPrivate) {
                     clipboard.sensitiveText = url

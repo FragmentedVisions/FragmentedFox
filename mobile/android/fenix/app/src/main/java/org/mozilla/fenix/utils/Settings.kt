@@ -161,7 +161,6 @@ class Settings(
         appContext.getSharedPreferences(FENIX_PREFERENCES, MODE_PRIVATE)
 
     /**
-    /**
      * Indicates what simple toolbar shortcut key is currently selected.
      */
     var toolbarSimpleShortcutKey: String by stringPreference(

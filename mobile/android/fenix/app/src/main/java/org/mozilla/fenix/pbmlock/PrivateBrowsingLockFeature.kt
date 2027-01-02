@@ -42,6 +42,7 @@ import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.settings.biometric.BiometricPromptFeature
 import org.mozilla.fenix.settings.biometric.BiometricUtils
 import org.mozilla.fenix.settings.biometric.DefaultBiometricUtils
+import org.mozilla.fenix.settings.biometric.ext.isAuthenticatorAvailable
 
 /**
  * An interface to access and observe the enabled/disabled state of the Private Browsing Lock feature.

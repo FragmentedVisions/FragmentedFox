@@ -345,8 +345,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
             settings = requireComponents.settings,
         )
 
-        requireView().findViewById<RecyclerView>(R.id.recycler_view)
-            ?.hideInitialScrollBar(viewLifecycleOwner.lifecycleScope)
+        listView?.hideInitialScrollBar(viewLifecycleOwner.lifecycleScope)
 
         args.preferenceToScrollTo?.let {
             scrollToPreferenceWithHighlight(it)
@@ -422,8 +421,7 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
         // Hide the scrollbar so the animation looks smoother
-        val recyclerView = requireView().findViewById<RecyclerView>(R.id.recycler_view)
-        recyclerView.isVerticalScrollBarEnabled = false
+        listView?.isVerticalScrollBarEnabled = false
 
         val directions: NavDirections? = when (preference.key) {
             /* Top level account preferences.

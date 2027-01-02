@@ -8,7 +8,7 @@ const SAFE_IMAGE_NAME = /^[a-zA-Z0-9_-]+\.svg$/;
 
 function parseQuery(queryString) {
   if (queryString[0] === "?") {
-    queryString = queryString.substr(1);
+    queryString = queryString.slice(1);
   }
   const query = Object.fromEntries(new URLSearchParams(queryString).entries());
   injectValues(query);
@@ -21,35 +21,61 @@ function injectValues(queryMap) {
   const backFromHttpButton = document.getElementById("backFromHttp");
 
   document.title = queryMap.title ?? "";
-  tryAgainButton.textContent = queryMap.button ?? "";
-  continueHttpButton.textContent = queryMap.continueHttpButton ?? "";
-  backFromHttpButton.textContent = queryMap.badCertGoBack ?? "";
-  document.getElementById("errorTitleText").textContent = queryMap.title ?? "";
-  document.getElementById("errorShortDesc").innerHTML =
-    queryMap.description ?? "";
-  document.getElementById("advancedButton").textContent =
-    queryMap.badCertAdvanced ?? "";
-  document.getElementById("badCertTechnicalInfo").innerHTML =
-    queryMap.badCertTechInfo ?? "";
-  document.getElementById("advancedPanelBackButton").textContent =
-    queryMap.badCertGoBack ?? "";
+  if (tryAgainButton) {
+    tryAgainButton.textContent = queryMap.button ?? "";
+  }
+  if (continueHttpButton) {
+    continueHttpButton.textContent = queryMap.continueHttpButton ?? "";
+  }
+  if (backFromHttpButton) {
+    backFromHttpButton.textContent = queryMap.badCertGoBack ?? "";
+  }
+  const titleEl = document.getElementById("errorTitleText");
+  if (titleEl) {
+    titleEl.textContent = queryMap.title ?? "";
+  }
+  const descEl = document.getElementById("errorShortDesc");
+  if (descEl) {
+    descEl.innerHTML = queryMap.description ?? "";
+  }
+  const advancedButton = document.getElementById("advancedButton");
+  if (advancedButton) {
+    advancedButton.textContent = queryMap.badCertAdvanced ?? "";
+  }
+  const techInfoEl = document.getElementById("badCertTechnicalInfo");
+  if (techInfoEl) {
+    techInfoEl.innerHTML = queryMap.badCertTechInfo ?? "";
+  }
+  const advBackButton = document.getElementById("advancedPanelBackButton");
+  if (advBackButton) {
+    advBackButton.textContent = queryMap.badCertGoBack ?? "";
+  }
 
   const errorImage = document.getElementById("errorImage");
-  if (!queryMap.image || !SAFE_IMAGE_NAME.test(queryMap.image)) {
-    errorImage.remove();
-  } else {
-    errorImage.src = "resource://android/assets/" + queryMap.image;
+  if (errorImage) {
+    if (!queryMap.image || !SAFE_IMAGE_NAME.test(queryMap.image)) {
+      errorImage.remove();
+    } else {
+      errorImage.src = "resource://android/assets/" + queryMap.image;
+    }
   }
 
   if (queryMap.showContinueHttp === "true") {
-    tryAgainButton.style.display = "none";
+    if (tryAgainButton) {
+      tryAgainButton.style.display = "none";
+    }
   } else {
-    continueHttpButton.style.display = "none";
-    backFromHttpButton.style.display = "none";
+    if (continueHttpButton) {
+      continueHttpButton.style.display = "none";
+    }
+    if (backFromHttpButton) {
+      backFromHttpButton.style.display = "none";
+    }
   }
 
-  if (queryMap.errorCode) {
-    document.getElementById("errorCode").textContent = queryMap.errorCode;
+  const errorCodeEl = document.getElementById("errorCode");
+  if (errorCodeEl && queryMap.errorCode) {
+    errorCodeEl.textContent = queryMap.errorCode;
   }
 }
 
@@ -57,6 +83,9 @@ let advancedVisible = false;
 
 function updateShowHSTS(queryMap) {
   const advancedButton = document.getElementById("advancedButton");
+  if (!advancedButton) {
+    return;
+  }
   if (queryMap.showHSTS === "true") {
     advancedButton.style.display = "block";
   } else {
@@ -66,6 +95,9 @@ function updateShowHSTS(queryMap) {
 
 function toggleAdvancedAndScroll() {
   const advancedPanel = document.getElementById("badCertAdvancedPanel");
+  if (!advancedPanel) {
+    return;
+  }
   if (advancedVisible) {
     advancedPanel.style.display = "none";
   } else {
@@ -75,41 +107,54 @@ function toggleAdvancedAndScroll() {
 
   const horizontalLine = document.getElementById("horizontalLine");
   if (advancedPanel.style.display === "block") {
-    horizontalLine.hidden = false;
+    if (horizontalLine) {
+      horizontalLine.hidden = false;
+    }
     advancedPanel.scrollIntoView({
       behavior: "smooth",
       block: "center",
       inline: "nearest",
     });
-  } else {
+  } else if (horizontalLine) {
     horizontalLine.hidden = true;
   }
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  const advBackButton = document.getElementById("advancedPanelBackButton");
+  const backFromHttpButton = document.getElementById("backFromHttp");
   if (window.history.length == 1) {
-    document.getElementById("advancedPanelBackButton").style.display = "none";
-    document.getElementById("backFromHttp").style.display = "none";
+    if (advBackButton) {
+      advBackButton.style.display = "none";
+    }
+    if (backFromHttpButton) {
+      backFromHttpButton.style.display = "none";
+    }
   } else {
-    document
-      .getElementById("advancedPanelBackButton")
-      .addEventListener("click", () => window.history.back());
-    document
-      .getElementById("backFromHttp")
-      .addEventListener("click", () => window.history.back());
+    if (advBackButton) {
+      advBackButton.addEventListener("click", () => window.history.back());
+    }
+    if (backFromHttpButton) {
+      backFromHttpButton.addEventListener("click", () => window.history.back());
+    }
   }
 
-  document
-    .getElementById("errorTryAgain")
-    .addEventListener("click", () => window.location.reload());
-  document
-    .getElementById("advancedButton")
-    .addEventListener("click", toggleAdvancedAndScroll);
-  document.getElementById("continueHttp").addEventListener("click", () => {
-    if (typeof document.reloadWithHttpsOnlyException === "function") {
-      document.reloadWithHttpsOnlyException();
-    }
-  });
+  const tryAgainButton = document.getElementById("errorTryAgain");
+  if (tryAgainButton) {
+    tryAgainButton.addEventListener("click", () => window.location.reload());
+  }
+  const advancedButton = document.getElementById("advancedButton");
+  if (advancedButton) {
+    advancedButton.addEventListener("click", toggleAdvancedAndScroll);
+  }
+  const continueHttpButton = document.getElementById("continueHttp");
+  if (continueHttpButton) {
+    continueHttpButton.addEventListener("click", () => {
+      if (typeof document.reloadWithHttpsOnlyException === "function") {
+        document.reloadWithHttpsOnlyException();
+      }
+    });
+  }
 });
 
 parseQuery(window.location.search || new URL(document.documentURI).search);

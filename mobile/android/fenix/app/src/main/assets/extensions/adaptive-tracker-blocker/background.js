@@ -1346,21 +1346,21 @@ browser.webRequest.onBeforeRequest.addListener(
 
     const decision = decideRequest(reqHost, firstPartyHost, isPrivate);
     if (decision.action === "BLOCK") {
+      const surrogate = (details.type === "script" && config.useSurrogates)
+        ? getSurrogatePath(reqHost, reqParsed.pathname)
+        : null;
       queueBlockedEvent({
         host: firstPartyHost,
         url: details.url,
         domain: decision.domain,
         category: decision.category,
         action: "BLOCK",
-        source: decision.source,
+        source: surrogate ? "SURROGATE" : decision.source,
         cookiesBlocked: false,
         isPrivate
       });
-      if (details.type === "script" && config.useSurrogates) {
-        const surrogate = getSurrogatePath(reqHost, reqParsed.pathname);
-        if (surrogate) {
-          return { redirectUrl: browser.runtime.getURL(surrogate) };
-        }
+      if (surrogate) {
+        return { redirectUrl: browser.runtime.getURL(surrogate) };
       }
       return { cancel: true };
     }

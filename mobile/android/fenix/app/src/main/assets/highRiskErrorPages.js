@@ -8,7 +8,7 @@ const SAFE_IMAGE_NAME = /^[a-zA-Z0-9_-]+\.svg$/;
 
 function parseQuery(queryString) {
   if (queryString[0] === "?") {
-    queryString = queryString.substr(1);
+    queryString = queryString.slice(1);
   }
   const query = Object.fromEntries(new URLSearchParams(queryString).entries());
   injectValues(query);
@@ -16,29 +16,39 @@ function parseQuery(queryString) {
 
 function injectValues(queryMap) {
   document.title = queryMap.title ?? "";
-  document.getElementById("errorTitleText").textContent = queryMap.title ?? "";
-  document.getElementById("errorShortDesc").innerHTML =
-    queryMap.description ?? "";
-
-  const errorImage = document.getElementById("errorImage");
-  if (!queryMap.image || !SAFE_IMAGE_NAME.test(queryMap.image)) {
-    errorImage.remove();
-  } else {
-    errorImage.src = "resource://android/assets/" + queryMap.image;
+  const titleEl = document.getElementById("errorTitleText");
+  if (titleEl) {
+    titleEl.textContent = queryMap.title ?? "";
+  }
+  const descEl = document.getElementById("errorShortDesc");
+  if (descEl) {
+    descEl.innerHTML = queryMap.description ?? "";
   }
 
-  if (queryMap.badCertGoBack) {
-    document.getElementById("backButton").textContent = queryMap.badCertGoBack;
+  const errorImage = document.getElementById("errorImage");
+  if (errorImage) {
+    if (!queryMap.image || !SAFE_IMAGE_NAME.test(queryMap.image)) {
+      errorImage.remove();
+    } else {
+      errorImage.src = "resource://android/assets/" + queryMap.image;
+    }
+  }
+
+  const backButton = document.getElementById("backButton");
+  if (backButton && queryMap.badCertGoBack) {
+    backButton.textContent = queryMap.badCertGoBack;
   }
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  const backButton = document.getElementById("backButton");
+  if (!backButton) {
+    return;
+  }
   if (window.history.length == 1) {
-    document.getElementById("backButton").style.display = "none";
+    backButton.style.display = "none";
   } else {
-    document
-      .getElementById("backButton")
-      .addEventListener("click", () => window.history.back());
+    backButton.addEventListener("click", () => window.history.back());
   }
 });
 

@@ -19,6 +19,7 @@ const blockedHosts = [
   "pinterest.com",
   "reddit.com",
   "twitter.com",
+  "x.com",
   "youtube.com",
 ];
 
@@ -27,8 +28,11 @@ function isReaderable() {
     return false;
   }
 
+  const host = location.hostname.toLowerCase();
   if (
-    blockedHosts.some(blockedHost => location.hostname.endsWith(blockedHost))
+    blockedHosts.some(
+      blockedHost => host === blockedHost || host.endsWith("." + blockedHost)
+    )
   ) {
     return false;
   }

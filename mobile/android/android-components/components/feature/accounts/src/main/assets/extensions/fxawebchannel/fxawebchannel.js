@@ -22,6 +22,13 @@ port.onMessage.addListener(event => {
 Handle messages from FxA. Messages are posted to the native application for processing.
 */
 window.addEventListener("WebChannelMessageToChrome", function (e) {
-  const detail = JSON.parse(e.detail);
-  port.postMessage(detail);
+  if (typeof e.detail !== "string") {
+    return;
+  }
+  try {
+    const detail = JSON.parse(e.detail);
+    port.postMessage(detail);
+  } catch (_err) {
+    // Ignore malformed WebChannel payloads from content.
+  }
 });

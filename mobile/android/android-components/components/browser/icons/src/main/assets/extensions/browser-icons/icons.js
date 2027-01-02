@@ -22,61 +22,82 @@ function sizesToList(sizes) {
   return Array.from(sizes);
 }
 
-function collect_link_icons(icons, rel) {
-  document
-    .querySelectorAll('link[rel="' + rel + '"]')
-    .forEach(function (currentValue) {
-      icons.push({
-        type: rel,
-        href: currentValue.href,
-        sizes: sizesToList(currentValue.sizes),
-        mimeType: currentValue.type,
-      });
-    });
-}
+const LINK_ICON_RELS = new Set([
+  "icon",
+  "shortcut icon",
+  "fluid-icon",
+  "apple-touch-icon",
+  "image_src",
+  "apple-touch-icon image_src",
+  "apple-touch-icon-precomposed",
+]);
 
-function collect_meta_property_icons(icons, property) {
-  document
-    .querySelectorAll('meta[property="' + property + '"]')
-    .forEach(function (currentValue) {
-      icons.push({
-        type: property,
-        href: currentValue.content,
-      });
-    });
-}
+const META_ICON_PROPERTIES = new Set([
+  "og:image",
+  "og:image:url",
+  "og:image:secure_url",
+]);
 
-function collect_meta_name_icons(icons, name) {
-  document
-    .querySelectorAll('meta[name="' + name + '"]')
-    .forEach(function (currentValue) {
-      icons.push({
-        type: name,
-        href: currentValue.content,
-      });
-    });
-}
+const META_ICON_NAMES = new Set([
+  "twitter:image",
+  "msapplication-tileimage",
+]);
 
 let icons = [];
 
-collect_link_icons(icons, "icon");
-collect_link_icons(icons, "shortcut icon");
-collect_link_icons(icons, "fluid-icon");
-collect_link_icons(icons, "apple-touch-icon");
-collect_link_icons(icons, "image_src");
-collect_link_icons(icons, "apple-touch-icon image_src");
-collect_link_icons(icons, "apple-touch-icon-precomposed");
+document.querySelectorAll("link[rel]").forEach(function (currentValue) {
+  const rawRel = currentValue.getAttribute("rel");
+  if (!rawRel) {
+    return;
+  }
+  const normalizedRel = rawRel.trim().replace(/\s+/g, " ").toLowerCase();
+  if (LINK_ICON_RELS.has(normalizedRel)) {
+    icons.push({
+      type: normalizedRel,
+      href: currentValue.href,
+      sizes: sizesToList(currentValue.sizes),
+      mimeType: currentValue.type,
+    });
+  }
+});
 
-collect_meta_property_icons(icons, "og:image");
-collect_meta_property_icons(icons, "og:image:url");
-collect_meta_property_icons(icons, "og:image:secure_url");
-
-collect_meta_name_icons(icons, "twitter:image");
-collect_meta_name_icons(icons, "msapplication-TileImage");
+document
+  .querySelectorAll("meta[property], meta[name]")
+  .forEach(function (currentValue) {
+    const prop = currentValue.getAttribute("property");
+    if (prop) {
+      const normalizedProp = prop.trim().toLowerCase();
+      if (META_ICON_PROPERTIES.has(normalizedProp)) {
+        icons.push({
+          type: normalizedProp,
+          href: currentValue.content,
+        });
+      }
+    }
+    const name = currentValue.getAttribute("name");
+    if (name) {
+      const normalizedName = name.trim().toLowerCase();
+      if (META_ICON_NAMES.has(normalizedName)) {
+        icons.push({
+          type:
+            normalizedName === "msapplication-tileimage"
+              ? "msapplication-TileImage"
+              : normalizedName,
+          href: currentValue.content,
+        });
+      }
+    }
+  });
 
 let message = {
   url: document.location.href,
   icons,
 };
 
-browser.runtime.sendNativeMessage("MozacBrowserIcons", message);
+const sendPromise = browser.runtime.sendNativeMessage(
+  "MozacBrowserIcons",
+  message
+);
+if (sendPromise && typeof sendPromise.catch === "function") {
+  sendPromise.catch(function () {});
+}

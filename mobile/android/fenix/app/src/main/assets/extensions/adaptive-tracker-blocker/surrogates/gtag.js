@@ -51,6 +51,10 @@
   var gaName = typeof window.GoogleAnalyticsObject === "string" && window.GoogleAnalyticsObject
     ? window.GoogleAnalyticsObject
     : "ga";
+  var existingGa = typeof window[gaName] === "function"
+    ? window[gaName]
+    : (typeof window.ga === "function" ? window.ga : null);
+  var pendingGaQueue = existingGa && Array.isArray(existingGa.q) ? existingGa.q.slice() : [];
   function gaStub() {
     var last = arguments.length > 0 ? arguments[arguments.length - 1] : null;
     if (typeof last === "function") {
@@ -74,6 +78,14 @@
   }
   if (typeof window.ga !== "function" || !window.ga.loaded) {
     window.ga = gaStub;
+  }
+  for (var k = 0; k < pendingGaQueue.length; k++) {
+    var queued = pendingGaQueue[k];
+    if (typeof queued === "function") {
+      invokeCallback(queued);
+    } else if (queued && typeof queued.length === "number") {
+      gaStub.apply(null, queued);
+    }
   }
 
   if (!window._gaq || !window._gaq._gvSurrogate) {

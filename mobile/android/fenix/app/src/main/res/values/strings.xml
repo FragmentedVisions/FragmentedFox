@@ -3408,20 +3408,20 @@
     <string name="home_dashboard_import_error">Could not import dashboard file</string>
     <string name="home_dashboard_import_too_large">Backup file is too large (max 512 KB).</string>
 
-    <string name="adaptive_tracker_title">Local Adaptive Blocker</string>
-    <string name="adaptive_tracker_description">On-device tracker blocking with a bundled local seed list and privacy-safe learning. Works alongside Privacy Badger without contacting Mozilla tracker-list servers.</string>
+    <string name="adaptive_tracker_title">GhostVision</string>
+    <string name="adaptive_tracker_description">FragmentedFox\'s on-device tracker hunter. Combines a bundled local seed list with privacy-safe self-learning, works alongside Privacy Badger, and never contacts Mozilla tracker-list servers.</string>
     <string name="adaptive_tracker_summary_off">Off</string>
     <string name="adaptive_tracker_summary_on">On - %1$d learned</string>
     <string name="adaptive_tracker_stat_seed">Seed list</string>
     <string name="adaptive_tracker_stat_learned">Learned</string>
     <string name="adaptive_tracker_stat_week">This week</string>
-    <string name="adaptive_tracker_enable_title">Enable local adaptive blocker</string>
+    <string name="adaptive_tracker_enable_title">Enable GhostVision</string>
     <string name="adaptive_tracker_enable_summary">Apply the bundled seed list and learned rules before requests leave your device.</string>
     <string name="adaptive_tracker_learning_title">On-device learning</string>
     <string name="adaptive_tracker_learning_summary">Promote third-party trackers seen sending cookies across 3 distinct sites.</string>
     <string name="adaptive_tracker_strict_title">Strict mode for learned domains</string>
     <string name="adaptive_tracker_strict_summary">Block newly learned tracker requests outright instead of defaulting to cookie stripping.</string>
-    <string name="adaptive_tracker_privacy_note_title">How learning stays private</string>
+    <string name="adaptive_tracker_privacy_note_title">How GhostVision stays private</string>
     <string name="adaptive_tracker_privacy_note_body">Only salted SHA-256 hashes of visited sites are stored, never site names. Newly learned domains default to cookie stripping to prevent history probing, private browsing tabs never feed the learner, and Mozilla\'s remote tracker-list server is disabled.</string>
     <string name="adaptive_tracker_exceptions_header">Site exceptions</string>
     <string name="adaptive_tracker_remove_exception">Remove site exception</string>
@@ -3445,7 +3445,7 @@
     <string name="adaptive_tracker_save">Save</string>
     <string name="adaptive_tracker_cancel">Cancel</string>
     <string name="adaptive_tracker_remove_override">Remove override</string>
-    <string name="adaptive_tracker_reset_dialog_title">Reset learned trackers?</string>
+    <string name="adaptive_tracker_reset_dialog_title">Reset GhostVision learned rules?</string>
     <string name="adaptive_tracker_reset_dialog_body">This clears all learned rules and salted sighting hashes and generates a new local salt. Your bundled seed list and custom overrides are kept.</string>
     <string name="adaptive_tracker_reset_confirm">Reset</string>
 

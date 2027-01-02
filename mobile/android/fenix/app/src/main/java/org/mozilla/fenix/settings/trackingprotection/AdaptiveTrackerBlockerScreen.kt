@@ -748,7 +748,7 @@ private fun AddCustomRuleDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val cleaned = domainInput.trim().lowercase().trimEnd('.')
+                    val cleaned = AdaptiveTrackerBlockerStorage.extractDomain(domainInput)
                     if (AdaptiveTrackerBlockerStorage.isValidDomain(cleaned)) {
                         onAddRule(cleaned, selectedAction)
                     } else {

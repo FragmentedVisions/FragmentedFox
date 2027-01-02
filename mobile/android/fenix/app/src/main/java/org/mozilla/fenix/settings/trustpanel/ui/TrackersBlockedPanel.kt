@@ -77,7 +77,7 @@ internal fun TrackersBlockedPanel(
 ) {
     val activeCategories = TrackingProtectionCategory.entries
         .filter { bucketedTrackers.get(it, true).isNotEmpty() }
-    var hasChangedOverride by remember { mutableStateOf(false) }
+    var hasChangedOverride by remember(title) { mutableStateOf(false) }
 
     MenuScaffold(
         header = {

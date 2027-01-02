@@ -3,6 +3,10 @@
 const PORT_NAME = "fragmentedfoxAdaptiveBlocker";
 const PROMOTION_THRESHOLD = 3;
 const MAX_NEW_SIGHTINGS_PER_PAGE = 12;
+const MAX_SIGHTING_DOMAINS = 1500;
+const MAX_TAB_MAP_ENTRIES = 200;
+const MAX_RECENT_CLEANED_URLS = 32;
+const RECENT_CLEANED_TTL_MS = 5000;
 const EVENT_FLUSH_INTERVAL_MS = 250;
 const EVENT_BATCH_LIMIT = 50;
 const MAX_RECONNECT_DELAY_MS = 5000;
@@ -29,11 +33,17 @@ const MULTI_PART_PUBLIC_SUFFIXES = new Set([
 
 const EXACT_TRACKING_PARAMS = new Set([
   "fbclid", "gclid", "gbraid", "wbraid", "dclid", "gclsrc", "msclkid", "yclid",
-  "mc_cid", "mc_eid", "igshid", "igsh", "si", "s_kwcid", "vero_id", "vero_conv",
+  "mc_cid", "mc_eid", "igshid", "igsh", "s_kwcid", "vero_id", "vero_conv",
   "oly_enc_id", "oly_anon_id", "_hsenc", "_hsmi", "hsctatracking", "mkt_tok",
   "trk_contact", "trk_msg", "trk_module", "trk_sid", "wickedid", "rb_clickid",
   "twclid", "ttclid", "li_fat_id", "sccid", "sclid", "spm", "ref_src", "ref_url",
-  "share_id", "__twitter_impression"
+  "__twitter_impression"
+]);
+
+const SI_STRIP_HOSTS = new Set([
+  "youtube.com",
+  "youtu.be",
+  "spotify.com"
 ]);
 
 const TRACKING_PARAM_PREFIXES = ["utm_", "ga_", "pk_", "mtm_", "hsa_"];
@@ -47,10 +57,9 @@ const TRACKING_ID_PARAMS = new Set([
   "client_id", "anon_id", "fingerprint", "fp", "utm_source"
 ]);
 
-const STRIP_REQUEST_HEADERS = new Set([
+const STRIP_REQUEST_HEADERS_BASE = new Set([
   "cookie",
   "if-none-match",
-  "referer",
   "sec-ch-ua",
   "sec-ch-ua-mobile",
   "sec-ch-ua-platform",
@@ -87,6 +96,7 @@ const sightingHashes = new Map();
 
 const tabTopUrl = new Map();
 const tabNewSightings = new Map();
+const recentCleanedUrls = new Map();
 const pendingEvents = [];
 const pendingEventKeys = new Set();
 let flushTimer = null;
@@ -95,6 +105,18 @@ let port = null;
 let reconnectDelayMs = 250;
 let reconnectTimer = null;
 let seedLoaded = false;
+
+function setBoundedMapEntry(map, key, value, maxEntries) {
+  if (map.has(key)) {
+    map.delete(key);
+  } else if (map.size >= maxEntries) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) {
+      map.delete(oldestKey);
+    }
+  }
+  map.set(key, value);
+}
 
 function isLocalOrIpHost(hostname) {
   if (!hostname) {
@@ -220,8 +242,11 @@ function isSiteExcepted(firstPartyHost) {
     siteExceptions.has(base);
 }
 
-function isTrackingParamName(name) {
+function isTrackingParamName(name, baseDomain) {
   const lower = name.toLowerCase();
+  if (lower === "si" && SI_STRIP_HOSTS.has(baseDomain)) {
+    return true;
+  }
   if (EXACT_TRACKING_PARAMS.has(lower)) {
     return true;
   }
@@ -264,9 +289,10 @@ function stripTrackingParams(rawUrl) {
     return null;
   }
 
+  const baseDomain = getBaseDomain(host);
   let removed = false;
   for (const key of Array.from(parsed.searchParams.keys())) {
-    if (isTrackingParamName(key)) {
+    if (isTrackingParamName(key, baseDomain)) {
       parsed.searchParams.delete(key);
       removed = true;
     }
@@ -275,7 +301,17 @@ function stripTrackingParams(rawUrl) {
     return null;
   }
   const cleaned = parsed.toString();
-  return cleaned !== rawUrl ? cleaned : null;
+  if (cleaned === rawUrl) {
+    return null;
+  }
+
+  const now = Date.now();
+  const lastCleaned = recentCleanedUrls.get(cleaned);
+  if (lastCleaned !== undefined && now - lastCleaned < RECENT_CLEANED_TTL_MS) {
+    return null;
+  }
+  setBoundedMapEntry(recentCleanedUrls, cleaned, now, MAX_RECENT_CLEANED_URLS);
+  return cleaned;
 }
 
 function detectCookielessTrackingCategory(details, reqParsed) {
@@ -358,10 +394,14 @@ function decideRequest(reqHost, firstPartyHost) {
 
   const override = lookupDomainInMap(userOverrides, reqHost);
   if (override) {
+    const knownCategory =
+      lookupDomainInMap(seedBlockedMap, reqHost)?.value ||
+      lookupDomainInMap(learnedRules, reqHost)?.value?.category ||
+      "TRACKING_CONTENT";
     return {
       action: override.value,
       domain: override.domain,
-      category: "TRACKING_CONTENT",
+      category: knownCategory,
       source: "USER"
     };
   }
@@ -412,7 +452,7 @@ function queueBlockedEvent(event) {
     return;
   }
   pendingEventKeys.add(key);
-  pendingEvents.push(event);
+  pendingEvents.push({ key, event });
   if (pendingEvents.length >= EVENT_BATCH_LIMIT) {
     flushBlockedEvents();
   } else if (flushTimer === null) {
@@ -433,8 +473,10 @@ function flushBlockedEvents() {
     return;
   }
   const batch = pendingEvents.splice(0, EVENT_BATCH_LIMIT);
-  pendingEventKeys.clear();
-  postMessageSafe({ type: "blockedBatch", events: batch });
+  for (let i = 0; i < batch.length; i++) {
+    pendingEventKeys.delete(batch[i].key);
+  }
+  postMessageSafe({ type: "blockedBatch", events: batch.map(item => item.event) });
   if (pendingEvents.length > 0) {
     flushTimer = setTimeout(flushBlockedEvents, EVENT_FLUSH_INTERVAL_MS);
   }
@@ -501,7 +543,7 @@ async function recordTrackingSighting(
     let seenOnPage = tabNewSightings.get(tabId);
     if (!seenOnPage) {
       seenOnPage = new Set();
-      tabNewSightings.set(tabId, seenOnPage);
+      setBoundedMapEntry(tabNewSightings, tabId, seenOnPage, MAX_TAB_MAP_ENTRIES);
     }
     if (seenOnPage.has(trackerBase)) {
       return;
@@ -514,10 +556,13 @@ async function recordTrackingSighting(
 
   try {
     const hash = await hashFirstPartyDomain(firstPartyBase);
+    if (learnedRules.has(trackerBase) || userOverrides.has(trackerBase)) {
+      return;
+    }
     let hashes = sightingHashes.get(trackerBase);
     if (!hashes) {
       hashes = new Set();
-      sightingHashes.set(trackerBase, hashes);
+      setBoundedMapEntry(sightingHashes, trackerBase, hashes, MAX_SIGHTING_DOMAINS);
     }
     if (hashes.has(hash)) {
       return;
@@ -536,6 +581,7 @@ async function recordTrackingSighting(
       const inCookieOnly = isDomainInSet(cookieOnlySet, trackerBase) !== null;
       const action = (inCookieOnly || !config.strictMode) ? "COOKIE_BLOCK" : "BLOCK";
       learnedRules.set(trackerBase, { action, category });
+      sightingHashes.delete(trackerBase);
       postMessageSafe({
         type: "learned",
         domain: trackerBase,
@@ -597,7 +643,12 @@ function handleSyncState(msg) {
     sightingHashes.clear();
     for (const [domain, list] of Object.entries(msg.sightings)) {
       if (domain && Array.isArray(list)) {
-        sightingHashes.set(domain.toLowerCase(), new Set(list));
+        setBoundedMapEntry(
+          sightingHashes,
+          domain.toLowerCase(),
+          new Set(list),
+          MAX_SIGHTING_DOMAINS
+        );
       }
     }
   }
@@ -701,7 +752,7 @@ browser.webRequest.onBeforeRequest.addListener(
         return { redirectUrl: cleanedUrl };
       }
       if (details.tabId !== undefined && details.tabId >= 0) {
-        tabTopUrl.set(details.tabId, details.url);
+        setBoundedMapEntry(tabTopUrl, details.tabId, details.url, MAX_TAB_MAP_ENTRIES);
         tabNewSightings.delete(details.tabId);
       }
       postMessageSafe({
@@ -755,8 +806,18 @@ browser.webRequest.onBeforeSendHeaders.addListener(
     const decision = decideRequest(reqHost, firstPartyHost);
 
     if (decision.action === "COOKIE_BLOCK") {
+      const stripReferer = isDomainInSet(cookieOnlySet, reqHost) === null;
       const headers = details.requestHeaders || [];
-      const filtered = headers.filter(h => !h.name || !STRIP_REQUEST_HEADERS.has(h.name.toLowerCase()));
+      const filtered = headers.filter(h => {
+        if (!h.name) {
+          return true;
+        }
+        const lower = h.name.toLowerCase();
+        if (lower === "referer") {
+          return !stripReferer;
+        }
+        return !STRIP_REQUEST_HEADERS_BASE.has(lower);
+      });
       if (filtered.length !== headers.length) {
         queueBlockedEvent({
           host: firstPartyHost,

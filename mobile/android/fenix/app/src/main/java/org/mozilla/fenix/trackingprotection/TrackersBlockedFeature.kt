@@ -116,7 +116,8 @@ class TrackersBlockedFeature(
                 val geckoTotal = events.orEmpty()
                     .filter { it.type in countedTypes }
                     .sumOf { it.count }
-                val adaptiveTotal = adaptiveTrackerBlocker?.totalBlockedCount()?.toInt() ?: 0
+                val adaptiveTotal = adaptiveTrackerBlocker?.totalBlockedCount()
+                    ?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: 0
                 appStore.dispatch(UpdateTrackersBlockedCount(geckoTotal + adaptiveTotal))
             },
         )

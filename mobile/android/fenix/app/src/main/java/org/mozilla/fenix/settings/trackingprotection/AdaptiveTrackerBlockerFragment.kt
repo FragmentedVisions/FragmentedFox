@@ -4,12 +4,16 @@
 
 package org.mozilla.fenix.settings.trackingprotection
 
+import android.content.ActivityNotFoundException
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +71,10 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                         } != null
                     } catch (_: IOException) {
                         false
+                    } catch (_: SecurityException) {
+                        false
+                    } catch (_: IllegalArgumentException) {
+                        false
                     }
                 }
                 snackbarHostState.showSnackbar(
@@ -104,6 +113,10 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                             ImportReadOutcome.Success(out.toString(Charsets.UTF_8.name()))
                         } ?: ImportReadOutcome.Error
                     } catch (_: IOException) {
+                        ImportReadOutcome.Error
+                    } catch (_: SecurityException) {
+                        ImportReadOutcome.Error
+                    } catch (_: IllegalArgumentException) {
                         ImportReadOutcome.Error
                     }
                 }
@@ -150,8 +163,28 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 onRemoveOverride = blocker::removeUserOverride,
                 onRemoveSiteException = { host -> blocker.setSiteException(host, excepted = false) },
                 onResetLearned = blocker::resetLearnedTrackers,
-                onExportRules = { exportLauncher.launch(DEFAULT_EXPORT_FILENAME) },
-                onImportRules = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                onExportRules = {
+                    try {
+                        exportLauncher.launch(DEFAULT_EXPORT_FILENAME)
+                    } catch (_: ActivityNotFoundException) {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.adaptive_tracker_export_error),
+                            )
+                        }
+                    }
+                },
+                onImportRules = {
+                    try {
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    } catch (_: ActivityNotFoundException) {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.adaptive_tracker_import_error),
+                            )
+                        }
+                    }
+                },
                 snackbarHostState = snackbarHostState,
             )
 
@@ -164,14 +197,22 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                     text = {
                         Text(stringResource(R.string.adaptive_tracker_import_message))
                     },
+                    dismissButton = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = { pendingImportJson = null }) {
+                                Text(stringResource(R.string.adaptive_tracker_cancel))
+                            }
+                            TextButton(onClick = { runImport(payload, true) }) {
+                                Text(
+                                    text = stringResource(R.string.adaptive_tracker_import_replace),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    },
                     confirmButton = {
                         TextButton(onClick = { runImport(payload, false) }) {
                             Text(stringResource(R.string.adaptive_tracker_import_merge))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { runImport(payload, true) }) {
-                            Text(stringResource(R.string.adaptive_tracker_import_replace))
                         }
                     },
                 )

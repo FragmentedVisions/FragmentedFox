@@ -70,6 +70,9 @@ class AdaptiveTrackerBlockerController(
     private val messageHandler = object : MessageHandler {
         override fun onPortConnected(port: Port) {
             activePort = port
+            if (!storage.isLoaded) {
+                return
+            }
             val msg = storage.toExtensionSyncJson(resetSightings = false)
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 port.postMessage(msg)

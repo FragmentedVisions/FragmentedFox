@@ -68,6 +68,9 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
         var geckoExceptions by remember { mutableStateOf<List<TrackingProtectionException>>(emptyList()) }
 
         LaunchedEffect(Unit) {
+            if (blocker.state.value.enabled != settings.shouldUseTrackingProtection) {
+                blocker.setEnabled(settings.shouldUseTrackingProtection)
+            }
             requireComponents.useCases.trackingProtectionUseCases.fetchExceptions { exceptions ->
                 geckoExceptions = exceptions
             }

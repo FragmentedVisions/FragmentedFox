@@ -86,6 +86,7 @@ const STRIP_RESPONSE_HEADERS = new Set([
 
 const MAX_CNAME_CACHE = 500;
 const CNAME_TTL_MS = 10 * 60 * 1000;
+const CNAME_NEGATIVE_TTL_MS = 60 * 1000;
 const CNAME_RESOLVE_TIMEOUT_MS = 150;
 
 const FIRST_PARTY_TRACKING_COOKIES = new Set([
@@ -119,7 +120,7 @@ const CLICK_REDIRECT_RULES = [
   { hosts: ["vk.com"], pathPrefix: "/away.php", params: ["to"] },
   { hosts: ["steamcommunity.com"], pathPrefix: "/linkfilter", params: ["u", "url"] },
   { hosts: ["disq.us"], pathPrefix: "/url", params: ["url"] },
-  { hosts: ["safelinks.protection.outlook.com"], pathPrefix: "/", params: ["url"] }
+  { hosts: [], hostSuffixes: ["safelinks.protection.outlook.com"], pathPrefix: "/", params: ["url"] }
 ];
 
 const NOOP_SURROGATE_HOSTS = new Set([
@@ -161,6 +162,7 @@ let quarantinedPrivate = new Set();
 const sightingHashes = new Map();
 const cnameCache = new Map();
 const privateCnameCache = new Map();
+const inFlightCnameResolves = new Map();
 
 const tabTopUrl = new Map();
 const tabNewSightings = new Map();
@@ -435,7 +437,10 @@ function unwrapClickRedirect(rawUrl) {
   const path = (parsed.pathname || "/").toLowerCase();
   for (let i = 0; i < CLICK_REDIRECT_RULES.length; i++) {
     const rule = CLICK_REDIRECT_RULES[i];
-    if (!rule.hosts.includes(host)) {
+    const exactMatch = rule.hosts.includes(host);
+    const suffixMatch = Array.isArray(rule.hostSuffixes) &&
+      rule.hostSuffixes.some(suffix => host === suffix || host.endsWith("." + suffix));
+    if (!exactMatch && !suffixMatch) {
       continue;
     }
     if (!path.startsWith(rule.pathPrefix)) {
@@ -463,7 +468,7 @@ function unwrapClickRedirect(rawUrl) {
         continue;
       }
       const rawTarget = target.toString();
-      const finalUrl = stripTrackingParams(rawTarget) || rawTarget;
+      const finalUrl = stripTrackingParams(rawTarget, false) || rawTarget;
       const now = Date.now();
       const lastCleaned = recentCleanedUrls.get(finalUrl);
       if (lastCleaned !== undefined && now - lastCleaned < RECENT_CLEANED_TTL_MS) {
@@ -482,7 +487,8 @@ function getCnameCacheEntry(host, isPrivate) {
   if (!entry) {
     return undefined;
   }
-  if (Date.now() - entry.ts > CNAME_TTL_MS) {
+  const ttl = entry.ttlMs || CNAME_TTL_MS;
+  if (Date.now() - entry.ts > ttl) {
     cache.delete(host);
     return undefined;
   }
@@ -558,23 +564,54 @@ function resolveCnameAsync(reqHost, isPrivate) {
     return Promise.resolve(null);
   }
   const cache = isPrivate ? privateCnameCache : cnameCache;
+  const inflightKey = (isPrivate ? "p:" : "n:") + reqHost;
+  let resolvePromise = inFlightCnameResolves.get(inflightKey);
+  if (!resolvePromise) {
+    resolvePromise = browser.dns.resolve(reqHost, ["canonical_name"])
+      .then(record => {
+        const canonical = record && typeof record.canonicalName === "string"
+          ? record.canonicalName.trim().toLowerCase().replace(/\.$/, "")
+          : null;
+        return canonical || null;
+      })
+      .catch(() => null)
+      .then(canonical => {
+        setBoundedMapEntry(
+          cache,
+          reqHost,
+          { canonicalName: canonical, ts: Date.now(), ttlMs: canonical ? CNAME_TTL_MS : CNAME_NEGATIVE_TTL_MS },
+          MAX_CNAME_CACHE
+        );
+        inFlightCnameResolves.delete(inflightKey);
+        return canonical;
+      });
+    inFlightCnameResolves.set(inflightKey, resolvePromise);
+  }
+
   let timerId = null;
+  let timedOut = false;
   const timeoutPromise = new Promise(resolve => {
-    timerId = setTimeout(() => resolve(null), CNAME_RESOLVE_TIMEOUT_MS);
+    timerId = setTimeout(() => {
+      timedOut = true;
+      resolve(null);
+    }, CNAME_RESOLVE_TIMEOUT_MS);
   });
-  const resolvePromise = browser.dns.resolve(reqHost, ["canonical_name"])
-    .then(record => {
-      const canonical = record && typeof record.canonicalName === "string"
-        ? record.canonicalName.trim().toLowerCase().replace(/\.$/, "")
-        : null;
-      return canonical || null;
-    })
-    .catch(() => null);
+
   return Promise.race([resolvePromise, timeoutPromise]).then(canonical => {
     if (timerId !== null) {
       clearTimeout(timerId);
     }
-    setBoundedMapEntry(cache, reqHost, { canonicalName: canonical, ts: Date.now() }, MAX_CNAME_CACHE);
+    if (timedOut) {
+      const existing = cache.get(reqHost);
+      if (!existing || !existing.canonicalName) {
+        setBoundedMapEntry(
+          cache,
+          reqHost,
+          { canonicalName: null, ts: Date.now(), ttlMs: CNAME_NEGATIVE_TTL_MS },
+          MAX_CNAME_CACHE
+        );
+      }
+    }
     return canonical;
   });
 }
@@ -614,7 +651,7 @@ function isTrackingParamName(name, baseDomain) {
   return false;
 }
 
-function stripTrackingParams(rawUrl) {
+function stripTrackingParams(rawUrl, record = true) {
   if (!config.enabled || !config.stripLinkTrackers) {
     return null;
   }
@@ -661,12 +698,14 @@ function stripTrackingParams(rawUrl) {
     return null;
   }
 
-  const now = Date.now();
-  const lastCleaned = recentCleanedUrls.get(cleaned);
-  if (lastCleaned !== undefined && now - lastCleaned < RECENT_CLEANED_TTL_MS) {
-    return null;
+  if (record) {
+    const now = Date.now();
+    const lastCleaned = recentCleanedUrls.get(cleaned);
+    if (lastCleaned !== undefined && now - lastCleaned < RECENT_CLEANED_TTL_MS) {
+      return null;
+    }
+    setBoundedMapEntry(recentCleanedUrls, cleaned, now, MAX_RECENT_CLEANED_URLS);
   }
-  setBoundedMapEntry(recentCleanedUrls, cleaned, now, MAX_RECENT_CLEANED_URLS);
   return cleaned;
 }
 
@@ -1419,7 +1458,7 @@ browser.webRequest.onBeforeSendHeaders.addListener(
     }
 
     if (decision.action === "COOKIE_BLOCK") {
-      const stripReferer = isDomainInSet(cookieOnlySet, reqHost) === null;
+      const stripReferer = isDomainInSet(cookieOnlySet, decision.cnameTarget || reqHost) === null;
       const headers = details.requestHeaders || [];
       const filtered = headers.filter(h => {
         if (!h.name) {
@@ -1651,6 +1690,9 @@ if (browser.cookies && browser.cookies.onChanged) {
     };
     if (cookie.firstPartyDomain) {
       details.firstPartyDomain = cookie.firstPartyDomain;
+    }
+    if (cookie.partitionKey) {
+      details.partitionKey = cookie.partitionKey;
     }
     try {
       browser.cookies.remove(details).catch(() => {});

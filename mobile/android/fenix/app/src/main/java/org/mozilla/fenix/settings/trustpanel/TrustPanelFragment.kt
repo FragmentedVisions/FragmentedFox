@@ -544,6 +544,12 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                             action = action,
                                         )
                                     } else {
+                                        if (currentSiteHost.isNotEmpty()) {
+                                            components.core.adaptiveTrackerBlocker.removeSiteDomainOverride(
+                                                siteHost = currentSiteHost,
+                                                domain = domain,
+                                            )
+                                        }
                                         components.core.adaptiveTrackerBlocker.setUserOverride(domain, action)
                                     }
                                 },

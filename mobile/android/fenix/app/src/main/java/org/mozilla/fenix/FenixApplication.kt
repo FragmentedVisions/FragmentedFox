@@ -7,6 +7,7 @@ package org.mozilla.fenix
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -39,6 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.appservices.autofill.AutofillApiException
 import mozilla.components.ExperimentalAndroidComponentsApi
+import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.SearchAction.SearchConfigurationAvailabilityChanged
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.selectedOrDefaultPrivateSearchEngine
@@ -93,6 +95,7 @@ import org.mozilla.fenix.GleanMetrics.SearchDefaultEngine
 import org.mozilla.fenix.GleanMetrics.SearchDefaultEngineForPrivate
 import org.mozilla.fenix.GleanMetrics.TabStrip
 import org.mozilla.fenix.GleanMetrics.TermsOfUse
+import org.mozilla.fenix.components.BackgroundTabsLimitMiddleware
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.Core
 import org.mozilla.fenix.components.initializeGlean
@@ -607,6 +610,19 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             )
 
             components.core.icons.onTrimMemory(level)
+
+            if (components.settings.limitBackgroundTabs &&
+                (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+                    level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+            ) {
+                BackgroundTabsLimitMiddleware.tabsToSuspend(
+                    state = components.core.store.state,
+                    keepActive = 0,
+                    keepMediaTabsActive = components.settings.keepMediaTabsActive,
+                ).forEach { tab ->
+                    components.core.store.dispatch(EngineAction.SuspendEngineSessionAction(tab.id))
+                }
+            }
         }
     }
 

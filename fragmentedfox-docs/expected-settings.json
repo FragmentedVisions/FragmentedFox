@@ -12,5 +12,6 @@
   "useStrictTrackingProtection": "true",
   "isLnaFeatureEnabled": "true",
   "isLnaBlockingEnabled": "true",
-  "isLnaTrackerBlockingEnabled": "true"
+  "isLnaTrackerBlockingEnabled": "true",
+  "useRemoteSearchConfiguration": "false"
 }

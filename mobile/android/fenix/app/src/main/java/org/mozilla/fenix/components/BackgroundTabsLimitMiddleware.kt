@@ -41,18 +41,33 @@ class BackgroundTabsLimitMiddleware(
             return
         }
 
-        tabsToSuspend(store.state).forEach { tab ->
+        tabsToSuspend(
+            state = store.state,
+            keepActive = BACKGROUND_TABS_KEPT_ACTIVE,
+            keepMediaTabsActive = keepMediaTabsActive(),
+        ).forEach { tab ->
             store.dispatch(EngineAction.SuspendEngineSessionAction(tab.id))
         }
     }
 
-    private fun tabsToSuspend(state: BrowserState): List<TabSessionState> =
-        state.tabs
-            .filter { it.id != state.selectedTabId && it.engineState.engineSession != null }
-            .sortedByDescending { it.lastAccess }
-            .drop(BACKGROUND_TABS_KEPT_ACTIVE)
-            .filterNot { tab ->
-                val playingMedia = tab.mediaSessionState?.playbackState == MediaSession.PlaybackState.PLAYING
-                tab.content.hasFormData || tab.content.loading || (keepMediaTabsActive() && playingMedia)
-            }
+    companion object {
+        /**
+         * Returns background tabs eligible for suspension, keeping [keepActive] most recently
+         * accessed other tabs plus tabs with form input, actively loading tabs, and optionally
+         * tabs playing media.
+         */
+        fun tabsToSuspend(
+            state: BrowserState,
+            keepActive: Int = BACKGROUND_TABS_KEPT_ACTIVE,
+            keepMediaTabsActive: Boolean,
+        ): List<TabSessionState> =
+            state.tabs
+                .filter { it.id != state.selectedTabId && it.engineState.engineSession != null }
+                .sortedByDescending { it.lastAccess }
+                .drop(keepActive)
+                .filterNot { tab ->
+                    val playingMedia = tab.mediaSessionState?.playbackState == MediaSession.PlaybackState.PLAYING
+                    tab.content.hasFormData || tab.content.loading || (keepMediaTabsActive && playingMedia)
+                }
+    }
 }

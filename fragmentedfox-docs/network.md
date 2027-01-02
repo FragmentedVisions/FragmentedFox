@@ -28,6 +28,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | Wi-Fi tickle | `network.tickle-wifi.enabled` is false, so no empty UDP packets go to the local network |
 | `navigator.sendBeacon` | `beacon.enabled` is false in `geckoview-prefs.js`, so pages cannot send background beacon pings on tab close or navigation |
 | Mozilla crash-stats | engine crash reports are compiled out (`--disable-crashreporter`), and the app's crash upload/telemetry services (`mozilla.components.lib.crash.service`) and Data collection UI are removed; crashes stay stored locally only (`About → Crashes`) |
+| Mozilla Remote Settings search config sync (2-hour WorkManager job) | `useRemoteSearchConfiguration` defaults to `false` in `Settings.kt` (guarded by `check-fork.py`), so `FenixApplication.initializeRemoteSettingsSupport()` unregisters the 2-hour sync and `SearchMiddleware` uses bundled search engines directly |
 
 ## Still contacted, on purpose
 
@@ -35,7 +36,7 @@ What the Android app can contact, as read from the code and defaults. This is a 
 | --- | --- |
 | Your search engine (DuckDuckGo by default) | search suggestions are on by default (`shouldShowSearchSuggestions`), so typed text is sent to the engine as you type. This is left on on purpose, and the user can turn it off in settings |
 | Quad9 (`dns.quad9.net`) | encrypted DNS, the default resolver |
-| Mozilla Remote Settings (sync every 2 hours, `Components.kt`) | certificate revocation filters (CRLite; the intermediate certificate preload is off), add-on blocklist, the list of tracking link parameters to strip (`query-stripping`), and the list of sites exempted from fingerprinting protection (`fingerprinting-protection-overrides`, `privacy.fingerprintingProtection.remoteOverrides.enabled` stays on so protected sites that would break are exempted), polled daily |
+| Gecko Remote Settings (daily) | certificate revocation filters (CRLite; intermediate certificate preload is off), add-on blocklist, the list of tracking link parameters to strip (`query-stripping`), and sites exempted from fingerprinting protection (`fingerprinting-protection-overrides`) |
 | addons.mozilla.org | add-on search, install and update checks |
 | Mozilla account servers | only if you sign in to sync |
 | Mozilla Remote Settings attachments | the language data for on-device translation, downloaded the first time you translate a page between a pair of languages (the `translations-models-v2` and `translations-wasm-v2` collections). Translation is on in the toolbar and menu by default |

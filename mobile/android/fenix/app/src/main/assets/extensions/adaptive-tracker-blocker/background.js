@@ -72,6 +72,13 @@ const STRIP_REQUEST_HEADERS_BASE = new Set([
   "viewport-width"
 ]);
 
+const STRIP_QUARANTINE_REQUEST_HEADERS = new Set([
+  ...STRIP_REQUEST_HEADERS_BASE,
+  "authorization",
+  "referer",
+  "origin"
+]);
+
 const STRIP_RESPONSE_HEADERS = new Set([
   "set-cookie",
   "etag"
@@ -86,12 +93,16 @@ let config = {
   learningEnabled: true,
   strictMode: false,
   stripLinkTrackers: true,
+  lockdownNormal: false,
+  lockdownPrivate: false,
   salt: ""
 };
 
 let learnedRules = new Map();
 let userOverrides = new Map();
 let siteExceptions = new Set();
+let quarantinedNormal = new Set();
+let quarantinedPrivate = new Set();
 const sightingHashes = new Map();
 
 const tabTopUrl = new Map();
@@ -202,6 +213,31 @@ function isDomainInSet(set, hostname) {
     cur = cur.slice(idx + 1);
   }
   return null;
+}
+
+function isLockdownActive(isPrivate) {
+  return isPrivate ? (config.lockdownPrivate || config.lockdownNormal) : config.lockdownNormal;
+}
+
+function isHostQuarantined(hostname, isPrivate) {
+  if (!hostname || isLocalOrIpHost(hostname)) {
+    return false;
+  }
+  if (isDomainInSet(quarantinedNormal, hostname) !== null) {
+    return true;
+  }
+  return isPrivate && isDomainInSet(quarantinedPrivate, hostname) !== null;
+}
+
+function isTopPageHttps(details) {
+  if (details.tabId !== undefined && details.tabId >= 0) {
+    const top = tabTopUrl.get(details.tabId);
+    if (top) {
+      return top.toLowerCase().startsWith("https://");
+    }
+  }
+  const fallback = details.documentUrl || details.originUrl || "";
+  return fallback.toLowerCase().startsWith("https://");
 }
 
 function isSameEntity(hostA, hostB) {
@@ -378,7 +414,7 @@ function hasEtagSupercookieSignal(details) {
   return nonCached || tinyPayload;
 }
 
-function decideRequest(reqHost, firstPartyHost) {
+function decideRequest(reqHost, firstPartyHost, isPrivate = false) {
   if (!config.enabled || !seedLoaded) {
     return { action: "ALLOW" };
   }
@@ -406,7 +442,7 @@ function decideRequest(reqHost, firstPartyHost) {
     };
   }
 
-  const cookieOnlyDomain = isDomainInSet(cookieOnlySet, reqHost);
+  const cookieOnlyDomain = isDomainInSet(cookieOnlySet, reqHost) !== null;
   const seedMatch = lookupDomainInMap(seedBlockedMap, reqHost);
   if (seedMatch) {
     const action = cookieOnlyDomain ? "COOKIE_BLOCK" : "BLOCK";
@@ -420,9 +456,12 @@ function decideRequest(reqHost, firstPartyHost) {
 
   const learnedMatch = lookupDomainInMap(learnedRules, reqHost);
   if (learnedMatch) {
-    const action = cookieOnlyDomain && learnedMatch.value.action === "BLOCK"
+    let action = cookieOnlyDomain && learnedMatch.value.action === "BLOCK"
       ? "COOKIE_BLOCK"
       : learnedMatch.value.action;
+    if (isLockdownActive(isPrivate) && !cookieOnlyDomain && action === "COOKIE_BLOCK") {
+      action = "BLOCK";
+    }
     return {
       action,
       domain: learnedMatch.domain,
@@ -600,6 +639,8 @@ function handleSyncState(msg) {
   config.learningEnabled = msg.learningEnabled !== false;
   config.strictMode = msg.strictMode === true;
   config.stripLinkTrackers = msg.stripLinkTrackers !== false;
+  config.lockdownNormal = msg.lockdownNormal === true;
+  config.lockdownPrivate = msg.lockdownPrivate === true;
   if (typeof msg.salt === "string") {
     config.salt = msg.salt;
   }
@@ -636,6 +677,26 @@ function handleSyncState(msg) {
     }
   }
   siteExceptions = nextExceptions;
+
+  const nextQuarantinedNormal = new Set();
+  if (Array.isArray(msg.quarantinedNormal)) {
+    for (const host of msg.quarantinedNormal) {
+      if (typeof host === "string" && host.length > 0) {
+        nextQuarantinedNormal.add(host.toLowerCase());
+      }
+    }
+  }
+  quarantinedNormal = nextQuarantinedNormal;
+
+  const nextQuarantinedPrivate = new Set();
+  if (Array.isArray(msg.quarantinedPrivate)) {
+    for (const host of msg.quarantinedPrivate) {
+      if (typeof host === "string" && host.length > 0) {
+        nextQuarantinedPrivate.add(host.toLowerCase());
+      }
+    }
+  }
+  quarantinedPrivate = nextQuarantinedPrivate;
 
   if (msg.resetSightings === true) {
     sightingHashes.clear();
@@ -741,13 +802,14 @@ browser.webRequest.onBeforeRequest.addListener(
       return {};
     }
     const reqHost = reqParsed.hostname.toLowerCase();
+    const isPrivate = details.incognito === true;
 
     if (details.type === "main_frame") {
       const cleanedUrl = stripTrackingParams(details.url);
       if (cleanedUrl) {
         postMessageSafe({
           type: "linkCleaned",
-          isPrivate: details.incognito === true
+          isPrivate
         });
         return { redirectUrl: cleanedUrl };
       }
@@ -758,13 +820,66 @@ browser.webRequest.onBeforeRequest.addListener(
       postMessageSafe({
         type: "pageNavigation",
         host: reqHost,
-        isPrivate: details.incognito === true
+        isPrivate
       });
       return {};
     }
 
     const firstPartyHost = getFirstPartyHost(details);
-    const decision = decideRequest(reqHost, firstPartyHost);
+
+    if (config.enabled && isHostQuarantined(reqHost, isPrivate)) {
+      queueBlockedEvent({
+        host: firstPartyHost || reqHost,
+        url: details.url,
+        domain: getBaseDomain(reqHost) || reqHost,
+        category: "TRACKING_CONTENT",
+        action: "BLOCK",
+        source: "QUARANTINE",
+        cookiesBlocked: false,
+        isPrivate
+      });
+      return { cancel: true };
+    }
+
+    if (config.enabled && !isLocalOrIpHost(reqHost) && (reqParsed.username || reqParsed.password)) {
+      return { cancel: true };
+    }
+
+    if (config.enabled && isLockdownActive(isPrivate) &&
+        !isLocalOrIpHost(reqHost) &&
+        !isSiteExcepted(firstPartyHost) &&
+        !isSameEntity(reqHost, firstPartyHost)) {
+      if (reqParsed.protocol === "http:" && isTopPageHttps(details)) {
+        queueBlockedEvent({
+          host: firstPartyHost || reqHost,
+          url: details.url,
+          domain: getBaseDomain(reqHost) || reqHost,
+          category: "TRACKING_CONTENT",
+          action: "BLOCK",
+          source: "LOCKDOWN",
+          cookiesBlocked: false,
+          isPrivate
+        });
+        return { cancel: true };
+      }
+      if ((details.type === "beacon" || details.type === "ping" || details.type === "websocket") &&
+          isDomainInSet(cookieOnlySet, reqHost) === null &&
+          !lookupDomainInMap(userOverrides, reqHost)) {
+        queueBlockedEvent({
+          host: firstPartyHost || reqHost,
+          url: details.url,
+          domain: getBaseDomain(reqHost) || reqHost,
+          category: "TRACKING_CONTENT",
+          action: "BLOCK",
+          source: "LOCKDOWN",
+          cookiesBlocked: false,
+          isPrivate
+        });
+        return { cancel: true };
+      }
+    }
+
+    const decision = decideRequest(reqHost, firstPartyHost, isPrivate);
     if (decision.action === "BLOCK") {
       queueBlockedEvent({
         host: firstPartyHost,
@@ -774,7 +889,7 @@ browser.webRequest.onBeforeRequest.addListener(
         action: "BLOCK",
         source: decision.source,
         cookiesBlocked: false,
-        isPrivate: details.incognito === true
+        isPrivate
       });
       return { cancel: true };
     }
@@ -803,7 +918,20 @@ browser.webRequest.onBeforeSendHeaders.addListener(
     }
     const reqHost = reqParsed.hostname.toLowerCase();
     const firstPartyHost = getFirstPartyHost(details);
-    const decision = decideRequest(reqHost, firstPartyHost);
+    const isPrivate = details.incognito === true;
+
+    if (config.enabled && isHostQuarantined(reqHost, isPrivate)) {
+      const headers = details.requestHeaders || [];
+      const filtered = headers.filter(
+        h => !h.name || !STRIP_QUARANTINE_REQUEST_HEADERS.has(h.name.toLowerCase())
+      );
+      if (filtered.length !== headers.length) {
+        return { requestHeaders: filtered };
+      }
+      return {};
+    }
+
+    const decision = decideRequest(reqHost, firstPartyHost, isPrivate);
 
     if (decision.action === "COOKIE_BLOCK") {
       const stripReferer = isDomainInSet(cookieOnlySet, reqHost) === null;
@@ -827,7 +955,42 @@ browser.webRequest.onBeforeSendHeaders.addListener(
           action: "COOKIE_BLOCK",
           source: decision.source,
           cookiesBlocked: true,
-          isPrivate: details.incognito === true
+          isPrivate
+        });
+        return { requestHeaders: filtered };
+      }
+      return {};
+    }
+
+    if (config.enabled &&
+        decision.action === "ALLOW" &&
+        isLockdownActive(isPrivate) &&
+        !isLocalOrIpHost(reqHost) &&
+        !isSiteExcepted(firstPartyHost) &&
+        !isSameEntity(reqHost, firstPartyHost) &&
+        !lookupDomainInMap(userOverrides, reqHost)) {
+      const stripReferer = isDomainInSet(cookieOnlySet, reqHost) === null;
+      const headers = details.requestHeaders || [];
+      const filtered = headers.filter(h => {
+        if (!h.name) {
+          return true;
+        }
+        const lower = h.name.toLowerCase();
+        if (lower === "referer") {
+          return !stripReferer;
+        }
+        return !STRIP_REQUEST_HEADERS_BASE.has(lower);
+      });
+      if (filtered.length !== headers.length) {
+        queueBlockedEvent({
+          host: firstPartyHost || reqHost,
+          url: details.url,
+          domain: getBaseDomain(reqHost) || reqHost,
+          category: "CROSS_SITE_TRACKING_COOKIES",
+          action: "COOKIE_BLOCK",
+          source: "LOCKDOWN",
+          cookiesBlocked: true,
+          isPrivate
         });
         return { requestHeaders: filtered };
       }
@@ -855,7 +1018,18 @@ browser.webRequest.onHeadersReceived.addListener(
     }
     const reqHost = reqParsed.hostname.toLowerCase();
     const firstPartyHost = getFirstPartyHost(details);
-    const decision = decideRequest(reqHost, firstPartyHost);
+    const isPrivate = details.incognito === true;
+
+    if (config.enabled && isHostQuarantined(reqHost, isPrivate)) {
+      const headers = details.responseHeaders || [];
+      const filtered = headers.filter(h => !h.name || !STRIP_RESPONSE_HEADERS.has(h.name.toLowerCase()));
+      if (filtered.length !== headers.length) {
+        return { responseHeaders: filtered };
+      }
+      return {};
+    }
+
+    const decision = decideRequest(reqHost, firstPartyHost, isPrivate);
 
     if (decision.action === "COOKIE_BLOCK") {
       const headers = details.responseHeaders || [];
@@ -869,7 +1043,32 @@ browser.webRequest.onHeadersReceived.addListener(
           action: "COOKIE_BLOCK",
           source: decision.source,
           cookiesBlocked: true,
-          isPrivate: details.incognito === true
+          isPrivate
+        });
+        return { responseHeaders: filtered };
+      }
+      return {};
+    }
+
+    if (config.enabled &&
+        decision.action === "ALLOW" &&
+        isLockdownActive(isPrivate) &&
+        !isLocalOrIpHost(reqHost) &&
+        !isSiteExcepted(firstPartyHost) &&
+        !isSameEntity(reqHost, firstPartyHost) &&
+        !lookupDomainInMap(userOverrides, reqHost)) {
+      const headers = details.responseHeaders || [];
+      const filtered = headers.filter(h => !h.name || !STRIP_RESPONSE_HEADERS.has(h.name.toLowerCase()));
+      if (filtered.length !== headers.length) {
+        queueBlockedEvent({
+          host: firstPartyHost || reqHost,
+          url: details.url,
+          domain: getBaseDomain(reqHost) || reqHost,
+          category: "CROSS_SITE_TRACKING_COOKIES",
+          action: "COOKIE_BLOCK",
+          source: "LOCKDOWN",
+          cookiesBlocked: true,
+          isPrivate
         });
         return { responseHeaders: filtered };
       }

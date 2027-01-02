@@ -62,6 +62,10 @@ internal fun AdaptiveTrackerBlockerScreen(
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
     onStripLinkTrackersChange: (Boolean) -> Unit,
+    onLockdownModeChange: (Boolean) -> Unit,
+    onAutoLockdownChange: (Boolean) -> Unit,
+    onRemoveQuarantinedHost: (String) -> Unit,
+    onClearQuarantinedHosts: () -> Unit,
     onSetOverride: (String, TrackerAction) -> Unit,
     onRemoveOverride: (String) -> Unit,
     onRemoveSiteException: (String) -> Unit,
@@ -86,6 +90,9 @@ internal fun AdaptiveTrackerBlockerScreen(
     val sortedExceptions = remember(state.siteExceptions) {
         state.siteExceptions.sorted()
     }
+    val sortedQuarantined = remember(state.quarantinedHosts) {
+        state.quarantinedHosts.sorted()
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -93,6 +100,16 @@ internal fun AdaptiveTrackerBlockerScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (state.lockdownModeActive) {
+                item(key = "lockdown_active") {
+                    LockdownActiveCard(
+                        triggerHost = state.lockdownTriggerHost,
+                        blockedCount = state.lockdownBlockedCount,
+                        onExitClick = { onLockdownModeChange(false) },
+                    )
+                }
+            }
+
             item(key = "overview") {
                 OverviewCard(state = state)
             }
@@ -104,11 +121,72 @@ internal fun AdaptiveTrackerBlockerScreen(
                     onLearningEnabledChange = onLearningEnabledChange,
                     onStrictModeChange = onStrictModeChange,
                     onStripLinkTrackersChange = onStripLinkTrackersChange,
+                    onLockdownModeChange = onLockdownModeChange,
+                    onAutoLockdownChange = onAutoLockdownChange,
                 )
             }
 
             item(key = "privacy_note") {
                 PrivacyNoteCard(cookieOnlyProtectedCount = state.cookieOnlyProtectedCount)
+            }
+
+            if (sortedQuarantined.isNotEmpty()) {
+                item(key = "quarantine_header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.adaptive_tracker_quarantine_header,
+                                sortedQuarantined.size,
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = onClearQuarantinedHosts) {
+                            Text(
+                                text = stringResource(R.string.adaptive_tracker_quarantine_clear_all),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+                item(key = "quarantine_card") {
+                    CardContainer {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            sortedQuarantined.forEachIndexed { index, host ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = host,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    IconButton(onClick = { onRemoveQuarantinedHost(host) }) {
+                                        Icon(
+                                            painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                            contentDescription = stringResource(R.string.adaptive_tracker_quarantine_remove),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             if (sortedExceptions.isNotEmpty()) {
@@ -494,12 +572,89 @@ private fun StatColumn(
 }
 
 @Composable
+private fun LockdownActiveCard(
+    triggerHost: String?,
+    blockedCount: Long,
+    onExitClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    painter = painterResource(iconsR.drawable.mozac_ic_shield_exclamation_mark_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_lockdown_banner_title),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Text(
+                text = stringResource(R.string.adaptive_tracker_lockdown_banner_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!triggerHost.isNullOrBlank()) {
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_lockdown_trigger, triggerHost),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (blockedCount > 0L) {
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_lockdown_blocks, blockedCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                OutlinedButton(
+                    onClick = onExitClick,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Text(text = stringResource(R.string.adaptive_tracker_lockdown_exit))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ControlsCard(
     state: AdaptiveBlockerState,
     onEnabledChange: (Boolean) -> Unit,
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
     onStripLinkTrackersChange: (Boolean) -> Unit,
+    onLockdownModeChange: (Boolean) -> Unit,
+    onAutoLockdownChange: (Boolean) -> Unit,
 ) {
     CardContainer {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -533,6 +688,22 @@ private fun ControlsCard(
                 checked = state.stripLinkTrackers,
                 enabled = state.enabled,
                 onCheckedChange = onStripLinkTrackersChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_lockdown_switch_title),
+                summary = stringResource(R.string.adaptive_tracker_lockdown_switch_summary),
+                checked = state.lockdownModeActive,
+                enabled = state.enabled,
+                onCheckedChange = onLockdownModeChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_auto_lockdown_title),
+                summary = stringResource(R.string.adaptive_tracker_auto_lockdown_summary),
+                checked = state.autoLockdownOnRedShield,
+                enabled = state.enabled,
+                onCheckedChange = onAutoLockdownChange,
             )
         }
     }

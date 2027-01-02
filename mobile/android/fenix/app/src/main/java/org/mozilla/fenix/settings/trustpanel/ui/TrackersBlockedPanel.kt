@@ -275,6 +275,10 @@ private fun GhostVisionDomainRow(
             Text(
                 text = when {
                     entry.isUserOverride -> stringResource(R.string.adaptive_tracker_source_custom)
+                    entry.source.equals("QUARANTINE", ignoreCase = true) ->
+                        stringResource(R.string.adaptive_tracker_source_quarantine)
+                    entry.source.equals("LOCKDOWN", ignoreCase = true) ->
+                        stringResource(R.string.adaptive_tracker_source_lockdown)
                     entry.source.equals("LEARNED", ignoreCase = true) ->
                         stringResource(R.string.adaptive_tracker_source_learned)
                     else -> stringResource(R.string.adaptive_tracker_source_seed)

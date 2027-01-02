@@ -99,6 +99,8 @@ internal fun ProtectionPanel(
     isSecurityBlocked: Boolean = false,
     hasConnectionSecurityIssues: Boolean = false,
     hasHeavyTrackingWarning: Boolean = false,
+    isGhostVisionLockdownActive: Boolean = false,
+    onExitGhostVisionLockdownClick: () -> Unit = {},
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
     MenuScaffold(
@@ -120,6 +122,10 @@ internal fun ProtectionPanel(
             hasHeavyTrackingWarning = hasHeavyTrackingWarning && !isLocalPdf,
             onTrackerBlockedMenuClick = onTrackerBlockedMenuClick,
         )
+
+        if (isGhostVisionLockdownActive) {
+            GhostVisionLockdownBanner(onExitClick = onExitGhostVisionLockdownClick)
+        }
 
         if (!isLocalPdf) {
             TrackingProtectionMenuGroup(
@@ -700,6 +706,62 @@ private fun AutoplayDropdownMenu(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GhostVisionLockdownBanner(
+    onExitClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(PANEL_CARD_SHAPE)
+            .background(color = MaterialTheme.colorScheme.surfaceBright)
+            .border(
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                shape = PANEL_CARD_SHAPE,
+            )
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = iconsR.drawable.mozac_ic_shield_exclamation_mark_24),
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.error,
+            )
+            Text(
+                text = stringResource(id = R.string.adaptive_tracker_lockdown_banner_title),
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.error,
+                style = FirefoxTheme.typography.headline7.copy(fontWeight = FontWeight.SemiBold),
+            )
+        }
+        Text(
+            text = stringResource(id = R.string.adaptive_tracker_lockdown_banner_body),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = FirefoxTheme.typography.caption,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Text(
+                text = stringResource(id = R.string.adaptive_tracker_lockdown_exit),
+                modifier = Modifier
+                    .clip(PANEL_BADGE_SHAPE)
+                    .clickable(onClick = onExitClick)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                color = MaterialTheme.colorScheme.error,
+                style = FirefoxTheme.typography.button,
+            )
         }
     }
 }

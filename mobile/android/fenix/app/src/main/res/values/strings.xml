@@ -3477,5 +3477,19 @@
     <string name="adaptive_tracker_source_learned">Learned</string>
     <string name="adaptive_tracker_source_custom">Custom</string>
     <string name="adaptive_tracker_action_cookies_short">Cookies</string>
+    <string name="adaptive_tracker_source_quarantine">Quarantined</string>
+    <string name="adaptive_tracker_source_lockdown">Lockdown</string>
+    <string name="adaptive_tracker_lockdown_banner_title">GhostVision Lockdown active</string>
+    <string name="adaptive_tracker_lockdown_banner_body">Blocking insecure subresources, beacons, WebSockets, and stripping third-party headers.</string>
+    <string name="adaptive_tracker_lockdown_trigger">Triggered by %1$s</string>
+    <string name="adaptive_tracker_lockdown_blocks">Blocked in Lockdown/Quarantine: %1$d</string>
+    <string name="adaptive_tracker_lockdown_exit">Exit Lockdown</string>
+    <string name="adaptive_tracker_lockdown_switch_title">Lockdown Mode</string>
+    <string name="adaptive_tracker_lockdown_switch_summary">Escalate learned domains to full block, cut third-party beacons and WebSockets, block HTTP subresources on HTTPS pages, and strip third-party cookies and headers.</string>
+    <string name="adaptive_tracker_auto_lockdown_title">Auto-Lockdown on Red Shield</string>
+    <string name="adaptive_tracker_auto_lockdown_summary">Automatically enter GhostVision Lockdown and quarantine the host whenever a Red Shield triggers.</string>
+    <string name="adaptive_tracker_quarantine_header">Quarantined hosts this session (%1$d)</string>
+    <string name="adaptive_tracker_quarantine_clear_all">Clear all</string>
+    <string name="adaptive_tracker_quarantine_remove">Remove from quarantine</string>
 
 </resources>

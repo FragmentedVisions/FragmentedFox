@@ -118,6 +118,7 @@ class AppRequestInterceptor(
             privateSessionBlockedHosts.clear()
             bumpStateVersion()
         }
+        context.components.core.adaptiveTrackerBlocker.clearPrivateEvents()
     }
 
     fun pruneClosedSessions(activeSessionIds: Set<String>, hasPrivateSessions: Boolean) {
@@ -218,6 +219,10 @@ class AppRequestInterceptor(
             } else {
                 sessionBlockedHosts[host] = resolvedReasons
             }
+            context.components.core.adaptiveTrackerBlocker.onRedShieldTriggered(
+                host = host,
+                isPrivate = isPrivate,
+            )
         }
 
         cleanupScope.launch {

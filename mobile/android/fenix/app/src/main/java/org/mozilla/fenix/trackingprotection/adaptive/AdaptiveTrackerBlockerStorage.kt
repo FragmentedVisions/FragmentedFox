@@ -45,6 +45,7 @@ class AdaptiveTrackerBlockerStorage(
     private var learningEnabled: Boolean = true
     private var strictMode: Boolean = false
     private var stripLinkTrackers: Boolean = true
+    private var autoLockdownOnRedShield: Boolean = true
     private var salt: String = generateSalt()
     private val learnedTrackers = LinkedHashMap<String, LearnedTrackerEntry>()
     private val userOverrides = LinkedHashMap<String, TrackerAction>()
@@ -55,6 +56,7 @@ class AdaptiveTrackerBlockerStorage(
     private var seedBlockedCount: Long = 0L
     private var learnedBlockedCount: Long = 0L
     private var linksCleanedCount: Long = 0L
+    private var lockdownBlockedCount: Long = 0L
 
     private class EnumMapCounts {
         val counts = HashMap<AdaptiveTrackerCategory, Int>()
@@ -74,9 +76,17 @@ class AdaptiveTrackerBlockerStorage(
         }
     }
 
+    fun isAutoLockdownEnabled(): Boolean = synchronized(stateLock) {
+        autoLockdownOnRedShield
+    }
+
     fun snapshotState(
         seedTrackerCount: Int,
         cookieOnlyProtectedCount: Int = 0,
+        lockdownModeActive: Boolean = false,
+        privateLockdownActive: Boolean = false,
+        lockdownTriggerHost: String? = null,
+        quarantinedHosts: Set<String> = emptySet(),
     ): AdaptiveBlockerState = synchronized(stateLock) {
         pruneExpiredSightingsLocked(System.currentTimeMillis())
         val mergedList = buildList {
@@ -110,6 +120,11 @@ class AdaptiveTrackerBlockerStorage(
             learningEnabled = learningEnabled,
             strictMode = strictMode,
             stripLinkTrackers = stripLinkTrackers,
+            autoLockdownOnRedShield = autoLockdownOnRedShield,
+            lockdownModeActive = lockdownModeActive,
+            privateLockdownActive = privateLockdownActive,
+            lockdownTriggerHost = lockdownTriggerHost,
+            quarantinedHosts = quarantinedHosts,
             seedTrackerCount = seedTrackerCount,
             cookieOnlyProtectedCount = cookieOnlyProtectedCount,
             learnedTrackers = mergedList,
@@ -120,6 +135,7 @@ class AdaptiveTrackerBlockerStorage(
             seedBlockedCount = seedBlockedCount,
             learnedBlockedCount = learnedBlockedCount,
             linksCleanedCount = linksCleanedCount,
+            lockdownBlockedCount = lockdownBlockedCount,
             weeklyBlockedCount = weeklyTotal,
         )
     }
@@ -166,6 +182,18 @@ class AdaptiveTrackerBlockerStorage(
                 false
             } else {
                 stripLinkTrackers = value
+                true
+            }
+        }
+        if (changed) schedulePersist(immediate = true)
+    }
+
+    fun setAutoLockdownOnRedShield(value: Boolean) {
+        val changed = synchronized(stateLock) {
+            if (autoLockdownOnRedShield == value) {
+                false
+            } else {
+                autoLockdownOnRedShield = value
                 true
             }
         }
@@ -268,6 +296,7 @@ class AdaptiveTrackerBlockerStorage(
             when (source.uppercase(Locale.ROOT)) {
                 "SEED" -> seedBlockedCount += 1L
                 "LEARNED" -> learnedBlockedCount += 1L
+                "LOCKDOWN", "QUARANTINE" -> lockdownBlockedCount += 1L
             }
             val dayBucket = dailyStats.getOrPut(day) { EnumMapCounts() }
             dayBucket.counts[category] = (dayBucket.counts[category] ?: 0) + 1
@@ -429,7 +458,13 @@ class AdaptiveTrackerBlockerStorage(
         minDay * MILLIS_PER_DAY
     }
 
-    fun toExtensionSyncJson(resetSightings: Boolean = false): JSONObject = synchronized(stateLock) {
+    fun toExtensionSyncJson(
+        resetSightings: Boolean = false,
+        lockdownNormal: Boolean = false,
+        lockdownPrivate: Boolean = false,
+        quarantinedNormal: Set<String> = emptySet(),
+        quarantinedPrivate: Set<String> = emptySet(),
+    ): JSONObject = synchronized(stateLock) {
         pruneExpiredSightingsLocked(System.currentTimeMillis())
         JSONObject().apply {
             put("type", "syncState")
@@ -437,6 +472,8 @@ class AdaptiveTrackerBlockerStorage(
             put("learningEnabled", learningEnabled)
             put("strictMode", strictMode)
             put("stripLinkTrackers", stripLinkTrackers)
+            put("lockdownNormal", lockdownNormal)
+            put("lockdownPrivate", lockdownPrivate)
             put("salt", salt)
 
             val learnedObj = JSONObject()
@@ -462,6 +499,18 @@ class AdaptiveTrackerBlockerStorage(
                 exceptionsArr.put(host)
             }
             put("siteExceptions", exceptionsArr)
+
+            val quarantinedNormalArr = JSONArray()
+            for (host in quarantinedNormal) {
+                quarantinedNormalArr.put(host)
+            }
+            put("quarantinedNormal", quarantinedNormalArr)
+
+            val quarantinedPrivateArr = JSONArray()
+            for (host in quarantinedPrivate) {
+                quarantinedPrivateArr.put(host)
+            }
+            put("quarantinedPrivate", quarantinedPrivateArr)
 
             if (resetSightings) {
                 put("resetSightings", true)
@@ -534,6 +583,7 @@ class AdaptiveTrackerBlockerStorage(
                 learningEnabled = root.optBoolean("learningEnabled", true)
                 strictMode = root.optBoolean("strictMode", false)
                 stripLinkTrackers = root.optBoolean("stripLinkTrackers", true)
+                autoLockdownOnRedShield = root.optBoolean("autoLockdownOnRedShield", true)
                 val savedSalt = root.optString("salt", "")
                 if (savedSalt.isNotEmpty()) {
                     salt = savedSalt
@@ -542,6 +592,7 @@ class AdaptiveTrackerBlockerStorage(
                 seedBlockedCount += root.optLong("seedBlockedCount", 0L).coerceAtLeast(0L)
                 learnedBlockedCount += root.optLong("learnedBlockedCount", 0L).coerceAtLeast(0L)
                 linksCleanedCount += root.optLong("linksCleanedCount", 0L).coerceAtLeast(0L)
+                lockdownBlockedCount += root.optLong("lockdownBlockedCount", 0L).coerceAtLeast(0L)
 
                 learnedTrackers.clear()
                 root.optJSONObject("learnedTrackers")?.let { obj ->
@@ -643,16 +694,18 @@ class AdaptiveTrackerBlockerStorage(
 
     private fun serializeLocked(): String {
         val root = JSONObject().apply {
-            put("version", 2)
+            put("version", 3)
             put("enabled", enabled)
             put("learningEnabled", learningEnabled)
             put("strictMode", strictMode)
             put("stripLinkTrackers", stripLinkTrackers)
+            put("autoLockdownOnRedShield", autoLockdownOnRedShield)
             put("salt", salt)
             put("totalBlockedCount", totalBlockedCount)
             put("seedBlockedCount", seedBlockedCount)
             put("learnedBlockedCount", learnedBlockedCount)
             put("linksCleanedCount", linksCleanedCount)
+            put("lockdownBlockedCount", lockdownBlockedCount)
 
             val learnedObj = JSONObject()
             for ((domain, entry) in learnedTrackers) {

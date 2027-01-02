@@ -393,6 +393,14 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                             val hasHeavyTrackingWarning = remember(isSecurityBlocked, inspection) {
                                 !isSecurityBlocked && SiteSecurityLayerFailure.AGGRESSIVE_TRACKING in inspection.failedLayers
                             }
+                            val isLockdownActive = remember(sessionState, adaptiveState) {
+                                val isPriv = sessionState?.content?.private == true
+                                if (isPriv) {
+                                    adaptiveState.privateLockdownActive || adaptiveState.lockdownModeActive
+                                } else {
+                                    adaptiveState.lockdownModeActive
+                                }
+                            }
                             ProtectionPanel(
                                 websiteInfoState = websiteInfoState,
                                 icon = sessionState?.content?.icon,
@@ -431,6 +439,21 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 isSecurityBlocked = isSecurityBlocked,
                                 hasConnectionSecurityIssues = hasConnectionSecurityIssues,
                                 hasHeavyTrackingWarning = hasHeavyTrackingWarning,
+                                isGhostVisionLockdownActive = isLockdownActive,
+                                onExitGhostVisionLockdownClick = {
+                                    val isPriv = sessionState?.content?.private == true
+                                    if (isPriv && adaptiveState.privateLockdownActive) {
+                                        components.core.adaptiveTrackerBlocker.setLockdownMode(
+                                            active = false,
+                                            isPrivate = true,
+                                        )
+                                    } else if (!isPriv && adaptiveState.lockdownModeActive) {
+                                        components.core.adaptiveTrackerBlocker.setLockdownMode(
+                                            active = false,
+                                            isPrivate = false,
+                                        )
+                                    }
+                                },
                             )
 
                             if (route == Route.ClearSiteDataDialog) {

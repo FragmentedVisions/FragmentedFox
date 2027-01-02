@@ -115,6 +115,11 @@ data class AdaptiveBlockerState(
     val learningEnabled: Boolean = true,
     val strictMode: Boolean = false,
     val stripLinkTrackers: Boolean = true,
+    val autoLockdownOnRedShield: Boolean = true,
+    val lockdownModeActive: Boolean = false,
+    val privateLockdownActive: Boolean = false,
+    val lockdownTriggerHost: String? = null,
+    val quarantinedHosts: Set<String> = emptySet(),
     val seedTrackerCount: Int = 0,
     val cookieOnlyProtectedCount: Int = 0,
     val learnedTrackers: List<LearnedTrackerEntry> = emptyList(),
@@ -125,5 +130,6 @@ data class AdaptiveBlockerState(
     val seedBlockedCount: Long = 0L,
     val learnedBlockedCount: Long = 0L,
     val linksCleanedCount: Long = 0L,
+    val lockdownBlockedCount: Long = 0L,
     val weeklyBlockedCount: Int = 0,
 )

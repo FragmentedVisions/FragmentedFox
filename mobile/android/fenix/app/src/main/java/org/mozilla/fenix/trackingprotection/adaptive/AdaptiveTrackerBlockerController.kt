@@ -30,7 +30,8 @@ import mozilla.components.ui.icons.R as iconsR
 
 /**
  * Coordinates the built-in GhostVision WebExtension, persistent storage,
- * isolated private-mode runtime logs, and observable state flows for Fenix UI.
+ * Red Shield quarantine and Lockdown Mode state, isolated private-mode runtime logs,
+ * and observable state flows for Fenix UI.
  */
 class AdaptiveTrackerBlockerController(
     private val context: Context,
@@ -48,6 +49,13 @@ class AdaptiveTrackerBlockerController(
     private val recordsLock = Any()
     private val normalBlockedByHost = LinkedHashMap<String, LinkedHashMap<String, BlockedTrackerRecord>>()
     private val privateBlockedByHost = LinkedHashMap<String, LinkedHashMap<String, BlockedTrackerRecord>>()
+
+    private val lockdownLock = Any()
+    private var normalLockdownActive: Boolean = false
+    private var privateLockdownActive: Boolean = false
+    private var normalLockdownTriggerHost: String? = null
+    private val normalQuarantinedHosts = LinkedHashSet<String>()
+    private val privateQuarantinedHosts = LinkedHashSet<String>()
 
     @Volatile
     private var seedTrackerCount: Int = 0
@@ -73,7 +81,7 @@ class AdaptiveTrackerBlockerController(
             if (!storage.isLoaded) {
                 return
             }
-            val msg = storage.toExtensionSyncJson(resetSightings = false)
+            val msg = buildSyncJson(resetSightings = false)
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 port.postMessage(msg)
             } else {
@@ -141,6 +149,86 @@ class AdaptiveTrackerBlockerController(
         )
     }
 
+    fun onRedShieldTriggered(host: String?, isPrivate: Boolean) {
+        val cleanHost = normalizeHost(host)
+        if (cleanHost.isEmpty()) return
+        val autoLockdown = storage.isAutoLockdownEnabled()
+        synchronized(lockdownLock) {
+            if (isPrivate) {
+                privateQuarantinedHosts.remove(cleanHost)
+                if (privateQuarantinedHosts.size >= MAX_PRIVATE_QUARANTINED_HOSTS) {
+                    val oldest = privateQuarantinedHosts.firstOrNull()
+                    if (oldest != null) privateQuarantinedHosts.remove(oldest)
+                }
+                privateQuarantinedHosts.add(cleanHost)
+                if (autoLockdown) {
+                    privateLockdownActive = true
+                }
+            } else {
+                normalQuarantinedHosts.remove(cleanHost)
+                if (normalQuarantinedHosts.size >= MAX_NORMAL_QUARANTINED_HOSTS) {
+                    val oldest = normalQuarantinedHosts.firstOrNull()
+                    if (oldest != null) normalQuarantinedHosts.remove(oldest)
+                }
+                normalQuarantinedHosts.add(cleanHost)
+                if (autoLockdown) {
+                    normalLockdownActive = true
+                    normalLockdownTriggerHost = cleanHost
+                }
+            }
+        }
+        refreshState()
+        bumpPageEvents()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun setAutoLockdownOnRedShield(enabled: Boolean) {
+        storage.setAutoLockdownOnRedShield(enabled)
+        refreshState()
+    }
+
+    fun setLockdownMode(active: Boolean, isPrivate: Boolean = false) {
+        synchronized(lockdownLock) {
+            if (isPrivate) {
+                privateLockdownActive = active
+            } else {
+                normalLockdownActive = active
+                if (!active) {
+                    normalLockdownTriggerHost = null
+                }
+            }
+        }
+        refreshState()
+        bumpPageEvents()
+        pushSyncState(resetSightings = false)
+    }
+
+    fun removeQuarantinedHost(host: String) {
+        val cleanHost = normalizeHost(host)
+        if (cleanHost.isEmpty()) return
+        val removed = synchronized(lockdownLock) {
+            normalQuarantinedHosts.remove(cleanHost)
+        }
+        if (removed) {
+            refreshState()
+            bumpPageEvents()
+            pushSyncState(resetSightings = false)
+        }
+    }
+
+    fun clearQuarantinedHosts() {
+        val hadEntries = synchronized(lockdownLock) {
+            val nonEmpty = normalQuarantinedHosts.isNotEmpty()
+            normalQuarantinedHosts.clear()
+            nonEmpty
+        }
+        if (hadEntries) {
+            refreshState()
+            bumpPageEvents()
+            pushSyncState(resetSightings = false)
+        }
+    }
+
     fun getBlockedLogsForHost(host: String?, isPrivate: Boolean): List<TrackerLog> {
         val cleanHost = normalizeHost(host)
         if (cleanHost.isEmpty()) return emptyList()
@@ -200,13 +288,23 @@ class AdaptiveTrackerBlockerController(
     }
 
     fun clearPrivateEvents() {
-        val hadEntries = synchronized(recordsLock) {
+        val hadEvents = synchronized(recordsLock) {
             val nonEmpty = privateBlockedByHost.isNotEmpty()
             privateBlockedByHost.clear()
             nonEmpty
         }
-        if (hadEntries) {
+        val hadPrivateSecurity = synchronized(lockdownLock) {
+            val changed = privateQuarantinedHosts.isNotEmpty() || privateLockdownActive
+            privateQuarantinedHosts.clear()
+            privateLockdownActive = false
+            changed
+        }
+        if (hadEvents || hadPrivateSecurity) {
             bumpPageEvents()
+        }
+        if (hadPrivateSecurity) {
+            refreshState()
+            pushSyncState(resetSightings = false)
         }
     }
 
@@ -408,9 +506,23 @@ class AdaptiveTrackerBlockerController(
     }
 
     private fun refreshState() {
+        val normalLockdown: Boolean
+        val privateLockdown: Boolean
+        val triggerHost: String?
+        val normalQuarantine: Set<String>
+        synchronized(lockdownLock) {
+            normalLockdown = normalLockdownActive
+            privateLockdown = privateLockdownActive
+            triggerHost = normalLockdownTriggerHost
+            normalQuarantine = normalQuarantinedHosts.toSet()
+        }
         _state.value = storage.snapshotState(
             seedTrackerCount = seedTrackerCount,
             cookieOnlyProtectedCount = cookieOnlyProtectedCount,
+            lockdownModeActive = normalLockdown,
+            privateLockdownActive = privateLockdown,
+            lockdownTriggerHost = triggerHost,
+            quarantinedHosts = normalQuarantine,
         )
     }
 
@@ -418,8 +530,28 @@ class AdaptiveTrackerBlockerController(
         _pageEventsVersion.update { it + 1L }
     }
 
+    private fun buildSyncJson(resetSightings: Boolean): JSONObject {
+        val normalLockdown: Boolean
+        val privateLockdown: Boolean
+        val normalQuarantine: Set<String>
+        val privateQuarantine: Set<String>
+        synchronized(lockdownLock) {
+            normalLockdown = normalLockdownActive
+            privateLockdown = privateLockdownActive
+            normalQuarantine = normalQuarantinedHosts.toSet()
+            privateQuarantine = privateQuarantinedHosts.toSet()
+        }
+        return storage.toExtensionSyncJson(
+            resetSightings = resetSightings,
+            lockdownNormal = normalLockdown,
+            lockdownPrivate = privateLockdown,
+            quarantinedNormal = normalQuarantine,
+            quarantinedPrivate = privateQuarantine,
+        )
+    }
+
     private fun pushSyncState(resetSightings: Boolean) {
-        val msg = storage.toExtensionSyncJson(resetSightings = resetSightings)
+        val msg = buildSyncJson(resetSightings = resetSightings)
         val send = {
             val port = activePort
             if (port != null) {
@@ -465,5 +597,7 @@ class AdaptiveTrackerBlockerController(
         private const val MAX_NORMAL_HOSTS = 48
         private const val MAX_PRIVATE_HOSTS = 32
         private const val MAX_RECORDS_PER_HOST = 128
+        private const val MAX_NORMAL_QUARANTINED_HOSTS = 128
+        private const val MAX_PRIVATE_QUARANTINED_HOSTS = 64
     }
 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -96,6 +97,8 @@ internal fun ProtectionPanel(
     isPrivate: Boolean = false,
     securityIssues: List<String> = emptyList(),
     isSecurityBlocked: Boolean = false,
+    hasConnectionSecurityIssues: Boolean = false,
+    hasHeavyTrackingWarning: Boolean = false,
 ) {
     val isSiteProtectionEnabled = isTrackingProtectionEnabled && isGlobalTrackingProtectionEnabled
     MenuScaffold(
@@ -108,11 +111,13 @@ internal fun ProtectionPanel(
         },
     ) {
         TrackingProtectionHeader(
-            websiteIsSecured = websiteInfoState.isSecured && !isSecurityBlocked && securityIssues.isEmpty(),
+            websiteIsSecured = websiteInfoState.isSecured && !isSecurityBlocked && !hasConnectionSecurityIssues,
             isLocalPdf = isLocalPdf,
             isTrackingProtectionEnabled = isTrackingProtectionEnabled,
             isGlobalTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled,
             numberOfTrackersBlocked = numberOfTrackersBlocked,
+            isSecurityBlocked = isSecurityBlocked,
+            hasHeavyTrackingWarning = hasHeavyTrackingWarning && !isLocalPdf,
             onTrackerBlockedMenuClick = onTrackerBlockedMenuClick,
         )
 
@@ -210,6 +215,8 @@ private fun TrackingProtectionHeader(
     websiteIsSecured: Boolean,
     isTrackingProtectionEnabled: Boolean,
     numberOfTrackersBlocked: Int,
+    isSecurityBlocked: Boolean,
+    hasHeavyTrackingWarning: Boolean,
     onTrackerBlockedMenuClick: () -> Unit,
 ) {
     ProtectionPanelBanner(
@@ -217,6 +224,8 @@ private fun TrackingProtectionHeader(
         isTrackingProtectionEnabled = isGlobalTrackingProtectionEnabled &&
             (isTrackingProtectionEnabled || isLocalPdf),
         numberOfTrackersBlocked = numberOfTrackersBlocked,
+        isSecurityBlocked = isSecurityBlocked,
+        hasHeavyTrackingWarning = hasHeavyTrackingWarning,
         onClick = onTrackerBlockedMenuClick.takeIf { numberOfTrackersBlocked > 0 },
     )
 }
@@ -363,10 +372,23 @@ private fun protectionPanelBannerContent(
     isSecured: Boolean,
     isTrackingProtectionEnabled: Boolean,
     numberOfTrackersBlocked: Int,
+    isSecurityBlocked: Boolean,
+    hasHeavyTrackingWarning: Boolean,
 ): ProtectionPanelBannerContent {
     val appName = stringResource(id = R.string.app_name_firefox)
     val protectedTitle = stringResource(id = R.string.protection_panel_banner_protected_title, appName)
+    val warningTint = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        Color(0xFFFFA726)
+    } else {
+        Color(0xFFD96B00)
+    }
     return when {
+        isSecurityBlocked -> ProtectionPanelBannerContent(
+            iconId = iconsR.drawable.mozac_ic_shield_cross_24,
+            badgeTint = MaterialTheme.colorScheme.error,
+            title = stringResource(id = R.string.security_blocked_dialog_title),
+            description = stringResource(id = R.string.protection_panel_banner_not_secure_description),
+        )
         !isSecured -> ProtectionPanelBannerContent(
             iconId = iconsR.drawable.mozac_ic_lock_slash_24,
             badgeTint = MaterialTheme.colorScheme.error,
@@ -381,6 +403,24 @@ private fun protectionPanelBannerContent(
                 id = R.string.protection_panel_banner_not_protected_description,
                 appName,
             ),
+        )
+        hasHeavyTrackingWarning -> ProtectionPanelBannerContent(
+            iconId = iconsR.drawable.mozac_ic_shield_exclamation_mark_24,
+            badgeTint = warningTint,
+            title = stringResource(id = R.string.protection_panel_banner_heavy_tracking_title),
+            description = if (numberOfTrackersBlocked > 0) {
+                pluralStringResource(
+                    id = R.plurals.protection_panel_banner_heavy_tracking_description,
+                    count = numberOfTrackersBlocked,
+                    appName,
+                    numberOfTrackersBlocked,
+                )
+            } else {
+                stringResource(
+                    id = R.string.protection_panel_banner_heavy_tracking_description_fallback,
+                    appName,
+                )
+            },
         )
         else -> ProtectionPanelBannerContent(
             imageId = R.drawable.kit_head_protection_blocker_banner,
@@ -404,12 +444,16 @@ private fun ProtectionPanelBanner(
     isSecured: Boolean,
     isTrackingProtectionEnabled: Boolean,
     numberOfTrackersBlocked: Int,
+    isSecurityBlocked: Boolean = false,
+    hasHeavyTrackingWarning: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val content = protectionPanelBannerContent(
         isSecured = isSecured,
         isTrackingProtectionEnabled = isTrackingProtectionEnabled,
         numberOfTrackersBlocked = numberOfTrackersBlocked,
+        isSecurityBlocked = isSecurityBlocked,
+        hasHeavyTrackingWarning = hasHeavyTrackingWarning,
     )
     val mergedContentDescription = if (content.description == null) {
         content.title

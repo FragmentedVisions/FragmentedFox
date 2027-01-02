@@ -66,6 +66,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.components.menu.compose.MenuDialogBottomSheet
 import org.mozilla.fenix.components.menu.compose.MenuHandleState
+import org.mozilla.fenix.components.toolbar.SiteSecurityLayerFailure
 import org.mozilla.fenix.components.toolbar.inspectSiteSecurity
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
@@ -351,6 +352,14 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                     inspection.failedLayers.map { context.getString(it.reasonResId) }
                                 }
                             }
+                            val hasConnectionSecurityIssues = remember(isSecurityBlocked, inspection) {
+                                isSecurityBlocked || inspection.failedLayers.any {
+                                    it != SiteSecurityLayerFailure.AGGRESSIVE_TRACKING
+                                }
+                            }
+                            val hasHeavyTrackingWarning = remember(isSecurityBlocked, inspection) {
+                                !isSecurityBlocked && SiteSecurityLayerFailure.AGGRESSIVE_TRACKING in inspection.failedLayers
+                            }
                             ProtectionPanel(
                                 websiteInfoState = websiteInfoState,
                                 icon = sessionState?.content?.icon,
@@ -387,6 +396,8 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 },
                                 securityIssues = securityIssues,
                                 isSecurityBlocked = isSecurityBlocked,
+                                hasConnectionSecurityIssues = hasConnectionSecurityIssues,
+                                hasHeavyTrackingWarning = hasHeavyTrackingWarning,
                             )
 
                             if (route == Route.ClearSiteDataDialog) {

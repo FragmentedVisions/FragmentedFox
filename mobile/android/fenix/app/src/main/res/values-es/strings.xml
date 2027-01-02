@@ -3365,6 +3365,17 @@
     and there are no trackers blocked.
   -->
   <string name="protection_panel_banner_protected_no_blocked_trackers_description">Estás protegido.</string>
+  <!-- Title text for the protection panel banner when a secure site triggers heavy tracker blocking. -->
+  <string name="protection_panel_banner_heavy_tracking_title">Se detectaron varios rastreadores</string>
+  <!-- Description text for the protection panel banner when a secure site triggers heavy tracker blocking.
+      %1$s is the app name and %2$d is the number of trackers blocked. -->
+  <plurals name="protection_panel_banner_heavy_tracking_description">
+    <item quantity="one">%1$s está trabajando para mantener a raya %2$d rastreador.</item>
+    <item quantity="other">%1$s está trabajando para mantener a raya %2$d rastreadores.</item>
+  </plurals>
+  <!-- Fallback description text when the blocked tracker count is unavailable.
+      %1$s is the app name. -->
+  <string name="protection_panel_banner_heavy_tracking_description_fallback">%1$s está trabajando para mantener a raya los rastreadores.</string>
   <!-- Description text for the protection panel banner when tracking protection is enabled. -->
   <!-- Label text for the Enhanced Tracking Protection toggle. -->
   <string name="protection_panel_etp_toggle_label">Protección mejorada contra el rastreo</string>

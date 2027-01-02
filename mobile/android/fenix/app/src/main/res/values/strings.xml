@@ -3448,5 +3448,34 @@
     <string name="adaptive_tracker_reset_dialog_title">Reset GhostVision learned rules?</string>
     <string name="adaptive_tracker_reset_dialog_body">This clears all learned rules and salted sighting hashes and generates a new local salt. Your bundled seed list and custom overrides are kept.</string>
     <string name="adaptive_tracker_reset_confirm">Reset</string>
+    <string name="adaptive_tracker_stat_seed_blocks">Seed blocks</string>
+    <string name="adaptive_tracker_stat_learned_blocks">Learned blocks</string>
+    <string name="adaptive_tracker_stat_links_cleaned">Links cleaned</string>
+    <string name="adaptive_tracker_strip_links_title">Strip tracking parameters from links</string>
+    <string name="adaptive_tracker_strip_links_summary">Remove tracking tags like fbclid, gclid, and utm_* locally before pages load.</string>
+    <string name="adaptive_tracker_privacy_note_aging">Unpromoted candidates expire after 30 days. %1$d protected CDN, login, and payment domains cap at cookie and header stripping even in strict mode.</string>
+    <string name="adaptive_tracker_add_rule">Add rule</string>
+    <string name="adaptive_tracker_export">Export</string>
+    <string name="adaptive_tracker_import">Import</string>
+    <string name="adaptive_tracker_add_rule_title">Add custom domain rule</string>
+    <string name="adaptive_tracker_add_rule_hint">tracker.example.com</string>
+    <string name="adaptive_tracker_add_rule_invalid">Enter a valid domain name.</string>
+    <string name="adaptive_tracker_add_rule_action">Action</string>
+    <string name="adaptive_tracker_export_success">GhostVision rules exported</string>
+    <string name="adaptive_tracker_export_error">Could not export GhostVision rules</string>
+    <string name="adaptive_tracker_import_title">Import GhostVision rules</string>
+    <string name="adaptive_tracker_import_message">Choose whether to merge the backup with your current rules or replace them.</string>
+    <string name="adaptive_tracker_import_merge">Merge</string>
+    <string name="adaptive_tracker_import_replace">Replace</string>
+    <string name="adaptive_tracker_import_success">Imported %1$d learned, %2$d overrides, %3$d exceptions</string>
+    <string name="adaptive_tracker_import_error">Could not import GhostVision rules file</string>
+    <string name="adaptive_tracker_import_too_large">Backup file is too large (max 512 KB).</string>
+    <string name="adaptive_tracker_trust_panel_settings">Settings</string>
+    <string name="adaptive_tracker_trust_panel_manage">Manage GhostVision</string>
+    <string name="adaptive_tracker_trust_panel_reload_hint">Reload page to apply changes.</string>
+    <string name="adaptive_tracker_source_seed">Seed</string>
+    <string name="adaptive_tracker_source_learned">Learned</string>
+    <string name="adaptive_tracker_source_custom">Custom</string>
+    <string name="adaptive_tracker_action_cookies_short">Cookies</string>
 
 </resources>

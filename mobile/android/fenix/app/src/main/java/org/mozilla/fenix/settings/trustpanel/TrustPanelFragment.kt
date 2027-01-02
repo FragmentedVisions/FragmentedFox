@@ -255,6 +255,7 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                 }.collectAsState(initial = store.state.sessionState)
                 val interceptorVersion by components.core.requestInterceptor.stateVersion.collectAsState()
                 val adaptiveVersion by components.core.adaptiveTrackerBlocker.pageEventsVersion.collectAsState()
+                val adaptiveState by components.core.adaptiveTrackerBlocker.state.collectAsState()
                 val websitePermissions by remember {
                     store.stateFlow.map { state -> state.websitePermissionsState.values }
                 }.collectAsState(initial = store.state.websitePermissionsState.values)
@@ -444,6 +445,12 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                         }
 
                         Route.TrackersPanel -> {
+                            val ghostVisionDomains = remember(sessionState, adaptiveVersion, adaptiveState) {
+                                components.core.adaptiveTrackerBlocker.getPageDomainsForUrl(
+                                    url = sessionState?.content?.url,
+                                    isPrivate = sessionState?.content?.private == true,
+                                )
+                            }
                             TrackersBlockedPanel(
                                 title = headerTitle,
                                 numberOfTrackersBlocked = numberOfTrackersBlocked,
@@ -461,6 +468,13 @@ class TrustPanelFragment : BottomSheetDialogFragment() {
                                 },
                                 onBackButtonClick = {
                                     contentState = Route.ProtectionPanel
+                                },
+                                ghostVisionDomains = ghostVisionDomains,
+                                onGhostVisionDomainActionChange = { domain, action ->
+                                    components.core.adaptiveTrackerBlocker.setUserOverride(domain, action)
+                                },
+                                onGhostVisionSettingsClick = {
+                                    store.dispatch(TrustPanelAction.Navigate.GhostVisionSettings)
                                 },
                             )
                         }

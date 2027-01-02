@@ -19,8 +19,8 @@ import java.security.SecureRandom
 import java.util.Locale
 
 /**
- * Persists adaptive tracker blocker rules, salted sighting hashes, user overrides,
- * site exceptions, and daily aggregate counts in an [AtomicFile] inside app-private storage.
+ * Persists GhostVision rules, expiring salted sighting hashes, user overrides,
+ * site exceptions, and aggregate impact stats in an [AtomicFile] inside app-private storage.
  */
 class AdaptiveTrackerBlockerStorage(
     private val context: Context,
@@ -37,17 +37,26 @@ class AdaptiveTrackerBlockerStorage(
     private var enabled: Boolean = true
     private var learningEnabled: Boolean = true
     private var strictMode: Boolean = false
+    private var stripLinkTrackers: Boolean = true
     private var salt: String = generateSalt()
     private val learnedTrackers = LinkedHashMap<String, LearnedTrackerEntry>()
     private val userOverrides = LinkedHashMap<String, TrackerAction>()
     private val siteExceptions = LinkedHashSet<String>()
-    private val sightings = LinkedHashMap<String, LinkedHashSet<String>>()
+    private val sightings = LinkedHashMap<String, CandidateSightings>()
     private val dailyStats = LinkedHashMap<Long, EnumMapCounts>()
     private var totalBlockedCount: Long = 0L
+    private var seedBlockedCount: Long = 0L
+    private var learnedBlockedCount: Long = 0L
+    private var linksCleanedCount: Long = 0L
 
     private class EnumMapCounts {
         val counts = HashMap<AdaptiveTrackerCategory, Int>()
     }
+
+    private class CandidateSightings(
+        val hashes: LinkedHashSet<String>,
+        var lastSeenMs: Long,
+    )
 
     fun loadAsync(onLoaded: () -> Unit) {
         ioScope.launch {
@@ -58,7 +67,11 @@ class AdaptiveTrackerBlockerStorage(
         }
     }
 
-    fun snapshotState(seedTrackerCount: Int): AdaptiveBlockerState = synchronized(stateLock) {
+    fun snapshotState(
+        seedTrackerCount: Int,
+        cookieOnlyProtectedCount: Int = 0,
+    ): AdaptiveBlockerState = synchronized(stateLock) {
+        pruneExpiredSightingsLocked(System.currentTimeMillis())
         val mergedList = buildList {
             for ((domain, action) in userOverrides) {
                 val learned = learnedTrackers[domain]
@@ -78,19 +91,28 @@ class AdaptiveTrackerBlockerStorage(
                     add(entry)
                 }
             }
-        }.sortedWith(compareByDescending<LearnedTrackerEntry> { it.isUserOverride }.thenByDescending { it.learnedAtMs }.thenBy { it.domain })
+        }.sortedWith(
+            compareByDescending<LearnedTrackerEntry> { it.isUserOverride }
+                .thenByDescending { it.learnedAtMs }
+                .thenBy { it.domain },
+        )
 
         val weeklyTotal = weeklyCountsByCategoryLocked().values.sum()
         AdaptiveBlockerState(
             enabled = enabled,
             learningEnabled = learningEnabled,
             strictMode = strictMode,
+            stripLinkTrackers = stripLinkTrackers,
             seedTrackerCount = seedTrackerCount,
+            cookieOnlyProtectedCount = cookieOnlyProtectedCount,
             learnedTrackers = mergedList,
             userOverrides = userOverrides.toMap(),
             siteExceptions = siteExceptions.toSet(),
             sightingDomainCount = sightings.size,
             totalBlockedCount = totalBlockedCount,
+            seedBlockedCount = seedBlockedCount,
+            learnedBlockedCount = learnedBlockedCount,
+            linksCleanedCount = linksCleanedCount,
             weeklyBlockedCount = weeklyTotal,
         )
     }
@@ -122,14 +144,26 @@ class AdaptiveTrackerBlockerStorage(
         persistAsync(json)
     }
 
+    fun setStripLinkTrackers(value: Boolean) {
+        val json = synchronized(stateLock) {
+            if (stripLinkTrackers == value) return
+            stripLinkTrackers = value
+            serializeLocked()
+        }
+        persistAsync(json)
+    }
+
     fun recordSighting(domain: String, hash: String) {
         val cleanDomain = normalizeDomain(domain)
         if (cleanDomain.isEmpty() || hash.isEmpty()) return
+        val now = System.currentTimeMillis()
         val json = synchronized(stateLock) {
+            pruneExpiredSightingsLocked(now)
             if (cleanDomain in learnedTrackers) return
             val existing = sightings[cleanDomain]
             if (existing != null) {
-                if (!existing.add(hash)) return
+                existing.lastSeenMs = now
+                if (!existing.hashes.add(hash)) return
             } else {
                 if (sightings.size >= MAX_SIGHTING_DOMAINS) {
                     val oldestKey = sightings.keys.firstOrNull()
@@ -137,7 +171,10 @@ class AdaptiveTrackerBlockerStorage(
                         sightings.remove(oldestKey)
                     }
                 }
-                sightings[cleanDomain] = linkedSetOf(hash)
+                sightings[cleanDomain] = CandidateSightings(
+                    hashes = linkedSetOf(hash),
+                    lastSeenMs = now,
+                )
             }
             serializeLocked()
         }
@@ -176,7 +213,7 @@ class AdaptiveTrackerBlockerStorage(
 
     fun setUserOverride(domain: String, action: TrackerAction) {
         val cleanDomain = normalizeDomain(domain)
-        if (cleanDomain.isEmpty()) return
+        if (!isValidDomain(cleanDomain)) return
         val json = synchronized(stateLock) {
             userOverrides[cleanDomain] = action
             serializeLocked()
@@ -205,14 +242,31 @@ class AdaptiveTrackerBlockerStorage(
         persistAsync(json)
     }
 
-    fun recordBlockedStat(category: AdaptiveTrackerCategory, isPrivate: Boolean) {
+    fun recordBlockedStat(
+        category: AdaptiveTrackerCategory,
+        source: String,
+        isPrivate: Boolean,
+    ) {
         if (isPrivate) return
         val day = currentDayEpoch()
         val json = synchronized(stateLock) {
             totalBlockedCount += 1L
+            when (source.uppercase(Locale.ROOT)) {
+                "SEED" -> seedBlockedCount += 1L
+                "LEARNED" -> learnedBlockedCount += 1L
+            }
             val dayBucket = dailyStats.getOrPut(day) { EnumMapCounts() }
             dayBucket.counts[category] = (dayBucket.counts[category] ?: 0) + 1
             pruneDailyStatsLocked(day)
+            serializeLocked()
+        }
+        persistAsync(json)
+    }
+
+    fun recordLinkCleaned(isPrivate: Boolean) {
+        if (isPrivate) return
+        val json = synchronized(stateLock) {
+            linksCleanedCount += 1L
             serializeLocked()
         }
         persistAsync(json)
@@ -226,6 +280,130 @@ class AdaptiveTrackerBlockerStorage(
             serializeLocked()
         }
         persistAsync(json)
+    }
+
+    fun exportRulesJson(): String = synchronized(stateLock) {
+        JSONObject().apply {
+            put("app", "FragmentedFox")
+            put("feature", "GhostVision")
+            put("version", 1)
+            put("exportedAtMs", System.currentTimeMillis())
+
+            val learnedObj = JSONObject()
+            for ((domain, entry) in learnedTrackers) {
+                learnedObj.put(
+                    domain,
+                    JSONObject().apply {
+                        put("category", entry.category.name)
+                        put("action", entry.action.name)
+                        put("distinctSites", entry.distinctSites)
+                        put("learnedAtMs", entry.learnedAtMs)
+                    },
+                )
+            }
+            put("learnedTrackers", learnedObj)
+
+            val overridesObj = JSONObject()
+            for ((domain, action) in userOverrides) {
+                overridesObj.put(domain, action.name)
+            }
+            put("userOverrides", overridesObj)
+
+            val exceptionsArr = JSONArray()
+            for (host in siteExceptions) {
+                exceptionsArr.put(host)
+            }
+            put("siteExceptions", exceptionsArr)
+        }.toString(2)
+    }
+
+    fun importRulesJson(raw: String, replaceExisting: Boolean): AdaptiveImportResult? {
+        if (raw.encodeToByteArray().size > MAX_IMPORT_BYTES) {
+            return null
+        }
+        val root = try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            return null
+        }
+
+        val hasAnySection = root.has("learnedTrackers") ||
+            root.has("userOverrides") ||
+            root.has("siteExceptions")
+        if (!hasAnySection) {
+            return null
+        }
+
+        val parsedLearned = LinkedHashMap<String, LearnedTrackerEntry>()
+        root.optJSONObject("learnedTrackers")?.let { obj ->
+            val keys = obj.keys()
+            while (keys.hasNext() && parsedLearned.size < MAX_LEARNED_TRACKERS) {
+                val rawKey = keys.next()
+                val entryObj = obj.optJSONObject(rawKey) ?: continue
+                val domain = normalizeDomain(rawKey)
+                if (!isValidDomain(domain)) continue
+                val action = TrackerAction.fromName(entryObj.optString("action")) ?: continue
+                val category = AdaptiveTrackerCategory.fromName(entryObj.optString("category"))
+                parsedLearned[domain] = LearnedTrackerEntry(
+                    domain = domain,
+                    category = category,
+                    action = action,
+                    distinctSites = entryObj.optInt("distinctSites", 3).coerceAtLeast(1),
+                    learnedAtMs = entryObj.optLong("learnedAtMs", System.currentTimeMillis()).coerceAtLeast(0L),
+                    isUserOverride = false,
+                )
+            }
+        }
+
+        val parsedOverrides = LinkedHashMap<String, TrackerAction>()
+        root.optJSONObject("userOverrides")?.let { obj ->
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val rawKey = keys.next()
+                val action = TrackerAction.fromName(obj.optString(rawKey)) ?: continue
+                val domain = normalizeDomain(rawKey)
+                if (isValidDomain(domain)) {
+                    parsedOverrides[domain] = action
+                }
+            }
+        }
+
+        val parsedExceptions = LinkedHashSet<String>()
+        root.optJSONArray("siteExceptions")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val host = normalizeDomain(arr.optString(i))
+                if (isValidDomain(host)) {
+                    parsedExceptions.add(host)
+                }
+            }
+        }
+
+        val json = synchronized(stateLock) {
+            if (replaceExisting) {
+                learnedTrackers.clear()
+                userOverrides.clear()
+                siteExceptions.clear()
+            }
+            for ((domain, entry) in parsedLearned) {
+                sightings.remove(domain)
+                if (domain !in learnedTrackers && learnedTrackers.size >= MAX_LEARNED_TRACKERS) {
+                    val oldestKey = learnedTrackers.keys.firstOrNull()
+                    if (oldestKey != null) {
+                        learnedTrackers.remove(oldestKey)
+                    }
+                }
+                learnedTrackers[domain] = entry
+            }
+            userOverrides.putAll(parsedOverrides)
+            siteExceptions.addAll(parsedExceptions)
+            serializeLocked()
+        }
+        persistAsync(json)
+        return AdaptiveImportResult(
+            learnedCount = parsedLearned.size,
+            overridesCount = parsedOverrides.size,
+            exceptionsCount = parsedExceptions.size,
+        )
     }
 
     fun weeklyCountsByCategory(): Map<AdaptiveTrackerCategory, Int> = synchronized(stateLock) {
@@ -242,11 +420,13 @@ class AdaptiveTrackerBlockerStorage(
     }
 
     fun toExtensionSyncJson(resetSightings: Boolean = false): JSONObject = synchronized(stateLock) {
+        pruneExpiredSightingsLocked(System.currentTimeMillis())
         JSONObject().apply {
             put("type", "syncState")
             put("enabled", enabled)
             put("learningEnabled", learningEnabled)
             put("strictMode", strictMode)
+            put("stripLinkTrackers", stripLinkTrackers)
             put("salt", salt)
 
             val learnedObj = JSONObject()
@@ -277,9 +457,9 @@ class AdaptiveTrackerBlockerStorage(
                 put("resetSightings", true)
             } else {
                 val sightingsObj = JSONObject()
-                for ((domain, hashes) in sightings) {
+                for ((domain, candidate) in sightings) {
                     val arr = JSONArray()
-                    for (hash in hashes) {
+                    for (hash in candidate.hashes) {
                         arr.put(hash)
                     }
                     sightingsObj.put(domain, arr)
@@ -312,6 +492,16 @@ class AdaptiveTrackerBlockerStorage(
         }
     }
 
+    private fun pruneExpiredSightingsLocked(nowMs: Long) {
+        val cutoff = nowMs - SIGHTING_EXPIRY_MS
+        val iterator = sightings.entries.iterator()
+        while (iterator.hasNext()) {
+            if (iterator.next().value.lastSeenMs < cutoff) {
+                iterator.remove()
+            }
+        }
+    }
+
     private fun loadLocked() {
         val raw = try {
             atomicFile.openRead().use { it.readBytes().decodeToString() }
@@ -327,15 +517,20 @@ class AdaptiveTrackerBlockerStorage(
             return
         }
 
+        val now = System.currentTimeMillis()
         synchronized(stateLock) {
             enabled = root.optBoolean("enabled", true)
             learningEnabled = root.optBoolean("learningEnabled", true)
             strictMode = root.optBoolean("strictMode", false)
+            stripLinkTrackers = root.optBoolean("stripLinkTrackers", true)
             val savedSalt = root.optString("salt", "")
             if (savedSalt.isNotEmpty()) {
                 salt = savedSalt
             }
             totalBlockedCount = root.optLong("totalBlockedCount", 0L).coerceAtLeast(0L)
+            seedBlockedCount = root.optLong("seedBlockedCount", 0L).coerceAtLeast(0L)
+            learnedBlockedCount = root.optLong("learnedBlockedCount", 0L).coerceAtLeast(0L)
+            linksCleanedCount = root.optLong("linksCleanedCount", 0L).coerceAtLeast(0L)
 
             learnedTrackers.clear()
             root.optJSONObject("learnedTrackers")?.let { obj ->
@@ -386,9 +581,12 @@ class AdaptiveTrackerBlockerStorage(
                 val keys = obj.keys()
                 while (keys.hasNext() && sightings.size < MAX_SIGHTING_DOMAINS) {
                     val rawKey = keys.next()
-                    val arr = obj.optJSONArray(rawKey) ?: continue
                     val domain = normalizeDomain(rawKey)
                     if (domain.isEmpty()) continue
+                    val legacyArr = obj.optJSONArray(rawKey)
+                    val candidateObj = if (legacyArr == null) obj.optJSONObject(rawKey) else null
+                    val arr = legacyArr ?: candidateObj?.optJSONArray("hashes") ?: continue
+                    val lastSeenMs = candidateObj?.optLong("lastSeenMs", now) ?: now
                     val set = LinkedHashSet<String>()
                     for (i in 0 until arr.length()) {
                         val hash = arr.optString(i)
@@ -397,9 +595,10 @@ class AdaptiveTrackerBlockerStorage(
                         }
                     }
                     if (set.isNotEmpty()) {
-                        sightings[domain] = set
+                        sightings[domain] = CandidateSightings(hashes = set, lastSeenMs = lastSeenMs)
                     }
                 }
+                pruneExpiredSightingsLocked(now)
             }
 
             dailyStats.clear()
@@ -430,12 +629,16 @@ class AdaptiveTrackerBlockerStorage(
 
     private fun serializeLocked(): String {
         val root = JSONObject().apply {
-            put("version", 1)
+            put("version", 2)
             put("enabled", enabled)
             put("learningEnabled", learningEnabled)
             put("strictMode", strictMode)
+            put("stripLinkTrackers", stripLinkTrackers)
             put("salt", salt)
             put("totalBlockedCount", totalBlockedCount)
+            put("seedBlockedCount", seedBlockedCount)
+            put("learnedBlockedCount", learnedBlockedCount)
+            put("linksCleanedCount", linksCleanedCount)
 
             val learnedObj = JSONObject()
             for ((domain, entry) in learnedTrackers) {
@@ -464,12 +667,18 @@ class AdaptiveTrackerBlockerStorage(
             put("siteExceptions", exceptionsArr)
 
             val sightingsObj = JSONObject()
-            for ((domain, hashes) in sightings) {
+            for ((domain, candidate) in sightings) {
                 val arr = JSONArray()
-                for (hash in hashes) {
+                for (hash in candidate.hashes) {
                     arr.put(hash)
                 }
-                sightingsObj.put(domain, arr)
+                sightingsObj.put(
+                    domain,
+                    JSONObject().apply {
+                        put("hashes", arr)
+                        put("lastSeenMs", candidate.lastSeenMs)
+                    },
+                )
             }
             put("sightings", sightingsObj)
 
@@ -520,8 +729,19 @@ class AdaptiveTrackerBlockerStorage(
         const val MAX_LEARNED_TRACKERS = 2000
         const val MAX_SIGHTING_DOMAINS = 1500
         const val MAX_DAILY_DAYS = 14
+        const val MAX_IMPORT_BYTES = 512 * 1024
         private const val DAYS_PER_WEEK = 7
         private const val SALT_BYTES = 32
         private const val MILLIS_PER_DAY = 86_400_000L
+        private const val SIGHTING_EXPIRY_MS = 30L * MILLIS_PER_DAY
+        private val DOMAIN_REGEX = Regex("^[a-z0-9.-]+$")
+
+        fun isValidDomain(raw: String?): Boolean {
+            val clean = raw?.trim()?.lowercase(Locale.ROOT)?.trimEnd('.').orEmpty()
+            if (clean.isEmpty() || clean.length > 253) return false
+            if (!clean.contains('.') || clean.contains("..")) return false
+            if (clean.startsWith('.') || clean.startsWith('-') || clean.endsWith('-')) return false
+            return DOMAIN_REGEX.matches(clean)
+        }
     }
 }

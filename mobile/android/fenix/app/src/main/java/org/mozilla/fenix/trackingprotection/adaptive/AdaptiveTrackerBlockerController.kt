@@ -29,14 +29,14 @@ import java.util.Locale
 import mozilla.components.ui.icons.R as iconsR
 
 /**
- * Coordinates the built-in local adaptive tracker blocker WebExtension, persistent
- * storage, isolated private-mode runtime logs, and observable state flows for Fenix UI.
+ * Coordinates the built-in GhostVision WebExtension, persistent storage,
+ * isolated private-mode runtime logs, and observable state flows for Fenix UI.
  */
 class AdaptiveTrackerBlockerController(
     private val context: Context,
     private val storage: AdaptiveTrackerBlockerStorage = AdaptiveTrackerBlockerStorage(context),
 ) {
-    private val logger = Logger("AdaptiveTrackerBlocker")
+    private val logger = Logger("GhostVision")
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val extensionController = BuiltInWebExtensionController(
@@ -51,6 +51,9 @@ class AdaptiveTrackerBlockerController(
 
     @Volatile
     private var seedTrackerCount: Int = 0
+
+    @Volatile
+    private var cookieOnlyProtectedCount: Int = 0
 
     @Volatile
     private var installed: Boolean = false
@@ -99,6 +102,10 @@ class AdaptiveTrackerBlockerController(
                         refreshState()
                     }
                 }
+                "linkCleaned" -> {
+                    storage.recordLinkCleaned(isPrivate = payload.optBoolean("isPrivate", false))
+                    refreshState()
+                }
                 "pageNavigation" -> handlePageNavigation(payload)
                 "sighting" -> handleSighting(payload)
                 "learned" -> handleLearned(payload)
@@ -121,12 +128,12 @@ class AdaptiveTrackerBlockerController(
         extensionController.install(
             runtime = runtime,
             onSuccess = {
-                logger.info("Installed local adaptive tracker blocker extension")
+                logger.info("Installed GhostVision built-in extension")
                 pushSyncState(resetSightings = false)
             },
             onError = { throwable ->
                 installed = false
-                logger.error("Failed to install adaptive tracker blocker extension", throwable)
+                logger.error("Failed to install GhostVision extension", throwable)
             },
         )
     }
@@ -161,6 +168,32 @@ class AdaptiveTrackerBlockerController(
         if (url.isNullOrBlank()) return emptyList()
         val host = runCatching { url.toUri().host }.getOrNull()
         return getBlockedLogsForHost(host, isPrivate)
+    }
+
+    fun getPageDomainsForUrl(url: String?, isPrivate: Boolean): List<GhostVisionPageDomain> {
+        if (url.isNullOrBlank()) return emptyList()
+        val cleanHost = normalizeHost(runCatching { url.toUri().host }.getOrNull())
+        if (cleanHost.isEmpty()) return emptyList()
+        val records = synchronized(recordsLock) {
+            val map = if (isPrivate) privateBlockedByHost else normalBlockedByHost
+            map[cleanHost]?.values?.toList().orEmpty()
+        }
+        if (records.isEmpty()) return emptyList()
+        val overrides = _state.value.userOverrides
+        return records
+            .groupBy { it.domain }
+            .map { (domain, entries) ->
+                val primary = entries.firstOrNull { it.action == TrackerAction.BLOCK } ?: entries.first()
+                val overrideAction = overrides[domain]
+                GhostVisionPageDomain(
+                    domain = domain,
+                    category = primary.category,
+                    action = overrideAction ?: primary.action,
+                    source = if (overrideAction != null) "USER" else primary.source,
+                    isUserOverride = overrideAction != null,
+                )
+            }
+            .sortedBy { it.domain }
     }
 
     fun clearPrivateEvents() {
@@ -200,15 +233,23 @@ class AdaptiveTrackerBlockerController(
         pushSyncState(resetSightings = false)
     }
 
+    fun setStripLinkTrackers(enabled: Boolean) {
+        storage.setStripLinkTrackers(enabled)
+        refreshState()
+        pushSyncState(resetSightings = false)
+    }
+
     fun setUserOverride(domain: String, action: TrackerAction) {
         storage.setUserOverride(domain, action)
         refreshState()
+        bumpPageEvents()
         pushSyncState(resetSightings = false)
     }
 
     fun removeUserOverride(domain: String) {
         storage.removeUserOverride(domain)
         refreshState()
+        bumpPageEvents()
         pushSyncState(resetSightings = false)
     }
 
@@ -216,6 +257,16 @@ class AdaptiveTrackerBlockerController(
         storage.resetLearnedTrackers()
         refreshState()
         pushSyncState(resetSightings = true)
+    }
+
+    fun exportRulesJson(): String = storage.exportRulesJson()
+
+    fun importRulesJson(raw: String, replaceExisting: Boolean): AdaptiveImportResult? {
+        val result = storage.importRulesJson(raw = raw, replaceExisting = replaceExisting) ?: return null
+        refreshState()
+        bumpPageEvents()
+        pushSyncState(resetSightings = false)
+        return result
     }
 
     fun weeklyTrackerCategories(): List<TrackersBlockedCategory> {
@@ -314,7 +365,7 @@ class AdaptiveTrackerBlockerController(
         }
 
         if (isNewForHost) {
-            storage.recordBlockedStat(category = category, isPrivate = isPrivate)
+            storage.recordBlockedStat(category = category, source = source, isPrivate = isPrivate)
         }
         return isNewForHost
     }
@@ -354,7 +405,10 @@ class AdaptiveTrackerBlockerController(
     }
 
     private fun refreshState() {
-        _state.value = storage.snapshotState(seedTrackerCount)
+        _state.value = storage.snapshotState(
+            seedTrackerCount = seedTrackerCount,
+            cookieOnlyProtectedCount = cookieOnlyProtectedCount,
+        )
     }
 
     private fun bumpPageEvents() {
@@ -380,13 +434,19 @@ class AdaptiveTrackerBlockerController(
 
     private fun loadSeedCountAsync() {
         ioScope.launch {
-            val count = try {
+            var blockedCount = 0
+            var cookieOnlyCount = 0
+            try {
                 val raw = context.assets.open(SEED_ASSET_PATH).bufferedReader().use { it.readText() }
-                JSONObject(raw).optJSONObject("blocked")?.length() ?: 0
+                val root = JSONObject(raw)
+                blockedCount = root.optJSONObject("blocked")?.length() ?: 0
+                cookieOnlyCount = root.optJSONArray("cookieOnly")?.length() ?: 0
             } catch (_: Exception) {
-                0
+                blockedCount = 0
+                cookieOnlyCount = 0
             }
-            seedTrackerCount = count
+            seedTrackerCount = blockedCount
+            cookieOnlyProtectedCount = cookieOnlyCount
             refreshState()
         }
     }

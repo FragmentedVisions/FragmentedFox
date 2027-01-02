@@ -114,6 +114,9 @@
         android:id="@+id/action_global_trackingProtectionFragment"
         app:destination="@id/trackingProtectionFragment" />
     <action
+        android:id="@+id/action_global_adaptiveTrackerBlockerFragment"
+        app:destination="@id/adaptiveTrackerBlockerFragment" />
+    <action
         android:id="@+id/action_global_accountSettingsFragment"
         app:destination="@id/accountSettingsFragment"
         app:enterAnim="@anim/slide_in_right"

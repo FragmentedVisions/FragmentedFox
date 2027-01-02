@@ -7,18 +7,36 @@ package org.mozilla.fenix.settings.trackingprotection
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.theme.FirefoxTheme
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerBlockerStorage
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 
 /**
- * Fragment hosting settings and learned rules for the local adaptive tracker blocker.
+ * Fragment hosting GhostVision settings, learned rules, custom overrides, and backup import/export.
  */
 internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFragment {
 
@@ -29,6 +47,97 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
     ) = content {
         val blocker = requireComponents.core.adaptiveTrackerBlocker
         val state by blocker.state.collectAsState()
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val snackbarHostState = remember { SnackbarHostState() }
+        var pendingImportJson by remember { mutableStateOf<String?>(null) }
+
+        val exportLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/json"),
+        ) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    try {
+                        val json = blocker.exportRulesJson()
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(json.toByteArray(Charsets.UTF_8))
+                            stream.flush()
+                        } != null
+                    } catch (_: IOException) {
+                        false
+                    }
+                }
+                snackbarHostState.showSnackbar(
+                    context.getString(
+                        if (ok) {
+                            R.string.adaptive_tracker_export_success
+                        } else {
+                            R.string.adaptive_tracker_export_error
+                        },
+                    ),
+                )
+            }
+        }
+
+        val importLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                val readResult = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val out = ByteArrayOutputStream()
+                            val buffer = ByteArray(8 * 1024)
+                            val maxAllowed = AdaptiveTrackerBlockerStorage.MAX_IMPORT_BYTES + 1
+                            var total = 0
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                total += read
+                                if (total >= maxAllowed) {
+                                    return@withContext ImportReadOutcome.TooLarge
+                                }
+                                out.write(buffer, 0, read)
+                            }
+                            ImportReadOutcome.Success(out.toString(Charsets.UTF_8.name()))
+                        } ?: ImportReadOutcome.Error
+                    } catch (_: IOException) {
+                        ImportReadOutcome.Error
+                    }
+                }
+                when (readResult) {
+                    is ImportReadOutcome.Success -> pendingImportJson = readResult.content
+                    ImportReadOutcome.TooLarge -> snackbarHostState.showSnackbar(
+                        context.getString(R.string.adaptive_tracker_import_too_large),
+                    )
+                    ImportReadOutcome.Error -> snackbarHostState.showSnackbar(
+                        context.getString(R.string.adaptive_tracker_import_error),
+                    )
+                }
+            }
+        }
+
+        val runImport: (String, Boolean) -> Unit = { payload, replaceExisting ->
+            pendingImportJson = null
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    blocker.importRulesJson(raw = payload, replaceExisting = replaceExisting)
+                }
+                val message = if (result != null) {
+                    context.getString(
+                        R.string.adaptive_tracker_import_success,
+                        result.learnedCount,
+                        result.overridesCount,
+                        result.exceptionsCount,
+                    )
+                } else {
+                    context.getString(R.string.adaptive_tracker_import_error)
+                }
+                snackbarHostState.showSnackbar(message)
+            }
+        }
 
         FirefoxTheme {
             AdaptiveTrackerBlockerScreen(
@@ -36,16 +145,52 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 onEnabledChange = blocker::setEnabled,
                 onLearningEnabledChange = blocker::setLearningEnabled,
                 onStrictModeChange = blocker::setStrictMode,
+                onStripLinkTrackersChange = blocker::setStripLinkTrackers,
                 onSetOverride = blocker::setUserOverride,
                 onRemoveOverride = blocker::removeUserOverride,
                 onRemoveSiteException = { host -> blocker.setSiteException(host, excepted = false) },
                 onResetLearned = blocker::resetLearnedTrackers,
+                onExportRules = { exportLauncher.launch(DEFAULT_EXPORT_FILENAME) },
+                onImportRules = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                snackbarHostState = snackbarHostState,
             )
+
+            pendingImportJson?.let { payload ->
+                AlertDialog(
+                    onDismissRequest = { pendingImportJson = null },
+                    title = {
+                        Text(stringResource(R.string.adaptive_tracker_import_title))
+                    },
+                    text = {
+                        Text(stringResource(R.string.adaptive_tracker_import_message))
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { runImport(payload, false) }) {
+                            Text(stringResource(R.string.adaptive_tracker_import_merge))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { runImport(payload, true) }) {
+                            Text(stringResource(R.string.adaptive_tracker_import_replace))
+                        }
+                    },
+                )
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
         showToolbar(getString(R.string.adaptive_tracker_title))
+    }
+
+    private sealed class ImportReadOutcome {
+        data class Success(val content: String) : ImportReadOutcome()
+        data object TooLarge : ImportReadOutcome()
+        data object Error : ImportReadOutcome()
+    }
+
+    companion object {
+        private const val DEFAULT_EXPORT_FILENAME = "ghostvision-rules.json"
     }
 }

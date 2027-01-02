@@ -7,6 +7,7 @@ package org.mozilla.fenix.settings.trackingprotection
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -46,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.mozilla.fenix.R
 import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveBlockerState
+import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerBlockerStorage
 import org.mozilla.fenix.trackingprotection.adaptive.AdaptiveTrackerCategory
 import org.mozilla.fenix.trackingprotection.adaptive.LearnedTrackerEntry
 import org.mozilla.fenix.trackingprotection.adaptive.TrackerAction
@@ -57,13 +61,18 @@ internal fun AdaptiveTrackerBlockerScreen(
     onEnabledChange: (Boolean) -> Unit,
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
+    onStripLinkTrackersChange: (Boolean) -> Unit,
     onSetOverride: (String, TrackerAction) -> Unit,
     onRemoveOverride: (String) -> Unit,
     onRemoveSiteException: (String) -> Unit,
     onResetLearned: () -> Unit,
+    onExportRules: () -> Unit,
+    onImportRules: () -> Unit,
+    snackbarHostState: SnackbarHostState,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedRule by remember { mutableStateOf<LearnedTrackerEntry?>(null) }
+    var showAddRuleDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
 
     val filteredRules = remember(state.learnedTrackers, searchQuery) {
@@ -78,177 +87,241 @@ internal fun AdaptiveTrackerBlockerScreen(
         state.siteExceptions.sorted()
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item(key = "overview") {
-            OverviewCard(state = state)
-        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item(key = "overview") {
+                OverviewCard(state = state)
+            }
 
-        item(key = "controls") {
-            ControlsCard(
-                state = state,
-                onEnabledChange = onEnabledChange,
-                onLearningEnabledChange = onLearningEnabledChange,
-                onStrictModeChange = onStrictModeChange,
-            )
-        }
-
-        item(key = "privacy_note") {
-            PrivacyNoteCard()
-        }
-
-        if (sortedExceptions.isNotEmpty()) {
-            item(key = "exceptions_header") {
-                Text(
-                    text = stringResource(R.string.adaptive_tracker_exceptions_header),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+            item(key = "controls") {
+                ControlsCard(
+                    state = state,
+                    onEnabledChange = onEnabledChange,
+                    onLearningEnabledChange = onLearningEnabledChange,
+                    onStrictModeChange = onStrictModeChange,
+                    onStripLinkTrackersChange = onStripLinkTrackersChange,
                 )
             }
-            item(key = "exceptions_card") {
-                CardContainer {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        sortedExceptions.forEachIndexed { index, host ->
-                            if (index > 0) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = host,
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                IconButton(onClick = { onRemoveSiteException(host) }) {
-                                    Icon(
-                                        painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
-                                        contentDescription = stringResource(R.string.adaptive_tracker_remove_exception),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
-        item(key = "rules_header") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
+            item(key = "privacy_note") {
+                PrivacyNoteCard(cookieOnlyProtectedCount = state.cookieOnlyProtectedCount)
+            }
+
+            if (sortedExceptions.isNotEmpty()) {
+                item(key = "exceptions_header") {
                     Text(
-                        text = stringResource(
-                            R.string.adaptive_tracker_rules_header,
-                            state.learnedTrackers.size,
-                        ),
+                        text = stringResource(R.string.adaptive_tracker_exceptions_header),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    OutlinedButton(
-                        onClick = { showResetDialog = true },
-                        enabled = state.learnedTrackers.any { !it.isUserOverride } || state.sightingDomainCount > 0,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.adaptive_tracker_reset_button),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
                 }
-
-                if (state.learnedTrackers.isNotEmpty()) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        placeholder = {
-                            Text(stringResource(R.string.adaptive_tracker_search_hint))
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
-                                        contentDescription = stringResource(R.string.adaptive_tracker_clear_search),
+                item(key = "exceptions_card") {
+                    CardContainer {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            sortedExceptions.forEachIndexed { index, host ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = host,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
+                                    IconButton(onClick = { onRemoveSiteException(host) }) {
+                                        Icon(
+                                            painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                            contentDescription = stringResource(R.string.adaptive_tracker_remove_exception),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
-                        },
-                    )
-                }
-            }
-        }
-
-        if (filteredRules.isEmpty()) {
-            item(key = "rules_empty") {
-                CardContainer {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(
-                                if (searchQuery.isBlank()) {
-                                    R.string.adaptive_tracker_empty_title
-                                } else {
-                                    R.string.adaptive_tracker_search_empty
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        if (searchQuery.isBlank()) {
-                            Text(
-                                text = stringResource(
-                                    R.string.adaptive_tracker_empty_description,
-                                    state.sightingDomainCount,
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
                     }
                 }
             }
-        } else {
-            items(
-                items = filteredRules,
-                key = { it.domain },
-            ) { rule ->
-                LearnedRuleRow(
-                    rule = rule,
-                    onClick = { selectedRule = rule },
-                )
+
+            item(key = "rules_header") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.adaptive_tracker_rules_header,
+                                state.learnedTrackers.size,
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        OutlinedButton(
+                            onClick = { showResetDialog = true },
+                            enabled = state.learnedTrackers.any { !it.isUserOverride } || state.sightingDomainCount > 0,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.adaptive_tracker_reset_button),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { showAddRuleDialog = true },
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.adaptive_tracker_add_rule),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onExportRules,
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.adaptive_tracker_export),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onImportRules,
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.adaptive_tracker_import),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    if (state.learnedTrackers.isNotEmpty()) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            placeholder = {
+                                Text(stringResource(R.string.adaptive_tracker_search_hint))
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(
+                                            painter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+                                            contentDescription = stringResource(R.string.adaptive_tracker_clear_search),
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (filteredRules.isEmpty()) {
+                item(key = "rules_empty") {
+                    CardContainer {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (searchQuery.isBlank()) {
+                                        R.string.adaptive_tracker_empty_title
+                                    } else {
+                                        R.string.adaptive_tracker_search_empty
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            if (searchQuery.isBlank()) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.adaptive_tracker_empty_description,
+                                        state.sightingDomainCount,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(
+                    items = filteredRules,
+                    key = { it.domain },
+                ) { rule ->
+                    LearnedRuleRow(
+                        rule = rule,
+                        onClick = { selectedRule = rule },
+                    )
+                }
+            }
+
+            item(key = "bottom_spacer") {
+                Spacer(modifier = Modifier.height(56.dp))
             }
         }
 
-        item(key = "bottom_spacer") {
-            Spacer(modifier = Modifier.height(12.dp))
-        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp),
+        )
     }
 
     selectedRule?.let { rule ->
@@ -262,6 +335,16 @@ internal fun AdaptiveTrackerBlockerScreen(
             onRemoveOverride = {
                 onRemoveOverride(rule.domain)
                 selectedRule = null
+            },
+        )
+    }
+
+    if (showAddRuleDialog) {
+        AddCustomRuleDialog(
+            onDismiss = { showAddRuleDialog = false },
+            onAddRule = { domain, action ->
+                onSetOverride(domain, action)
+                showAddRuleDialog = false
             },
         )
     }
@@ -357,6 +440,29 @@ private fun OverviewCard(state: AdaptiveBlockerState) {
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                StatColumn(
+                    value = state.seedBlockedCount.toString(),
+                    label = stringResource(R.string.adaptive_tracker_stat_seed_blocks),
+                    modifier = Modifier.weight(1f),
+                )
+                StatColumn(
+                    value = state.learnedBlockedCount.toString(),
+                    label = stringResource(R.string.adaptive_tracker_stat_learned_blocks),
+                    modifier = Modifier.weight(1f),
+                )
+                StatColumn(
+                    value = state.linksCleanedCount.toString(),
+                    label = stringResource(R.string.adaptive_tracker_stat_links_cleaned),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -373,7 +479,7 @@ private fun StatColumn(
     ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -393,6 +499,7 @@ private fun ControlsCard(
     onEnabledChange: (Boolean) -> Unit,
     onLearningEnabledChange: (Boolean) -> Unit,
     onStrictModeChange: (Boolean) -> Unit,
+    onStripLinkTrackersChange: (Boolean) -> Unit,
 ) {
     CardContainer {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -418,6 +525,14 @@ private fun ControlsCard(
                 checked = state.strictMode,
                 enabled = state.enabled && state.learningEnabled,
                 onCheckedChange = onStrictModeChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_strip_links_title),
+                summary = stringResource(R.string.adaptive_tracker_strip_links_summary),
+                checked = state.stripLinkTrackers,
+                enabled = state.enabled,
+                onCheckedChange = onStripLinkTrackersChange,
             )
         }
     }
@@ -464,13 +579,13 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun PrivacyNoteCard() {
+private fun PrivacyNoteCard(cookieOnlyProtectedCount: Int) {
     CardContainer {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 text = stringResource(R.string.adaptive_tracker_privacy_note_title),
@@ -480,6 +595,14 @@ private fun PrivacyNoteCard() {
             )
             Text(
                 text = stringResource(R.string.adaptive_tracker_privacy_note_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(
+                    R.string.adaptive_tracker_privacy_note_aging,
+                    cookieOnlyProtectedCount,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -557,6 +680,91 @@ private fun ActionPill(action: TrackerAction) {
             color = textColor,
         )
     }
+}
+
+@Composable
+private fun AddCustomRuleDialog(
+    onDismiss: () -> Unit,
+    onAddRule: (String, TrackerAction) -> Unit,
+) {
+    var domainInput by remember { mutableStateOf("") }
+    var selectedAction by remember { mutableStateOf(TrackerAction.BLOCK) }
+    var showInvalidError by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(R.string.adaptive_tracker_add_rule_title))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = domainInput,
+                    onValueChange = {
+                        domainInput = it
+                        if (showInvalidError) {
+                            showInvalidError = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = showInvalidError,
+                    shape = RoundedCornerShape(12.dp),
+                    placeholder = {
+                        Text(stringResource(R.string.adaptive_tracker_add_rule_hint))
+                    },
+                    supportingText = if (showInvalidError) {
+                        { Text(stringResource(R.string.adaptive_tracker_add_rule_invalid)) }
+                    } else {
+                        null
+                    },
+                )
+                Text(
+                    text = stringResource(R.string.adaptive_tracker_add_rule_action),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TrackerAction.entries.forEach { action ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selectedAction = action }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selectedAction == action,
+                            onClick = { selectedAction = action },
+                        )
+                        Text(
+                            text = actionLabel(action),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val cleaned = domainInput.trim().lowercase().trimEnd('.')
+                    if (AdaptiveTrackerBlockerStorage.isValidDomain(cleaned)) {
+                        onAddRule(cleaned, selectedAction)
+                    } else {
+                        showInvalidError = true
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.adaptive_tracker_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.adaptive_tracker_cancel))
+            }
+        },
+    )
 }
 
 @Composable

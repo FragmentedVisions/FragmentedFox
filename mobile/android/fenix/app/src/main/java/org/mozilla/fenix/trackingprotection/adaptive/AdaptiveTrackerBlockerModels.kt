@@ -8,7 +8,7 @@ import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.
 import mozilla.components.feature.protection.dashboard.TrackerCategory
 
 /**
- * Enforcement action applied by the local adaptive tracker blocker to a domain.
+ * Enforcement action applied by GhostVision to a domain.
  */
 enum class TrackerAction {
     ALLOW,
@@ -23,7 +23,7 @@ enum class TrackerAction {
 }
 
 /**
- * Tracker category tracked by the local adaptive tracker blocker.
+ * Tracker category tracked by GhostVision.
  */
 enum class AdaptiveTrackerCategory {
     TRACKING_CONTENT,
@@ -80,6 +80,26 @@ data class BlockedTrackerRecord(
 )
 
 /**
+ * Deduplicated GhostVision domain entry displayed for per-domain controls in the Trust Panel.
+ */
+data class GhostVisionPageDomain(
+    val domain: String,
+    val category: AdaptiveTrackerCategory,
+    val action: TrackerAction,
+    val source: String,
+    val isUserOverride: Boolean,
+)
+
+/**
+ * Summary counts returned after importing a GhostVision rules backup.
+ */
+data class AdaptiveImportResult(
+    val learnedCount: Int,
+    val overridesCount: Int,
+    val exceptionsCount: Int,
+)
+
+/**
  * Aggregate blocked counts per category for a single UTC day.
  */
 data class DailyCategoryStats(
@@ -88,17 +108,22 @@ data class DailyCategoryStats(
 )
 
 /**
- * Immutable snapshot of adaptive tracker blocker settings, rules, and counts.
+ * Immutable snapshot of GhostVision settings, rules, and counts.
  */
 data class AdaptiveBlockerState(
     val enabled: Boolean = true,
     val learningEnabled: Boolean = true,
     val strictMode: Boolean = false,
+    val stripLinkTrackers: Boolean = true,
     val seedTrackerCount: Int = 0,
+    val cookieOnlyProtectedCount: Int = 0,
     val learnedTrackers: List<LearnedTrackerEntry> = emptyList(),
     val userOverrides: Map<String, TrackerAction> = emptyMap(),
     val siteExceptions: Set<String> = emptySet(),
     val sightingDomainCount: Int = 0,
     val totalBlockedCount: Long = 0L,
+    val seedBlockedCount: Long = 0L,
+    val learnedBlockedCount: Long = 0L,
+    val linksCleanedCount: Long = 0L,
     val weeklyBlockedCount: Int = 0,
 )

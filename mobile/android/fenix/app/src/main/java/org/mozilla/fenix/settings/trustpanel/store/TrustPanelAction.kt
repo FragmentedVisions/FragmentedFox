@@ -167,5 +167,10 @@ sealed class TrustPanelAction : Action {
          * [Navigate] action dispatched when showing the protections dashboard.
          */
         data object TrackersProtectionDashboard : Navigate()
+
+        /**
+         * [Navigate] action dispatched when navigating to GhostVision settings.
+         */
+        data object GhostVisionSettings : Navigate()
     }
 }

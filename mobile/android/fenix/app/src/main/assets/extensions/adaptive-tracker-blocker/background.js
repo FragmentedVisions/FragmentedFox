@@ -27,6 +27,47 @@ const MULTI_PART_PUBLIC_SUFFIXES = new Set([
   "herokuapp.com", "cloudfront.net", "appspot.com", "azurewebsites.net", "blogspot.com"
 ]);
 
+const EXACT_TRACKING_PARAMS = new Set([
+  "fbclid", "gclid", "gbraid", "wbraid", "dclid", "gclsrc", "msclkid", "yclid",
+  "mc_cid", "mc_eid", "igshid", "igsh", "si", "s_kwcid", "vero_id", "vero_conv",
+  "oly_enc_id", "oly_anon_id", "_hsenc", "_hsmi", "hsctatracking", "mkt_tok",
+  "trk_contact", "trk_msg", "trk_module", "trk_sid", "wickedid", "rb_clickid",
+  "twclid", "ttclid", "li_fat_id", "sccid", "sclid", "spm", "ref_src", "ref_url",
+  "share_id", "__twitter_impression"
+]);
+
+const TRACKING_PARAM_PREFIXES = ["utm_", "ga_", "pk_", "mtm_", "hsa_"];
+
+const COOKIELESS_PATH_RE =
+  /(?:^|\/)(?:pixel|collect|tr|beacon|telemetry|track|tracker|event|events|metrics|analytics|pageview|imp|impression|1x1\.gif|pixel\.gif)(?:\/|$)/i;
+
+const TRACKING_ID_PARAMS = new Set([
+  "uid", "cid", "vid", "tid", "pid", "fbp", "fbc", "ga", "gid",
+  "device_id", "session_id", "click_id", "visitor_id", "user_id",
+  "client_id", "anon_id", "fingerprint", "fp", "utm_source"
+]);
+
+const STRIP_REQUEST_HEADERS = new Set([
+  "cookie",
+  "if-none-match",
+  "referer",
+  "sec-ch-ua",
+  "sec-ch-ua-mobile",
+  "sec-ch-ua-platform",
+  "sec-ch-ua-full-version-list",
+  "sec-ch-ua-model",
+  "sec-ch-ua-arch",
+  "sec-ch-ua-bitness",
+  "device-memory",
+  "dpr",
+  "viewport-width"
+]);
+
+const STRIP_RESPONSE_HEADERS = new Set([
+  "set-cookie",
+  "etag"
+]);
+
 const seedBlockedMap = new Map();
 const cookieOnlySet = new Set();
 const entityMap = new Map();
@@ -35,6 +76,7 @@ let config = {
   enabled: true,
   learningEnabled: true,
   strictMode: false,
+  stripLinkTrackers: true,
   salt: ""
 };
 
@@ -178,6 +220,128 @@ function isSiteExcepted(firstPartyHost) {
     siteExceptions.has(base);
 }
 
+function isTrackingParamName(name) {
+  const lower = name.toLowerCase();
+  if (EXACT_TRACKING_PARAMS.has(lower)) {
+    return true;
+  }
+  for (let i = 0; i < TRACKING_PARAM_PREFIXES.length; i++) {
+    if (lower.startsWith(TRACKING_PARAM_PREFIXES[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function stripTrackingParams(rawUrl) {
+  if (!config.enabled || !config.stripLinkTrackers) {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (_err) {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (isLocalOrIpHost(host) || isSiteExcepted(host)) {
+    return null;
+  }
+  if (!parsed.search || parsed.search.length <= 1) {
+    return null;
+  }
+
+  const keys = [];
+  for (const key of parsed.searchParams.keys()) {
+    keys.push(key.toLowerCase());
+  }
+  if (keys.includes("oauth_token") || keys.includes("saml") ||
+      keys.includes("samlrequest") || keys.includes("samlresponse") ||
+      (keys.includes("code") && keys.includes("state"))) {
+    return null;
+  }
+
+  let removed = false;
+  for (const key of Array.from(parsed.searchParams.keys())) {
+    if (isTrackingParamName(key)) {
+      parsed.searchParams.delete(key);
+      removed = true;
+    }
+  }
+  if (!removed) {
+    return null;
+  }
+  const cleaned = parsed.toString();
+  return cleaned !== rawUrl ? cleaned : null;
+}
+
+function detectCookielessTrackingCategory(details, reqParsed) {
+  if (details.type === "beacon" || details.type === "ping") {
+    return "TRACKING_CONTENT";
+  }
+  if (COOKIELESS_PATH_RE.test(reqParsed.pathname || "")) {
+    let paramCount = 0;
+    for (const key of reqParsed.searchParams.keys()) {
+      paramCount++;
+      if (TRACKING_ID_PARAMS.has(key.toLowerCase())) {
+        return "TRACKING_CONTENT";
+      }
+    }
+    if (paramCount >= 3 && (
+      details.type === "image" ||
+      details.type === "script" ||
+      details.type === "xmlhttprequest" ||
+      details.type === "beacon"
+    )) {
+      return "TRACKING_CONTENT";
+    }
+  }
+  return null;
+}
+
+function hasEtagSupercookieSignal(details) {
+  const headers = details.responseHeaders;
+  if (!headers) {
+    return false;
+  }
+  if (details.type !== "script" && details.type !== "image" &&
+      details.type !== "xmlhttprequest" && details.type !== "sub_frame") {
+    return false;
+  }
+  let etagVal = "";
+  let cacheControl = "";
+  let contentLength = -1;
+  for (let i = 0; i < headers.length; i++) {
+    const h = headers[i];
+    if (!h || !h.name) {
+      continue;
+    }
+    const name = h.name.toLowerCase();
+    const val = (h.value || "").trim();
+    if (name === "etag") {
+      etagVal = val;
+    } else if (name === "cache-control") {
+      cacheControl = val.toLowerCase();
+    } else if (name === "content-length") {
+      const parsedLen = parseInt(val, 10);
+      if (!Number.isNaN(parsedLen)) {
+        contentLength = parsedLen;
+      }
+    }
+  }
+  if (etagVal.length < 16) {
+    return false;
+  }
+  const nonCached = cacheControl.includes("no-store") ||
+    cacheControl.includes("private") ||
+    cacheControl.includes("max-age=0");
+  const tinyPayload = contentLength >= 0 && contentLength <= 256;
+  return nonCached || tinyPayload;
+}
+
 function decideRequest(reqHost, firstPartyHost) {
   if (!config.enabled || !seedLoaded) {
     return { action: "ALLOW" };
@@ -302,7 +466,12 @@ function hasTrackingSignal(details, isResponse) {
   return false;
 }
 
-async function recordTrackingSighting(details, reqHost, firstPartyHost) {
+async function recordTrackingSighting(
+  details,
+  reqHost,
+  firstPartyHost,
+  category = "CROSS_SITE_TRACKING_COOKIES"
+) {
   if (!config.enabled || !config.learningEnabled || !config.salt || !seedLoaded) {
     return;
   }
@@ -355,7 +524,6 @@ async function recordTrackingSighting(details, reqHost, firstPartyHost) {
     }
     hashes.add(hash);
 
-    const category = "CROSS_SITE_TRACKING_COOKIES";
     postMessageSafe({
       type: "sighting",
       domain: trackerBase,
@@ -385,6 +553,7 @@ function handleSyncState(msg) {
   config.enabled = msg.enabled !== false;
   config.learningEnabled = msg.learningEnabled !== false;
   config.strictMode = msg.strictMode === true;
+  config.stripLinkTrackers = msg.stripLinkTrackers !== false;
   if (typeof msg.salt === "string") {
     config.salt = msg.salt;
   }
@@ -523,6 +692,14 @@ browser.webRequest.onBeforeRequest.addListener(
     const reqHost = reqParsed.hostname.toLowerCase();
 
     if (details.type === "main_frame") {
+      const cleanedUrl = stripTrackingParams(details.url);
+      if (cleanedUrl) {
+        postMessageSafe({
+          type: "linkCleaned",
+          isPrivate: details.incognito === true
+        });
+        return { redirectUrl: cleanedUrl };
+      }
       if (details.tabId !== undefined && details.tabId >= 0) {
         tabTopUrl.set(details.tabId, details.url);
         tabNewSightings.delete(details.tabId);
@@ -551,6 +728,13 @@ browser.webRequest.onBeforeRequest.addListener(
       return { cancel: true };
     }
 
+    if (decision.action === "ALLOW") {
+      const cookielessCategory = detectCookielessTrackingCategory(details, reqParsed);
+      if (cookielessCategory) {
+        recordTrackingSighting(details, reqHost, firstPartyHost, cookielessCategory);
+      }
+    }
+
     return {};
   },
   { urls: ["<all_urls>"] },
@@ -572,7 +756,7 @@ browser.webRequest.onBeforeSendHeaders.addListener(
 
     if (decision.action === "COOKIE_BLOCK") {
       const headers = details.requestHeaders || [];
-      const filtered = headers.filter(h => !h.name || h.name.toLowerCase() !== "cookie");
+      const filtered = headers.filter(h => !h.name || !STRIP_REQUEST_HEADERS.has(h.name.toLowerCase()));
       if (filtered.length !== headers.length) {
         queueBlockedEvent({
           host: firstPartyHost,
@@ -590,7 +774,7 @@ browser.webRequest.onBeforeSendHeaders.addListener(
     }
 
     if (decision.action === "ALLOW" && hasTrackingSignal(details, false)) {
-      recordTrackingSighting(details, reqHost, firstPartyHost);
+      recordTrackingSighting(details, reqHost, firstPartyHost, "CROSS_SITE_TRACKING_COOKIES");
     }
 
     return {};
@@ -614,7 +798,7 @@ browser.webRequest.onHeadersReceived.addListener(
 
     if (decision.action === "COOKIE_BLOCK") {
       const headers = details.responseHeaders || [];
-      const filtered = headers.filter(h => !h.name || h.name.toLowerCase() !== "set-cookie");
+      const filtered = headers.filter(h => !h.name || !STRIP_RESPONSE_HEADERS.has(h.name.toLowerCase()));
       if (filtered.length !== headers.length) {
         queueBlockedEvent({
           host: firstPartyHost,
@@ -631,8 +815,9 @@ browser.webRequest.onHeadersReceived.addListener(
       return {};
     }
 
-    if (decision.action === "ALLOW" && hasTrackingSignal(details, true)) {
-      recordTrackingSighting(details, reqHost, firstPartyHost);
+    if (decision.action === "ALLOW" &&
+        (hasTrackingSignal(details, true) || hasEtagSupercookieSignal(details))) {
+      recordTrackingSighting(details, reqHost, firstPartyHost, "CROSS_SITE_TRACKING_COOKIES");
     }
 
     return {};

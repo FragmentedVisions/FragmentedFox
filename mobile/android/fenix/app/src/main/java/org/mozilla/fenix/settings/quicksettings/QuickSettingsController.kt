@@ -6,6 +6,7 @@ package org.mozilla.fenix.settings.quicksettings
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
+import androidx.core.net.toUri
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -192,11 +193,22 @@ class DefaultQuickSettingsController(
             val trackingProtectionUseCases = components.useCases.trackingProtectionUseCases
             val sessionUseCases = components.useCases.sessionUseCases
 
+            val host = session.content.url.toUri().host
             if (isEnabled) {
                 trackingProtectionUseCases.removeException(session.id)
+                components.core.adaptiveTrackerBlocker.setSiteException(
+                    host = host,
+                    excepted = false,
+                    isPrivate = session.content.private,
+                )
             } else {
                 TrackingProtection.exceptionAdded.record(NoExtras())
                 trackingProtectionUseCases.addException(session.id)
+                components.core.adaptiveTrackerBlocker.setSiteException(
+                    host = host,
+                    excepted = true,
+                    isPrivate = session.content.private,
+                )
             }
 
             sessionUseCases.reload.invoke(session.id)

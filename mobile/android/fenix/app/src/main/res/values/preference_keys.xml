@@ -221,6 +221,7 @@
     <string name="pref_key_ghost_engine_cookie_isolation" translatable="false">pref_key_ghost_engine_cookie_isolation</string>
     <string name="pref_key_ghost_engine_fingerprinting" translatable="false">pref_key_ghost_engine_fingerprinting</string>
     <string name="pref_key_ghost_engine_bounce_tracking" translatable="false">pref_key_ghost_engine_bounce_tracking</string>
+    <string name="pref_key_ghost_engine_cookie_banner_reject" translatable="false">pref_key_ghost_engine_cookie_banner_reject</string>
     <string name="pref_key_ghost_engine_fpp_exempt_sites" translatable="false">pref_key_ghost_engine_fpp_exempt_sites</string>
     <string name="pref_key_tracking_protection" translatable="false">pref_key_tracking_protection</string>
     <string name="pref_key_tracking_protection_exceptions" translatable="false">pref_key_tracking_protection_exceptions</string>

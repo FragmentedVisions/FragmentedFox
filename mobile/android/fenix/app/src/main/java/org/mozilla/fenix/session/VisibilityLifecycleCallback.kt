@@ -9,6 +9,7 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
+import androidx.core.net.toUri
 import mozilla.components.browser.state.selector.privateTabs
 import org.mozilla.fenix.FenixApplication
 import org.mozilla.fenix.ext.components
@@ -76,6 +77,11 @@ class VisibilityLifecycleCallback(private val activityManager: ActivityManager?)
             it.trackingProtection.ignoredOnTrackingProtection
         }.forEach { privateTab ->
             activity.components.useCases.trackingProtectionUseCases.removeException(privateTab.id)
+            activity.components.core.adaptiveTrackerBlocker.setSiteException(
+                host = privateTab.content.url.toUri().host,
+                excepted = false,
+                isPrivate = true,
+            )
         }
     }
 

@@ -4255,6 +4255,8 @@
   <string name="adaptive_tracker_engine_fingerprinting_summary">Protege las APIs del navegador y los cálculos frente a huellas digitales entre sitios en todas las pestañas.</string>
   <string name="adaptive_tracker_engine_bounce_title">Protección contra rastreo por rebote</string>
   <string name="adaptive_tracker_engine_bounce_summary">Elimina automáticamente el almacenamiento dejado por rastreadores de redirección ocultos.</string>
+  <string name="adaptive_tracker_engine_cookie_banners_title">Rechazar avisos de cookies</string>
+  <string name="adaptive_tracker_engine_cookie_banners_summary">Rechaza automáticamente los avisos de cookies usando reglas locales.</string>
   <string name="adaptive_tracker_engine_gpc_title">Control global de privacidad</string>
   <string name="adaptive_tracker_engine_gpc_summary">Indica a los sitios web que no vendan ni compartan tus datos (Sec-GPC).</string>
   <string name="adaptive_tracker_action_blocked_short">Bloqueado</string>

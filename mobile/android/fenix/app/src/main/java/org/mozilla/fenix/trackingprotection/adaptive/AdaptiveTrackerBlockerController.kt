@@ -61,6 +61,7 @@ class AdaptiveTrackerBlockerController(
     private var normalLockdownTriggerHost: String? = null
     private val normalQuarantinedHosts = LinkedHashSet<String>()
     private val privateQuarantinedHosts = LinkedHashSet<String>()
+    private val privateSiteExceptions = LinkedHashSet<String>()
 
     @Volatile
     private var seedTrackerCount: Int = 0
@@ -442,8 +443,12 @@ class AdaptiveTrackerBlockerController(
             nonEmpty
         }
         val hadPrivateSecurity = synchronized(lockdownLock) {
-            val changed = privateQuarantinedHosts.isNotEmpty() || autoPrivateLockdownActive
+            val changed =
+                privateQuarantinedHosts.isNotEmpty() ||
+                    privateSiteExceptions.isNotEmpty() ||
+                    autoPrivateLockdownActive
             privateQuarantinedHosts.clear()
+            privateSiteExceptions.clear()
             autoPrivateLockdownActive = false
             autoPrivateLockdownSessionId = null
             changed
@@ -455,9 +460,26 @@ class AdaptiveTrackerBlockerController(
         pushSyncState(resetSightings = false, clearPrivate = true)
     }
 
-    fun setSiteException(host: String?, excepted: Boolean) {
+    fun setSiteException(host: String?, excepted: Boolean, isPrivate: Boolean = false) {
         val cleanHost = normalizeHost(host)
         if (cleanHost.isEmpty()) return
+        if (isPrivate) {
+            synchronized(lockdownLock) {
+                if (excepted) {
+                    privateSiteExceptions.remove(cleanHost)
+                    if (privateSiteExceptions.size >= MAX_PRIVATE_QUARANTINED_HOSTS) {
+                        val oldest = privateSiteExceptions.firstOrNull()
+                        if (oldest != null) privateSiteExceptions.remove(oldest)
+                    }
+                    privateSiteExceptions.add(cleanHost)
+                } else {
+                    privateSiteExceptions.remove(cleanHost)
+                }
+            }
+            bumpPageEvents()
+            pushSyncState(resetSightings = false)
+            return
+        }
         storage.setSiteException(cleanHost, excepted)
         refreshState()
         pushSyncState(resetSightings = false)
@@ -829,11 +851,13 @@ class AdaptiveTrackerBlockerController(
         val privateLockdown: Boolean
         val normalQuarantine: Set<String>
         val privateQuarantine: Set<String>
+        val privateExceptions: Set<String>
         synchronized(lockdownLock) {
             normalLockdown = manualLockdownActive || autoNormalLockdownActive
             privateLockdown = autoPrivateLockdownActive
             normalQuarantine = normalQuarantinedHosts.toSet()
             privateQuarantine = privateQuarantinedHosts.toSet()
+            privateExceptions = privateSiteExceptions.toSet()
         }
         return storage.toExtensionSyncJson(
             resetSightings = resetSightings,
@@ -842,6 +866,7 @@ class AdaptiveTrackerBlockerController(
             lockdownPrivate = privateLockdown,
             quarantinedNormal = normalQuarantine,
             quarantinedPrivate = privateQuarantine,
+            siteExceptionsPrivate = privateExceptions,
         )
     }
 

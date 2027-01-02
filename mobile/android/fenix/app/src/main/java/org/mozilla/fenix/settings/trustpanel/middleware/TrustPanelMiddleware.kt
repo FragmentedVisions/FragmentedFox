@@ -100,10 +100,18 @@ class TrustPanelMiddleware(
             val host = session.content.url.toUri().host
             if (currentState.isTrackingProtectionEnabled) {
                 trackingProtectionUseCases.addException(session.id)
-                adaptiveTrackerBlocker?.setSiteException(host, excepted = true)
+                adaptiveTrackerBlocker?.setSiteException(
+                    host = host,
+                    excepted = true,
+                    isPrivate = session.content.private,
+                )
             } else {
                 trackingProtectionUseCases.removeException(session.id)
-                adaptiveTrackerBlocker?.setSiteException(host, excepted = false)
+                adaptiveTrackerBlocker?.setSiteException(
+                    host = host,
+                    excepted = false,
+                    isPrivate = session.content.private,
+                )
             }
 
             sessionUseCases.reload.invoke(session.id)

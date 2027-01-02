@@ -3499,6 +3499,8 @@
     <string name="adaptive_tracker_engine_fingerprinting_summary">Harden browser APIs and math against cross-site fingerprinting in all tabs.</string>
     <string name="adaptive_tracker_engine_bounce_title">Bounce tracking protection</string>
     <string name="adaptive_tracker_engine_bounce_summary">Automatically purge storage left behind by hidden redirect trackers.</string>
+    <string name="adaptive_tracker_engine_cookie_banners_title">Reject cookie banners</string>
+    <string name="adaptive_tracker_engine_cookie_banners_summary">Automatically reject cookie consent pop-ups using local rules.</string>
     <string name="adaptive_tracker_engine_gpc_title">Global Privacy Control</string>
     <string name="adaptive_tracker_engine_gpc_summary">Tell websites not to sell or share your data (Sec-GPC).</string>
     <string name="adaptive_tracker_action_blocked_short">Blocked</string>

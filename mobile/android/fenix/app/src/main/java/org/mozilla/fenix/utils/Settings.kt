@@ -839,6 +839,11 @@ class Settings(
         return array.toString()
     }
 
+    var ghostEngineCookieBannerReject by booleanPreference(
+        appContext.getPreferenceKey(R.string.pref_key_ghost_engine_cookie_banner_reject),
+        default = true,
+    )
+
     var shouldUseCookieBannerPrivateMode by booleanPreference(
         appContext.getPreferenceKey(R.string.pref_key_cookie_banner_private_mode),
         default = { shouldUseCookieBannerPrivateModeDefaultValue },
@@ -854,13 +859,13 @@ class Settings(
         get() = cookieBannersSection[CookieBannersSection.FEATURE_UI] == 1
 
     val shouldEnableCookieBannerDetectOnly: Boolean
-        get() = cookieBannersSection[CookieBannersSection.FEATURE_SETTING_DETECT_ONLY] == 1
+        get() = false
 
     val shouldEnableCookieBannerGlobalRules: Boolean
-        get() = cookieBannersSection[CookieBannersSection.FEATURE_SETTING_GLOBAL_RULES] == 1
+        get() = true
 
     val shouldEnableCookieBannerGlobalRulesSubFrame: Boolean
-        get() = cookieBannersSection[CookieBannersSection.FEATURE_SETTING_GLOBAL_RULES_SUB_FRAMES] == 1
+        get() = true
 
     /**
      * Declared as a function for performance purposes. This could be declared as a variable using
@@ -1838,11 +1843,10 @@ class Settings(
      * Get the current mode for cookie banner handling
      */
     fun getCookieBannerHandling(): CookieBannerHandlingMode {
-        return when (shouldUseCookieBanner) {
-            true -> CookieBannerHandlingMode.REJECT_ALL
-            false -> {
-                CookieBannerHandlingMode.DISABLED
-            }
+        return if (shouldUseTrackingProtection && ghostEngineCookieBannerReject) {
+            CookieBannerHandlingMode.REJECT_ALL
+        } else {
+            CookieBannerHandlingMode.DISABLED
         }
     }
 
@@ -1850,11 +1854,10 @@ class Settings(
      * Get the current mode for cookie banner handling
      */
     fun getCookieBannerHandlingPrivateMode(): CookieBannerHandlingMode {
-        return when (shouldUseCookieBannerPrivateMode) {
-            true -> CookieBannerHandlingMode.REJECT_ALL
-            false -> {
-                CookieBannerHandlingMode.DISABLED
-            }
+        return if (shouldUseTrackingProtection && ghostEngineCookieBannerReject) {
+            CookieBannerHandlingMode.REJECT_ALL
+        } else {
+            CookieBannerHandlingMode.DISABLED
         }
     }
 

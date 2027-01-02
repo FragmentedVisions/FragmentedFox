@@ -65,6 +65,7 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
         var cookieIsolation by remember { mutableStateOf(settings.ghostEngineCookieIsolation) }
         var fingerprinting by remember { mutableStateOf(settings.ghostEngineFingerprintingProtection) }
         var bounceTracking by remember { mutableStateOf(settings.ghostEngineBounceTrackingProtection) }
+        var cookieBannerReject by remember { mutableStateOf(settings.ghostEngineCookieBannerReject) }
         var gpc by remember { mutableStateOf(settings.shouldEnableGlobalPrivacyControl) }
         var fppExemptSites by remember { mutableStateOf(settings.ghostEngineFppExemptSites) }
         var geckoExceptions by remember { mutableStateOf<List<TrackingProtectionException>>(emptyList()) }
@@ -94,6 +95,10 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 settings.fingerprintingProtectionPrivateBrowsingEnabled
             requireComponents.core.engine.settings.baselineFingerprintingProtection =
                 settings.fingerprintingProtectionEnabled
+            requireComponents.core.engine.settings.cookieBannerHandlingMode =
+                settings.getCookieBannerHandling()
+            requireComponents.core.engine.settings.cookieBannerHandlingModePrivateBrowsing =
+                settings.getCookieBannerHandlingPrivateMode()
             requireComponents.core.engine.settings.globalPrivacyControlEnabled =
                 settings.shouldEnableGlobalPrivacyControl
             if (reload) {
@@ -201,6 +206,7 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
             cookieIsolation = cookieIsolation,
             fingerprintingProtection = fingerprinting,
             bounceTrackingProtection = bounceTracking,
+            cookieBannerReject = cookieBannerReject,
             globalPrivacyControl = gpc,
             webrtcStrictProtection = state.webrtcStrictProtection,
         )
@@ -229,6 +235,11 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                 onBounceTrackingProtectionChange = { enabled ->
                     settings.ghostEngineBounceTrackingProtection = enabled
                     bounceTracking = enabled
+                    applyGhostEngine(true)
+                },
+                onCookieBannerRejectChange = { enabled ->
+                    settings.ghostEngineCookieBannerReject = enabled
+                    cookieBannerReject = enabled
                     applyGhostEngine(true)
                 },
                 onGlobalPrivacyControlChange = { enabled ->
@@ -272,11 +283,11 @@ internal class AdaptiveTrackerBlockerFragment : Fragment(), SystemInsetsPaddedFr
                         AdaptiveTrackerBlockerStorage.extractDomain(it.url) == host
                     }
                     if (matching.isNotEmpty()) {
+                        geckoExceptions = geckoExceptions.filterNot {
+                            AdaptiveTrackerBlockerStorage.extractDomain(it.url) == host
+                        }
                         matching.forEach { exception ->
                             requireComponents.useCases.trackingProtectionUseCases.removeException(exception)
-                        }
-                        requireComponents.useCases.trackingProtectionUseCases.fetchExceptions { exceptions ->
-                            geckoExceptions = exceptions
                         }
                     }
                 },

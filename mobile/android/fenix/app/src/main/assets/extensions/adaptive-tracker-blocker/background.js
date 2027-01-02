@@ -163,6 +163,7 @@ let learnedRules = new Map();
 let userOverrides = new Map();
 let siteOverrides = new Map();
 let siteExceptions = new Set();
+let privateSiteExceptions = new Set();
 let compatibilitySites = new Set();
 let quarantinedNormal = new Set();
 let quarantinedPrivate = new Set();
@@ -335,13 +336,19 @@ function getFirstPartyHost(details) {
   return parsed ? parsed.hostname.toLowerCase() : "";
 }
 
-function isSiteExcepted(firstPartyHost) {
+function isSiteExcepted(firstPartyHost, isPrivate = false) {
   if (!firstPartyHost) {
     return false;
   }
   const base = getBaseDomain(firstPartyHost);
-  return isDomainInSet(siteExceptions, firstPartyHost) !== null ||
-    siteExceptions.has(base);
+  if (isDomainInSet(siteExceptions, firstPartyHost) !== null || siteExceptions.has(base)) {
+    return true;
+  }
+  if (isPrivate) {
+    return isDomainInSet(privateSiteExceptions, firstPartyHost) !== null ||
+      privateSiteExceptions.has(base);
+  }
+  return false;
 }
 
 function isCompatibilitySite(firstPartyHost) {
@@ -433,7 +440,7 @@ function getSurrogatePath(reqHost, pathname) {
   return null;
 }
 
-function unwrapClickRedirect(rawUrl) {
+function unwrapClickRedirect(rawUrl, isPrivate = false) {
   if (!config.enabled || !config.stripLinkTrackers) {
     return null;
   }
@@ -481,7 +488,7 @@ function unwrapClickRedirect(rawUrl) {
         continue;
       }
       const rawTarget = target.toString();
-      const finalUrl = stripTrackingParams(rawTarget, false) || rawTarget;
+      const finalUrl = stripTrackingParams(rawTarget, false, isPrivate) || rawTarget;
       const now = Date.now();
       const lastCleaned = recentCleanedUrls.get(finalUrl);
       if (lastCleaned !== undefined && now - lastCleaned < RECENT_CLEANED_TTL_MS) {
@@ -563,7 +570,8 @@ function shouldCheckCnameCloak(details, reqHost, firstPartyHost) {
   if (getBaseDomain(reqHost) !== getBaseDomain(firstPartyHost)) {
     return false;
   }
-  if (isSiteExcepted(firstPartyHost) || isCompatibilitySite(firstPartyHost)) {
+  const isPrivate = details.incognito === true;
+  if (isSiteExcepted(firstPartyHost, isPrivate) || isCompatibilitySite(firstPartyHost)) {
     return false;
   }
   if (lookupSiteOverride(firstPartyHost, reqHost) || lookupDomainInMap(userOverrides, reqHost)) {
@@ -664,7 +672,7 @@ function isTrackingParamName(name, baseDomain) {
   return false;
 }
 
-function stripTrackingParams(rawUrl, record = true) {
+function stripTrackingParams(rawUrl, record = true, isPrivate = false) {
   if (!config.enabled || !config.stripLinkTrackers) {
     return null;
   }
@@ -678,7 +686,7 @@ function stripTrackingParams(rawUrl, record = true) {
     return null;
   }
   const host = parsed.hostname.toLowerCase();
-  if (isLocalOrIpHost(host) || isSiteExcepted(host)) {
+  if (isLocalOrIpHost(host) || isSiteExcepted(host, isPrivate)) {
     return null;
   }
   if (!parsed.search || parsed.search.length <= 1) {
@@ -793,7 +801,7 @@ function decideRequest(reqHost, firstPartyHost, isPrivate = false) {
   if (!reqHost || !firstPartyHost || isLocalOrIpHost(reqHost)) {
     return { action: "ALLOW" };
   }
-  if (isSiteExcepted(firstPartyHost)) {
+  if (isSiteExcepted(firstPartyHost, isPrivate)) {
     return { action: "ALLOW" };
   }
   if (isSameEntity(reqHost, firstPartyHost)) {
@@ -954,7 +962,7 @@ async function recordTrackingSighting(
   if (isLocalOrIpHost(reqHost) || isLocalOrIpHost(firstPartyHost)) {
     return;
   }
-  if (isSiteExcepted(firstPartyHost) || isSameEntity(reqHost, firstPartyHost)) {
+  if (isSiteExcepted(firstPartyHost, details.incognito === true) || isSameEntity(reqHost, firstPartyHost)) {
     return;
   }
 
@@ -1048,6 +1056,7 @@ function handleSyncState(msg) {
 
   if (msg.clearPrivate === true) {
     privateCnameCache.clear();
+    privateSiteExceptions.clear();
   }
 
   const nextLearned = new Map();
@@ -1101,6 +1110,16 @@ function handleSyncState(msg) {
     }
   }
   siteExceptions = nextExceptions;
+
+  const nextPrivateExceptions = new Set();
+  if (Array.isArray(msg.privateSiteExceptions)) {
+    for (const host of msg.privateSiteExceptions) {
+      if (typeof host === "string" && host.length > 0) {
+        nextPrivateExceptions.add(host.toLowerCase());
+      }
+    }
+  }
+  privateSiteExceptions = nextPrivateExceptions;
 
   const nextCompatSites = new Set();
   if (Array.isArray(msg.compatibilitySites)) {
@@ -1247,7 +1266,7 @@ browser.webRequest.onBeforeRequest.addListener(
     const isPrivate = details.incognito === true;
 
     if (details.type === "main_frame") {
-      const unwrappedUrl = unwrapClickRedirect(details.url);
+      const unwrappedUrl = unwrapClickRedirect(details.url, isPrivate);
       if (unwrappedUrl) {
         const targetParsed = safeParseUrl(unwrappedUrl);
         postMessageSafe({
@@ -1258,7 +1277,7 @@ browser.webRequest.onBeforeRequest.addListener(
         });
         return { redirectUrl: unwrappedUrl };
       }
-      const cleanedUrl = stripTrackingParams(details.url);
+      const cleanedUrl = stripTrackingParams(details.url, true, isPrivate);
       if (cleanedUrl) {
         const cleanedParsed = safeParseUrl(cleanedUrl);
         postMessageSafe({
@@ -1305,7 +1324,7 @@ browser.webRequest.onBeforeRequest.addListener(
         config.blockThirdPartyBeacons &&
         (details.type === "beacon" || details.type === "ping") &&
         !isLocalOrIpHost(reqHost) &&
-        !isSiteExcepted(firstPartyHost) &&
+        !isSiteExcepted(firstPartyHost, isPrivate) &&
         !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost) &&
         isDomainInSet(cookieOnlySet, reqHost) === null &&
@@ -1326,7 +1345,7 @@ browser.webRequest.onBeforeRequest.addListener(
 
     if (config.enabled && isLockdownActive(isPrivate) &&
         !isLocalOrIpHost(reqHost) &&
-        !isSiteExcepted(firstPartyHost) &&
+        !isSiteExcepted(firstPartyHost, isPrivate) &&
         !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost)) {
       if ((reqParsed.protocol === "http:" || reqParsed.protocol === "ws:") && isTopPageHttps(details)) {
@@ -1512,7 +1531,7 @@ browser.webRequest.onBeforeSendHeaders.addListener(
         decision.action === "ALLOW" &&
         isLockdownActive(isPrivate) &&
         !isLocalOrIpHost(reqHost) &&
-        !isSiteExcepted(firstPartyHost) &&
+        !isSiteExcepted(firstPartyHost, isPrivate) &&
         !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost) &&
         !lookupSiteOverride(firstPartyHost, reqHost) &&
@@ -1548,7 +1567,7 @@ browser.webRequest.onBeforeSendHeaders.addListener(
     if (config.enabled &&
         config.stripCrossSiteReferrers &&
         !isLocalOrIpHost(reqHost) &&
-        !isSiteExcepted(firstPartyHost) &&
+        !isSiteExcepted(firstPartyHost, isPrivate) &&
         !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost) &&
         isDomainInSet(cookieOnlySet, reqHost) === null) {
@@ -1583,7 +1602,7 @@ browser.webRequest.onHeadersReceived.addListener(
       if (!config.enabled ||
           !config.stripFirstPartyTrackingCookies ||
           isLocalOrIpHost(reqHost) ||
-          isSiteExcepted(firstPartyHost || reqHost) ||
+          isSiteExcepted(firstPartyHost || reqHost, isPrivate) ||
           isCompatibilitySite(firstPartyHost || reqHost)) {
         return headers;
       }
@@ -1647,7 +1666,7 @@ browser.webRequest.onHeadersReceived.addListener(
         decision.action === "ALLOW" &&
         isLockdownActive(isPrivate) &&
         !isLocalOrIpHost(reqHost) &&
-        !isSiteExcepted(firstPartyHost) &&
+        !isSiteExcepted(firstPartyHost, isPrivate) &&
         !isCompatibilitySite(firstPartyHost) &&
         !isSameEntity(reqHost, firstPartyHost) &&
         !lookupSiteOverride(firstPartyHost, reqHost) &&
@@ -1700,9 +1719,11 @@ if (browser.cookies && browser.cookies.onChanged) {
     if (!isFirstPartyTrackingCookieName(cookie.name)) {
       return;
     }
+    const isPrivateCookie =
+      typeof cookie.storeId === "string" && cookie.storeId.toLowerCase().includes("private");
     const cookieHost = (cookie.domain || "").replace(/^\./, "").toLowerCase();
     if (!cookieHost || isLocalOrIpHost(cookieHost) ||
-        isSiteExcepted(cookieHost) || isCompatibilitySite(cookieHost)) {
+        isSiteExcepted(cookieHost, isPrivateCookie) || isCompatibilitySite(cookieHost)) {
       return;
     }
     const details = {

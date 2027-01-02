@@ -677,6 +677,7 @@ class AdaptiveTrackerBlockerStorage(
         lockdownPrivate: Boolean = false,
         quarantinedNormal: Set<String> = emptySet(),
         quarantinedPrivate: Set<String> = emptySet(),
+        siteExceptionsPrivate: Set<String> = emptySet(),
     ): JSONObject = synchronized(stateLock) {
         pruneExpiredSightingsLocked(System.currentTimeMillis())
         JSONObject().apply {
@@ -731,6 +732,12 @@ class AdaptiveTrackerBlockerStorage(
                 exceptionsArr.put(host)
             }
             put("siteExceptions", exceptionsArr)
+
+            val privateExceptionsArr = JSONArray()
+            for (host in siteExceptionsPrivate.sorted()) {
+                privateExceptionsArr.put(host)
+            }
+            put("privateSiteExceptions", privateExceptionsArr)
 
             val compatArr = JSONArray()
             for (host in compatibilitySites) {

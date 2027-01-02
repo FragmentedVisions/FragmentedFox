@@ -65,6 +65,7 @@ internal data class GhostEngineState(
     val cookieIsolation: Boolean,
     val fingerprintingProtection: Boolean,
     val bounceTrackingProtection: Boolean,
+    val cookieBannerReject: Boolean,
     val globalPrivacyControl: Boolean,
     val webrtcStrictProtection: Boolean,
 )
@@ -78,6 +79,7 @@ internal fun AdaptiveTrackerBlockerScreen(
     onCookieIsolationChange: (Boolean) -> Unit,
     onFingerprintingProtectionChange: (Boolean) -> Unit,
     onBounceTrackingProtectionChange: (Boolean) -> Unit,
+    onCookieBannerRejectChange: (Boolean) -> Unit,
     onGlobalPrivacyControlChange: (Boolean) -> Unit,
     onWebrtcStrictProtectionChange: (Boolean) -> Unit,
     onLearningEnabledChange: (Boolean) -> Unit,
@@ -192,6 +194,7 @@ internal fun AdaptiveTrackerBlockerScreen(
                     onCookieIsolationChange = onCookieIsolationChange,
                     onFingerprintingProtectionChange = onFingerprintingProtectionChange,
                     onBounceTrackingProtectionChange = onBounceTrackingProtectionChange,
+                    onCookieBannerRejectChange = onCookieBannerRejectChange,
                     onGlobalPrivacyControlChange = onGlobalPrivacyControlChange,
                     onWebrtcStrictProtectionChange = onWebrtcStrictProtectionChange,
                 )
@@ -959,6 +962,7 @@ private fun GhostEngineCard(
     onCookieIsolationChange: (Boolean) -> Unit,
     onFingerprintingProtectionChange: (Boolean) -> Unit,
     onBounceTrackingProtectionChange: (Boolean) -> Unit,
+    onCookieBannerRejectChange: (Boolean) -> Unit,
     onGlobalPrivacyControlChange: (Boolean) -> Unit,
     onWebrtcStrictProtectionChange: (Boolean) -> Unit,
 ) {
@@ -986,6 +990,14 @@ private fun GhostEngineCard(
                 checked = state.bounceTrackingProtection,
                 enabled = state.enabled,
                 onCheckedChange = onBounceTrackingProtectionChange,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.adaptive_tracker_engine_cookie_banners_title),
+                summary = stringResource(R.string.adaptive_tracker_engine_cookie_banners_summary),
+                checked = state.cookieBannerReject,
+                enabled = state.enabled,
+                onCheckedChange = onCookieBannerRejectChange,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SwitchRow(

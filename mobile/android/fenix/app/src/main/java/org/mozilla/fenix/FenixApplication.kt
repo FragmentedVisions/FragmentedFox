@@ -587,6 +587,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         }
     }
 
+    @Suppress("DEPRECATION")
     @SuppressLint("NewApi")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)

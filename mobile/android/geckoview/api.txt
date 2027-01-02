@@ -1110,6 +1110,7 @@ package org.mozilla.geckoview {
     method public boolean getFdlibmMathEnabled();
     method public boolean getFetchPriorityEnabled();
     method @Nullable public Boolean getFingerprintingProtection();
+    method @Nullable public String getFingerprintingProtectionGranularOverrides();
     method @NonNull public String getFingerprintingProtectionOverrides();
     method @Nullable public Boolean getFingerprintingProtectionPrivateBrowsing();
     method @Nullable public String getFirefoxRelay();
@@ -1171,6 +1172,7 @@ package org.mozilla.geckoview {
     method @NonNull public GeckoRuntimeSettings setFdlibmMathEnabled(boolean);
     method @NonNull public GeckoRuntimeSettings setFetchPriorityEnabled(boolean);
     method @NonNull public GeckoRuntimeSettings setFingerprintingProtection(boolean);
+    method @NonNull public GeckoRuntimeSettings setFingerprintingProtectionGranularOverrides(@NonNull String);
     method @NonNull public GeckoRuntimeSettings setFingerprintingProtectionOverrides(@NonNull String);
     method @NonNull public GeckoRuntimeSettings setFingerprintingProtectionPrivateBrowsing(boolean);
     method @NonNull public GeckoRuntimeSettings setFirefoxRelay(@NonNull String);

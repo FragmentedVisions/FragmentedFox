@@ -3487,7 +3487,7 @@
     <string name="adaptive_tracker_lockdown_switch_title">Lockdown Mode</string>
     <string name="adaptive_tracker_lockdown_switch_summary">Escalate learned domains to full block, cut third-party beacons and WebSockets, block HTTP subresources on HTTPS pages, and strip third-party cookies and headers.</string>
     <string name="adaptive_tracker_auto_lockdown_title">Auto-Lockdown on Red Shield</string>
-    <string name="adaptive_tracker_auto_lockdown_summary">Automatically enter GhostVision Lockdown and quarantine the host whenever a Red Shield triggers.</string>
+    <string name="adaptive_tracker_auto_lockdown_summary">Automatically quarantine the host and hold GhostVision Lockdown while on a Red Shield site, then lift Lockdown once you leave.</string>
     <string name="adaptive_tracker_quarantine_header">Quarantined hosts this session (%1$d)</string>
     <string name="adaptive_tracker_quarantine_clear_all">Clear all</string>
     <string name="adaptive_tracker_quarantine_remove">Remove from quarantine</string>

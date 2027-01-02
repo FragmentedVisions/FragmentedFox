@@ -51,8 +51,11 @@ class AdaptiveTrackerBlockerController(
     private val privateBlockedByHost = LinkedHashMap<String, LinkedHashMap<String, BlockedTrackerRecord>>()
 
     private val lockdownLock = Any()
-    private var normalLockdownActive: Boolean = false
-    private var privateLockdownActive: Boolean = false
+    private var manualLockdownActive: Boolean = false
+    private var autoNormalLockdownActive: Boolean = false
+    private var autoNormalLockdownSessionId: String? = null
+    private var autoPrivateLockdownActive: Boolean = false
+    private var autoPrivateLockdownSessionId: String? = null
     private var normalLockdownTriggerHost: String? = null
     private val normalQuarantinedHosts = LinkedHashSet<String>()
     private val privateQuarantinedHosts = LinkedHashSet<String>()
@@ -149,10 +152,10 @@ class AdaptiveTrackerBlockerController(
         )
     }
 
-    fun onRedShieldTriggered(host: String?, isPrivate: Boolean) {
+    fun onRedShieldTriggered(host: String?, isPrivate: Boolean, sessionId: String? = null) {
         val cleanHost = normalizeHost(host)
         if (cleanHost.isEmpty()) return
-        val autoLockdown = storage.isAutoLockdownEnabled()
+        val shouldAutoLockdown = storage.isEnabled() && storage.isAutoLockdownEnabled()
         synchronized(lockdownLock) {
             if (isPrivate) {
                 privateQuarantinedHosts.remove(cleanHost)
@@ -161,8 +164,9 @@ class AdaptiveTrackerBlockerController(
                     if (oldest != null) privateQuarantinedHosts.remove(oldest)
                 }
                 privateQuarantinedHosts.add(cleanHost)
-                if (autoLockdown) {
-                    privateLockdownActive = true
+                if (shouldAutoLockdown) {
+                    autoPrivateLockdownActive = true
+                    autoPrivateLockdownSessionId = sessionId
                 }
             } else {
                 normalQuarantinedHosts.remove(cleanHost)
@@ -171,8 +175,9 @@ class AdaptiveTrackerBlockerController(
                     if (oldest != null) normalQuarantinedHosts.remove(oldest)
                 }
                 normalQuarantinedHosts.add(cleanHost)
-                if (autoLockdown) {
-                    normalLockdownActive = true
+                if (shouldAutoLockdown) {
+                    autoNormalLockdownActive = true
+                    autoNormalLockdownSessionId = sessionId
                     normalLockdownTriggerHost = cleanHost
                 }
             }
@@ -180,6 +185,73 @@ class AdaptiveTrackerBlockerController(
         refreshState()
         bumpPageEvents()
         pushSyncState(resetSightings = false)
+    }
+
+    fun releaseAutoLockdownForSession(sessionId: String?) {
+        var changed = false
+        synchronized(lockdownLock) {
+            if (
+                autoNormalLockdownActive &&
+                (sessionId == null || autoNormalLockdownSessionId == null || autoNormalLockdownSessionId == sessionId)
+            ) {
+                autoNormalLockdownActive = false
+                autoNormalLockdownSessionId = null
+                if (!manualLockdownActive) {
+                    normalLockdownTriggerHost = null
+                }
+                changed = true
+            }
+            if (
+                autoPrivateLockdownActive &&
+                (sessionId == null || autoPrivateLockdownSessionId == null || autoPrivateLockdownSessionId == sessionId)
+            ) {
+                autoPrivateLockdownActive = false
+                autoPrivateLockdownSessionId = null
+                changed = true
+            }
+        }
+        if (changed) {
+            refreshState()
+            bumpPageEvents()
+            pushSyncState(resetSightings = false)
+        }
+    }
+
+    fun releaseAutoLockdownIfLeft(
+        activeSessionId: String?,
+        isActiveSessionBlocked: Boolean,
+        isPrivate: Boolean,
+    ) {
+        var changed = false
+        synchronized(lockdownLock) {
+            if (isPrivate) {
+                if (
+                    autoPrivateLockdownActive &&
+                    (activeSessionId == null || activeSessionId != autoPrivateLockdownSessionId || !isActiveSessionBlocked)
+                ) {
+                    autoPrivateLockdownActive = false
+                    autoPrivateLockdownSessionId = null
+                    changed = true
+                }
+            } else {
+                if (
+                    autoNormalLockdownActive &&
+                    (activeSessionId == null || activeSessionId != autoNormalLockdownSessionId || !isActiveSessionBlocked)
+                ) {
+                    autoNormalLockdownActive = false
+                    autoNormalLockdownSessionId = null
+                    if (!manualLockdownActive) {
+                        normalLockdownTriggerHost = null
+                    }
+                    changed = true
+                }
+            }
+        }
+        if (changed) {
+            refreshState()
+            bumpPageEvents()
+            pushSyncState(resetSightings = false)
+        }
     }
 
     fun setAutoLockdownOnRedShield(enabled: Boolean) {
@@ -190,10 +262,15 @@ class AdaptiveTrackerBlockerController(
     fun setLockdownMode(active: Boolean, isPrivate: Boolean = false) {
         synchronized(lockdownLock) {
             if (isPrivate) {
-                privateLockdownActive = active
-            } else {
-                normalLockdownActive = active
+                autoPrivateLockdownActive = active
                 if (!active) {
+                    autoPrivateLockdownSessionId = null
+                }
+            } else {
+                manualLockdownActive = active
+                if (!active) {
+                    autoNormalLockdownActive = false
+                    autoNormalLockdownSessionId = null
                     normalLockdownTriggerHost = null
                 }
             }
@@ -294,9 +371,10 @@ class AdaptiveTrackerBlockerController(
             nonEmpty
         }
         val hadPrivateSecurity = synchronized(lockdownLock) {
-            val changed = privateQuarantinedHosts.isNotEmpty() || privateLockdownActive
+            val changed = privateQuarantinedHosts.isNotEmpty() || autoPrivateLockdownActive
             privateQuarantinedHosts.clear()
-            privateLockdownActive = false
+            autoPrivateLockdownActive = false
+            autoPrivateLockdownSessionId = null
             changed
         }
         if (hadEvents || hadPrivateSecurity) {
@@ -511,8 +589,8 @@ class AdaptiveTrackerBlockerController(
         val triggerHost: String?
         val normalQuarantine: Set<String>
         synchronized(lockdownLock) {
-            normalLockdown = normalLockdownActive
-            privateLockdown = privateLockdownActive
+            normalLockdown = manualLockdownActive || autoNormalLockdownActive
+            privateLockdown = autoPrivateLockdownActive
             triggerHost = normalLockdownTriggerHost
             normalQuarantine = normalQuarantinedHosts.toSet()
         }
@@ -536,8 +614,8 @@ class AdaptiveTrackerBlockerController(
         val normalQuarantine: Set<String>
         val privateQuarantine: Set<String>
         synchronized(lockdownLock) {
-            normalLockdown = normalLockdownActive
-            privateLockdown = privateLockdownActive
+            normalLockdown = manualLockdownActive || autoNormalLockdownActive
+            privateLockdown = autoPrivateLockdownActive
             normalQuarantine = normalQuarantinedHosts.toSet()
             privateQuarantine = privateQuarantinedHosts.toSet()
         }

@@ -4243,7 +4243,7 @@
   <string name="adaptive_tracker_lockdown_switch_title">Modo de bloqueo total</string>
   <string name="adaptive_tracker_lockdown_switch_summary">Bloquea por completo los dominios aprendidos, corta balizas y WebSockets de terceros, bloquea subrecursos HTTP en HTTPS y elimina cookies y cabeceras de terceros.</string>
   <string name="adaptive_tracker_auto_lockdown_title">Bloqueo automático con escudo rojo</string>
-  <string name="adaptive_tracker_auto_lockdown_summary">Activa el bloqueo total de GhostVision y pone el host en cuarentena cuando salta un escudo rojo.</string>
+  <string name="adaptive_tracker_auto_lockdown_summary">Poner el sitio en cuarentena y mantener el bloqueo de GhostVision automáticamente mientras estés en un sitio con Escudo Rojo, y levantarlo al salir.</string>
   <string name="adaptive_tracker_quarantine_header">Hosts en cuarentena en esta sesión (%1$d)</string>
   <string name="adaptive_tracker_quarantine_clear_all">Limpiar todo</string>
   <string name="adaptive_tracker_quarantine_remove">Quitar de cuarentena</string>

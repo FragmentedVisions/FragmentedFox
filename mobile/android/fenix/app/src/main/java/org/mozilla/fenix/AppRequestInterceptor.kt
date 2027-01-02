@@ -123,12 +123,14 @@ class AppRequestInterceptor(
 
     fun pruneClosedSessions(activeSessionIds: Set<String>, hasPrivateSessions: Boolean) {
         var changed = false
+        val removedBlockedIds = mutableListOf<String>()
         val blockedIter = blockedSessions.keys.iterator()
         while (blockedIter.hasNext()) {
             val id = blockedIter.next()
             if (id !in activeSessionIds) {
                 blockedIter.remove()
                 blockedSessionReasons.remove(id)
+                removedBlockedIds.add(id)
                 changed = true
             }
         }
@@ -147,7 +149,16 @@ class AppRequestInterceptor(
         if (changed) {
             bumpStateVersion()
         }
+        if (removedBlockedIds.isNotEmpty()) {
+            val blocker = context.components.core.adaptiveTrackerBlocker
+            for (id in removedBlockedIds) {
+                blocker.releaseAutoLockdownForSession(id)
+            }
+        }
     }
+
+    fun hasBlockedSession(sessionId: String?): Boolean =
+        sessionId != null && blockedSessions.containsKey(sessionId)
 
     fun getBlockedReasons(sessionId: String?, url: String?, isPrivate: Boolean = false): List<String> {
         if (sessionId != null && isSecurityBlocked(sessionId, url)) {
@@ -166,6 +177,7 @@ class AppRequestInterceptor(
         val removedReasons = blockedSessionReasons.remove(sessionId)
         if (removedUrl != null || removedReasons != null) {
             bumpStateVersion()
+            context.components.core.adaptiveTrackerBlocker.releaseAutoLockdownForSession(sessionId)
         }
     }
 
@@ -222,6 +234,7 @@ class AppRequestInterceptor(
             context.components.core.adaptiveTrackerBlocker.onRedShieldTriggered(
                 host = host,
                 isPrivate = isPrivate,
+                sessionId = sessionId,
             )
         }
 

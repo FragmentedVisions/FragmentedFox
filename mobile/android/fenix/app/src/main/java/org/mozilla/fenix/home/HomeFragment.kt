@@ -551,6 +551,11 @@ class HomeFragment : Fragment() {
         // triggered to cause an automatic update on warm start (no tab selection occurs). So we
         // update it manually here.
         components.useCases.sessionUseCases.updateLastAccess()
+        components.core.adaptiveTrackerBlocker.releaseAutoLockdownIfLeft(
+            activeSessionId = null,
+            isActiveSessionBlocked = false,
+            isPrivate = components.appStore.state.mode.isPrivate,
+        )
 
         DefaultExtensionsPrompt(requireContext(), components.settings, components.addonManager).showIfNeeded()
 

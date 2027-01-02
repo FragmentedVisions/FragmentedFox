@@ -76,6 +76,10 @@ class AdaptiveTrackerBlockerStorage(
         }
     }
 
+    fun isEnabled(): Boolean = synchronized(stateLock) {
+        enabled
+    }
+
     fun isAutoLockdownEnabled(): Boolean = synchronized(stateLock) {
         autoLockdownOnRedShield
     }

@@ -662,6 +662,11 @@ abstract class BaseBrowserFragment :
                     if (securityInfo.isSecure && !securityInfo.isException && !inspection.shouldHardBlock) {
                         interceptor.clearSecurityBlocked(tab.id)
                         interceptor.clearHttpsOnlyWarning(tab.id)
+                        requireComponents.core.adaptiveTrackerBlocker.releaseAutoLockdownIfLeft(
+                            activeSessionId = tab.id,
+                            isActiveSessionBlocked = interceptor.hasBlockedSession(tab.id),
+                            isPrivate = tab.content.private,
+                        )
                     } else if (inspection.shouldHardBlock && !isBlocked) {
                         val reasons = inspection.failedLayers.map { getString(it.reasonResId) }
                         val engineSession = tab.engineState.engineSession
@@ -680,6 +685,12 @@ abstract class BaseBrowserFragment :
                             reasons = reasons,
                         )
                         engineSession?.loadUrl(errorPageUri)
+                    } else {
+                        requireComponents.core.adaptiveTrackerBlocker.releaseAutoLockdownIfLeft(
+                            activeSessionId = tab.id,
+                            isActiveSessionBlocked = interceptor.hasBlockedSession(tab.id),
+                            isPrivate = tab.content.private,
+                        )
                     }
                 }
         }
@@ -1644,8 +1655,12 @@ abstract class BaseBrowserFragment :
                 if (tab?.content?.canGoBack == true) {
                     requireComponents.useCases.sessionUseCases.goBack(tab.id)
                 } else if (customTabSessionId == null) {
+                    requireComponents.core.adaptiveTrackerBlocker.releaseAutoLockdownForSession(tab?.id)
                     findNavController().navigate(NavGraphDirections.actionGlobalHome())
                 } else {
+                    requireComponents.core.adaptiveTrackerBlocker.releaseAutoLockdownForSession(
+                        tab?.id ?: customTabSessionId,
+                    )
                     activity?.finish()
                 }
             }

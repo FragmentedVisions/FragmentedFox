@@ -11,13 +11,13 @@ on:
           - "off"
         default: "on"
       engine_pgo:
-        description: "pgo (default) builds the engine with Mozilla's Android speed profile. off builds without PGO. pgo-lto also adds link-time optimization (slower build, more memory)"
+        description: "Experimental. off (default) builds the engine as before using the warm cache. pgo uses Mozilla's Android speed profile. pgo-lto also adds link-time optimization (slower build, more memory)"
         type: choice
         options:
           - "off"
           - "pgo"
           - "pgo-lto"
-        default: "pgo"
+        default: "off"
 
 jobs:
   build:

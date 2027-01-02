@@ -15,7 +15,7 @@ The job bootstraps the Android toolchain, compiles GeckoView from source on all 
 
 The `shrink` choice (default `on`) shrinks code and resources for a smaller app. Choose `off` to add `-PdisableOptimization` if shrinking fails. The job adds 8 GB of swap, uploads the build logs and a size breakdown of the APK, and prints disk and memory details if a step fails.
 
-The `engine_pgo` choice now defaults to `pgo` (using Mozilla's Android speed profile); choose `off` to build without PGO or `pgo-lto` to add cross-language LTO. See [PGO and LTO](#pgo-and-lto) below.
+The `engine_pgo` choice (default `off`) is experimental: builds 47 and later ran with it off, and `pgo` or `pgo-lto` is left selectable if you ever want to test it. See [PGO and LTO](#pgo-and-lto) below.
 
 Build notes:
 

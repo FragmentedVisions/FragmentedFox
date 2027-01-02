@@ -4165,7 +4165,7 @@
   <string name="home_dashboard_import_too_large">El archivo de copia de seguridad es demasiado grande (máx. 512 KB).</string>
 
   <string name="adaptive_tracker_title">GhostVision</string>
-  <string name="adaptive_tracker_description">El sistema de privacidad unificado de FragmentedFox. Combina las defensas del navegador de Motor Ghost con una lista semilla local incluida y aprendizaje seguro en el dispositivo, funciona junto con uBlock Origin y nunca se conecta a los servidores de listas de rastreadores de Mozilla.</string>
+  <string name="adaptive_tracker_description">El sistema de privacidad unificado de FragmentedFox. Combina las defensas del navegador de Motor Ghost con una lista semilla local incluida y aprendizaje seguro en el dispositivo, y nunca se conecta a los servidores de listas de rastreadores de Mozilla.</string>
   <string name="adaptive_tracker_summary_off">Desactivado</string>
   <string name="adaptive_tracker_summary_on">Activado - %1$d aprendidos</string>
   <string name="adaptive_tracker_stat_seed">Lista semilla</string>

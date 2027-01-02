@@ -49,6 +49,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 | 74 | 52818348003 | `285595571a` | Passed on `NonStable--test`. First passing compile with Native Home dashboard. |
 | 75 | 53181568902 | `4665891cd9` | Passed on `NonStable--test` (last ESR 153.8.0 build; backed up as `nonstable-153-8`). |
 | 76 | 53198194777 | `5308a0302b` | Passed on `NonStable--test`. ESR 153.9.0 upgrade (`FIREFOX_153_9_0esr_RELEASE`, `mfsa2026-138`). |
+| 77 | 53218932893 | `fec75ae8b3` | Failed in `:fenix:compileReleaseKotlin` due to a stray `/**` comment in `Settings.kt`, missing `isAuthenticatorAvailable` import in `PrivateBrowsingLockFeature.kt`, and deleted `R.id.recycler_view` reference in `SettingsFragment.kt`. Fixed in `52a1f62317`. |
 
 ## On `NonStable--test` but not built yet
 
@@ -63,6 +64,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 - `165c292cc7`: Prune 13 stale `lint-baseline.xml` entries, 66 stale `detekt-baseline.xml` entries, and delete orphaned `protection_panel_not_protected.xml`, `protection_panel_not_secure.xml` (plus `make-android-icons.py` lines), and `exception_item.xml`.
 - `9e4eb65699`: Polish remaining Compose settings screens, dialogs, and onboarding (DoH, Autofill/Logins/Cards/Addresses/Biometric, AI Controls, Email Masks, Translations, Onboarding light/dark artwork and cards, plus shared `android-components` Compose `Button`, `Switch`, and `LinkText` tokens).
 - `31d27458b1`: Native Home Dashboard upgrades (Checklist, World Clock, and Bookmark Folder widgets; JSON export/import with Merge/Replace dialog and 512 KB cap; Undo snackbars on removal; `AtomicFile` recovery; URL hardening; cache-aware resume refresh; `Countdown` midnight rollover; ESPN `?limit=500` caching; locale-aware weather search with job cancellation; RSS `tagStack`, relative links, and relative dates; EN/ES parity).
+- `52a1f62317`: Fix compile errors from build 77 (`Settings.kt` stray `/**`, `PrivateBrowsingLockFeature.kt` missing `isAuthenticatorAvailable` import, `SettingsFragment.kt` `R.id.recycler_view` -> `listView`).
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

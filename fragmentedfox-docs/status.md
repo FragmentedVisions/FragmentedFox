@@ -56,6 +56,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 
 - `5d7e5aaaa7`: Fix Compose crash when opening tracker category details from the Trust Panel (removed nested `.verticalScroll(rememberScrollState())` in `TrackerCategoryDetailsPanel.kt` inside `MenuScaffold`, which already provides vertical scrolling).
 - `22974b04d2`: Show a dedicated amber "Multiple trackers detected" banner in the Trust Panel instead of "Your connection is not secure." when only heavy tracker blocking fires on a secure HTTPS site (plus EN/ES strings and a blocked-site banner state).
+- `9ef5428c1d`: Add Local Adaptive Tracker Blocker built-in WebExtension (319 blocked domains, 69 cookie-only domains, 40 entity groups, salted SHA-256 on-device learning, cookie-stripping default, private-tab isolation), disable Mozilla's remote tracker-list server (`shavar.services.mozilla.com` / `moz-sbrs:://antitracking`), keep Privacy Badger compatible, and integrate into URL shield, Trust Panel, weekly stats, and Settings (EN/ES).
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 

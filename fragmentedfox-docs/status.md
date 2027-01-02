@@ -55,6 +55,7 @@ Kept for now: `Stable-153.6-build43` (the previous `Stable-Main`, build 43 on ES
 ## On `NonStable--test` but not built yet
 
 - `5d7e5aaaa7`: Fix Compose crash when opening tracker category details from the Trust Panel (removed nested `.verticalScroll(rememberScrollState())` in `TrackerCategoryDetailsPanel.kt` inside `MenuScaffold`, which already provides vertical scrolling).
+- `22974b04d2`: Show a dedicated amber "Multiple trackers detected" banner in the Trust Panel instead of "Your connection is not secure." when only heavy tracker blocking fires on a secure HTTPS site (plus EN/ES strings and a blocked-site banner state).
 
 The `engine_pgo` workflow choice (PGO, or PGO with LTO, using Mozilla's 153.0.4 Android profile) is on the branch since `eaf4c4d57e` but has never been run with `pgo` or `pgo-lto`; see [PGO and LTO](./building.md#pgo-and-lto) for what to check.
 
